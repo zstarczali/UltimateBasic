@@ -85,6 +85,12 @@ The three big items of the 1.6.3 roadmap are implemented:
 
 ---
 
+## Done in 1.7.0
+
+- **`upic`** (UPIC pictures, C64 Ultimate at 64 MHz): `compiler/upic.rs`, `compiler/upic/driver.asm`
+  (the VMA macros `.upic_*` behind a driver that gives zero page, `$01` and the I flag back); tests `tests/upic.rs`.
+- Arrays move behind code that `org` places at `$C000` (`Codegen::array_clash`, `set_array_base`).
+
 ## Done in 1.6.9
 
 - `let` = `var` (lexer `"let" => Token::Var`); tests `kw_var`, `let_is_var`.

@@ -203,6 +203,9 @@ pub struct Parser {
     base_dir: Option<std::path::PathBuf>,
     errors: Vec<String>,
     skip_var_check: bool,
+    upic_loaded: bool,
+    /// line of the first `upic` command other than `upic load`
+    upic_used: Option<usize>,
     statement_lines: Vec<usize>,
     /// `explicit` directive is active — every var / sub-param / fn-param must
     /// declare its type. Set by a pre-scan that looks for the `explicit` token.
@@ -260,6 +263,8 @@ impl Parser {
             base_dir: None,
             errors: vec![],
             skip_var_check: false,
+            upic_loaded: false,
+            upic_used: None,
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
@@ -294,6 +299,8 @@ impl Parser {
             base_dir: Some(base_dir),
             errors: vec![],
             skip_var_check: false,
+            upic_loaded: false,
+            upic_used: None,
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
@@ -331,6 +338,8 @@ impl Parser {
             base_dir: None,
             errors: vec![],
             skip_var_check: false,
+            upic_loaded: false,
+            upic_used: None,
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
@@ -369,6 +378,8 @@ impl Parser {
             base_dir,
             errors: vec![],
             skip_var_check: false,
+            upic_loaded: false,
+            upic_used: None,
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
@@ -740,6 +751,67 @@ impl Parser {
                 None
             }
         }
+    }
+
+    /// `upic` followed by one of its commands (a variable may have that name otherwise).
+    fn at_upic(&self) -> bool {
+        matches!(self.peek(), Token::Ident(n) if n == "upic")
+            && match self.peek2() {
+                Token::Load | Token::On | Token::Off => true,
+                Token::Ident(w) => w == "show",
+                _ => false,
+            }
+    }
+
+    /// `upic load "f.upic"` / `upic on` / `upic show` / `upic off` (compiler/upic.rs).
+    fn parse_upic(&mut self) -> Option<Stmt> {
+        use crate::compiler::upic;
+        self.advance();
+        let addr = match self.advance() {
+            Token::On => upic::ON,
+            Token::Off => upic::OFF,
+            Token::Load => {
+                let Token::StringLit(filename) = self.peek().clone() else {
+                    self.errors.push(format!("line {}: upic load expects a quoted file name", self.line));
+                    return None;
+                };
+                self.advance();
+                if self.upic_loaded {
+                    self.errors.push(format!("line {}: upic load: a program holds one picture", self.line));
+                    return None;
+                }
+                self.upic_loaded = true;
+                let path = match &self.base_dir {
+                    Some(base) => base.join(&filename),
+                    None => std::path::PathBuf::from(&filename),
+                };
+                let bytes = match std::fs::read(&path) {
+                    Ok(bytes) => bytes,
+                    Err(error) => {
+                        self.errors.push(format!("line {}: upic load: cannot read '{}': {}", self.line, path.display(), error));
+                        return None;
+                    }
+                };
+                return match upic::block(&bytes) {
+                    Some(data) => Some(Stmt::Incbin { path: filename, data, address: Some(upic::BLOCK) }),
+                    None => {
+                        self.errors.push(format!("line {}: upic load: '{}' is not a UPIC picture (.upic, or the .bin of the Hi-Res editor)", self.line, filename));
+                        None
+                    }
+                };
+            }
+            _ => upic::SHOW,
+        };
+        self.upic_used.get_or_insert(self.line);
+        Some(Stmt::Sys { addr, arg: None })
+    }
+
+    /// The program has a UPIC picture. `upic` commands without one are an error.
+    pub fn finish_upic(&mut self) -> bool {
+        if let (false, Some(line)) = (self.upic_loaded, self.upic_used) {
+            self.errors.push(format!("line {line}: upic needs a picture: upic load \"file.upic\""));
+        }
+        self.upic_loaded
     }
 
     /// `palette "f.vpl"` / `palette reset` / `palette i, $RRGGBB` / `palette i, r, g, b`
@@ -2816,6 +2888,11 @@ impl Parser {
                     ));
                 }
                 Some(Stmt::VarDecl { name, vtype, expr })
+            }
+            Token::Ident(_) if self.at_upic() => {
+                let stmt = self.parse_upic();
+                self.expect_newline();
+                stmt
             }
             Token::Ident(name) => {
                 self.advance();
@@ -5285,6 +5362,19 @@ impl Parser {
                 } else {
                     Expr::Number(0) // 'int' without '(' in expression context is a no-op
                 }
+            }
+            // upic(): 1 after a successful `upic on`
+            Token::Ident(n)
+                if n == "upic"
+                    && matches!(self.peek(), Token::LParen | Token::LBracket)
+                    && matches!(self.peek2(), Token::RParen | Token::RBracket)
+                    && !self.is_declared(&n)
+                    && !self.fn_names.contains(&n) =>
+            {
+                self.advance();
+                self.advance();
+                self.upic_used.get_or_insert(self.line);
+                Expr::Peek(Box::new(Expr::Number(crate::compiler::upic::READY as i16)))
             }
             Token::Ident(n) => {
                 self.paren_index_to_brackets(&n);

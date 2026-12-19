@@ -8,6 +8,7 @@ pub mod spill;
 pub mod map_view;
 pub mod tune;
 pub mod u64pal;
+pub mod upic;
 
 use codegen::Codegen;
 use lexer::Lexer;
@@ -179,42 +180,46 @@ pub fn compile_with_path(
     }
     let mut ast = ast::flatten_blocks(parser.parse());
     parser.check_recursion();
+    let has_upic = parser.finish_upic();
     let mut signed = ast::SignedNames::default();
     ast::extract_signed(&mut ast, &mut signed);
     let source_lines = parser.take_statement_lines();
     let src_opts = parser.source_options();
     let mut errors = lex_errors;
     errors.extend(parser.errors().iter().cloned());
-    let mut cg = Codegen::new(load_addr);
-    cg.set_source_lines(source_lines.clone());
-    cg.set_signed(signed.clone());
-    cg.set_source_options(&src_opts);
-    let mut raw = cg.compile(&ast);
+    let build = |plan: Option<spill::SpillPlan>, array_base: Option<u16>| {
+        let mut cg = Codegen::new(load_addr);
+        cg.set_source_lines(source_lines.clone());
+        cg.set_signed(signed.clone());
+        cg.set_source_options(&src_opts);
+        cg.set_upic(has_upic);
+        if let Some(plan) = plan {
+            cg.set_spill(plan);
+        }
+        if let Some(base) = array_base {
+            cg.set_array_base(base);
+        }
+        let raw = cg.compile(&ast);
+        (cg, raw)
+    };
+    let mut plan: Option<spill::SpillPlan> = None;
+    let (mut cg, mut raw) = build(None, None);
     // Out of zero page: compile again with the least used variables in RAM
     // (compiler/spill.rs). Programs that fit are never touched.
     let force = FORCE_SPILL.with(|f| f.get());
     if let Some(analysis) = force.then(|| spill::analyse(&ast)).flatten() {
-        let mut retry = Codegen::new(load_addr);
-        retry.set_source_lines(source_lines.clone());
-        retry.set_signed(signed.clone());
-        retry.set_source_options(&src_opts);
-        retry.set_spill(analysis.plan(analysis.candidate_count()));
-        raw = retry.compile(&ast);
-        cg = retry;
+        plan = Some(analysis.plan(analysis.candidate_count()));
+        (cg, raw) = build(plan.clone(), None);
     } else if let Some(over) = cg.zp_overflow() {
         if let Some(analysis) = spill::analyse(&ast) {
             let total = analysis.candidate_count();
             let mut k = (over as usize).div_ceil(2) + 2;
             while total > 0 {
                 k = k.min(total);
-                let mut retry = Codegen::new(load_addr);
-                retry.set_source_lines(source_lines.clone());
-                retry.set_signed(signed.clone());
-                retry.set_source_options(&src_opts);
-                retry.set_spill(analysis.plan(k));
-                let retry_raw = retry.compile(&ast);
+                let (retry, retry_raw) = build(Some(analysis.plan(k)), None);
                 match retry.zp_overflow() {
                     None => {
+                        plan = Some(analysis.plan(k));
                         cg = retry;
                         raw = retry_raw;
                         break;
@@ -224,6 +229,11 @@ pub fn compile_with_path(
                 }
             }
         }
+    }
+    // `org $C000` (or `upic load`) put code where the arrays start: again, with the arrays after it.
+    for _ in 0..3 {
+        let Some(base) = cg.array_clash() else { break };
+        (cg, raw) = build(plan.clone(), Some(base));
     }
     errors.extend(cg.errors());
     let warnings = cg.warnings();

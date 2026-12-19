@@ -644,6 +644,8 @@ pub struct Codegen {
     arrays: HashMap<String, u16>, // array_name → base address ($C000+ or $A000+)
     array_sizes: HashMap<String, u16>, // array_name → size in bytes
     array_ptr: u16,               // next free array slot
+    array_start: u16,             // first array slot
+    upic: bool,                   // a UPIC picture is at $1000-$BFFF (compiler/upic.rs)
     /// Arrays did not fit in $C000-$CFFF and start at $A000 (RAM under the BASIC
     /// ROM): BASIC is banked out at program start and back in on every exit.
     basic_rom_out: bool,
@@ -833,6 +835,8 @@ impl Codegen {
             arrays: HashMap::new(),
             array_sizes: HashMap::new(),
             array_ptr: 0xC000,
+            array_start: 0xC000,
+            upic: false,
             basic_rom_out: false,
             array_errors: vec![],
             check_errors: vec![],
@@ -1849,13 +1853,24 @@ impl Codegen {
         }
         need += self.extra_array_bytes as u32;
         need += 5 * real_slots as u32;
-        if need > 0x1000 {
+        self.array_start = self.array_ptr;
+        if self.array_ptr != 0xC000 {
+            // the code reaches into $C000: the arrays get what it leaves
+            if self.array_ptr as u32 + need > 0xD000 {
+                self.array_errors.push(format!(
+                    "arrays and variables need {need} bytes, but the code at $C000 leaves {} (${:04X}-$CFFF)",
+                    0xD000u32.saturating_sub(self.array_ptr as u32),
+                    self.array_ptr
+                ));
+            }
+        } else if need > 0x1000 {
             if need > 0x3000 {
                 self.array_errors.push(format!(
                     "arrays need {need} bytes, but at most 12288 are available ($A000-$CFFF)"
                 ));
             } else {
                 self.array_ptr = 0xA000;
+                self.array_start = 0xA000;
                 self.basic_rom_out = true;
             }
         }
@@ -11319,6 +11334,57 @@ impl Codegen {
         }
     }
 
+    /// The program has a UPIC picture at $1000-$BFFF: the subs go to $C000 unless it has an `org`.
+    pub fn set_upic(&mut self, on: bool) {
+        self.upic = on;
+    }
+
+    /// Arrays start here instead of $C000 (code placed there by `org`).
+    pub fn set_array_base(&mut self, base: u16) {
+        self.array_ptr = base;
+    }
+
+    /// Generated code in the array area: the first address after the whole image, for another build.
+    pub fn array_clash(&self) -> Option<u16> {
+        if self.array_start == self.array_ptr {
+            return None;
+        }
+        let (lo, hi) = (self.array_start as u32, self.array_ptr as u32);
+        let clash = self.code_segments().iter().any(|&(s, e)| s < e && lo < e && hi > s);
+        clash.then(|| (self.load_addr as usize + self.code.len()).min(0xFFFF) as u16)
+    }
+
+    /// The generated code ($ address ranges), minus the gaps left by `org`.
+    fn code_segments(&self) -> Vec<(u32, u32)> {
+        let mut segments: Vec<(u32, u32)> = vec![];
+        let mut start = self.load_addr as u32;
+        let end = start + self.generated_code_len as u32;
+        let mut gaps = self.code_gaps.clone();
+        gaps.sort();
+        for (lo, hi) in gaps {
+            segments.push((start, lo as u32));
+            start = hi as u32;
+        }
+        segments.push((start, end));
+        segments
+    }
+
+    /// Continue the subroutine code at `target`; subs never fall through into each other, so
+    /// zero-filling the gap is safe.
+    fn org_to(&mut self, target: u16) {
+        let here = self.current_addr();
+        if target < here {
+            self.incbin_errors.push(format!(
+                "org ${target:04X}: the code has already reached ${here:04X}"
+            ));
+        } else if target > here {
+            while self.current_addr() < target {
+                self.emit(0x00);
+            }
+            self.code_gaps.push((here, target));
+        }
+    }
+
     /// Second-pass plan: these variables live in RAM (see compiler/spill.rs).
     pub fn set_spill(&mut self, plan: super::spill::SpillPlan) {
         self.spill_set = plan.vars.iter().cloned().collect();
@@ -16085,22 +16151,14 @@ impl Codegen {
         self.emit_basic_rom(true); // back to BASIC: ROM must be visible
         self.emit(0x60); // RTS — end of main program
 
+        if self.upic && !stmts.iter().any(|s| matches!(s, Stmt::Org(_))) {
+            self.org_to(super::upic::SUBS);
+        }
+
         // Pass 2: subroutine definitions (after main, so they aren't executed at startup)
         for (index, stmt) in stmts.iter().enumerate() {
             if let Stmt::Org(target) = stmt {
-                // Continue the subroutine code at `target`; subs never fall through into each
-                // other, so zero-filling the gap is safe.
-                let here = self.current_addr();
-                if *target < here {
-                    self.incbin_errors.push(format!(
-                        "org ${target:04X}: the code has already reached ${here:04X}"
-                    ));
-                } else if *target > here {
-                    while self.current_addr() < *target {
-                        self.emit(0x00);
-                    }
-                    self.code_gaps.push((here, *target));
-                }
+                self.org_to(*target);
             } else if matches!(stmt, Stmt::SubDef(..) | Stmt::FnDef(..)) {
                 self.tmp_zp = TMP_BASE; // reset scratch ZP per statement
                 self.source_line_pos = line_pos[index];
@@ -16537,6 +16595,14 @@ impl Codegen {
                 continue;
             }
             let code_end = self.load_addr as usize + self.code.len();
+            if (address as usize) < code_end && self.upic && address == super::upic::BLOCK {
+                let main_end = self.code_gaps.first().map_or(code_end, |&(lo, _)| lo as usize);
+                self.incbin_errors.push(format!(
+                    "upic load: $1000-$BFFF belongs to the picture, but the main program reaches ${:04X}; move code into subs (they are placed at $C000)",
+                    main_end.saturating_sub(1)
+                ));
+                continue;
+            }
             if (address as usize) < code_end {
                 self.incbin_errors.push(format!(
                     "incbin '{}': target ${address:04X} overlaps generated data ending at ${code_end:04X}",
@@ -16698,16 +16764,7 @@ impl Codegen {
         // (`charset on` copies/uses a 2 KB set, `chardef` writes 8 bytes).
         let code_start = self.load_addr as u32;
         let code_end = code_start + self.generated_code_len as u32;
-        // the generated code, minus the gaps left by `org`
-        let mut segments: Vec<(u32, u32)> = vec![];
-        let mut seg_start = code_start;
-        let mut gaps = self.code_gaps.clone();
-        gaps.sort();
-        for (glo, ghi) in gaps {
-            segments.push((seg_start, glo as u32));
-            seg_start = ghi as u32;
-        }
-        segments.push((seg_start, code_end));
+        let segments = self.code_segments();
         for &(lo, hi) in &self.charset_regions {
             if segments
                 .iter()

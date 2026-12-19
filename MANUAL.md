@@ -1,4 +1,4 @@
-# Ultimate Basic v1.6.9 — Language Manual
+# Ultimate Basic v1.7.0 — Language Manual
 
 Complete language and CLI reference for Ultimate Basic, a BASIC-like language that
 compiles directly to 6502 machine code for the Commodore 64. Output: `.prg` files
@@ -1039,6 +1039,44 @@ firmware) every `palette` statement skips itself, so the same program runs every
 
 See `examples/u64_palette_demo.ub` (with `u64-palette-sunset.vpl` and `u64-palette-green.vpl`).
 
+### C64 Ultimate — 16 colours on every pixel: `upic` (new in 1.7.0)
+
+```basic
+upic load "picture.upic"   # the picture goes into the program at compile time
+upic on                    # its colours, 64 MHz, the text screen goes off
+if upic() then             # 1: the picture can be shown
+  while inkey() = 0
+    upic show              # draws one frame
+    call each_frame()      # your code
+  wend
+  upic off                 # 1 MHz and the text screen again
+end
+```
+
+Shows a **UPIC picture**: 320×200, any of 16 colours on every pixel, with the picture's own RGB colours.
+It needs a **C64 Ultimate** or an **Ultimate 64 Elite-II** at **64 MHz** (*U64 Specific Settings → Turbo
+Control* = turbo registers), PAL or NTSC. The VIC-II has no such mode: its display is off, and the CPU writes
+the border colour once a pixel as the beam passes. VICE cannot show it.
+
+| Command | What it does |
+|---|---|
+| `upic load "file"` | Puts the picture into the program. A `.upic` of Upic 1.3 (49408 bytes, 384×256: the 320×200 window of the C64 screen is used), the same without its header (49152), or the 40960-byte `.bin` of VisualAssembler's Hi-Res editor. One picture per program. |
+| `upic on` | Sends the picture's colours to the Ultimate (Command Interface; without it the menu's palette stays), switches to 64 MHz and prepares the display. On a machine that cannot do it the screen stays, after up to 12 seconds (the firmware holds the CPU at 1 MHz for a while after a reset). |
+| `upic()` | 1 after a successful `upic on`, else 0. |
+| `upic show` | Waits for the picture's first raster line and draws one frame. Call it **every frame**: your code between two calls has about 100 raster lines on PAL and 50 on NTSC, at 64 MHz. A missed frame flickers. Does nothing when `upic()` is 0. |
+| `upic off` | Back to 1 MHz and the text screen. The picture's colours stay: `palette reset` restores the menu's. |
+
+**Memory.** The picture and its display code take `$1000`–`$BFFF`. The main program must end below `$1000`
+(about 2 KB; the compiler reports it when it does not). Subs and functions go to `$C000` by themselves, the
+arrays after them; together they have `$C000`–`$CFFF`. An `org` of your own replaces that place. `koala`,
+`graphics` and `charset` use memory of the picture and cannot be combined with it.
+
+Zero page, the ROMs and the interrupt state are as before after every call, so `inkey()` and `irq` handlers work
+between two frames. Interrupts wait while a frame is drawn. The border shows the picture: `color border` has no
+lasting effect.
+
+`upic` is not a reserved word: a variable may still have that name. See `examples/upic_demo.ub`.
+
 ### Keyboard
 
 ```basic
@@ -1507,6 +1545,9 @@ just zero-filled and reserved: an `incbin "f", addr` that lies wholly inside the
 into it, and `charset on` does not count the gap as code. The zero bytes are part of the `.prg`.
 `org` below the current code end is a compile-time error. Everything generated after the last
 sub (helpers, `data` tables) follows the last sub, i.e. lands above the gap.
+
+**Arrays and code at `$C000` (1.7.0).** Arrays start at `$C000`. When `org` puts code there, they move behind the
+code (before 1.7.0 they silently overwrote it); when both do not fit below `$D000`, that is a compile-time error.
 
 ### Custom charset (`charset on` / `charset off` new in 1.5.7)
 
@@ -2142,6 +2183,7 @@ The result pointer is stored in a permanent ZP pair allocated at compile time.
 | `examples/qbasic_demo.ub` | QBasic-style FUNCTION / SUB / ELSEIF / DO-LOOP / SELECT CASE / strings |
 | `examples/float_demo.ub` | SINGLE / DOUBLE floating point: `^`, SQR, SIN, ATN, EXP, LOG, `FOR … STEP 0.5`, `AS DOUBLE` function |
 | `examples/u64_palette_demo.ub` | Ultimate 64 palette: `palette "file.vpl"`, a fade with `palette 0, r, g, b`, `palette reset` |
+| `examples/upic_demo.ub` | UPIC picture on a C64 Ultimate at 64 MHz: `upic load`, `upic on`, `upic show`, `upic off` (`upic-demo.upic`) |
 
 ## CLI reference
 

@@ -1,0 +1,29 @@
+# UPIC: 320x200, any of 16 colours on every pixel, with the picture's own RGB colours.
+# Needs a C64 Ultimate or an Ultimate 64 Elite-II (64 MHz), PAL or NTSC:
+# F2 menu -> U64 Specific Settings -> Turbo Control = C64U / U64 Turbo Registers.
+# VICE cannot show it: there the program prints the text at the end.
+
+upic load "upic-demo.upic"
+
+var key = 0
+var frames: word = 0
+
+upic on
+if upic() then
+  while key = 0
+    upic show              # every frame, or the picture flickers
+    call each_frame()
+    key = inkey()
+  wend
+  upic off
+  print "frames:"; frames
+else
+  print "this picture needs 64 mhz:"
+  print "a c64 ultimate or ultimate 64 elite-ii"
+  print "turbo control = turbo registers"
+end
+
+# Your code between two frames: about 100 raster lines on PAL, 50 on NTSC.
+sub each_frame()
+  frames = frames + 1
+end

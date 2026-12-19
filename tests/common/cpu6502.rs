@@ -157,6 +157,7 @@ impl Cpu {
             0xA000..=0xBFFF if self.basic_visible() => 0xAA,
             0xD012 => self.raster_line() as u8,
             0xD011 => (self.mem[0xD011] & 0x7F) | if self.raster_line() > 255 { 0x80 } else { 0 },
+            0xD031 => 0xFF, // open bus: no turbo register on a C64
             0xDF1C if self.uci.is_some() => self.uci.as_ref().unwrap().state,
             0xDF1D if self.uci.is_some() => 0xC9,
             _ => self.mem[addr as usize],
