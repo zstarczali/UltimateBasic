@@ -1,6 +1,6 @@
 # NUltimate Basic
 
-Current version: **1.6.9** (1.6.9 = `let` as an alias of `var` (lexer `"let" => Token::Var`); 1.6.8 = `sprite multicolor` alias of `sprite multi`, compile errors (`check_errors`) for a non-constant / out-of-range sprite number (`sprite_const_id`, was a panic) and for an inline-asm branch out of range / undefined label (`assemble_inline_checked`); 1.6.7 = `palette` for the Ultimate 64 palette (`compiler/u64pal.rs`), struct defaults / nested types / struct parameters, `option strings`, byte-overflow warnings, 16-bit signed division, `$` literals over `$FFFF`; 1.6.6 = `PRINT USING` (`parse_using_format`, `f_using`), string `<` `>` (`Helper::Order`), float `RND` / `MOD`, floats in IRQ/NMI handlers (`emit_flt_handler_state`), on-demand float runtime (`float_lib::prune`), unsigned 32768-65535 literals in float statements (`stmt_is_real`), 16-bit / signed `mod` (`emit_word_mod`), arithmetic `shr`, opt-in `--basic-print`; 1.6.5 = 16-bit address expressions: `eval_addr16` / `split_const_plus_byte` in codegen.rs used by peek/poke/peek16/poke16/fill/memcopy/drawmem/save/reu, `const + byte` → `LDA/STA base,Y`; 1.6.4 = SINGLE/DOUBLE real 5-byte floating point (`codegen/float.rs` codegen, `codegen/float_lib.rs` runtime assembled by `codegen/rtasm.rs`), variables spilled to RAM when zero page runs out (`compiler/spill.rs`), 12 KB arrays at `$A000-$CFFF` with BASIC banked out, `%` binary literals, unary-minus precedence fix; 1.6.3 = QBasic-style syntax: `dim … as …` scalars and arrays of every type, `function`/`sub` with `as` types, return-by-name, `end sub`/`end if`, bare sub calls, `print a; b`, ELSEIF / DO-LOOP / WHILE-WEND / SELECT CASE, runtime strings (`codegen/strings.rs`), signed INTEGER, 16-bit for loops, recursion check; deferred work in `ROADMAP.md`; 1.6.2 = `tune` instrument modulation: `imod` / `ifilt` / `igate` / `itab`, frame-based player in `compiler/tune.rs`; 1.6.1 = `map view` smooth scrolling, `compiler/map_view.rs`, `map load` of Level Editor projects and to an address; 1.6.0 = optimised 6502 codegen, `codegen/opt.rs`; release notes in `whatnews.txt`, user docs in `README.md` / `MANUAL.md`).
+Current version: **1.7.0** (1.7.0 = `upic` pictures for the C64 Ultimate at 64 MHz (`compiler/upic.rs`), arrays behind code at `$C000` (`array_clash`); 1.6.9 = `let` as an alias of `var` (lexer `"let" => Token::Var`); 1.6.8 = `sprite multicolor` alias of `sprite multi`, compile errors (`check_errors`) for a non-constant / out-of-range sprite number (`sprite_const_id`, was a panic) and for an inline-asm branch out of range / undefined label (`assemble_inline_checked`); 1.6.7 = `palette` for the Ultimate 64 palette (`compiler/u64pal.rs`), struct defaults / nested types / struct parameters, `option strings`, byte-overflow warnings, 16-bit signed division, `$` literals over `$FFFF`; 1.6.6 = `PRINT USING` (`parse_using_format`, `f_using`), string `<` `>` (`Helper::Order`), float `RND` / `MOD`, floats in IRQ/NMI handlers (`emit_flt_handler_state`), on-demand float runtime (`float_lib::prune`), unsigned 32768-65535 literals in float statements (`stmt_is_real`), 16-bit / signed `mod` (`emit_word_mod`), arithmetic `shr`, opt-in `--basic-print`; 1.6.5 = 16-bit address expressions: `eval_addr16` / `split_const_plus_byte` in codegen.rs used by peek/poke/peek16/poke16/fill/memcopy/drawmem/save/reu, `const + byte` → `LDA/STA base,Y`; 1.6.4 = SINGLE/DOUBLE real 5-byte floating point (`codegen/float.rs` codegen, `codegen/float_lib.rs` runtime assembled by `codegen/rtasm.rs`), variables spilled to RAM when zero page runs out (`compiler/spill.rs`), 12 KB arrays at `$A000-$CFFF` with BASIC banked out, `%` binary literals, unary-minus precedence fix; 1.6.3 = QBasic-style syntax: `dim … as …` scalars and arrays of every type, `function`/`sub` with `as` types, return-by-name, `end sub`/`end if`, bare sub calls, `print a; b`, ELSEIF / DO-LOOP / WHILE-WEND / SELECT CASE, runtime strings (`codegen/strings.rs`), signed INTEGER, 16-bit for loops, recursion check; deferred work in `ROADMAP.md`; 1.6.2 = `tune` instrument modulation: `imod` / `ifilt` / `igate` / `itab`, frame-based player in `compiler/tune.rs`; 1.6.1 = `map view` smooth scrolling, `compiler/map_view.rs`, `map load` of Level Editor projects and to an address; 1.6.0 = optimised 6502 codegen, `codegen/opt.rs`; release notes in `whatnews.txt`, user docs in `README.md` / `MANUAL.md`).
 
 A custom BASIC-like language compiler targeting the Commodore 64 and Commodore 64 Ultimate. Produces `.prg` files runnable in VICE or on real hardware.
 
@@ -60,6 +60,7 @@ src/
     codegen/float_lib.rs – floating-point runtime (6502 assembly source, MFLPT format) + to_mflpt/from_mflpt
     codegen/rtasm.rs   – strict two-pass 6502 assembler used for the float runtime
     u64pal.rs          – Ultimate 64 palette: UCI routine + palette-file reader (`palette`)
+    upic.rs            – `upic` pictures: file formats, the $1000-$BFFF block; upic/driver.asm → driver.bin (built with VMA)
     spill.rs           – which variables move to RAM when zero page runs out (SpillPlan)
 examples/
   features.ub          – original feature demo
@@ -84,6 +85,7 @@ examples/
   dim_demo.ub         – DIM … AS … scalars and arrays (integer, string, double)
   qbasic_demo.ub      – QBasic-style FUNCTION / SUB / IF-ELSEIF / DO-LOOP / SELECT CASE / strings / signed INTEGER
   float_demo.ub       – SINGLE / DOUBLE floating point: ^, SQR, SIN, ATN, EXP, LOG, FOR STEP 0.5, AS DOUBLE function
+  upic_demo.ub – UPIC picture (64 MHz C64 Ultimate)
   u64_palette_demo.ub – Ultimate 64 palette: palette "file.vpl", run-time fade, palette reset
 ```
 
@@ -973,6 +975,15 @@ stored (`STA`, patched) into the command bytes, the index masked with `AND #$0F`
 `$` literal over `$FFFF` into `FixedLit(_, v, true)` like a decimal one (it was 0). Tests
 `tests/u64_palette.rs`; the test CPU models the interface (`Cpu::uci`, `Uci`) and has a GETIN key
 queue (`Cpu::keys`).
+
+### C64 Ultimate — `upic` (1.7.0)
+
+`upic load "f"` → `Stmt::Incbin` at `$1000` (zeros to `$1AFF`, driver `$1B00`, picture `$2000`-`$BFFF`), `upic on / show / off` →
+`Stmt::Sys` `$1B00 / $1B03 / $1B06`, `upic()` → `Expr::Peek($1B09)`: no AST of its own (`Parser::parse_upic`, `at_upic`:
+`upic` is contextual, not a keyword). `set_upic`: without an `org` the subs go to `$C000` (`org_to`). The driver is
+`src/compiler/upic/driver.asm`, assembled with VMA (`vma build driver.asm --raw`, then the 2 byte header dropped) into
+`driver.bin`; rebuild it when VMA's `src/upic.rs` changes. Cycle-exactness is measured by VisualAssembler's
+`tests/helpers/upic-machine.js`; here `tests/upic.rs` checks layout, calls and errors.
 
 `graphics on` and `graphics on multi` leave the display **blanked** (DEN=0). Call `display on`
 screen 10, 5, ch         # col 10, row 5 — col/row can be variables

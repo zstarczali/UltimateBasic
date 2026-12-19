@@ -28,7 +28,7 @@
 </p>
 <!-- badges:end -->
 
-Current version: **1.6.9**
+Current version: **1.7.0**
 
 A modern BASIC-like language that compiles directly to 6502 machine code for the
 **Commodore 64** and **Commodore 64 Ultimate**. It produces `.prg` files that run in
@@ -113,6 +113,14 @@ bytes. Compiler-generated helper routines are included in the same listing.
 The output uses KickAssembler syntax and can be assembled again. Known data regions—such
 as `data`, maps, sprite/character definitions, lookup tables, SID/Koala payloads, and
 `incbin` content—are emitted as `.byte` blocks instead of being mistaken for instructions.
+
+## What's new in 1.7.0
+
+- **`upic`** shows a picture with any of 16 colours on every pixel (320×200, own RGB colours) on a
+  C64 Ultimate / Ultimate 64 Elite-II at 64 MHz: `upic load "picture.upic"`, `upic on`,
+  `if upic() then`, `upic show` every frame, `upic off`. See `examples/upic_demo.ub`.
+- **Arrays no longer overwrite code at `$C000`**: when `org $C000` puts subs there, the arrays
+  move behind them.
 
 ## What's new in 1.6.9
 

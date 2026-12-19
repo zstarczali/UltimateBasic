@@ -1,5 +1,17 @@
-Ultimate Basic v1.6.9 – Release Notes
+Ultimate Basic v1.7.0 – Release Notes
 ======================================
+
+2026-12-19 – Release 1.7.0: UPIC pictures
+------------------------------------------------------------------
+  New
+  - upic load "picture.upic", upic on, upic(), upic show, upic off:
+    a 320x200 picture with any of 16 colours on every pixel and its own
+    RGB colours, on a C64 Ultimate / Ultimate 64 Elite-II at 64 MHz.
+    Example: examples/upic_demo.ub.
+  Fixed
+  - org $C000 together with arrays: the arrays overwrote the code placed
+    there. They move behind it now; when both do not fit below $D000,
+    the compiler says so.
 
 2026-11-27 – Release 1.6.9: let
 ------------------------------------------------------------------
