@@ -1,11 +1,14 @@
-; Ultimate Basic 64 (native) - the swapper at $CE00-$CFFF (programs built on the C64 leave it alone).
+; Ultimate Basic 64 (native) - the swapper at $CC00-$CFFF (programs built on the C64 leave it alone).
 ; The IDE copies it there at start. Every entry first saves $0002-$CFFF (the whole IDE) to REU bank 3,
 ; uses $0801+ for the job, then brings the IDE back with one REU fetch done at the entry's own stack
 ; depth (no JSR in flight), so the restored stack page holds the IDE's return address unchanged.
-;   $CE00 run     - program from REU bank 2 to $0801, JSR $080D; RESTORE (NMI) comes back too
-;   $CE03 savep   - save REU bank 2 $0801.. as a PRG
-;   $CE06 loadf   - read a SEQ file into REU bank 4 at $0801..; RES = length
-;   $CE09 saves   - write REU bank 4 $0801.. (LEN bytes) to a SEQ file
+;   $CC00 run     - program from REU bank 2 to $0801, JSR $080D; RESTORE (NMI) comes back too
+;   $CC03 savep   - save REU bank 2 $0801.. as a PRG
+;   $CC06 loadf   - read a SEQ file into REU bank 4 at $0801..; RES = length
+;   $CC09 saves   - write REU bank 4 $0801.. (LEN bytes) to a SEQ file
+;   $CC0C comp    - the compiler (REU bank 5, LEN bytes) to $0801, JSR $080D; its result block
+;                   $A7E0-$A7FF goes to REU bank 7 $FFE0 (the IDE fetches it after the restore)
+;   $CC0F loadc   - LOAD the PRG named in NAMEBUF to $0801 and keep it in REU bank 5; RES = length
 ; Results (written after the restore): RES_LO/RES_HI, RES_ERR (1 = error, code in RES_LO).
 
 NAMEBUF = $02A7          ; file name (with ",S,R" / ",S,W")
@@ -19,13 +22,15 @@ SAVSP   = $02C7
 PTR     = $FB
 CNT     = $FD
 
-* = $CE00
+* = $CC00
     JMP run
     JMP savep
     JMP loadf
     JMP saves
+    JMP comp
+    JMP loadc
 nmi_ignore:
-    RTI                  ; $CE0C: the IDE's NMI vector (RESTORE does nothing)
+    RTI                  ; $CC0C: the IDE's NMI vector (RESTORE does nothing)
 
 ; stash (A = $90) / fetch (A = $91) LEN bytes between $0801 and REU bank X, offset $0801
 xfer:
@@ -47,7 +52,7 @@ xfer:
 ; back: bring the IDE back from bank 3 (X, Y and C are the results; V = 0) and return to it. The fetch
 ; runs with SP where the entry left it, so the stack page comes back with the IDE's return address.
 snap:
-    BIT $CE00            ; the JMP opcode $4C has bit 6 set: V = 1
+    BIT $CC00            ; the JMP opcode $4C has bit 6 set: V = 1
     LDA #$90
     BNE swap
 back:
@@ -177,7 +182,7 @@ lf_byte:
     INC PTR+1
 lf_st:
     LDA PTR+1
-    CMP #$CD
+    CMP #$CC
     BCS lf_end
     LDA $90
     BEQ lf_byte
@@ -243,6 +248,7 @@ sv_end:
     JSR close2
     LDX #0
     CLC
+    JMP back
 
 ; OPEN 2,DEV,2,name ; PTR = $0801
 open2:
@@ -261,3 +267,69 @@ close2:
     JSR $FFCC
     LDA #2
     JMP $FFC3
+
+comp:
+    TSX
+    STX SAVSP
+    JSR snap
+    LDA #$91
+    LDX #5
+    JSR xfer
+    LDA #$36
+    STA $01
+    JSR $080D
+    LDA #$36             ; (an Ultimate Basic program may end with the BASIC ROM banked in)
+    STA $01
+    LDA #$E0             ; result block -> REU bank 7 $FFE0
+    STA $DF02
+    STA $DF04
+    LDA #$A7
+    STA $DF03
+    LDA #$FF
+    STA $DF05
+    LDA #7
+    STA $DF06
+    LDA #32
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$90
+    STA $DF01
+    LDX SAVSP
+    TXS
+    LDX #0
+    CLC
+    JMP back
+
+loadc:
+    TSX
+    STX SAVSP
+    JSR snap
+    JSR setnam
+    LDA #1
+    LDX DEV
+    LDY #0
+    JSR $FFBA
+    LDA #0
+    LDX #$01
+    LDY #$08
+    JSR $FFD5            ; LOAD to $0801
+    BCS lc_err
+    SEC
+    TXA
+    SBC #$01
+    STA LEN
+    TYA
+    SBC #$08
+    STA LEN+1
+    LDA #$90
+    LDX #5
+    JSR xfer
+    LDX LEN
+    LDY LEN+1
+    CLC
+    JMP back
+lc_err:
+    TAX
+    SEC
+    JMP back

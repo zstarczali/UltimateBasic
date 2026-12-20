@@ -12,12 +12,22 @@ const F1: u8 = 133;
 const F2: u8 = 137;
 const CTRL_X: u8 = 24;
 
-fn ide_prg() -> Vec<u8> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ide.ub");
+fn build(file: &str) -> Vec<u8> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native").join(file);
     let src = std::fs::read_to_string(&path).unwrap();
     let r = compile_with_path(&src, &CompileOptions::default(), Some(&path));
-    assert!(r.errors.is_empty(), "ide.ub: {:?}", r.errors);
+    assert!(r.errors.is_empty(), "{file}: {:?}", r.errors);
     r.prg
+}
+
+/// The IDE with a REU and the start disk (the compiler UB64C on it).
+fn machine() -> Cpu {
+    static PRGS: std::sync::OnceLock<(Vec<u8>, Vec<u8>)> = std::sync::OnceLock::new();
+    let (ide, comp) = PRGS.get_or_init(|| (build("ide.ub"), build("compiler.ub")));
+    let mut cpu = Cpu::new(ide);
+    cpu.reu = Some(Reu::new(512 * 1024));
+    cpu.disk.insert(b"UB64C".to_vec(), comp.clone());
+    cpu
 }
 
 /// ASCII text -> the keys that type it (lower case unshifted, upper case shifted).
@@ -38,8 +48,7 @@ struct Session {
 
 impl Session {
     fn run(keys: Vec<u8>) -> Session {
-        let mut cpu = Cpu::new(&ide_prg());
-        cpu.reu = Some(Reu::new(512 * 1024));
+        let mut cpu = machine();
         cpu.keys.extend(keys);
         cpu.keys.extend([CTRL_X, b'Y']);
         cpu.run(400_000_000);
@@ -48,8 +57,7 @@ impl Session {
 
     /// Type the keys and stop when the IDE waits for the next one.
     fn stop(keys: Vec<u8>) -> Session {
-        let mut cpu = Cpu::new(&ide_prg());
-        cpu.reu = Some(Reu::new(512 * 1024));
+        let mut cpu = machine();
         cpu.keys.extend(keys);
         cpu.halt_when_idle = true;
         cpu.run(400_000_000);
@@ -138,4 +146,46 @@ fn debug_status() {
         let shadow: String = (0..3).map(|r| String::from_utf8_lossy(&s.cpu.mem[0xC400 + r * 80..0xC400 + r * 80 + 80]).trim_end().to_string() + "|").collect();
         println!("{:?} -> {} / {}", src, s.status(), shadow);
     }
+}
+
+#[test]
+#[ignore]
+fn debug_start() {
+    let s = Session::stop(vec![]);
+    let m = &s.cpu.mem;
+    let reu = &s.cpu.reu.as_ref().unwrap().mem;
+    println!("CLEN {:02x}{:02x} status {}", m[0xA7DD], m[0xA7DC], s.status());
+    println!("bank5 {:02x?}", &reu[5 * 0x10000 + 0x0801..5 * 0x10000 + 0x0811]);
+    println!("ram   {:02x?}", &m[0x0801..0x0811]);
+    let comp = build("compiler.ub");
+    let ide = build("ide.ub");
+    let b5 = &reu[5 * 0x10000 + 0x0801..5 * 0x10000 + 0x0801 + 2000];
+    println!("bank5==comp {} bank5==ide {}", b5 == &comp[2..2002], b5 == &ide[2..2002]);
+    println!("comp {:02x?}\nide  {:02x?}\nb5   {:02x?}", &comp[0x20..0x30], &ide[0x20..0x30], &b5[0x1e..0x2e]);
+}
+
+#[test]
+#[ignore]
+fn debug_trace() {
+    let mut cpu = machine();
+    cpu.keys.extend(keys_for("print 1\n"));
+    cpu.keys.push_back(F2);
+    cpu.halt_when_idle = true;
+    let mut on = false;
+    let mut prev = 0u16;
+    let mut jumps = vec![];
+    while cpu.step() {
+        if cpu.pc == 0xCC0C { on = true; println!("LEN {:02x?} regs before", &cpu.mem[0x2C2..0x2C4]); }
+        if on && cpu.pc == 0x080D { println!("at 080d: {:02x?} reu regs {:02x?}", &cpu.mem[0x0829..0x0831], cpu.reu.as_ref().unwrap().regs); }
+        if on && (cpu.pc < prev || cpu.pc > prev.wrapping_add(3)) {
+            jumps.push((prev, cpu.pc));
+        }
+        prev = cpu.pc;
+        if on && cpu.pc == 0xCC0F { break; }
+        if cpu.steps > 300_000_000 { break; }
+    }
+    // squeeze repeats
+    let mut seen = std::collections::HashSet::new();
+    for (a, b) in jumps { if seen.insert((a, b)) { print!("{:04x}>{:04x} ", a, b); } }
+    println!();
 }

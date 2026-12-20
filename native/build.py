@@ -90,6 +90,7 @@ MESSAGES = [
     ("COMPILE_FIRST", "fix the errors first (f2)"),
     ("RETURN", "return without gosub"),
     ("NOTSUP", "not supported by ub64: "),
+    ("NOCOMP", "the compiler (ub64c) was not found on the start disk"),
 ]
 
 TABLES_ROWS = 25
@@ -204,7 +205,7 @@ def main():
     _, stub = vma(vma_exe, "stub")
     if len(rt) > 0x600:
         sys.exit("rt.bin too large: %d" % len(rt))
-    if len(stub) > 0x200:
+    if len(stub) > 0x400:
         sys.exit("stub.bin too large: %d" % len(stub))
     load, core = vma(vma_exe, "core")
     assert load == 0x8800, hex(load)
@@ -214,8 +215,8 @@ def main():
           (len(rt), len(stub), code_end - 1, 0x8800 + len(core) - 1))
     if code_end > 0x9A00:
         sys.exit("core code reaches the font at $9A00")
-    if len(rt) > 0x500:
-        sys.exit("rt.bin reaches the swapper image at $A500")
+    if len(rt) > 0x700:
+        sys.exit("rt.bin reaches the cells at $A700")
     ssyms = symbols("stub")
     rsyms = symbols("rt")
 
@@ -230,7 +231,7 @@ def main():
         g.append("const C_%s = $%04X" % (e.upper(), a))
     g.append("")
     g.append("# swapper (stub.asm) entries")
-    for e, a in jump_table("stub", 0xCE00, "nmi_ignore"):
+    for e, a in jump_table("stub", 0xCC00, "nmi_ignore"):
         g.append("const S_%s = $%04X" % (e.upper(), a))
     g.append("const S_NMI_IGNORE = $%04X" % ssyms["nmi_ignore"])
     g.append("")
@@ -244,15 +245,20 @@ def main():
     write(os.path.join(HERE, "gen.ub"), "\n".join(g) + "\n")
 
     ub = find_ub()
-    src = os.path.join(HERE, "ide.ub")
-    if os.path.exists(src):
-        out = os.path.join(HERE, "ide.prg")
-        r = subprocess.run([ub, "build", src, "-o", out, "--d64", os.path.join(HERE, "ide.d64")],
-                           capture_output=True, text=True, cwd=HERE)
-        print(r.stdout[-3000:], r.stderr[-3000:])
+    comp = os.path.join(HERE, "ub64c.prg")
+    for src, out, extra in (("compiler.ub", comp, []),
+                            ("ide.ub", os.path.join(HERE, "ide.prg"),
+                             ["--d64", os.path.join(HERE, "ide.d64"), "--add", comp])):
+        r = subprocess.run([ub, "build", src, "-o", out] + extra, capture_output=True, text=True, cwd=HERE)
+        tail = [l for l in r.stdout.splitlines() if "->" in l or "error" in l.lower() or l.startswith("  ")]
+        print("\n".join(tail[-6:]), r.stderr[-3000:])
         if r.returncode != 0:
-            sys.exit("ub build failed")
-
+            print(r.stdout[-3000:])
+            sys.exit("ub build %s failed" % src)
+    end = 0x0801 + os.path.getsize(comp) - 2
+    print("ub64c.prg $0801-$%04X" % (end - 1))
+    if end > 0x8800:
+        sys.exit("the compiler reaches the core at $8800")
 
 if __name__ == "__main__":
     main()

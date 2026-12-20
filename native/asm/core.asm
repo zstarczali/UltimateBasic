@@ -3,10 +3,11 @@
 ; table; parameters and results are in the cell page at $A700 (see gen.ub for the names).
 ;
 ; Memory of the IDE:
-;   $8800-$99FF this code      $9A00-$9FFF font       $A000-$A4FF run-time image   $A500-$A6FF swapper image
+;   $0801-$7FFF the editor (ide.ub) or the compiler (compiler.ub, swapped in from REU bank 5)
+;   $8000-$83FF swapper image  $8800-$99FF this code   $9A00-$9FFF font   $A000-$A6FF run-time image
 ;   $A700 cells / LBUF         $A800-$AFFF line table $B000-$BBFF symbols          $BC00 tokens, operators
 ;   $BD00-$BEFF fix-ups        $BF00-$BFFF block stack
-;   $C000-$C3FF Ultimate Basic (spilled variables)   $C400-$CBCF shadow text (80 x 25)   $CE00-$CFFF swapper
+;   $C000-$C3FF Ultimate Basic (spilled variables)   $C400-$CBCF shadow text (80 x 25)   $CC00-$CFFF swapper (image at $8000)
 ;   $D000 colours (RAM under the I/O, written with the I/O banked out)   $E000 bitmap (VIC bank 3)
 ; REU: banks 0-1 source lines (1024 slots of 128 bytes), 2 program, 3 IDE snapshot, 4 file buffer, 7 recovery.
 ; Runs with $01 = $36 (BASIC banked out). Uses no zero page: pointers are in the code (self-modifying).
@@ -45,7 +46,7 @@ SYMTAB  = $B000
 SHADOW  = $C400
 MATRIX  = $D000
 BITMAP  = $E000
-STUBADR = $CE00
+STUBADR = $CC00
 MAXLINES = 1024
 MAXSYMS = 192
 
@@ -89,6 +90,10 @@ in_stub:
     STA STUBADR,X
     LDA stub_img+$100,X
     STA STUBADR+$100,X
+    LDA stub_img+$200,X
+    STA STUBADR+$200,X
+    LDA stub_img+$300,X
+    STA STUBADR+$300,X
     INX
     BNE in_stub
     LDA #0
@@ -1241,5 +1246,4 @@ core_end:
 
     .incbin "rt.bin", $A000
 rt_img = $A000
-    .incbin "stub.bin", $A500
-stub_img = $A500
+stub_img = $8000

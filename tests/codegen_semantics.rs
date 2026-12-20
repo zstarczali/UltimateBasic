@@ -1328,19 +1328,44 @@ fn out_of_zero_page_moves_variables_to_ram() {
     }
 }
 
-/// When nothing can move (sub parameters always stay in zero page), the
-/// original error remains.
+/// When nothing can move (sub parameters always stay in zero page, and a call
+/// chain needs every parameter at once), the original error remains.
 #[test]
 fn zero_page_error_when_nothing_can_move() {
-    let mut src = String::new();
+    let mut src = String::from("s0(0)\n");
     for k in 0..45 {
-        src += &format!("sub s{k}(p{k})\n  print p{k}\nend\ns{k}({k})\n");
+        let call = if k < 44 { format!("  s{}(p{k} + 1)\n", k + 1) } else { String::new() };
+        src += &format!("sub s{k}(p{k})\n  print p{k}\n{call}end\n");
     }
     let res = ultimate_basic::compiler::compile(
         &src,
         &ultimate_basic::compiler::CompileOptions { basic_stub: false, explicit: false, basic_print: false },
     );
     assert!(res.errors.iter().any(|e| e.contains("out of zero page")), "{:?}", res.errors);
+}
+
+/// Routines that are never active at the same time share parameter slots when zero page runs
+/// out: 45 one-parameter subs called from the main program fit.
+#[test]
+fn independent_subs_share_parameter_slots() {
+    let mut src = String::new();
+    for k in 0..45 {
+        src += &format!("sub s{k}(p{k})\n  print p{k} + 1\nend\ns{k}({k})\n");
+    }
+    let r = run_src(&src);
+    let want: String = (0..45).map(|k| format!("{}\r", k + 1)).collect();
+    assert_eq!(r.output(), want);
+}
+
+/// A value kept in scratch zero page survives a function called later in the same statement
+/// (the function's statements reuse the scratch pool).
+#[test]
+fn scratch_survives_function_call() {
+    let r = run_src(
+        "var cy = 0\nvar cx = 3\nvar w: word = 0\nfn row_addr(r): word\n  w = r\n  return w * 80 + $C400\nend\nsub put(c)\n  poke row_addr(cy) + cx, c\nend\nput(65)\nvar v = 7 + row_addr(1) - $C400\n",
+    );
+    assert_eq!(r.mem(0xC403), 65);
+    assert_eq!(r.byte("v"), 87);
 }
 
 /// `word var + byte var` as an address is a full 16-bit add (crosses the page here).

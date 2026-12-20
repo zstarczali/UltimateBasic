@@ -80,11 +80,13 @@ const C_ROW_LEN = $8854
 const C_SYM_PTR = $8857
 
 # swapper (stub.asm) entries
-const S_RUN = $CE00
-const S_SAVEP = $CE03
-const S_LOADF = $CE06
-const S_SAVES = $CE09
-const S_NMI_IGNORE = $CE0C
+const S_RUN = $CC00
+const S_SAVEP = $CC03
+const S_LOADF = $CC06
+const S_SAVES = $CC09
+const S_COMP = $CC0C
+const S_LOADC = $CC0F
+const S_NMI_IGNORE = $CC12
 
 # keywords
 const K_VAR = 1
@@ -230,3 +232,4 @@ const M_FRESH = 58
 const M_COMPILE_FIRST = 59
 const M_RETURN = 60
 const M_NOTSUP = 61
+const M_NOCOMP = 62

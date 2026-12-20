@@ -1,0 +1,120 @@
+# Ultimate Basic 64 - memory and constants shared by the IDE (ide.ub) and the compiler (compiler.ub)
+
+# ------------------------------------------------------------------ memory (see core.asm)
+const P0 = $A700
+const P1 = $A701
+const P2 = $A702
+const P3 = $A703
+const P4 = $A704
+const P6 = $A706
+const CUR_COL = $A708
+const CUR_ROW = $A709
+const LCOUNT = $A70A
+const OUTPC = $A70C
+const R0 = $A70E
+const IDLEN = $A710
+const IDBUF = $A711
+const SYMPTR = $A721
+const FBPC = $A723
+const FNLEN = $A72C
+const FNAME = $A72D
+const DEVICE = $A73D
+const PBUF = $A740
+const ERRNAME = $A760
+const LBUF = $A780
+const SHADOW = $C400
+
+# swapper parameters
+const NAMEBUF = $02A7
+const NAMELEN = $02C0
+const SDEV = $02C1
+const SLEN = $02C2
+const RES_LO = $02C4
+const RES_HI = $02C5
+const RES_ERR = $02C6
+
+# tokens of the current line
+const TT = $BC00
+const TL = $BC28
+const TH = $BC50
+const TPOS = $BC78
+const TLEN = $BCA0
+const MAXTOK = 39
+# operator stack of the expression compiler
+const OPS = $BCC8
+const OPA = $BCD8
+const OPC = $BCE8
+# forward references
+const FXL = $BD00
+const FXH = $BD80
+const FXS = $BE00
+# block stack
+const BT = $BF00
+const BAL = $BF10
+const BAH = $BF20
+const BBL = $BF30
+const BBH = $BF40
+const BCL = $BF50
+const BCH = $BF60
+const BV = $BF70
+const BLL = $BF80
+const BLH = $BF90
+const BSL = $BFA0
+const BSH = $BFB0
+const BNL = $BFC0
+const BNH = $BFD0
+const BX = $BFE0
+# routine parameters (symbols) while a sub header is compiled
+const PLIST = $BFF0
+
+# token types
+const T_EOL = 0
+const T_NUM = 1
+const T_ID = 2
+const T_STR = 3
+const T_KW = 4
+const T_OP = 5
+# two-character operators (single ones are their ASCII code)
+const O_LE = 1
+const O_GE = 2
+const O_NE = 3
+const O_EQ2 = 4
+const O_ADDEQ = 5
+const O_SUBEQ = 6
+const O_MULEQ = 7
+const O_DIVEQ = 8
+
+# symbol kinds
+const S_BYTE = 1
+const S_WORD = 2
+const S_CONST = 3
+const S_ARR = 4
+const S_ARRW = 5
+const S_LABEL = 6
+const S_ROUT = 7
+
+# blocks
+const B_IF = 1
+const B_IF1 = 2
+const B_WHILE = 3
+const B_DO = 4
+const B_LOOP = 5
+const B_REPEAT = 6
+const B_FOR = 7
+const B_SUB = 8
+const B_SELECT = 9
+
+const VARBASE = $C000
+const ARRBASE = $C200
+const ARREND = $CB00
+const CODEEND = $C000
+
+
+# compiler -> IDE result block (the swapper copies it through REU bank 7 $FFE0)
+const RS_BLOCK = $A7E0
+const RS_ERR = $A7E0
+const RS_LINE = $A7E1
+const RS_NAME = $A7E3
+const RS_PC = $A7E4
+const RS_ENAME = $A7E8
+const CLEN = $A7DC          # length of the compiler image in REU bank 5

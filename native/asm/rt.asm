@@ -2,10 +2,10 @@
 ; The compiler on the C64 copies this image to $0801 at the start of every program it builds;
 ; the generated code follows it (at rt_end) and calls the routines through the jump table.
 ;
-; Evaluation stack: ESP counts the entries, low bytes at $CD00+, high bytes at $CD80+, so the
-; top of the stack is at $CCFF+ESP / $CD7F+ESP. Binary operators take the right operand in A/Y
+; Evaluation stack: ESP counts the entries, low bytes at $CB00+, high bytes at $CB80+, so the
+; top of the stack is at $CAFF+ESP / $CB7F+ESP. Binary operators take the right operand in A/Y
 ; (low/high) and the left one on the stack top, and leave the result there.
-; Variables live at $C000-$C1FF, arrays at $C200-$CCFF (zeroed by rt_init); $CE00-$CFFF holds the
+; Variables live at $C000-$C1FF, arrays at $C200-$CAFF (zeroed by rt_init); $CC00-$CFFF holds the
 ; IDE's swapper while a program runs from the IDE.
 
 ESP   = $02
@@ -18,8 +18,8 @@ T5    = $27
 SEED  = $28
 SAVSP = $2A
 PTR   = $FB
-STLO  = $CCFF
-STHI  = $CD7F
+STLO  = $CAFF
+STHI  = $CB7F
 CHROUT = $FFD2
 GETIN  = $FFE4
 
@@ -87,7 +87,7 @@ ri_byte:
     INY
     BNE ri_byte
     INX
-    CPX #$CD
+    CPX #$CB
     BNE ri_page
     LDA $D012
     ORA #1

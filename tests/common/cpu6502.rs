@@ -40,6 +40,10 @@ pub struct Cpu {
     pub uci: Option<Uci>,
     /// RAM Expansion Unit at $DF00-$DF0A (None: no REU).
     pub reu: Option<Reu>,
+    /// Files for KERNAL LOAD (SETNAM name in PETSCII -> PRG bytes with the load address).
+    pub disk: std::collections::HashMap<Vec<u8>, Vec<u8>>,
+    file_name: Vec<u8>,
+    file_sec: u8,
     /// Stop (step returns false) when GETIN is called with no key left.
     pub halt_when_idle: bool,
     halted: bool,
@@ -102,6 +106,9 @@ impl Cpu {
             uci: None,
             reu: None,
             halt_when_idle: false,
+            disk: Default::default(),
+            file_name: vec![],
+            file_sec: 0,
             halted: false,
         }
     }
@@ -159,6 +166,34 @@ impl Cpu {
             0xFFF0 if self.c => {
                 let col = self.output.iter().rev().take_while(|&&b| b != 0x0D).count();
                 self.y = (col % 40) as u8;
+            }
+            0xFFBD => {
+                // SETNAM: A = length, X/Y = name
+                let at = u16::from_le_bytes([self.x, self.y]) as usize;
+                self.file_name = self.mem[at..at + self.a as usize].to_vec();
+            }
+            0xFFBA => self.file_sec = self.y, // SETLFS
+            0xFFD5 if self.a == 0 => {
+                // LOAD: secondary 0 -> to X/Y, else to the file's address; X/Y = end, C = error
+                match self.disk.get(&self.file_name).cloned() {
+                    Some(f) if f.len() >= 2 => {
+                        let to = if self.file_sec == 0 {
+                            u16::from_le_bytes([self.x, self.y])
+                        } else {
+                            u16::from_le_bytes([f[0], f[1]])
+                        } as usize;
+                        self.mem[to..to + f.len() - 2].copy_from_slice(&f[2..]);
+                        let end = (to + f.len() - 2) as u16;
+                        self.x = end as u8;
+                        self.y = (end >> 8) as u8;
+                        return;
+                    }
+                    _ => {
+                        self.a = 4; // FILE NOT FOUND
+                        self.c = true;
+                        return;
+                    }
+                }
             }
             BASIN => {
                 let k = self.input.pop_front().unwrap_or(0x0D);

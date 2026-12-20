@@ -92,7 +92,7 @@
 .label sp_loop=$0cab
 .label sp_done=$0cb3
 .label rt_end=$0cb4
-.label STLO=$ccff
-.label STHI=$cd7f
+.label STLO=$caff
+.label STHI=$cb7f
 .label CHROUT=$ffd2
 .label GETIN=$ffe4
