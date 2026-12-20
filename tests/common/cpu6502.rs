@@ -175,7 +175,8 @@ impl Cpu {
             0xFFBA => self.file_sec = self.y, // SETLFS
             0xFFD5 if self.a == 0 => {
                 // LOAD: secondary 0 -> to X/Y, else to the file's address; X/Y = end, C = error
-                match self.disk.get(&self.file_name).cloned() {
+                let file = if self.file_name == b"$" { Some(self.directory()) } else { self.disk.get(&self.file_name).cloned() };
+                match file {
                     Some(f) if f.len() >= 2 => {
                         let to = if self.file_sec == 0 {
                             u16::from_le_bytes([self.x, self.y])
@@ -204,6 +205,35 @@ impl Cpu {
             _ => {}
         }
         self.c = false;
+    }
+
+    /// LOAD "$": the disk's directory as a BASIC program at $0801, like a 1541 sends it.
+    fn directory(&self) -> Vec<u8> {
+        let mut lines: Vec<(u16, Vec<u8>)> = vec![(0, b"\x12\"UB64 DISK       \" 01 2A".to_vec())];
+        let mut names: Vec<&Vec<u8>> = self.disk.keys().collect();
+        names.sort();
+        for n in names {
+            let f = &self.disk[n];
+            let mut t = b"   \"".to_vec();
+            t.extend_from_slice(n);
+            t.push(b'"');
+            t.extend(std::iter::repeat(b' ').take(17 - n.len().min(16)));
+            t.extend_from_slice(if f.first() == Some(&1) && f.get(1) == Some(&8) { b"PRG" } else { b"SEQ" });
+            lines.push((((f.len() + 253) / 254) as u16, t));
+        }
+        lines.push((600, b"BLOCKS FREE.".to_vec()));
+        let mut out = vec![0x01, 0x08];
+        let mut at = 0x0801usize;
+        for (num, text) in lines {
+            let next = at + 4 + text.len() + 1;
+            out.extend_from_slice(&(next as u16).to_le_bytes());
+            out.extend_from_slice(&num.to_le_bytes());
+            out.extend_from_slice(&text);
+            out.push(0);
+            at = next;
+        }
+        out.extend_from_slice(&[0, 0]);
+        out
     }
 
     /// PAL raster line derived from the cycle count (63 cycles x 312 lines).

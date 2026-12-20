@@ -17,7 +17,6 @@
 .label C_COM=$00e0
 .label C_TEXT=$00f0
 .label MAXLINES=$0400
-.label BOXBUF=$7e40
 .label stub_img=$8000
 .label rt_img=$8260
 .label init=$885d
@@ -434,6 +433,7 @@
 .label LTLO=$a800
 .label LTHI=$ac00
 .label SYMTAB=$b000
+.label BOXBUF=$c240
 .label SHADOW=$c400
 .label STUBADR=$cc00
 .label MATRIX=$d000

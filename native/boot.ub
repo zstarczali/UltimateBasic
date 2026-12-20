@@ -1,0 +1,15 @@
+# Ultimate Basic 64 - the first file on the IDE's disk: says what is coming, then loads the IDE
+# (a 40 KB program) from the same drive and runs it. Built by native/build.py.
+poke $D020, 6
+poke $D021, 6
+color text 1
+cls
+cursor 8, 10
+print "ULTIMATE BASIC 64 IDE"
+cursor 8, 12
+print "LOADING THE IDE..."
+cursor 8, 14
+print "(NEEDS A REU)"
+chain "IDE", peek($BA)
+cursor 8, 16
+print "IDE NOT FOUND ON THE DISK"

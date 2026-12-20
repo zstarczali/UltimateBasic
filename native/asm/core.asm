@@ -7,7 +7,7 @@
 ;   $8000 swapper image  $8260 run-time image  $8800-$A0EF this code  $A0F0-$A6FF font
 ;   $A700 cells / LBUF         $A800-$AFFF line table $B000-$BBFF symbols          $BC00 tokens, operators
 ;   $BD00-$BEFF fix-ups        $BF00-$BFFF block stack
-;   $C000-$C3FF Ultimate Basic (spilled variables)   $C400-$CBCF shadow text (80 x 25)   $CC00-$CFFF swapper (image at $8000)
+;   $C000-$C0FF spilled variables, $C100-$C3F7 IDE buffers   $C400-$CBCF shadow text (80 x 25)   $CC00-$CFFF swapper (image at $8000)
 ;   $D000 colours (RAM under the I/O, written with the I/O banked out)   $E000 bitmap (VIC bank 3)
 ; REU: banks 0-1 source lines (1024 slots of 128 bytes), 2 program, 3 IDE snapshot, 4 file buffer, 7 recovery.
 ; Runs with $01 = $36 (BASIC banked out). Uses no zero page: pointers are in the code (self-modifying).
@@ -245,7 +245,7 @@ C_TRACK  = $00           ; the scroll bar track (not shown)
 C_THUMB  = $C0           ; grey: the thumb
 C_MENU   = $16           ; white on blue
 C_MENUHI = $03           ; black on cyan: the open menu, the file's tab
-BOXBUF   = $7E40         ; menu box text: 20 characters per row
+BOXBUF   = $C240         ; menu box text: 20 characters per row
 C_CURSOR = $10           ; white: the cursor's cell
 C_SEL    = $1C           ; white on grey: the selection
 C_BOX    = $16           ; white on blue: an open menu

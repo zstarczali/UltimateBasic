@@ -386,6 +386,11 @@ def main():
     for e, a in jump_table("stub", 0xCC00, "nmi_ignore"):
         g.append("const S_%s = $%04X" % (e.upper(), a))
     g.append("const S_NMI_IGNORE = $%04X" % ssyms["nmi_ignore"])
+    # xfer's REU address hi operand (LDX #$08 / STX $DF03 / LDX #$08 / STX $DF05)
+    xi = bytes(stub).find(bytes([0xA2, 0x08, 0x8E, 0x03, 0xDF, 0xA2, 0x08, 0x8E, 0x05, 0xDF]))
+    if xi < 0:
+        sys.exit("stub.asm: xfer's REU address code not found")
+    g.append("const S_XHI = $%04X" % (0xCC00 + xi + 6))
     g.append("")
     g.append("# keywords")
     for i, kw in enumerate(KEYWORDS):
@@ -397,7 +402,7 @@ def main():
     write(os.path.join(HERE, "gen.ub"), "\n".join(g) + "\n")
 
     # splash.txt + help.txt -> ub64help.prg ($0801 like every file loadc loads; the IDE keeps it in
-    # REU bank 4): 11 rows of 40 characters of the opening screen, the number of help lines (word)
+    # REU bank 5 at $8801, above the compiler): 11 rows of 40 characters of the opening screen, the number of help lines (word)
     # at 440, the help lines from 512, 80 characters each
     sp = open(os.path.join(HERE, "splash.txt"), encoding="utf-8").read().splitlines()
     if len(sp) > 11 or any(len(l) > 40 for l in sp):
@@ -413,15 +418,35 @@ def main():
         hb += line.encode("ascii").ljust(80, b" ")
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
-    if 0x0801 + len(hb) > 0xCC00:
+    if len(hb) > 0x77FE:   # REU bank 5 from $8801
         sys.exit("ub64help.prg is too long")
 
     ub = find_ub()
     comp = os.path.join(HERE, "ub64c.prg")
     for src, out, extra in (("compiler.ub", comp, []),
-                            ("ide.ub", os.path.join(HERE, "ide.prg"),
-                             ["--d64", os.path.join(HERE, "ide.d64"), "--add", comp, "--add", helpprg])):
+                            ("ide.ub", os.path.join(HERE, "ide.prg"), []),
+                            # the disk: BOOT first (it says "loading" and chains IDE), then the rest
+                            ("boot.ub", os.path.join(HERE, "boot.prg"),
+                             ["--d64", os.path.join(HERE, "ide.d64"), "--add", os.path.join(HERE, "ide.prg"),
+                              "--add", comp, "--add", helpprg])):
+        if src == "ide.ub":
+            extra = ["--asm"]
         r = subprocess.run([ub, "build", src, "-o", out] + extra, capture_output=True, text=True, cwd=HERE)
+        if src == "ide.ub" and r.returncode == 0:
+            # the editor's code must stay below the stub ($8000), its RAM variables below the buffers ($C100)
+            lst = open(out[:-4] + ".asm", encoding="utf-8", errors="replace").read()
+            # (the org gap before $B000 is listed as BRKs)
+            code = [int(a, 16) for a in re.findall(r"^\s+(?!brk)[a-z]{3}\b.*; \$([0-9A-F]{4}):", lst, re.M)]
+            code_end = max(a for a in code if a < 0x8000)
+            high = [a for a in code if a >= 0xB000]
+            print("editor code ends $%04X, $B000-$%04X" % (code_end, max(high) if high else 0xB000))
+            if high and max(high) >= 0xBDF0:
+                sys.exit("the editor's code at $B000 reaches load_meta's page at $BE00")
+            if code_end >= 0x7FF0:
+                sys.exit("the editor's code reaches the stub at $8000")
+            spill = [int(a, 16) for a in re.findall(r"RAM:\$([0-9A-F]{4})", r.stdout)]
+            if spill and max(spill) + 2 > 0xC100:
+                sys.exit("the IDE's RAM variables reach the buffers at $C100")
         tail = [l for l in r.stdout.splitlines() if "->" in l or "error" in l.lower() or l.startswith("  ")]
         print("\n".join(tail[-6:]), r.stderr[-3000:])
         if r.returncode != 0:

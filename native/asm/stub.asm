@@ -8,7 +8,7 @@
 ;   $CC09 saves   - write REU bank 4 $0801.. (LEN bytes) to a SEQ file
 ;   $CC0C comp    - the compiler (REU bank 5, LEN bytes) to $0801, JSR $080D; its result block
 ;                   $A7E0-$A7FF goes to REU bank 7 $FFE0 (the IDE fetches it after the restore)
-;   $CC0F loadc   - LOAD the PRG named in NAMEBUF to $0801 and keep it in REU bank SBANK; RES = length
+;   $CC0F loadc   - LOAD the PRG named in NAMEBUF to $0801 and keep it in REU bank SBANK (at S_XHI * 256 + 1); RES = length
 ; Results (written after the restore): RES_LO/RES_HI, RES_ERR (1 = error, code in RES_LO).
 
 NAMEBUF = $02A7          ; file name (with ",S,R" / ",S,W")
@@ -41,6 +41,7 @@ xfer:
     STX $DF04
     LDX #$08
     STX $DF03
+    LDX #$08             ; REU address hi: S_XHI, the IDE changes it around a loadc
     STX $DF05
     LDX LEN
     STX $DF07

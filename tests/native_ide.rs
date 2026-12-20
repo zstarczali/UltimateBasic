@@ -455,5 +455,54 @@ fn opening_screen_until_a_key() {
     let s = Session { cpu };
     assert!(s.row(23).contains("File"));
     // the box is drawn from the help file: the rows under it are untouched in the shadow
-    assert_eq!(s.cpu.mem[0x7E40 + 40 + 5], b'U');
+    assert_eq!(s.cpu.mem[0xC240 + 40 + 5], b'U');
+}
+
+#[test]
+#[ignore]
+fn debug_help_load() {
+    let mut cpu = machine();
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let reu = cpu.reu.as_ref().unwrap();
+    println!("bank4 {:02x?}", &reu.mem[4 * 65536..4 * 65536 + 48]);
+    println!("bank4@440 {:02x?}", &reu.mem[4 * 65536 + 440..4 * 65536 + 444]);
+    println!("RES {:02x?} names {:?}", &cpu.mem[0x02C4..0x02C9], String::from_utf8_lossy(&cpu.mem[0x02A7..0x02B0]));
+}
+
+#[test]
+fn typing_after_the_opening_screen() {
+    // a space takes the opening screen away and is not typed
+    let mut cpu = machine();
+    cpu.keys.extend(keys_for(" 10 print \"OK\"\nx = 1\n"));
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert_eq!(s.row(0), "10 print \"OK\"");
+    assert_eq!(s.row(1), "x = 1");
+}
+
+#[test]
+fn open_shows_the_directory() {
+    // C=O: the browser lists the disk; the IDE itself is there as "UB64C" etc.
+    let s = Session::stop(vec![185]);
+    let rows: Vec<String> = (0..20).map(|r| s.row(r)).collect();
+    let all = rows.join("\n");
+    assert!(all.contains("Open: RETURN/STOP"), "{}", all);
+    assert!(all.contains("(type a name)"), "{}", all);
+    assert!(all.contains("ub64c"), "{}", all);
+}
+
+#[test]
+fn open_a_file_from_the_browser() {
+    // save a source as "t1", new, then C=O, pick it with the cursor and RETURN
+    let mut keys = keys_for("print 7\n");
+    keys.push(174); // C=S
+    keys.extend(keys_for("t1\n"));
+    keys.push(170); // C=N
+    keys.push(185); // C=O
+    keys.extend(keys_for("t"));      // the first file starting with t
+    keys.push(13);
+    let s = Session::stop(keys);
+    assert_eq!(s.row(0), "print 7", "{}", (0..20).map(|r| s.row(r)).collect::<Vec<_>>().join("\n"));
 }

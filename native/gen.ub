@@ -117,6 +117,7 @@ const S_SAVES = $CC09
 const S_COMP = $CC0C
 const S_LOADC = $CC0F
 const S_NMI_IGNORE = $CC12
+const S_XHI = $CC24
 
 # keywords
 const K_VAR = 1
