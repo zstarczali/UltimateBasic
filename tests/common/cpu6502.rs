@@ -38,6 +38,25 @@ pub struct Cpu {
     in_irq: usize,
     /// Ultimate Command Interface at $DF1C/$DF1D (None: open bus, no interface).
     pub uci: Option<Uci>,
+    /// RAM Expansion Unit at $DF00-$DF0A (None: no REU).
+    pub reu: Option<Reu>,
+    /// Stop (step returns false) when GETIN is called with no key left.
+    pub halt_when_idle: bool,
+    halted: bool,
+}
+
+/// A model of a 1750-type REU: registers $DF02-$DF08 (C64 address, REU address, bank,
+/// length), a command written to $DF01 with bit 7 set runs at once (stash, fetch, swap,
+/// verify); without autoload (bit 5) the address registers end up after the block.
+pub struct Reu {
+    pub mem: Vec<u8>,
+    pub regs: [u8; 11],
+}
+
+impl Reu {
+    pub fn new(size: usize) -> Self {
+        Reu { mem: vec![0; size], regs: [0; 11] }
+    }
 }
 
 /// A model of the Ultimate Command Interface: $DF1D reads $C9, command bytes are written to
@@ -81,6 +100,9 @@ impl Cpu {
             call_depth: 0,
             in_irq: 0,
             uci: None,
+            reu: None,
+            halt_when_idle: false,
+            halted: false,
         }
     }
 
@@ -127,6 +149,9 @@ impl Cpu {
         match addr {
             CHROUT => self.output.push(self.a),
             GETIN => {
+                if self.keys.is_empty() && self.halt_when_idle {
+                    self.halted = true;
+                }
                 self.a = self.keys.pop_front().unwrap_or(0);
                 self.set_zn(self.a);
             }
@@ -158,12 +183,23 @@ impl Cpu {
             0xD012 => self.raster_line() as u8,
             0xD011 => (self.mem[0xD011] & 0x7F) | if self.raster_line() > 255 { 0x80 } else { 0 },
             0xD031 => 0xFF, // open bus: no turbo register on a C64
+            0xDF00..=0xDF0A if self.reu.is_some() => {
+                let reu = self.reu.as_ref().unwrap();
+                if addr == 0xDF00 { 0x10 } else { reu.regs[(addr - 0xDF00) as usize] }
+            }
             0xDF1C if self.uci.is_some() => self.uci.as_ref().unwrap().state,
             0xDF1D if self.uci.is_some() => 0xC9,
             _ => self.mem[addr as usize],
         }
     }
     fn wr(&mut self, addr: u16, v: u8) {
+        if self.reu.is_some() && (0xDF00..=0xDF0A).contains(&addr) {
+            self.reu.as_mut().unwrap().regs[(addr - 0xDF00) as usize] = v;
+            if addr == 0xDF01 && v & 0x80 != 0 {
+                self.reu_transfer(v);
+            }
+            return;
+        }
         if let (Some(uci), 0xDF1C..=0xDF1D) = (self.uci.as_mut(), addr) {
             if addr == 0xDF1D {
                 uci.pending.push(v);
@@ -177,6 +213,39 @@ impl Cpu {
         }
         self.mem[addr as usize] = v;
     }
+    fn reu_transfer(&mut self, cmd: u8) {
+        let mut reu = self.reu.take().unwrap();
+        let r = reu.regs;
+        let mut c64 = u16::from_le_bytes([r[2], r[3]]);
+        let size = reu.mem.len();
+        let mut ra = (u32::from_le_bytes([r[4], r[5], r[6], 0]) as usize) % size;
+        let len = match u16::from_le_bytes([r[7], r[8]]) {
+            0 => 0x10000,
+            n => n as usize,
+        };
+        for _ in 0..len {
+            match cmd & 3 {
+                0 => reu.mem[ra] = self.mem[c64 as usize],
+                1 => self.mem[c64 as usize] = reu.mem[ra],
+                2 => std::mem::swap(&mut self.mem[c64 as usize], &mut reu.mem[ra]),
+                _ => {}
+            }
+            c64 = c64.wrapping_add(1);
+            ra = (ra + 1) % size;
+        }
+        self.cycles += len as u64;
+        if cmd & 0x20 == 0 {
+            reu.regs[2..4].copy_from_slice(&c64.to_le_bytes());
+            reu.regs[4] = ra as u8;
+            reu.regs[5] = (ra >> 8) as u8;
+            reu.regs[6] = (ra >> 16) as u8;
+            reu.regs[7] = 1;
+            reu.regs[8] = 0;
+        }
+        reu.regs[1] &= 0x7F;
+        self.reu = Some(reu);
+    }
+
     fn fetch(&mut self) -> u8 {
         let b = self.rd(self.pc);
         self.pc = self.pc.wrapping_add(1);
@@ -272,6 +341,9 @@ impl Cpu {
 
     /// Execute one instruction. Returns false on the top-level RTS.
     pub fn step(&mut self) -> bool {
+        if self.halted {
+            return false;
+        }
         self.steps += 1;
         let op = self.fetch();
         use Mode::*;

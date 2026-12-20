@@ -351,7 +351,7 @@ impl Codegen {
             Expr::Number(n) if (0..=255).contains(n) => Operand::Imm(*n as u8),
             _ => {
                 let z = self.perm_zp;
-                self.perm_zp += 1;
+                self.bump_zp(1);
                 temps += 1;
                 self.eval_expr(to);
                 self.emit(0x85);
@@ -365,7 +365,7 @@ impl Codegen {
             Some(Expr::Number(n)) => Step::Up(*n as u8),
             Some(e) => {
                 let z = self.perm_zp;
-                self.perm_zp += 1;
+                self.bump_zp(1);
                 temps += 1;
                 self.eval_expr(e);
                 self.emit(0x85);
@@ -522,7 +522,7 @@ impl Codegen {
                 return W::Imm(*n as u16);
             }
             let z = this.perm_zp;
-            this.perm_zp += 2;
+            this.bump_zp(2);
             temps += 2;
             if !this.gen_word_assign(z, e) {
                 this.eval_expr_word(e, z, z + 1);

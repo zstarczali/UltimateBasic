@@ -1,0 +1,3018 @@
+# Ultimate Basic 64 - native IDE and compiler for the C64 / C64 Ultimate (needs a REU of 512 KB or more).
+# Built with the PC compiler: python native/build.py  ->  native/ide.prg, native/ide.d64
+#
+# The editor shows 80 columns of half-width characters on the hires bitmap (core.asm draws them).
+# Source lines live in the REU; the compiler reads them one by one, translates them to 6502 code
+# that calls the run-time library (rt.asm) and writes the program into REU bank 2.
+# F1 runs it: the swapper (stub.asm, $CE00) saves the IDE to the REU, starts the program and
+# brings the IDE back when it ends (or when RESTORE is pressed).
+
+include "gen.ub"
+incbin "asm/core.bin", $8800
+
+# ------------------------------------------------------------------ memory (see core.asm)
+const P0 = $A700
+const P1 = $A701
+const P2 = $A702
+const P3 = $A703
+const P4 = $A704
+const P6 = $A706
+const CUR_COL = $A708
+const CUR_ROW = $A709
+const LCOUNT = $A70A
+const OUTPC = $A70C
+const R0 = $A70E
+const IDLEN = $A710
+const IDBUF = $A711
+const SYMPTR = $A721
+const FBPC = $A723
+const FNLEN = $A72C
+const FNAME = $A72D
+const DEVICE = $A73D
+const PBUF = $A740
+const ERRNAME = $A760
+const LBUF = $A780
+const SHADOW = $C400
+
+# swapper parameters
+const NAMEBUF = $02A7
+const NAMELEN = $02C0
+const SDEV = $02C1
+const SLEN = $02C2
+const RES_LO = $02C4
+const RES_HI = $02C5
+const RES_ERR = $02C6
+
+# tokens of the current line
+const TT = $BC00
+const TL = $BC28
+const TH = $BC50
+const TPOS = $BC78
+const TLEN = $BCA0
+const MAXTOK = 39
+# operator stack of the expression compiler
+const OPS = $BCC8
+const OPA = $BCD8
+const OPC = $BCE8
+# forward references
+const FXL = $BD00
+const FXH = $BD80
+const FXS = $BE00
+# block stack
+const BT = $BF00
+const BAL = $BF10
+const BAH = $BF20
+const BBL = $BF30
+const BBH = $BF40
+const BCL = $BF50
+const BCH = $BF60
+const BV = $BF70
+const BLL = $BF80
+const BLH = $BF90
+const BSL = $BFA0
+const BSH = $BFB0
+const BNL = $BFC0
+const BNH = $BFD0
+const BX = $BFE0
+# routine parameters (symbols) while a sub header is compiled
+const PLIST = $BFF0
+
+# token types
+const T_EOL = 0
+const T_NUM = 1
+const T_ID = 2
+const T_STR = 3
+const T_KW = 4
+const T_OP = 5
+# two-character operators (single ones are their ASCII code)
+const O_LE = 1
+const O_GE = 2
+const O_NE = 3
+const O_EQ2 = 4
+const O_ADDEQ = 5
+const O_SUBEQ = 6
+const O_MULEQ = 7
+const O_DIVEQ = 8
+
+# symbol kinds
+const S_BYTE = 1
+const S_WORD = 2
+const S_CONST = 3
+const S_ARR = 4
+const S_ARRW = 5
+const S_LABEL = 6
+const S_ROUT = 7
+
+# blocks
+const B_IF = 1
+const B_IF1 = 2
+const B_WHILE = 3
+const B_DO = 4
+const B_LOOP = 5
+const B_REPEAT = 6
+const B_FOR = 7
+const B_SUB = 8
+const B_SELECT = 9
+
+const VARBASE = $C000
+const ARRBASE = $C200
+const ARREND = $CD00
+const CODEEND = $C000
+
+# ------------------------------------------------------------------ state
+var vtop: word = 0          # first line on the screen
+var cy = 0                  # cursor row (0-23)
+var cx = 0                  # cursor column (0-79)
+var cur: word = 0           # line under the cursor
+var dirty = 0               # the cursor row differs from its REU copy
+var msg = 0                 # message on the status line (0: help)
+var msgnum: word = 0
+var msgshow = 0             # 1: number after the message, 2: name, 3: name + number
+var kk = 0
+var ch = 0
+var i = 0
+var j = 0
+var n = 0
+var w: word = 0
+var w2: word = 0
+var sa: word = 0
+
+# compiler
+var err = 0
+var errname = 0             # 1: ERRNAME holds a name for the message
+var err_line: word = 0
+var cl: word = 0
+var tp = 0
+var ntok = 0
+var ct = 0
+var cv: word = 0
+var pend = 0                # pending operand: 0 none, 1 constant, 2 byte variable, 3 word variable
+var pv: word = 0
+var psigned = 0
+var osp = 0
+var expect = 0
+var depth = 0
+var nvars: word = 0
+var arrp: word = 0
+var nfix = 0
+var bsp = 0
+var sp: word = 0
+var s = 0
+var s2 = 0
+var k = 0
+var ntp = 0
+var argc = 0
+
+# ------------------------------------------------------------------ small helpers
+sub emit(b)
+  sys C_OUT_BYTE, b
+end
+
+sub emit2(v: word)
+  sys C_OUT_BYTE, v
+  sys C_OUT_BYTE, v / 256
+end
+
+fn pc_now(): word
+  return peek16(OUTPC)
+end
+
+sub jsr(a: word)
+  emit($20)
+  emit2(a)
+end
+
+sub jmp(a: word)
+  emit($4C)
+  emit2(a)
+end
+
+fn outget16(a: word): word
+  poke16 P0, a
+  sys C_OUT_GET
+  w2 = peek(R0)
+  inc a
+  poke16 P0, a
+  sys C_OUT_GET
+  return peek(R0) * 256 + w2
+end
+
+sub patch16(a: word, v: word)
+  poke16 P0, a
+  sys C_OUT_PUT, v
+  inc a
+  poke16 P0, a
+  sys C_OUT_PUT, v / 256
+end
+
+# JMP to the end of a chain; returns the new chain head (the operand of this JMP)
+fn jmp_chain(head: word): word
+  emit($4C)
+  w = pc_now()
+  emit2(head)
+  return w
+end
+
+sub chain_patch(head: word, target: word)
+  while head != 0
+    w = outget16(head)
+    patch16(head, target)
+    head = w
+  wend
+end
+
+sub error(code)
+  if err == 0 then
+    err = code
+    err_line = cl
+    errname = 0
+  end
+end
+
+# the message names the identifier in IDBUF
+sub error_name(code)
+  if err == 0 then
+    error(code)
+    errname = 1
+    i = 0
+    while i < 16
+      poke ERRNAME + i, peek(IDLEN + i)
+      inc i
+    wend
+  end
+end
+
+# ------------------------------------------------------------------ symbols
+sub symsel(x)
+  sys C_SYM_PTR, x
+  sp = peek16(SYMPTR)
+end
+
+fn sk(x)
+  symsel(x)
+  return peek(sp + 12)
+end
+
+fn si(x)
+  symsel(x)
+  return peek(sp + 13)
+end
+
+fn sv(x): word
+  symsel(x)
+  return peek16(sp + 14)
+end
+
+sub set_si(x, v)
+  symsel(x)
+  poke sp + 13, v
+end
+
+sub set_sv(x, v: word)
+  symsel(x)
+  poke16 sp + 14, v
+end
+
+fn sym_find()
+  sys C_SYM_FIND
+  return peek(R0)
+end
+
+fn sym_add(kind, info, v: word)
+  poke P0, kind
+  poke P1, info
+  poke16 P4, v
+  sys C_SYM_ADD
+  if peek(R0) == 255 then error(M_SYMFULL)
+  return peek(R0)
+end
+
+# token x's identifier -> IDBUF / IDLEN (lower case)
+sub load_id(x)
+  i = peek(TLEN + x)
+  if i > 15 then i = 15
+  poke IDLEN, i
+  j = 0
+  while j < i
+    ch = peek(LBUF + peek(TPOS + x) + j)
+    if ch >= 65 and ch <= 90 then ch = ch + 32
+    poke IDBUF + j, ch
+    inc j
+  wend
+end
+
+fn new_slot(): word
+  if nvars >= 256 then
+    error(M_VARS)
+    return VARBASE
+  end
+  w = nvars * 2 + VARBASE
+  inc nvars
+  return w
+end
+
+# variable named in IDBUF: the existing one, or a new one of the kind
+fn decl_var(kind)
+  s2 = sym_find()
+  if s2 != 255 then
+    k = sk(s2)
+    if k == S_BYTE or k == S_WORD then
+      if kind == S_WORD then
+        symsel(s2)
+        poke sp + 12, S_WORD
+      end
+      return s2
+    end
+    error_name(M_DUP)
+    return 0
+  end
+  return sym_add(kind, 0, new_slot())
+end
+
+sub decl_array(kind, count: word)
+  s2 = sym_find()
+  if s2 != 255 then
+    error_name(M_DUP)
+    return
+  end
+  if kind == S_ARRW then count = count * 2
+  if count > ARREND - arrp then
+    error(M_ARRMEM)
+    return
+  end
+  s2 = sym_add(kind, 0, arrp)
+  arrp = arrp + count
+end
+
+# ------------------------------------------------------------------ tokens
+sub at_tok()
+  ct = peek(TT + tp)
+  cv = peek(TH + tp) * 256 + peek(TL + tp)
+end
+
+sub adv()
+  if ct != T_EOL then inc tp
+  at_tok()
+end
+
+fn is_op(c)
+  if ct == T_OP and cv == c then return 1
+  return 0
+end
+
+fn is_kw(c)
+  if ct == T_KW and cv == c then return 1
+  return 0
+end
+
+# end of a statement: end of line, ':' or else
+fn at_end()
+  if ct == T_EOL then return 1
+  if ct == T_OP and cv == 58 then return 1
+  if ct == T_KW and cv == K_ELSE then return 1
+  return 0
+end
+
+sub need_op(c)
+  if is_op(c) then
+    adv()
+  else
+    if c == 41 or c == 93 then
+      error(M_EXP_RPAR)
+    elseif c == 61 then
+      error(M_EXP_EQ)
+    else
+      error(M_SYNTAX)
+    end
+  end
+end
+
+sub add_tok(t, v: word, p, l)
+  if ntok >= MAXTOK then
+    error(M_COMPLEX)
+    return
+  end
+  poke TT + ntok, t
+  poke TL + ntok, v
+  poke TH + ntok, v / 256
+  poke TPOS + ntok, p
+  poke TLEN + ntok, l
+  inc ntok
+end
+
+fn is_letter(c)
+  if c >= 97 and c <= 122 then return 1
+  if c >= 65 and c <= 90 then return 1
+  if c == 95 then return 1
+  return 0
+end
+
+fn hexval(c)
+  if c >= 48 and c <= 57 then return c - 48
+  if c >= 97 and c <= 102 then return c - 87
+  if c >= 65 and c <= 70 then return c - 55
+  return 255
+end
+
+# LBUF -> tokens
+sub lex()
+  ntok = 0
+  i = 0
+  while err == 0
+    ch = peek(LBUF + i)
+    if ch == 0 or ch == 35 or ch == 39 then break
+    if ch == 32 then
+      inc i
+      continue
+    end
+    j = i
+    if ch >= 48 and ch <= 57 then
+      w = 0
+      while ch >= 48 and ch <= 57
+        w = w * 10 + ch - 48
+        inc i
+        ch = peek(LBUF + i)
+      wend
+      add_tok(T_NUM, w, j, i - j)
+    elseif ch == 36 or ch == 37 then
+      w = 0
+      inc i
+      n = 0
+      if ch == 36 then
+        while hexval(peek(LBUF + i)) != 255
+          w = w * 16 + hexval(peek(LBUF + i))
+          inc i
+          inc n
+        wend
+      else
+        while peek(LBUF + i) == 48 or peek(LBUF + i) == 49
+          w = w * 2 + peek(LBUF + i) - 48
+          inc i
+          inc n
+        wend
+      end
+      if n == 0 then error(M_SYNTAX)
+      add_tok(T_NUM, w, j, i - j)
+    elseif is_letter(ch) then
+      while is_letter(ch) or (ch >= 48 and ch <= 57)
+        inc i
+        ch = peek(LBUF + i)
+      wend
+      if ch == 36 then inc i
+      add_tok(T_ID, 0, j, i - j)
+      load_id(ntok - 1)
+      sys C_KW_LOOKUP
+      k = peek(R0)
+      if k == K_REM then
+        dec ntok
+        break
+      end
+      if k != 0 then
+        poke TT + ntok - 1, T_KW
+        poke TL + ntok - 1, k
+      elseif i - j > 11 then
+        error(M_LONGNAME)
+      end
+    elseif ch == 34 then
+      inc i
+      while peek(LBUF + i) != 34 and peek(LBUF + i) != 0
+        inc i
+      wend
+      add_tok(T_STR, 0, j + 1, i - j - 1)
+      if peek(LBUF + i) == 34 then inc i
+    else
+      inc i
+      n = peek(LBUF + i)
+      k = ch
+      if ch == 60 and n == 61 then k = O_LE
+      if ch == 62 and n == 61 then k = O_GE
+      if ch == 60 and n == 62 then k = O_NE
+      if ch == 33 and n == 61 then k = O_NE
+      if ch == 61 and n == 61 then k = O_EQ2
+      if ch == 43 and n == 61 then k = O_ADDEQ
+      if ch == 45 and n == 61 then k = O_SUBEQ
+      if ch == 42 and n == 61 then k = O_MULEQ
+      if ch == 47 and n == 61 then k = O_DIVEQ
+      if k < 32 then inc i
+      add_tok(T_OP, k, j, i - j)
+    end
+  wend
+  poke TT + ntok, T_EOL
+  tp = 0
+  at_tok()
+end
+
+# ------------------------------------------------------------------ code for operands
+# pending operand -> A (low) / Y (high)
+sub emit_load()
+  if pend == 1 then
+    emit($A9)
+    emit(pv)
+    emit($A0)
+    emit(pv / 256)
+  elseif pend == 2 then
+    emit($AD)
+    emit2(pv)
+    emit($A0)
+    emit(0)
+  elseif pend == 3 then
+    emit($AD)
+    emit2(pv)
+    emit($AC)
+    emit2(pv + 1)
+  end
+  pend = 0
+end
+
+sub flush()
+  if pend != 0 then
+    emit_load()
+    jsr(RT_PUSH)
+  end
+end
+
+sub load_ay()
+  if pend != 0 then
+    emit_load()
+  else
+    jsr(RT_POP)
+  end
+end
+
+# A/Y -> variable x
+sub store_var(x)
+  k = sk(x)
+  w2 = sv(x)
+  emit($8D)
+  emit2(w2)
+  if k == S_WORD then
+    emit($8C)
+    emit2(w2 + 1)
+  end
+end
+
+sub store_slot(a: word)
+  emit($8D)
+  emit2(a)
+  emit($8C)
+  emit2(a + 1)
+end
+
+sub load_slot(a: word)
+  pend = 3
+  pv = a
+  emit_load()
+end
+
+sub load_var(x)
+  pend = sk(x)
+  pv = sv(x)
+  emit_load()
+end
+
+# Z = 1 when the value is 0
+sub emit_test()
+  if pend == 2 then
+    emit($AD)
+    emit2(pv)
+  elseif pend == 3 then
+    emit($AD)
+    emit2(pv)
+    emit($0D)
+    emit2(pv + 1)
+  else
+    flush()
+    jsr(RT_POPZ)
+  end
+  pend = 0
+end
+
+# jump (chain) when the value is false / true
+fn cond_false(): word
+  if pend == 1 then
+    pend = 0
+    if pv != 0 then return 0
+    return jmp_chain(0)
+  end
+  emit_test()
+  emit($D0)
+  emit(3)
+  return jmp_chain(0)
+end
+
+fn cond_true(): word
+  if pend == 1 then
+    pend = 0
+    if pv == 0 then return 0
+    return jmp_chain(0)
+  end
+  emit_test()
+  emit($F0)
+  emit(3)
+  return jmp_chain(0)
+end
+
+sub jump_if(truth, target: word)
+  if pend == 1 then
+    pend = 0
+    k = 0
+    if pv != 0 then k = 1
+    if k == truth then jmp(target)
+    return
+  end
+  emit_test()
+  if truth == 1 then
+    emit($F0)
+  else
+    emit($D0)
+  end
+  emit(3)
+  jmp(target)
+end
+
+sub fixup(x)
+  if nfix >= 128 then
+    error(M_FIXUPS)
+    return
+  end
+  w = pc_now()
+  poke FXL + nfix, w
+  poke FXH + nfix, w / 256
+  poke FXS + nfix, x
+  inc nfix
+end
+
+# JSR / JMP (op) to a label or routine
+sub emit_to(op, x)
+  emit(op)
+  if (si(x) and $80) != 0 then
+    emit2(sv(x))
+  else
+    fixup(x)
+    emit2(0)
+  end
+end
+
+# a routine named in IDBUF (created as a forward one when unknown)
+fn routine_sym()
+  s2 = sym_find()
+  if s2 == 255 then return sym_add(S_ROUT, 0, cl)
+  if sk(s2) != S_ROUT then error_name(M_KIND)
+  return s2
+end
+
+sub check_args(x, count)
+  k = si(x)
+  if (k and $10) != 0 then
+    if (k and 15) != count then error(M_ARGS)
+  else
+    set_si(x, k or $10 or count)
+  end
+end
+
+# ------------------------------------------------------------------ expressions
+fn prec(o)
+  if o <= 2 then return 1
+  if o == 3 then return 2
+  if o <= 5 then return 3
+  if o == 6 then return 4
+  if o <= 12 then return 5
+  if o <= 14 then return 6
+  if o <= 17 then return 7
+  if o == 18 then return 8
+  return 0
+end
+
+fn op_rt(o): word
+  if o == 1 then return RT_OP_OR
+  if o == 2 then return RT_OP_XOR
+  if o == 3 then return RT_OP_AND
+  if o == 4 then return RT_OP_SHL
+  if o == 5 then return RT_OP_SHR
+  if o == 7 then return RT_OP_EQ
+  if o == 8 then return RT_OP_NE
+  if o == 9 then return RT_OP_LT
+  if o == 10 then return RT_OP_GT
+  if o == 11 then return RT_OP_LE
+  if o == 12 then return RT_OP_GE
+  if o == 13 then return RT_OP_ADD
+  if o == 14 then return RT_OP_SUB
+  if o == 15 then return RT_OP_MUL
+  if o == 16 then return RT_OP_DIV
+  return RT_OP_MOD
+end
+
+sub apply(o)
+  if o == 6 or o == 18 then
+    flush()
+    if o == 6 then
+      jsr(RT_OP_NOT)
+    else
+      jsr(RT_OP_NEG)
+    end
+    return
+  end
+  load_ay()
+  jsr(op_rt(o))
+end
+
+sub push_op(o, a)
+  if osp >= 16 then
+    error(M_COMPLEX)
+    return
+  end
+  poke OPS + osp, o
+  poke OPA + osp, a
+  poke OPC + osp, 0
+  inc osp
+end
+
+fn top_op()
+  if osp == 0 then return 0
+  return peek(OPS + osp - 1)
+end
+
+# apply the operators above the innermost marker
+sub unwind(p)
+  while osp > 0 and err == 0
+    k = top_op()
+    if k >= 30 then break
+    if prec(k) < p then break
+    dec osp
+    apply(k)
+  wend
+end
+
+sub binary(o)
+  if expect == 1 then
+    error(M_EXP_EXPR)
+    return
+  end
+  unwind(prec(o))
+  flush()
+  push_op(o, 0)
+  expect = 1
+  adv()
+end
+
+sub operand(kind, v: word)
+  if expect == 0 then
+    error(M_SYNTAX)
+    return
+  end
+  pend = kind
+  pv = v
+  expect = 0
+end
+
+sub open_marker(m, a)
+  if expect == 0 then
+    error(M_SYNTAX)
+    return
+  end
+  push_op(m, a)
+  inc depth
+  expect = 1
+  adv()
+end
+
+sub builtin(f, count)
+  if f == K_RND then
+    if count == 0 then
+      emit($A9)
+      emit(0)
+      emit($A8)
+      jsr(RT_PUSH)
+    elseif count != 1 then
+      error(M_ARGS)
+    end
+    jsr(RT_F_RND)
+    return
+  end
+  if f == K_INKEY or f == K_GETCH then
+    if count != 0 then error(M_ARGS)
+    if f == K_INKEY then
+      jsr(RT_F_INKEY)
+    else
+      jsr(RT_F_GETCH)
+    end
+    return
+  end
+  if count != 1 then error(M_ARGS)
+  if f == K_PEEK then jsr(RT_F_PEEK)
+  if f == K_PEEK16 then jsr(RT_F_PEEK16)
+  if f == K_JOY then jsr(RT_F_JOY)
+  if f == K_ABS then jsr(RT_F_ABS)
+end
+
+sub fn_call(x, count)
+  k = si(x)
+  if (k and $80) != 0 and (k and $40) == 0 then
+    symsel(x)
+    i = peek(sp)
+    j = 0
+    while j <= i
+      poke IDLEN + j, peek(sp + j)
+      inc j
+    wend
+    error_name(M_NOVALUE)
+    return
+  end
+  set_si(x, si(x) or $20)
+  check_args(x, count)
+  emit_to($20, x)
+end
+
+sub close_marker()
+  unwind(0)
+  if osp == 0 then
+    error(M_SYNTAX)
+    return
+  end
+  dec osp
+  k = peek(OPS + osp)
+  s = peek(OPA + osp)
+  argc = peek(OPC + osp)
+  dec depth
+  if k == 30 then
+    if expect == 1 then error(M_EXP_EXPR)
+    expect = 0
+    adv()
+    return
+  end
+  if expect == 1 then
+    if argc != 0 then error(M_EXP_EXPR)
+  else
+    flush()
+    inc argc
+  end
+  expect = 0
+  adv()
+  if k == 31 then
+    builtin(s, argc)
+  elseif k == 32 then
+    fn_call(s, argc)
+  else
+    if argc != 1 then error(M_ARGS)
+    w = sv(s)
+    emit($A9)
+    emit(w)
+    emit($A0)
+    emit(w / 256)
+    if sk(s) == S_ARRW then
+      jsr(RT_AGETW)
+    else
+      jsr(RT_AGET)
+    end
+  end
+end
+
+sub arg_sep()
+  unwind(0)
+  if osp == 0 or top_op() == 30 or expect == 1 then
+    error(M_SYNTAX)
+    return
+  end
+  flush()
+  poke OPC + osp - 1, peek(OPC + osp - 1) + 1
+  expect = 1
+  adv()
+end
+
+sub id_operand()
+  load_id(tp)
+  s = sym_find()
+  n = peek(TT + tp + 1)
+  j = peek(TL + tp + 1)
+  i = 0
+  if n == T_OP and (j == 40 or j == 91) then i = 1
+  if s == 255 then
+    if i == 1 then
+      s = sym_add(S_ROUT, 0, cl)
+    else
+      error_name(M_UNDEF)
+      return
+    end
+  end
+  k = sk(s)
+  if k == S_BYTE or k == S_WORD then
+    psigned = si(s) and 1
+    operand(k, sv(s))
+    adv()
+  elseif k == S_CONST then
+    operand(1, sv(s))
+    adv()
+  elseif k == S_ARR or k == S_ARRW then
+    if i == 0 then
+      error_name(M_KIND)
+      return
+    end
+    adv()
+    open_marker(33, s)
+  elseif k == S_ROUT then
+    if i == 1 then
+      adv()
+      open_marker(32, s)
+    else
+      if expect == 0 then
+        error(M_SYNTAX)
+        return
+      end
+      fn_call(s, 0)
+      expect = 0
+      adv()
+    end
+  else
+    error_name(M_KIND)
+  end
+end
+
+# compile an expression; the value is left pending or on the evaluation stack
+sub expr()
+  osp = 0
+  expect = 1
+  pend = 0
+  depth = 0
+  psigned = 0
+  while err == 0
+    if ct == T_NUM then
+      operand(1, cv)
+      adv()
+    elseif ct == T_ID then
+      id_operand()
+    elseif ct == T_KW then
+      k = cv
+      if k == K_TRUE or k == K_FALSE then
+        if k == K_TRUE then
+          operand(1, 1)
+        else
+          operand(1, 0)
+        end
+        adv()
+      elseif k == K_PEEK or k == K_PEEK16 or k == K_RND or k == K_INKEY or k == K_GETCH or k == K_JOY or k == K_ABS then
+        adv()
+        if is_op(40) then
+          open_marker(31, k)
+        elseif k == K_RND or k == K_INKEY or k == K_GETCH then
+          if expect == 0 then error(M_SYNTAX)
+          builtin(k, 0)
+          expect = 0
+        else
+          error(M_SYNTAX)
+        end
+      elseif k == K_NOT then
+        if expect == 0 then
+          error(M_SYNTAX)
+        else
+          push_op(6, 0)
+          adv()
+        end
+      elseif k == K_AND then
+        binary(3)
+      elseif k == K_OR then
+        binary(1)
+      elseif k == K_XOR then
+        binary(2)
+      elseif k == K_MOD then
+        binary(17)
+      elseif k == K_SHL then
+        binary(4)
+      elseif k == K_SHR then
+        binary(5)
+      else
+        break
+      end
+    elseif ct == T_OP then
+      k = cv
+      if k == 40 then
+        open_marker(30, 0)
+      elseif k == 41 or k == 93 then
+        if depth == 0 then break
+        close_marker()
+      elseif k == 44 then
+        if depth == 0 then break
+        arg_sep()
+      elseif expect == 1 and k == 45 then
+        adv()
+        if ct == T_NUM then
+          operand(1, 0 - cv)
+          adv()
+        else
+          push_op(18, 0)
+        end
+      elseif expect == 1 and k == 43 then
+        adv()
+      elseif k == 43 then
+        if peek(TT + tp + 1) == T_STR then break
+        binary(13)
+      elseif k == 45 then
+        binary(14)
+      elseif k == 42 then
+        binary(15)
+      elseif k == 47 then
+        binary(16)
+      elseif k == 61 or k == O_EQ2 then
+        binary(7)
+      elseif k == O_NE then
+        binary(8)
+      elseif k == 60 then
+        binary(9)
+      elseif k == 62 then
+        binary(10)
+      elseif k == O_LE then
+        binary(11)
+      elseif k == O_GE then
+        binary(12)
+      else
+        break
+      end
+    else
+      break
+    end
+  wend
+  if err != 0 then return
+  if expect == 1 then
+    if ct == T_STR then
+      error(M_STRING)
+    else
+      error(M_EXP_EXPR)
+    end
+    return
+  end
+  if depth > 0 then
+    error(M_EXP_RPAR)
+    return
+  end
+  unwind(0)
+end
+
+sub expr_ay()
+  expr()
+  if err == 0 then load_ay()
+end
+
+sub expr_push()
+  expr()
+  if err == 0 then flush()
+end
+
+# a constant: [-] number | constant name | true | false
+fn const_val(): word
+  i = 0
+  if is_op(45) then
+    i = 1
+    adv()
+  end
+  w = 0
+  if ct == T_NUM then
+    w = cv
+  elseif ct == T_KW and cv == K_TRUE then
+    w = 1
+  elseif ct == T_KW and cv == K_FALSE then
+    w = 0
+  elseif ct == T_ID then
+    load_id(tp)
+    s2 = sym_find()
+    if s2 == 255 then
+      error_name(M_UNDEF)
+      return 0
+    end
+    if sk(s2) != S_CONST then
+      error(M_EXP_CONST)
+      return 0
+    end
+    w = sv(s2)
+  else
+    error(M_EXP_CONST)
+    return 0
+  end
+  adv()
+  if i == 1 then w = 0 - w
+  return w
+end
+
+# ------------------------------------------------------------------ blocks
+sub push_block(t)
+  if bsp >= 16 then
+    error(M_NEST)
+    return
+  end
+  poke BT + bsp, t
+  poke BAL + bsp, 0
+  poke BAH + bsp, 0
+  poke BBL + bsp, 0
+  poke BBH + bsp, 0
+  poke BCL + bsp, 0
+  poke BCH + bsp, 0
+  poke BX + bsp, 0
+  poke BNL + bsp, cl
+  poke BNH + bsp, cl / 256
+  inc bsp
+end
+
+fn top_block()
+  if bsp == 0 then return 0
+  return peek(BT + bsp - 1)
+end
+
+fn bget(base: word, b): word
+  return peek(base + 16 + b) * 256 + peek(base + b)
+end
+
+sub bset(base: word, b, v: word)
+  poke base + b, v
+  poke base + 16 + b, v / 256
+end
+
+sub close_if()
+  n = bsp - 1
+  w = bget(BAL, n)
+  if w != 0 then patch16(w, pc_now())
+  chain_patch(bget(BBL, n), pc_now())
+  dec bsp
+end
+
+# end of a loop: continue chain -> here, jump back, exit chain -> after it
+sub close_loop()
+  n = bsp - 1
+  chain_patch(bget(BCL, n), pc_now())
+  jmp(bget(BAL, n))
+  chain_patch(bget(BBL, n), pc_now())
+  dec bsp
+end
+
+sub close_for()
+  n = bsp - 1
+  chain_patch(bget(BCL, n), pc_now())
+  s = peek(BV + n)
+  w2 = bget(BLL, n)
+  sa = bget(BSL, n)
+  k = sk(s)
+  pv = sv(s)
+  if peek(BX + n) == 0 then
+    # exit when limit - var < step
+    load_slot(w2)
+    jsr(RT_PUSH)
+    load_var(s)
+    jsr(RT_OP_SUB)
+  else
+    load_var(s)
+    jsr(RT_PUSH)
+    load_slot(w2)
+    jsr(RT_OP_SUB)
+  end
+  emit($A9)
+  emit(sa)
+  emit($A0)
+  emit(sa / 256)
+  jsr(RT_OP_LT)
+  jsr(RT_POPZ)
+  emit($F0)
+  emit(3)
+  bset(BBL, n, jmp_chain(bget(BBL, n)))
+  pv = sv(s)
+  if sa == 1 and peek(BX + n) == 0 then
+    emit($EE)
+    emit2(pv)
+    if k == S_WORD then
+      emit($D0)
+      emit(3)
+      emit($EE)
+      emit2(pv + 1)
+    end
+  elseif sa == 1 then
+    if k == S_WORD then
+      emit($AD)
+      emit2(pv)
+      emit($D0)
+      emit(3)
+      emit($CE)
+      emit2(pv + 1)
+    end
+    emit($CE)
+    emit2(pv)
+  else
+    load_var(s)
+    jsr(RT_PUSH)
+    emit($A9)
+    emit(sa)
+    emit($A0)
+    emit(sa / 256)
+    if peek(BX + n) == 0 then
+      jsr(RT_OP_ADD)
+    else
+      jsr(RT_OP_SUB)
+    end
+    jsr(RT_POP)
+    store_var(s)
+  end
+  jmp(bget(BAL, n))
+  chain_patch(bget(BBL, n), pc_now())
+  dec bsp
+end
+
+sub close_sub()
+  n = bsp - 1
+  if peek(BX + n) == 1 then
+    emit($A9)
+    emit(0)
+    emit($A8)
+    jsr(RT_PUSH)
+  end
+  emit($60)
+  chain_patch(bget(BAL, n), pc_now())
+  dec bsp
+end
+
+sub close_select()
+  close_if()
+end
+
+# close the innermost block (end / end if / end sub ...)
+sub close_block()
+  k = top_block()
+  if k == B_IF or k == B_IF1 or k == B_SELECT then
+    close_if()
+  elseif k == B_WHILE or k == B_LOOP then
+    close_loop()
+  elseif k == B_FOR then
+    close_for()
+  elseif k == B_SUB then
+    close_sub()
+  elseif k == B_DO then
+    error(M_LOOP)
+  elseif k == B_REPEAT then
+    error(M_UNTIL)
+  end
+end
+
+# innermost loop block (for break / continue), 255 if none
+fn loop_block()
+  n = bsp
+  while n > 0
+    dec n
+    k = peek(BT + n)
+    if k == B_SUB then return 255
+    if k >= B_WHILE and k <= B_FOR then return n
+  wend
+  return 255
+end
+
+fn in_routine()
+  if bsp > 0 and peek(BT) == B_SUB then return 1
+  return 0
+end
+
+# ------------------------------------------------------------------ statements
+fn type_kind()
+  if ct == T_KW then
+    if cv == K_WORD or cv == K_INTEGER then
+      i = S_WORD
+      if cv == K_INTEGER then i = 16 + S_WORD
+      adv()
+      return i
+    end
+    if cv == K_INT or cv == K_BYTE then
+      adv()
+      return S_BYTE
+    end
+  end
+  if ct == T_ID then
+    load_id(tp)
+    error_name(M_NOTSUP)
+  else
+    error(M_SYNTAX)
+  end
+  return S_BYTE
+end
+
+# `: type` or `as type` after a name, 0 when there is none
+fn opt_type()
+  if is_kw(K_AS) then
+    adv()
+    return type_kind()
+  end
+  if is_op(58) then
+    n = peek(TT + tp + 1)
+    j = peek(TL + tp + 1)
+    if n == T_ID or (n == T_KW and (j == K_WORD or j == K_INTEGER or j == K_INT or j == K_BYTE)) then
+      adv()
+      return type_kind()
+    end
+  end
+  return 0
+end
+
+# a number above 255 anywhere in the rest of the statement -> a new variable is a word
+fn big_number()
+  n = tp
+  while peek(TT + n) != T_EOL
+    if peek(TT + n) == T_NUM and peek(TH + n) != 0 then return 1
+    if peek(TT + n) == T_OP and peek(TL + n) == 58 then return 0
+    inc n
+  wend
+  return 0
+end
+
+sub set_signed(x, kind)
+  if kind >= 16 then set_si(x, 1)
+end
+
+sub stmt_var(isdim)
+  adv()
+  while err == 0
+    if ct != T_ID then
+      error(M_EXP_NAME)
+      return
+    end
+    ntp = tp
+    adv()
+    if isdim == 1 and is_op(40) then
+      adv()
+      w2 = const_val() + 1
+      need_op(41)
+      k = opt_type()
+      if err != 0 then return
+      load_id(ntp)
+      if (k and 15) == S_WORD then
+        decl_array(S_ARRW, w2)
+      else
+        decl_array(S_ARR, w2)
+      end
+    else
+      k = opt_type()
+      if is_op(61) then
+        adv()
+        if is_kw(K_ARRAY) or is_kw(K_ARRAY_WORD) then
+          s = cv
+          adv()
+          need_op(40)
+          w2 = const_val()
+          if is_op(44) then
+            error_name(M_NOTSUP)
+            return
+          end
+          need_op(41)
+          if err != 0 then return
+          load_id(ntp)
+          if s == K_ARRAY_WORD then
+            decl_array(S_ARRW, w2)
+          else
+            decl_array(S_ARR, w2)
+          end
+        else
+          if k == 0 then
+            k = S_BYTE
+            if big_number() then k = S_WORD
+          end
+          expr_ay()
+          if err != 0 then return
+          load_id(ntp)
+          s = decl_var(k and 15)
+          set_signed(s, k)
+          store_var(s)
+        end
+      else
+        if k == 0 then k = S_BYTE
+        load_id(ntp)
+        s = decl_var(k and 15)
+        set_signed(s, k)
+      end
+    end
+    if is_op(44) then
+      adv()
+    else
+      return
+    end
+  wend
+end
+
+sub stmt_const()
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  ntp = tp
+  adv()
+  need_op(61)
+  w2 = const_val()
+  if err != 0 then return
+  load_id(ntp)
+  if sym_find() != 255 then
+    error_name(M_DUP)
+    return
+  end
+  s = sym_add(S_CONST, 0, w2)
+end
+
+sub stmt_print()
+  adv()
+  n = 1
+  if is_kw(K_AT) then
+    adv()
+    expr_push()
+    need_op(44)
+    expr_ay()
+    jsr(RT_S_CURSOR)
+    n = 0
+    if is_op(44) then adv()
+  end
+  while err == 0
+    if at_end() then break
+    n = 1
+    if ct == T_STR then
+      jsr(RT_PRSTR)
+      i = 0
+      while i < peek(TLEN + tp)
+        emit(peek(LBUF + peek(TPOS + tp) + i))
+        inc i
+      wend
+      emit(0)
+      adv()
+    elseif is_kw(K_CHRS) or is_kw(K_SPC) then
+      k = cv
+      adv()
+      need_op(40)
+      expr_ay()
+      need_op(41)
+      if k == K_CHRS then
+        jsr($FFD2)
+      else
+        jsr(RT_S_SPC)
+      end
+    else
+      expr()
+      if err != 0 then return
+      i = psigned
+      load_ay()
+      if i == 1 then
+        jsr(RT_PRSNUM)
+      else
+        jsr(RT_PRNUM)
+      end
+    end
+    if is_op(59) or is_op(44) or is_op(43) then
+      adv()
+      n = 0
+    elseif at_end() == 0 then
+      error(M_SYNTAX)
+    end
+  wend
+  if n == 1 then
+    emit($A9)
+    emit(13)
+    jsr($FFD2)
+  end
+end
+
+sub stmt_if()
+  adv()
+  expr()
+  if err != 0 then return
+  w2 = cond_false()
+  if is_kw(K_THEN) then adv()
+  if ct == T_EOL then
+    push_block(B_IF)
+  else
+    push_block(B_IF1)
+  end
+  bset(BAL, bsp - 1, w2)
+end
+
+sub stmt_else(withcond)
+  k = top_block()
+  if k != B_IF and k != B_IF1 and k != B_SELECT then
+    error(M_ELSE)
+    return
+  end
+  n = bsp - 1
+  bset(BBL, n, jmp_chain(bget(BBL, n)))
+  w = bget(BAL, n)
+  if w != 0 then patch16(w, pc_now())
+  bset(BAL, n, 0)
+  adv()
+  if withcond == 1 then
+    expr()
+    if err != 0 then return
+    bset(BAL, n, cond_false())
+    if is_kw(K_THEN) then adv()
+  end
+  if k == B_SELECT and is_op(58) then adv()
+end
+
+sub stmt_while()
+  w2 = pc_now()
+  adv()
+  expr()
+  if err != 0 then return
+  sa = cond_false()
+  push_block(B_WHILE)
+  bset(BAL, bsp - 1, w2)
+  bset(BBL, bsp - 1, sa)
+end
+
+sub stmt_do()
+  w2 = pc_now()
+  adv()
+  sa = 0
+  if is_kw(K_WHILE) then
+    adv()
+    expr()
+    sa = cond_false()
+  elseif is_kw(K_UNTIL) then
+    adv()
+    expr()
+    sa = cond_true()
+  end
+  push_block(B_DO)
+  bset(BAL, bsp - 1, w2)
+  bset(BBL, bsp - 1, sa)
+end
+
+sub stmt_for(closer)
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then
+    k = S_BYTE
+    if big_number() then k = S_WORD
+    s = decl_var(k)
+  else
+    k = sk(s)
+    if k != S_BYTE and k != S_WORD then
+      error_name(M_KIND)
+      return
+    end
+  end
+  adv()
+  need_op(61)
+  expr_ay()
+  if err != 0 then return
+  store_var(s)
+  if is_kw(K_TO) == 0 then
+    error(M_EXP_TO)
+    return
+  end
+  adv()
+  expr_ay()
+  if err != 0 then return
+  w2 = new_slot()
+  store_slot(w2)
+  sa = 1
+  i = 0
+  if is_kw(K_STEP) then
+    adv()
+    if is_op(45) then
+      i = 1
+      adv()
+    end
+    sa = const_val()
+    if sa >= 32768 then
+      sa = 0 - sa
+      i = 1 - i
+    end
+  end
+  # entry: up: var > limit -> skip; down: var < limit -> skip
+  load_var(s)
+  jsr(RT_PUSH)
+  load_slot(w2)
+  if i == 0 then
+    jsr(RT_OP_GT)
+  else
+    jsr(RT_OP_LT)
+  end
+  pend = 0
+  w = cond_true()
+  push_block(closer)
+  n = bsp - 1
+  poke BV + n, s
+  poke BX + n, i
+  bset(BLL, n, w2)
+  bset(BSL, n, sa)
+  bset(BBL, n, w)
+  bset(BAL, n, pc_now())
+end
+
+sub stmt_loop()
+  if top_block() == B_DO then
+    n = bsp - 1
+    adv()
+    chain_patch(bget(BCL, n), pc_now())
+    if is_kw(K_WHILE) then
+      adv()
+      expr()
+      jump_if(1, bget(BAL, n))
+    elseif is_kw(K_UNTIL) then
+      adv()
+      expr()
+      jump_if(0, bget(BAL, n))
+    else
+      jmp(bget(BAL, n))
+    end
+    chain_patch(bget(BBL, n), pc_now())
+    dec bsp
+    return
+  end
+  # Ultimate Basic loops: `loop` (endless), `loop n`, `loop i = a to b` ... end
+  if peek(TT + tp + 1) == T_ID and peek(TT + tp + 2) == T_OP and peek(TL + tp + 2) == 61 then
+    stmt_for(B_FOR)
+    return
+  end
+  adv()
+  if at_end() then
+    push_block(B_LOOP)
+    bset(BAL, bsp - 1, pc_now())
+    return
+  end
+  expr_ay()
+  if err != 0 then return
+  w2 = new_slot()
+  store_slot(w2)
+  push_block(B_LOOP)
+  n = bsp - 1
+  bset(BAL, n, pc_now())
+  # counter = 0 -> exit, else counter - 1
+  pend = 3
+  pv = w2
+  bset(BBL, n, cond_false())
+  emit($AD)
+  emit2(w2)
+  emit($D0)
+  emit(3)
+  emit($CE)
+  emit2(w2 + 1)
+  emit($CE)
+  emit2(w2)
+end
+
+sub stmt_until()
+  if top_block() != B_REPEAT then
+    error(M_UNTIL)
+    return
+  end
+  n = bsp - 1
+  chain_patch(bget(BCL, n), pc_now())
+  adv()
+  expr()
+  if err != 0 then return
+  jump_if(0, bget(BAL, n))
+  chain_patch(bget(BBL, n), pc_now())
+  dec bsp
+end
+
+sub stmt_break(cont)
+  n = loop_block()
+  if n == 255 then
+    error(M_BREAK)
+    return
+  end
+  if cont == 1 then
+    bset(BCL, n, jmp_chain(bget(BCL, n)))
+  else
+    bset(BBL, n, jmp_chain(bget(BBL, n)))
+  end
+  adv()
+end
+
+sub stmt_return()
+  adv()
+  if in_routine() and peek(BX) == 1 then
+    if at_end() then
+      emit($A9)
+      emit(0)
+      emit($A8)
+      jsr(RT_PUSH)
+    else
+      expr_push()
+    end
+  end
+  emit($60)
+end
+
+sub stmt_sub(isfn)
+  if bsp != 0 then
+    error(M_SUBNEST)
+    return
+  end
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  adv()
+  w2 = jmp_chain(0)
+  s = sym_find()
+  if s == 255 then
+    s = sym_add(S_ROUT, 0, 0)
+  elseif sk(s) != S_ROUT or (si(s) and $80) != 0 then
+    error_name(M_DUP)
+    return
+  end
+  k = si(s)
+  if (k and $20) != 0 and isfn == 0 then
+    error_name(M_NOVALUE)
+    return
+  end
+  set_sv(s, pc_now())
+  argc = 0
+  if is_op(40) then
+    adv()
+    while err == 0 and is_op(41) == 0
+      if ct != T_ID then
+        error(M_EXP_NAME)
+        return
+      end
+      ntp = tp
+      adv()
+      k = opt_type()
+      if k == 0 then k = S_BYTE
+      load_id(ntp)
+      if argc >= 15 then
+        error(M_ARGS)
+        return
+      end
+      poke PLIST + argc, decl_var(k and 15)
+      inc argc
+      if is_op(44) then adv()
+    wend
+    need_op(41)
+  end
+  k = opt_type()
+  if err != 0 then return
+  check_args(s, argc)
+  k = si(s) and $7F
+  k = k or $80
+  if isfn == 1 then k = k or $40
+  set_si(s, k)
+  # parameters come on the evaluation stack, the last one on top
+  while argc > 0
+    dec argc
+    jsr(RT_POP)
+    store_var(peek(PLIST + argc))
+  wend
+  push_block(B_SUB)
+  poke BV, s
+  poke BX, isfn
+  bset(BAL, 0, w2)
+end
+
+# call of routine s: (args) or bare args
+sub stmt_call(x)
+  argc = 0
+  if is_op(40) then
+    adv()
+    while err == 0 and is_op(41) == 0
+      expr_push()
+      inc argc
+      if is_op(44) then adv()
+    wend
+    need_op(41)
+  else
+    while err == 0 and at_end() == 0
+      expr_push()
+      inc argc
+      if is_op(44) then
+        adv()
+      else
+        break
+      end
+    wend
+  end
+  if err != 0 then return
+  check_args(x, argc)
+  emit_to($20, x)
+  if (si(x) and $40) != 0 then jsr(RT_POP)
+end
+
+sub stmt_goto(op)
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then s = sym_add(S_LABEL, 0, cl)
+  if sk(s) != S_LABEL then
+    error_name(M_KIND)
+    return
+  end
+  emit_to(op, s)
+  adv()
+end
+
+sub stmt_label()
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then
+    s = sym_add(S_LABEL, $80, pc_now())
+  elseif sk(s) == S_LABEL and (si(s) and $80) == 0 then
+    set_si(s, $80)
+    set_sv(s, pc_now())
+  else
+    error_name(M_DUP)
+  end
+  adv()
+end
+
+# poke / poke16 a, v
+sub stmt_poke(wide)
+  adv()
+  expr()
+  if err != 0 then return
+  need_op(44)
+  if pend == 1 then
+    w2 = pv
+    pend = 0
+    expr_ay()
+    emit($8D)
+    emit2(w2)
+    if wide == 1 then
+      emit($8C)
+      emit2(w2 + 1)
+    end
+    return
+  end
+  flush()
+  expr_ay()
+  if wide == 1 then
+    jsr(RT_S_POKE16)
+  else
+    jsr(RT_S_POKE)
+  end
+end
+
+sub stmt_incdec(isdec)
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then
+    error_name(M_UNDEF)
+    return
+  end
+  k = sk(s)
+  if k != S_BYTE and k != S_WORD then
+    error_name(M_KIND)
+    return
+  end
+  w2 = sv(s)
+  if isdec == 0 then
+    emit($EE)
+    emit2(w2)
+    if k == S_WORD then
+      emit($D0)
+      emit(3)
+      emit($EE)
+      emit2(w2 + 1)
+    end
+  else
+    if k == S_WORD then
+      emit($AD)
+      emit2(w2)
+      emit($D0)
+      emit(3)
+      emit($CE)
+      emit2(w2 + 1)
+    end
+    emit($CE)
+    emit2(w2)
+  end
+  adv()
+end
+
+sub stmt_color()
+  adv()
+  w2 = 0
+  if is_kw(K_BORDER) then w2 = $D020
+  if is_kw(K_BG) then w2 = $D021
+  if is_kw(K_TEXT) then w2 = $0286
+  if w2 == 0 then
+    error(M_SYNTAX)
+    return
+  end
+  adv()
+  expr_ay()
+  emit($8D)
+  emit2(w2)
+end
+
+sub stmt_sys()
+  adv()
+  expr()
+  if err != 0 then return
+  if pend == 1 then
+    w2 = pv
+    pend = 0
+    if is_op(44) then
+      adv()
+      expr_ay()
+    end
+    jsr(w2)
+    return
+  end
+  if is_op(44) then
+    flush()
+    adv()
+    expr_ay()
+    jsr(RT_S_SYSA)
+  else
+    load_ay()
+    jsr(RT_S_SYS)
+  end
+end
+
+sub stmt_select()
+  adv()
+  if is_kw(K_CASE) then adv()
+  expr_ay()
+  if err != 0 then return
+  w2 = new_slot()
+  store_slot(w2)
+  push_block(B_SELECT)
+  bset(BLL, bsp - 1, w2)
+end
+
+# one case item: the selector compared with it, 0/1 on the stack
+sub case_item(sel: word)
+  if is_kw(K_IS) then
+    adv()
+    load_slot(sel)
+    jsr(RT_PUSH)
+    k = 0
+    if is_op(61) or is_op(O_EQ2) then k = 7
+    if is_op(O_NE) then k = 8
+    if is_op(60) then k = 9
+    if is_op(62) then k = 10
+    if is_op(O_LE) then k = 11
+    if is_op(O_GE) then k = 12
+    if k == 0 then
+      error(M_SYNTAX)
+      return
+    end
+    adv()
+    expr_ay()
+    jsr(op_rt(k))
+    return
+  end
+  load_slot(sel)
+  jsr(RT_PUSH)
+  expr_ay()
+  if is_kw(K_TO) then
+    jsr(RT_OP_GE)
+    adv()
+    load_slot(sel)
+    jsr(RT_PUSH)
+    expr_ay()
+    jsr(RT_OP_LE)
+    jsr(RT_POP)
+    jsr(RT_OP_AND)
+  else
+    jsr(RT_OP_EQ)
+  end
+end
+
+sub stmt_case()
+  if top_block() != B_SELECT then
+    error(M_CASE)
+    return
+  end
+  n = bsp - 1
+  if peek(BX + n) != 0 then bset(BBL, n, jmp_chain(bget(BBL, n)))
+  poke BX + n, 1
+  w = bget(BAL, n)
+  if w != 0 then patch16(w, pc_now())
+  bset(BAL, n, 0)
+  adv()
+  if is_kw(K_ELSE) then
+    adv()
+    return
+  end
+  sa = bget(BLL, n)
+  case_item(sa)
+  while err == 0 and is_op(44)
+    adv()
+    case_item(sa)
+    jsr(RT_POP)
+    jsr(RT_OP_OR)
+  wend
+  if err != 0 then return
+  pend = 0
+  bset(BAL, n, cond_false())
+end
+
+sub stmt_end()
+  adv()
+  if ct == T_KW then
+    k = cv
+    if k == K_IF or k == K_SUB or k == K_FN or k == K_FUNCTION or k == K_SELECT or k == K_WHILE then adv()
+  end
+  if bsp == 0 then
+    jmp(RT_RT_EXIT)
+  else
+    close_block()
+  end
+end
+
+# name ... : assignment, array element or call
+sub stmt_name()
+  load_id(tp)
+  s = sym_find()
+  ntp = tp
+  n = peek(TT + tp + 1)
+  j = peek(TL + tp + 1)
+  if n == T_OP and (j == 61 or j == O_ADDEQ or j == O_SUBEQ or j == O_MULEQ or j == O_DIVEQ) then
+    if s == 255 then
+      if j != 61 then
+        error_name(M_UNDEF)
+        return
+      end
+      adv()
+      adv()
+      k = S_BYTE
+      if big_number() then k = S_WORD
+      expr_ay()
+      if err != 0 then return
+      load_id(ntp)
+      s = decl_var(k)
+      store_var(s)
+      return
+    end
+    k = sk(s)
+    if k != S_BYTE and k != S_WORD then
+      error_name(M_KIND)
+      return
+    end
+    adv()
+    adv()
+    if j == 61 then
+      expr_ay()
+    else
+      load_var(s)
+      jsr(RT_PUSH)
+      expr_ay()
+      if j == O_ADDEQ then jsr(RT_OP_ADD)
+      if j == O_SUBEQ then jsr(RT_OP_SUB)
+      if j == O_MULEQ then jsr(RT_OP_MUL)
+      if j == O_DIVEQ then jsr(RT_OP_DIV)
+      jsr(RT_POP)
+    end
+    if err == 0 then store_var(s)
+    return
+  end
+  if s != 255 then
+    k = sk(s)
+    if k == S_ARR or k == S_ARRW then
+      adv()
+      if is_op(40) == 0 and is_op(91) == 0 then
+        error(M_SYNTAX)
+        return
+      end
+      i = cv
+      adv()
+      expr_push()
+      if i == 40 then
+        need_op(41)
+      else
+        need_op(93)
+      end
+      need_op(61)
+      expr_push()
+      if err != 0 then return
+      w2 = sv(s)
+      emit($A9)
+      emit(w2)
+      emit($A0)
+      emit(w2 / 256)
+      if k == S_ARRW then
+        jsr(RT_ASETW)
+      else
+        jsr(RT_ASET)
+      end
+      return
+    end
+    if k != S_ROUT then
+      error_name(M_KIND)
+      return
+    end
+  end
+  s = routine_sym()
+  adv()
+  stmt_call(s)
+end
+
+sub stmt()
+  if ct == T_ID then
+    stmt_name()
+    return
+  end
+  if ct != T_KW then
+    error(M_SYNTAX)
+    return
+  end
+  k = cv
+  if k == K_VAR or k == K_LET then
+    stmt_var(0)
+  elseif k == K_DIM then
+    stmt_var(1)
+  elseif k == K_CONST then
+    stmt_const()
+  elseif k == K_PRINT then
+    stmt_print()
+  elseif k == K_IF then
+    stmt_if()
+  elseif k == K_ELSE then
+    stmt_else(0)
+  elseif k == K_ELSEIF then
+    stmt_else(1)
+  elseif k == K_END then
+    stmt_end()
+  elseif k == K_ENDIF then
+    adv()
+    k = top_block()
+    if k == B_IF or k == B_IF1 then
+      close_if()
+    else
+      error(M_NOBLOCK)
+    end
+  elseif k == K_WHILE then
+    stmt_while()
+  elseif k == K_WEND then
+    adv()
+    if top_block() == B_WHILE then
+      close_loop()
+    else
+      error(M_WEND)
+    end
+  elseif k == K_FOR then
+    stmt_for(B_FOR)
+  elseif k == K_NEXT then
+    adv()
+    if ct == T_ID then adv()
+    if top_block() == B_FOR then
+      close_for()
+    else
+      error(M_NEXT)
+    end
+  elseif k == K_DO then
+    stmt_do()
+  elseif k == K_LOOP then
+    stmt_loop()
+  elseif k == K_REPEAT then
+    adv()
+    push_block(B_REPEAT)
+    bset(BAL, bsp - 1, pc_now())
+  elseif k == K_UNTIL then
+    stmt_until()
+  elseif k == K_BREAK then
+    stmt_break(0)
+  elseif k == K_CONTINUE then
+    stmt_break(1)
+  elseif k == K_EXIT then
+    adv()
+    if is_kw(K_FOR) or is_kw(K_DO) or is_kw(K_WHILE) or is_kw(K_LOOP) then
+      tp = tp - 1
+      at_tok()
+      stmt_break(0)
+    elseif is_kw(K_SUB) or is_kw(K_FN) or is_kw(K_FUNCTION) then
+      stmt_return()
+    else
+      jmp(RT_RT_EXIT)
+    end
+  elseif k == K_BYE then
+    adv()
+    jmp(RT_RT_EXIT)
+  elseif k == K_LABEL then
+    stmt_label()
+  elseif k == K_GOTO then
+    stmt_goto($4C)
+  elseif k == K_GOSUB then
+    stmt_goto($20)
+  elseif k == K_SUB then
+    stmt_sub(0)
+  elseif k == K_FN or k == K_FUNCTION then
+    stmt_sub(1)
+  elseif k == K_RETURN then
+    stmt_return()
+  elseif k == K_CALL then
+    adv()
+    if ct != T_ID then
+      error(M_EXP_NAME)
+      return
+    end
+    load_id(tp)
+    s = routine_sym()
+    adv()
+    stmt_call(s)
+  elseif k == K_POKE then
+    stmt_poke(0)
+  elseif k == K_POKE16 then
+    stmt_poke(1)
+  elseif k == K_CLS then
+    adv()
+    jsr($E544)
+  elseif k == K_COLOR then
+    stmt_color()
+  elseif k == K_INC then
+    stmt_incdec(0)
+  elseif k == K_DEC then
+    stmt_incdec(1)
+  elseif k == K_CURSOR then
+    adv()
+    expr_push()
+    need_op(44)
+    expr_ay()
+    jsr(RT_S_CURSOR)
+  elseif k == K_DELAY then
+    adv()
+    expr_ay()
+    jsr(RT_S_DELAY)
+  elseif k == K_WAIT then
+    adv()
+    if is_kw(K_RASTER) then
+      adv()
+      expr_ay()
+      jsr(RT_S_RASTER)
+    else
+      load_id(tp - 1)
+      error_name(M_NOTSUP)
+    end
+  elseif k == K_SYS then
+    stmt_sys()
+  elseif k == K_SELECT then
+    stmt_select()
+  elseif k == K_CASE then
+    stmt_case()
+  else
+    load_id(tp)
+    error_name(M_NOTSUP)
+  end
+end
+
+sub compile_line()
+  sys C_GET_LBUF
+  lex()
+  while err == 0 and ct != T_EOL
+    stmt()
+    if err != 0 then break
+    if is_op(58) then
+      adv()
+    elseif ct != T_EOL and is_kw(K_ELSE) == 0 then
+      error(M_SYNTAX)
+    end
+  wend
+  while err == 0 and top_block() == B_IF1
+    close_if()
+  wend
+end
+
+# the whole program -> REU bank 2; err = 0 when it worked
+sub compile()
+  err = 0
+  nvars = 0
+  arrp = ARRBASE
+  nfix = 0
+  bsp = 0
+  sys C_SYM_CLEAR
+  sys C_OUT_RT
+  cl = 0
+  w = peek16(LCOUNT)
+  while cl < peek16(LCOUNT) and err == 0
+    poke16 P0, cl
+    compile_line()
+    inc cl
+  wend
+  if err != 0 then return
+  if bsp > 0 then
+    cl = bget(BNL, bsp - 1)
+    error(M_OPEN)
+    return
+  end
+  jmp(RT_RT_EXIT)
+  # forward references
+  i = 0
+  while i < nfix and err == 0
+    s = peek(FXS + i)
+    if (si(s) and $80) == 0 then
+      cl = sv(s)
+      symsel(s)
+      j = 0
+      while j <= peek(sp)
+        poke IDLEN + j, peek(sp + j)
+        inc j
+      wend
+      error_name(M_UNDEF)
+    else
+      patch16(peek(FXH + i) * 256 + peek(FXL + i), sv(s))
+    end
+    inc i
+  wend
+  if err == 0 and pc_now() > CODEEND then error(M_TOOBIG)
+end
+
+# ------------------------------------------------------------------ editor: screen
+fn row_addr(r): word
+  w = r
+  return w * 80 + SHADOW
+end
+
+sub draw(r)
+  sys C_DRAW_ROW, r
+end
+
+sub show_cursor()
+  poke CUR_ROW, cy
+  poke CUR_COL, cx
+end
+
+# rows r .. 23 from the REU
+sub redraw_from(r)
+  poke CUR_ROW, cy
+  poke CUR_COL, cx
+  while r < 24
+    poke16 P0, vtop + r
+    sys C_FETCH_LINE, r
+    draw(r)
+    inc r
+  wend
+end
+
+sub status()
+  sys C_FILL_ROW, 24
+  poke P2, 0
+  poke P3, 24
+  if msg == 0 then
+    sys C_PUTS, M_HELP
+  else
+    sys C_PUTS, msg
+    if msgshow >= 2 and errname == 1 then
+      poke P2, peek(R0)
+      poke16 $A704, ERRNAME + 1
+      poke P6, peek(ERRNAME)
+      sys C_PUTBUF
+    end
+    if msgshow == 1 or msgshow == 3 then
+      if msgshow == 3 then
+        poke P2, peek(R0)
+        sys C_PUTS, M_ERRLINE
+      end
+      poke P2, peek(R0)
+      poke16 P0, msgnum
+      sys C_PUTNUM
+    end
+  end
+  poke P2, 70
+  sys C_PUTS, M_LN
+  poke P2, peek(R0)
+  poke16 P0, cur + 1
+  sys C_PUTNUM
+  draw(24)
+end
+
+sub say(m)
+  msg = m
+  msgshow = 0
+  errname = 0
+end
+
+sub say_num(m, v: word)
+  msg = m
+  msgshow = 1
+  msgnum = v
+  errname = 0
+end
+
+# write the cursor row back to the REU
+sub commit()
+  if dirty == 1 then
+    poke16 P0, cur
+    sys C_STORE_LINE, cy
+    dirty = 0
+  end
+end
+
+sub goto_line(l: word)
+  commit()
+  if l >= peek16(LCOUNT) then l = peek16(LCOUNT) - 1
+  cur = l
+  if cur < vtop or cur >= vtop + 24 then
+    if cur >= 12 then
+      vtop = cur - 12
+    else
+      vtop = 0
+    end
+  end
+  cy = cur - vtop
+  redraw_from(0)
+end
+
+sub fresh_lines()
+  vtop = 0
+  cur = 0
+  cy = 0
+  cx = 0
+  dirty = 0
+  redraw_from(0)
+end
+
+# ------------------------------------------------------------------ editor: keys
+# keyboard (PETSCII) -> source character (ASCII), 0 if none
+fn key_char(c)
+  if c >= 32 and c <= 64 then return c
+  if c >= 65 and c <= 90 then return c + 32
+  if c == 91 or c == 93 then return c
+  if c == 92 then return 92
+  if c == 94 then return 94
+  if c == 95 then return 95
+  if c >= 193 and c <= 218 then return c - 128
+  if c == 219 then return 123
+  if c == 221 then return 125
+  if c == 169 then return 124
+  if c == 186 then return 96
+  if c == 192 then return 126
+  return 0
+end
+
+# source character (ASCII) -> PETSCII for a disk file name
+fn name_char(c)
+  if c >= 97 and c <= 122 then return c - 32
+  if c >= 65 and c <= 90 then return c + 128
+  return c
+end
+
+# a line of input on the status line into PBUF; returns its length (0: cancelled)
+fn prompt(m, preset)
+  n = 0
+  if preset == 1 then
+    n = peek(FNLEN)
+    i = 0
+    while i < n
+      poke PBUF + i, peek(FNAME + i)
+      inc i
+    wend
+  end
+  poke CUR_ROW, 24
+  loop
+    sys C_FILL_ROW, 24
+    poke P2, 0
+    poke P3, 24
+    sys C_PUTS, m
+    j = peek(R0)
+    poke16 $A704, PBUF
+    poke P2, j
+    poke P6, n
+    sys C_PUTBUF
+    poke CUR_COL, j + n
+    draw(24)
+    kk = getch()
+    if kk == 13 then break
+    if kk == 3 then
+      n = 0
+      break
+    end
+    if kk == 20 then
+      if n > 0 then dec n
+    else
+      ch = key_char(kk)
+      if ch != 0 and n < 16 then
+        poke PBUF + n, ch
+        inc n
+      end
+    end
+  end
+  show_cursor()
+  draw(24)
+  return n
+end
+
+fn yes_no(m)
+  say(m)
+  status()
+  kk = getch()
+  say(0)
+  if kk == 89 or kk == 217 then return 1
+  return 0
+end
+
+# PBUF (n characters) -> current file name
+sub set_fname()
+  poke FNLEN, n
+  i = 0
+  while i < n
+    poke FNAME + i, peek(PBUF + i)
+    inc i
+  wend
+end
+
+# NAMEBUF = [@0:] PBUF [,s,r|,s,w]
+sub make_name(replace, mode)
+  j = 0
+  if replace == 1 then
+    poke NAMEBUF, 64
+    poke NAMEBUF + 1, 48
+    poke NAMEBUF + 2, 58
+    j = 3
+  end
+  i = 0
+  while i < n
+    poke NAMEBUF + j, name_char(peek(PBUF + i))
+    inc i
+    inc j
+  wend
+  if mode != 0 then
+    poke NAMEBUF + j, 44
+    poke NAMEBUF + j + 1, 83
+    poke NAMEBUF + j + 2, 44
+    poke NAMEBUF + j + 3, mode
+    j = j + 4
+  end
+  poke NAMELEN, j
+  poke SDEV, peek(DEVICE)
+end
+
+sub disk_result()
+  if peek(RES_ERR) != 0 then
+    say_num(M_DISKERR, peek(RES_LO))
+  end
+end
+
+# after a swapper call: back to the IDE's screen
+sub back_to_ide()
+  poke 1, $36
+  speed max
+  sys C_VIC_ON
+  redraw_from(0)
+end
+
+sub do_compile()
+  commit()
+  say(M_COMPILING)
+  status()
+  compile()
+  if err != 0 then
+    msg = err
+    msgshow = 3
+    msgnum = err_line + 1
+    goto_line(err_line)
+  else
+    say_num(M_OK, pc_now() - $0801)
+  end
+end
+
+sub do_run()
+  do_compile()
+  if err != 0 then return
+  sys C_SAVE_META
+  poke16 SLEN, pc_now() - $0801
+  sys C_VIC_OFF
+  speed off
+  sys S_RUN
+  back_to_ide()
+end
+
+sub do_save_src()
+  commit()
+  n = prompt(M_FNAME, 1)
+  if n == 0 then return
+  set_fname()
+  say(M_SAVING)
+  status()
+  poke16 FBPC, $0801
+  w2 = 0
+  while w2 < peek16(LCOUNT)
+    poke16 P0, w2
+    sys C_GET_LBUF
+    j = 80
+    while j > 0 and peek(LBUF + j - 1) == 32
+      dec j
+    wend
+    i = 0
+    while i < j
+      sys C_FB_PUT, peek(LBUF + i)
+      inc i
+    wend
+    sys C_FB_PUT, 10
+    inc w2
+  wend
+  poke16 SLEN, peek16(FBPC) - $0801
+  make_name(1, 87)
+  sys C_SAVE_META
+  sys S_SAVES
+  back_to_ide()
+  say(M_SAVED)
+  disk_result()
+end
+
+sub do_save_prg()
+  do_compile()
+  if err != 0 then return
+  n = prompt(M_PRGNAME, 1)
+  if n == 0 then return
+  say(M_SAVING)
+  status()
+  poke16 SLEN, pc_now() - $0801
+  make_name(1, 0)
+  sys C_SAVE_META
+  sys S_SAVEP
+  back_to_ide()
+  say(M_SAVED)
+  disk_result()
+end
+
+# store row 24 (the line being built) as line w2, append a new one
+sub load_flush()
+  poke16 P0, w2
+  sys C_STORE_LINE, 24
+  inc w2
+  poke16 P0, w2
+  sys C_INS_LINE
+  sys C_FILL_ROW, 24
+  j = 0
+end
+
+sub do_load()
+  commit()
+  n = prompt(M_FNAME, 1)
+  if n == 0 then return
+  say(M_LOADING)
+  status()
+  make_name(0, 82)
+  sys S_LOADF
+  back_to_ide()
+  if peek(RES_ERR) != 0 then
+    disk_result()
+    return
+  end
+  set_fname()
+  sa = peek(RES_HI) * 256 + peek(RES_LO)
+  # new line table, then the bytes from the file buffer
+  poke P0, 0
+  sys C_INIT
+  w2 = 0
+  j = 0
+  ch = 0
+  sys C_FILL_ROW, 24
+  poke16 FBPC, $0801
+  w = 0
+  while w < sa
+    kk = ch
+    sys C_FB_GET
+    ch = peek(R0)
+    inc w
+    if ch == 10 and kk == 13 then continue
+    if ch == 13 or ch == 10 then
+      if peek16(LCOUNT) >= 1024 then
+        say(M_LINES)
+        break
+      end
+      load_flush()
+      continue
+    end
+    if ch == 9 then ch = 32
+    if ch >= 193 and ch <= 218 then ch = ch - 128
+    if ch < 32 or ch > 126 then ch = 63
+    if j < 80 then poke SHADOW + 1920 + j, ch
+    inc j
+  wend
+  poke16 P0, w2
+  sys C_STORE_LINE, 24
+  # a final line break leaves an empty last line
+  if j == 0 and w2 > 0 then
+    poke16 P0, w2
+    sys C_DEL_LINE
+  end
+  sys C_SAVE_META
+  fresh_lines()
+  if msg != M_LINES then say_num(M_LOADED, peek16(LCOUNT))
+end
+
+sub do_new()
+  if yes_no(M_NEWQ) == 0 then return
+  poke P0, 0
+  sys C_INIT
+  poke FNLEN, 0
+  sys C_SAVE_META
+  fresh_lines()
+end
+
+sub do_goto()
+  commit()
+  n = prompt(M_GOTO, 0)
+  w = 0
+  i = 0
+  while i < n
+    ch = peek(PBUF + i)
+    if ch >= 48 and ch <= 57 then w = w * 10 + ch - 48
+    inc i
+  wend
+  if w > 0 then goto_line(w - 1)
+end
+
+sub cursor_down()
+  if cur + 1 >= peek16(LCOUNT) then return
+  commit()
+  inc cur
+  if cy == 23 then
+    inc vtop
+    redraw_from(0)
+  else
+    draw(cy)
+    inc cy
+    show_cursor()
+    draw(cy)
+  end
+end
+
+sub cursor_up()
+  if cur == 0 then return
+  commit()
+  dec cur
+  if cy == 0 then
+    dec vtop
+    redraw_from(0)
+  else
+    draw(cy)
+    dec cy
+    show_cursor()
+    draw(cy)
+  end
+end
+
+sub page(down)
+  commit()
+  n = peek16(LCOUNT) - 1
+  if down == 1 then
+    cur = cur + 24
+    if cur > n then cur = n
+    vtop = vtop + 24
+    if vtop > cur then vtop = cur
+  else
+    if cur >= 24 then
+      cur = cur - 24
+    else
+      cur = 0
+    end
+    if vtop >= 24 then
+      vtop = vtop - 24
+    else
+      vtop = 0
+    end
+  end
+  if cur < vtop then vtop = cur
+  if cur >= vtop + 24 then vtop = cur - 23
+  cy = cur - vtop
+  redraw_from(0)
+end
+
+# RETURN: split the line at the cursor, keep the indentation
+sub key_return()
+  if peek16(LCOUNT) >= 1024 then
+    say(M_LINES)
+    return
+  end
+  sa = row_addr(cy)
+  n = 0
+  while n < cx and peek(sa + n) == 32
+    inc n
+  wend
+  # the rest of the line -> LBUF, cleared on screen
+  i = 0
+  while i < 80
+    if i + cx < 80 then
+      poke LBUF + i, peek(sa + cx + i)
+      poke sa + cx + i, 32
+    else
+      poke LBUF + i, 32
+    end
+    inc i
+  wend
+  poke16 P0, cur
+  sys C_STORE_LINE, cy
+  inc cur
+  poke16 P0, cur
+  sys C_INS_LINE
+  if cy == 23 then
+    inc vtop
+  else
+    inc cy
+  end
+  sa = row_addr(cy)
+  sys C_FILL_ROW, cy
+  i = 0
+  while n + i < 80
+    poke sa + n + i, peek(LBUF + i)
+    inc i
+  wend
+  poke16 P0, cur
+  sys C_STORE_LINE, cy
+  dirty = 0
+  cx = n
+  if cy == 0 then
+    redraw_from(0)
+  else
+    redraw_from(cy - 1)
+  end
+end
+
+# DEL at column 0: join the line to the one above
+sub key_join()
+  if cur == 0 then return
+  commit()
+  if cy == 0 then
+    dec vtop
+    inc cy
+    redraw_from(0)
+  end
+  sys C_ROW_LEN, cy - 1
+  i = peek(R0)
+  sys C_ROW_LEN, cy
+  j = peek(R0)
+  if i + j > 80 then
+    say(M_LONGLINE)
+    return
+  end
+  sa = row_addr(cy)
+  w = row_addr(cy - 1)
+  n = 0
+  while n < j
+    poke w + i + n, peek(sa + n)
+    inc n
+  wend
+  poke16 P0, cur - 1
+  sys C_STORE_LINE, cy - 1
+  poke16 P0, cur
+  sys C_DEL_LINE
+  dec cur
+  dec cy
+  cx = i
+  redraw_from(cy)
+end
+
+sub key_delete_line()
+  commit()
+  poke16 P0, cur
+  sys C_DEL_LINE
+  if peek16(LCOUNT) == 0 then
+    poke16 P0, 0
+    sys C_INS_LINE
+  end
+  if cur >= peek16(LCOUNT) then
+    cur = peek16(LCOUNT) - 1
+    if cy > 0 then
+      dec cy
+    else
+      vtop = cur
+    end
+  end
+  redraw_from(0)
+end
+
+sub type_char(c)
+  poke P2, cx
+  sys C_INS_CHAR, cy
+  poke row_addr(cy) + cx, c
+  dirty = 1
+  if cx < 79 then inc cx
+  show_cursor()
+  draw(cy)
+end
+
+sub key(c)
+  if msg != 0 then say(0)
+  ch = key_char(c)
+  if ch != 0 then
+    type_char(ch)
+    return
+  end
+  if c == 13 then
+    key_return()
+  elseif c == 141 then
+    if cur + 1 >= peek16(LCOUNT) then
+      cx = 80
+      key_return()
+    else
+      cx = 0
+      cursor_down()
+    end
+  elseif c == 20 then
+    if cx > 0 then
+      dec cx
+      poke P2, cx
+      sys C_DEL_CHAR, cy
+      dirty = 1
+      show_cursor()
+      draw(cy)
+    else
+      key_join()
+    end
+  elseif c == 148 then
+    poke P2, cx
+    sys C_INS_CHAR, cy
+    dirty = 1
+    draw(cy)
+  elseif c == 17 then
+    cursor_down()
+  elseif c == 145 then
+    cursor_up()
+  elseif c == 29 then
+    if cx < 79 then inc cx
+    show_cursor()
+    draw(cy)
+  elseif c == 157 then
+    if cx > 0 then dec cx
+    show_cursor()
+    draw(cy)
+  elseif c == 19 then
+    if cx == 0 then
+      goto_line(vtop)
+    end
+    cx = 0
+    show_cursor()
+    draw(cy)
+  elseif c == 147 then
+    cx = 0
+    goto_line(0)
+  elseif c == 5 then
+    sys C_ROW_LEN, cy
+    cx = peek(R0)
+    if cx > 79 then cx = 79
+    show_cursor()
+    draw(cy)
+  elseif c == 133 then
+    do_run()
+  elseif c == 137 then
+    do_compile()
+  elseif c == 134 then
+    do_load()
+  elseif c == 138 then
+    do_save_src()
+  elseif c == 135 then
+    page(0)
+  elseif c == 139 then
+    page(1)
+  elseif c == 136 then
+    do_save_prg()
+  elseif c == 140 then
+    do_new()
+  elseif c == 4 then
+    key_delete_line()
+  elseif c == 7 then
+    do_goto()
+  end
+end
+
+# ------------------------------------------------------------------ start
+poke 1, $36
+speed max
+fill $A700, 128, 0
+if reudet() == 0 then
+  print "ULTIMATE BASIC 64 NEEDS A REU (512 KB)"
+  poke 1, $37
+  bye
+end
+poke DEVICE, peek($BA)
+if peek(DEVICE) < 8 then poke DEVICE, 8
+sys C_LOAD_META
+i = peek(R0)
+poke P0, i
+sys C_INIT
+nmi S_NMI_IGNORE
+if peek(DEVICE) < 8 then poke DEVICE, 8
+fresh_lines()
+if i == 1 then
+  say(M_RECOVERED)
+else
+  say(M_FRESH)
+end
+loop
+  status()
+  kk = getch()
+  if kk == 24 then
+    commit()
+    if yes_no(M_QUITQ) == 1 then break
+  else
+    key(kk)
+  end
+end
+commit()
+sys C_SAVE_META
+sys C_VIC_OFF
+poke $0318, $47
+poke $0319, $FE
+poke 1, $37
+speed off
+bye

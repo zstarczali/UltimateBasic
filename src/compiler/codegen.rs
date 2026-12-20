@@ -634,6 +634,8 @@ pub struct Codegen {
     generated_code_len: usize, // code bytes before addressed data (incbin ,addr / sid / koala) was appended
     code_gaps: Vec<(u16, u16)>, // address ranges skipped by `org` (zero-filled, free for data)
     perm_zp: u8,
+    /// Permanent zero page asked for beyond $FF (`perm_zp` stops at $FF instead of wrapping to $00).
+    zp_extra: u16,
     tmp_zp: u8,
     /// `Some((zp, pos))`: A (and the N/Z flags) hold the byte variable at `zp`
     /// when code position `pos` is reached by fall-through from the preceding
@@ -655,6 +657,8 @@ pub struct Codegen {
     extra_array_bytes: u16,
     // variables in RAM (compiler/spill.rs): second pass when zero page runs out
     spill_plan: Option<super::spill::SpillPlan>,
+    /// Shared parameter slots (`set_param_overlay`): call graph + interrupt handlers.
+    param_overlay: Option<(HashMap<String, std::collections::BTreeSet<String>>, std::collections::BTreeSet<String>)>,
     spill_set: std::collections::HashSet<String>,
     spill_home: HashMap<String, u16>,
     spill_home_range: Option<(u16, u16)>,
@@ -828,6 +832,7 @@ impl Codegen {
             generated_code_len: 0,
             code_gaps: vec![],
             perm_zp: ZP_BASE,
+            zp_extra: 0,
             tmp_zp: TMP_BASE,
             a_cache: None,
             break_patches: vec![],
@@ -841,6 +846,7 @@ impl Codegen {
             array_errors: vec![],
             check_errors: vec![],
             extra_array_bytes: 0,
+            param_overlay: None,
             spill_plan: None,
             spill_set: std::collections::HashSet::new(),
             spill_home: HashMap::new(),
@@ -1715,7 +1721,7 @@ impl Codegen {
         // before dispatching to the mplot helper).
         if Self::has_plot_stmt(stmts) || Self::has_line_stmt(stmts) || Self::has_mcircle_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 6;
+            self.bump_zp(6);
             self.plot_zp = Some(zp);
         }
 
@@ -1725,7 +1731,7 @@ impl Codegen {
         // programs keep the original, faster plot helper untouched.
         if Self::has_color_pen_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 3;
+            self.bump_zp(3);
             self.pen_color_zp = Some(zp);
             self.pen_color_ptr_zp = Some(zp + 1);
         }
@@ -1742,7 +1748,7 @@ impl Codegen {
             || Self::has_bitmap_base_use(stmts)
         {
             let zp = self.perm_zp;
-            self.perm_zp += 2;
+            self.bump_zp(2);
             self.db_base_zp = Some(zp);
             self.db_mtx_zp = Some(zp + 1);
         }
@@ -1750,7 +1756,7 @@ impl Codegen {
         // Reserve 24 ZP bytes for the midpoint circle helper (hires circle + mcircle).
         if Self::has_circle_stmt(stmts) || Self::has_mcircle_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 24;
+            self.bump_zp(24);
             self.circle_zp = Some(zp);
         }
 
@@ -1760,7 +1766,7 @@ impl Codegen {
         // mline/mrect commands, which reuse the same helper.
         if Self::has_line_stmt(stmts) || Self::has_mc_draw_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 15;
+            self.bump_zp(15);
             self.line_zp = Some(zp);
         }
 
@@ -1768,7 +1774,7 @@ impl Codegen {
         // Layout: x1_lo,x1_hi,y1, x2_lo,x2_hi,y2, cx_lo,cx_hi,cy
         if Self::has_rect_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 9;
+            self.bump_zp(9);
             self.rect_zp = Some(zp);
         }
 
@@ -1776,14 +1782,14 @@ impl Codegen {
         // Also needed by mline/mrect, which plot each pixel through the mplot helper.
         if Self::has_mplot_stmt(stmts) || Self::has_mc_draw_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 7;
+            self.bump_zp(7);
             self.mplot_zp = Some(zp);
         }
 
         // Reserve 3 ZP bytes for str$(): 2-byte ptr pair + 1 scratch byte for digit extraction.
         if Self::has_strn_expr(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 3; // lo=zp, hi=zp+1, scratch=zp+2
+            self.bump_zp(3); // lo=zp, hi=zp+1, scratch=zp+2
             self.strn_zp = Some(zp);
             self.strn_tmp_zp = Some(zp + 2);
         }
@@ -1792,14 +1798,14 @@ impl Codegen {
         // prev_raw_y, init_flag, tmp, accum_x_hi.
         if Self::has_mouse_expr(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 8;
+            self.bump_zp(8);
             self.mouse_zp = Some(zp);
         }
 
         // Reserve 2 ZP bytes for the data pointer (lo/hi) if data/read is used.
         if Self::has_data_or_read(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 2;
+            self.bump_zp(2);
             self.data_zp = Some(zp);
             self.data_bytes = Self::collect_data_bytes(stmts);
         }
@@ -1812,7 +1818,7 @@ impl Codegen {
 
         if Self::has_circle4_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 7;
+            self.bump_zp(7);
             self.circle4_zp = Some(zp);
         }
 
@@ -1825,7 +1831,7 @@ impl Codegen {
         // floating point: runtime pointer, and 5-byte slots after the arrays
         if float::program_uses_reals(stmts) {
             self.flt_zp = Some(self.perm_zp);
-            self.perm_zp += 2;
+            self.bump_zp(2);
         }
         let real_slots = if self.flt_zp.is_some() { self.scan_reals(stmts) } else { 0 };
         // `end` / `bye` inside a routine: remember the entry stack pointer
@@ -1839,7 +1845,7 @@ impl Codegen {
         }
         if exit_in_routine {
             self.exit_sp_zp = Some(self.perm_zp);
-            self.perm_zp += 1;
+            self.bump_zp(1);
         }
         if self.flt_zp.is_some() {
             self.scan_float_handlers(stmts);
@@ -1879,7 +1885,7 @@ impl Codegen {
         // $C000 area for the paint flood-fill helper.
         if Self::has_paint_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 2;
+            self.bump_zp(2);
             self.paint_zp = Some(zp);
             self.paint_stack_addr = Some(self.array_ptr);
             self.array_ptr += 512;
@@ -1935,17 +1941,33 @@ impl Codegen {
             self.perm_zp = self.perm_zp.saturating_add(pool.min(255) as u8);
         }
 
+        let overlay = self.param_overlay_offsets(stmts);
+        let overlay_base = self.perm_zp;
+        if let Some((_, frame)) = &overlay {
+            self.bump_zp((*frame).min(255) as u8);
+        }
         for stmt in stmts {
             match stmt {
                 Stmt::SubDef(name, params, _) | Stmt::FnDef(name, params, _, _) => {
                     let mut addrs = vec![];
+                    let mut next = overlay
+                        .as_ref()
+                        .and_then(|(offsets, _)| offsets.get(name))
+                        .map(|&o| overlay_base as u16 + o);
                     for (_, ptype) in params {
                         if matches!(ptype, Some(VarType::Real)) {
                             addrs.push((0, ptype.clone())); // 5-byte RAM slot (real_params)
                             continue;
                         }
-                        let addr = self.perm_zp;
-                        self.perm_zp += 2; // 2 bytes per slot (pointer/value pair)
+                        let addr = if let Some(a) = next.as_mut() {
+                            let at = (*a).min(0xFF) as u8;
+                            *a += 2;
+                            at
+                        } else {
+                            let at = self.perm_zp;
+                            self.bump_zp(2); // 2 bytes per slot (pointer/value pair)
+                            at
+                        };
                         addrs.push((addr, ptype.clone()));
                     }
                     self.sub_params.insert(name.clone(), addrs);
@@ -1983,7 +2005,7 @@ impl Codegen {
             if let Stmt::FnDef(name, _, Some(ret_ty @ (VarType::Word | VarType::Float)), _) = stmt {
                 if self.fn_ret_zp.is_none() {
                     self.fn_ret_zp = Some(self.perm_zp);
-                    self.perm_zp += 2;
+                    self.bump_zp(2);
                 }
                 self.fn_ret_types.insert(name.clone(), ret_ty.clone());
             }
@@ -2053,7 +2075,7 @@ impl Codegen {
             return addr;
         }
         let addr = self.perm_zp;
-        self.perm_zp += 2; // 16-bit vars (lo/hi)
+        self.bump_zp(2); // 16-bit vars (lo/hi)
         self.vars.insert(name.to_string(), addr);
         addr
     }
@@ -2316,6 +2338,7 @@ impl Codegen {
             Expr::FnCall(name, args) => {
                 // Store args into the function's parameter ZP slots, then JSR.
                 self.emit_param_stores(name, args);
+                let saved = self.emit_save_scratch();
                 self.emit(0x20); // JSR
                 if let Some(&addr) = self.subs.get(name) {
                     self.emit16(addr);
@@ -2335,6 +2358,7 @@ impl Codegen {
                     }
                 }
                 // For 8-bit return fns, result is already in A from callee's RTS
+                self.emit_restore_scratch(saved, true);
             }
             Expr::StrLen(inner) => {
                 let inner = inner.clone();
@@ -10929,6 +10953,7 @@ impl Codegen {
             {
                 // Store args into param ZP slots
                 self.emit_param_stores(name, args);
+                let saved = self.emit_save_scratch();
                 // JSR to the fn
                 self.emit(0x20);
                 if let Some(&addr) = self.subs.get(name) {
@@ -10938,6 +10963,7 @@ impl Codegen {
                     self.emit16(0x0000);
                     self.sub_patches.push((patch, name.clone(), 0));
                 }
+                self.emit_restore_scratch(saved, false);
                 // Read 16-bit result from fn_ret_zp
                 if let Some(ret_zp) = self.fn_ret_zp {
                     self.emit(0xA5);
@@ -11039,6 +11065,37 @@ impl Codegen {
     /// - `word` / `float` params get both bytes (only the lo byte was stored
     ///   before, so `f(300)` or a stale hi byte from an earlier call broke).
     /// - everything else: 8-bit `STA`.
+    /// A function called from an expression runs its statements with the scratch pool reset to
+    /// `TMP_BASE`, so it overwrites the caller's live scratch bytes ($50 .. tmp_zp): push them
+    /// before the JSR (`poke row_addr(y) + x, v` kept `v` in $50 and lost it).
+    fn emit_save_scratch(&mut self) -> std::ops::Range<u8> {
+        let live = TMP_BASE..self.tmp_zp.max(TMP_BASE);
+        for z in live.clone() {
+            self.emit(0xA5);
+            self.emit(z); // LDA z
+            self.emit(0x48); // PHA
+        }
+        live
+    }
+
+    /// Pull the bytes `emit_save_scratch` pushed; `keep_a`: the call's result is in A (kept in X).
+    fn emit_restore_scratch(&mut self, live: std::ops::Range<u8>, keep_a: bool) {
+        if live.is_empty() {
+            return;
+        }
+        if keep_a {
+            self.emit(0xAA); // TAX
+        }
+        for z in live.rev() {
+            self.emit(0x68); // PLA
+            self.emit(0x85);
+            self.emit(z); // STA z
+        }
+        if keep_a {
+            self.emit(0x8A); // TXA
+        }
+    }
+
     fn emit_param_stores(&mut self, name: &str, args: &[Expr]) {
         let Some(param_addrs) = self.sub_params.get(name).cloned() else {
             return;
@@ -11386,6 +11443,76 @@ impl Codegen {
     }
 
     /// Second-pass plan: these variables live in RAM (see compiler/spill.rs).
+    /// Offset of every routine's parameters in the shared frame, and the frame's size.
+    fn param_overlay_offsets(&self, stmts: &[Stmt]) -> Option<(HashMap<String, u16>, u16)> {
+        let (graph, handlers) = self.param_overlay.as_ref()?;
+        let mut size: HashMap<String, u16> = HashMap::new();
+        for stmt in stmts {
+            if let Stmt::SubDef(name, params, _) | Stmt::FnDef(name, params, _, _) = stmt {
+                let n = params.iter().filter(|(_, t)| !matches!(t, Some(VarType::Real))).count();
+                size.insert(name.clone(), 2 * n as u16);
+            }
+        }
+        // routines an interrupt handler can reach
+        let mut irq: std::collections::BTreeSet<String> = handlers.iter().cloned().collect();
+        let mut todo: Vec<String> = irq.iter().cloned().collect();
+        while let Some(r) = todo.pop() {
+            for c in graph.get(&r).into_iter().flatten() {
+                if irq.insert(c.clone()) {
+                    todo.push(c.clone());
+                }
+            }
+        }
+        // longest path: offset(callee) >= offset(caller) + size(caller), per region
+        let mut offset: HashMap<String, u16> = size.keys().map(|n| (n.clone(), 0)).collect();
+        for _ in 0..=size.len() {
+            let mut changed = false;
+            for (caller, callees) in graph {
+                let Some(&from) = offset.get(caller) else { continue };
+                let end = from + size.get(caller).copied().unwrap_or(0);
+                for c in callees {
+                    if irq.contains(caller) != irq.contains(c) {
+                        continue;
+                    }
+                    if let Some(o) = offset.get_mut(c) {
+                        if *o < end {
+                            *o = end;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        let main_frame = offset
+            .iter()
+            .filter(|(n, _)| !irq.contains(*n))
+            .map(|(n, o)| o + size[n])
+            .max()
+            .unwrap_or(0);
+        for (n, o) in offset.iter_mut() {
+            if irq.contains(n) {
+                *o += main_frame;
+            }
+        }
+        let frame = offset.iter().map(|(n, o)| o + size[n]).max().unwrap_or(0);
+        Some((offset, frame))
+    }
+
+    /// Let routines that are never active at the same time share parameter slots: a routine's
+    /// parameters start after those of every routine that can call it (directly or not), so a
+    /// call never overwrites a live parameter. Routines reachable from an interrupt handler keep
+    /// slots of their own after all the others. Used when zero page runs out.
+    pub fn set_param_overlay(
+        &mut self,
+        graph: HashMap<String, std::collections::BTreeSet<String>>,
+        handlers: std::collections::BTreeSet<String>,
+    ) {
+        self.param_overlay = Some((graph, handlers));
+    }
+
     pub fn set_spill(&mut self, plan: super::spill::SpillPlan) {
         self.spill_set = plan.vars.iter().cloned().collect();
         self.extra_array_bytes = (plan.vars.len() * 2) as u16;
@@ -11401,7 +11528,20 @@ impl Codegen {
 
     /// Bytes of permanent zero page needed beyond $4F (None when it fits).
     pub fn zp_overflow(&self) -> Option<u8> {
-        (self.perm_zp > 0x50).then(|| self.perm_zp - 0x50)
+        (self.perm_zp > 0x50).then(|| ((self.perm_zp - 0x50) as u16 + self.zp_extra).min(255) as u8)
+    }
+
+    /// Take `n` bytes of permanent zero page. Past $FF the pointer stays at $FF and the excess is
+    /// counted, so `zp_overflow` / `errors` see it (it used to wrap to $00: variables landed on the
+    /// CPU port and the zero-page check passed).
+    fn bump_zp(&mut self, n: u8) {
+        let total = self.perm_zp as u16 + n as u16;
+        if total > 0xFF {
+            self.zp_extra += total - 0xFF;
+            self.perm_zp = 0xFF;
+        } else {
+            self.perm_zp = total as u8;
+        }
     }
 
     /// Start a code fragment: copy the spilled variables `text` mentions from
@@ -11899,7 +12039,7 @@ impl Codegen {
                     self.emit16(loop_start);
                 } else {
                     let cnt = self.perm_zp;
-                    self.perm_zp += 1; // permanent: persists across iterations
+                    self.bump_zp(1); // permanent: persists across iterations
                     self.emit(0xA9);
                     self.emit(*count);
                     self.emit(0x85);
@@ -12026,7 +12166,7 @@ impl Codegen {
                     Some(opt::Operand::Zp(zp)) if all_vals_pure => zp,
                     _ => {
                         let tmp_select = self.perm_zp;
-                        self.perm_zp += 1;
+                        self.bump_zp(1);
                         self.eval_expr(&expr);
                         self.emit(0x85);
                         self.emit(tmp_select); // STA tmp_select

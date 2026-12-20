@@ -1609,6 +1609,22 @@ impl Parser {
         self.call_graph.insert(name.to_string(), callees);
     }
 
+    /// Which subs/fns each sub/fn may call (identifiers naming one in its body).
+    pub fn call_graph(&self) -> std::collections::HashMap<String, std::collections::BTreeSet<String>> {
+        self.call_graph.clone()
+    }
+
+    /// Routines installed as `irq` / `nmi` / `cia_timer` handlers.
+    pub fn interrupt_handlers(&self) -> std::collections::BTreeSet<String> {
+        let mut out = std::collections::BTreeSet::new();
+        for k in 1..self.tokens.len() {
+            if let (Token::Irq | Token::Nmi | Token::CiaTimer, Token::Ident(n)) = (&self.tokens[k - 1], &self.tokens[k]) {
+                out.insert(n.clone());
+            }
+        }
+        out
+    }
+
     /// Subs/fns keep parameters and locals in fixed zero-page slots, so a
     /// (direct or indirect) recursive call overwrites the caller's values and
     /// returns wrong results. Report every call cycle as a compile error.
