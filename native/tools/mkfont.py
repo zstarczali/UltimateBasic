@@ -2,7 +2,7 @@
 
 Every glyph is 3 pixels wide (the 4th column is the gap) and 8 rows high: capitals and digits
 use rows 1-5, lower case has descenders in rows 6-7. Writes ../asm/font.asm with two tables of
-96 glyphs (ASCII 32-127): font_l (pixels in the high nibble, left half of a cell) and
+97 glyphs (ASCII 32-127, then 128: the scroll bar track): font_l (pixels in the high nibble, left half of a cell) and
 font_r (low nibble, right half).
 """
 import os
@@ -113,7 +113,8 @@ g('{', E, ".##", ".#.", "##.", ".#.", ".##")
 g('|', E, ".#.", ".#.", ".#.", ".#.", ".#.", ".#.")
 g('}', E, "##.", ".#.", ".##", ".#.", "##.")
 g('~', E, E, ".##", "##.")
-G[chr(127)] = ["###"] * 8  # DEL: solid block (also the shape of a control character)
+G[chr(127)] = ["###"] * 8  # DEL: solid block (also the shape of a control character, the scroll bar's thumb)
+G[chr(128)] = [".#.", "...", ".#.", "...", ".#.", "...", ".#.", "..."]  # the scroll bar's track
 
 def nib(row):
     v = 0
@@ -124,7 +125,7 @@ def nib(row):
 
 def main():
     left, right = [], []
-    for code in range(32, 128):
+    for code in range(32, 129):
         rows = G[chr(code)]
         for r in rows:
             n = nib(r)

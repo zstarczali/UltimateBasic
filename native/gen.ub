@@ -78,6 +78,27 @@ const C_INS_CHAR = $884E
 const C_DEL_CHAR = $8851
 const C_ROW_LEN = $8854
 const C_SYM_PTR = $8857
+const C_MOUSE_POLL = $885A
+const UI_BAR_X0 = $8C9D
+const UI_BAR_X1 = $8C9E
+const UI_BOX_SEL = $8C9B
+const UI_BOX_X0 = $8C97
+const UI_BOX_X1 = $8C98
+const UI_BOX_Y0 = $8C99
+const UI_BOX_Y1 = $8C9A
+const UI_GUTOFF = $8C9C
+const UI_MB = $8E72
+const UI_MB_RAW = $8E73
+const UI_MON = $8E74
+const UI_MX = $8E70
+const UI_MY = $8E71
+const UI_SEL_C0 = $8C93
+const UI_SEL_C1 = $8C96
+const UI_SEL_L0 = $8C91
+const UI_SEL_L1 = $8C94
+const UI_SEL_ON = $8C90
+const UI_TAB_X0 = $8C9F
+const UI_TAB_X1 = $8CA0
 
 # swapper (stub.asm) entries
 const S_RUN = $CC00

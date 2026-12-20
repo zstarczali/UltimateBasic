@@ -1357,6 +1357,19 @@ fn independent_subs_share_parameter_slots() {
     assert_eq!(r.output(), want);
 }
 
+/// With shared parameter slots, a function called by a later argument does not overwrite the
+/// arguments already stored (`bset(BBL, n, jmp_chain(...))` in the native compiler).
+#[test]
+fn shared_slots_survive_calls_in_arguments() {
+    let mut src = String::new();
+    for k in 0..40 {
+        src += &format!("sub s{k}(p{k})\n  poke $C100 + {k}, p{k}\nend\ns{k}({k})\n");
+    }
+    src += "fn g(x)\n  var t = x + 1\n  return t\nend\nsub put(a, b, c)\n  poke $C000, a\n  poke $C001, b\n  poke $C002, c\nend\nput(7, 8, g(9))\n";
+    let r = run_src(&src);
+    assert_eq!((r.mem(0xC000), r.mem(0xC001), r.mem(0xC002)), (7, 8, 10));
+}
+
 /// A value kept in scratch zero page survives a function called later in the same statement
 /// (the function's statements reuse the scratch pool).
 #[test]
@@ -1366,6 +1379,21 @@ fn scratch_survives_function_call() {
     );
     assert_eq!(r.mem(0xC403), 65);
     assert_eq!(r.byte("v"), 87);
+}
+
+/// `/`, `mod`, `shr` of a word in a byte context use all 16 bits.
+#[test]
+fn word_div_mod_shr_in_byte_context() {
+    let r = run_src("var w: word = $1234\nsub put(v: word)\n  poke $C000, v / 256\n  poke $C001, v shr 4\n  poke $C002, v mod 1000\nend\nput(w)\nvar b = w / 16\n");
+    assert_eq!((r.mem(0xC000), r.mem(0xC001), r.mem(0xC002)), (0x12, 0x23, (0x1234u16 % 1000) as u8));
+    assert_eq!(r.byte("b"), 0x23);
+}
+
+/// `poke16 a, peek16(b)` copies both bytes.
+#[test]
+fn poke16_of_peek16_copies_both_bytes() {
+    let r = run_src("poke16 $C010, $4E2D\npoke16 $C000, peek16($C010)\n");
+    assert_eq!((r.mem(0xC000), r.mem(0xC001)), (0x2D, 0x4E));
 }
 
 /// `word var + byte var` as an address is a full 16-bit add (crosses the page here).

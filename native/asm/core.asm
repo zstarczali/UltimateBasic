@@ -4,7 +4,7 @@
 ;
 ; Memory of the IDE:
 ;   $0801-$7FFF the editor (ide.ub) or the compiler (compiler.ub, swapped in from REU bank 5)
-;   $8000-$83FF swapper image  $8800-$99FF this code   $9A00-$9FFF font   $A000-$A6FF run-time image
+;   $8000 swapper image  $8260 run-time image  $8800-$9FFF this code  $A000-$A60F font
 ;   $A700 cells / LBUF         $A800-$AFFF line table $B000-$BBFF symbols          $BC00 tokens, operators
 ;   $BD00-$BEFF fix-ups        $BF00-$BFFF block stack
 ;   $C000-$C3FF Ultimate Basic (spilled variables)   $C400-$CBCF shadow text (80 x 25)   $CC00-$CFFF swapper (image at $8000)
@@ -39,6 +39,11 @@ FNAME   = $A72D
 DEVICE  = $A73D
 COLOURS = $A73E
 LBUF    = $A780
+GUTBASE = $A7D2          ; 2: line number of shadow row 0 (the first line on the screen, from 0)
+THUMB_T = $A7D4          ; scroll bar thumb: first and last text row
+THUMB_B = $A7D5
+STATCOL = $A7D6          ; colour of the status line (fg << 4 | bg)
+HSCROLL = $A7D7          ; first text column shown (even)
 
 LTLO    = $A800
 LTHI    = $AC00
@@ -81,6 +86,7 @@ MAXSYMS = 192
     JMP del_char        ; $8851  A = row, P2 = column: shift left, space at 79
     JMP row_len         ; $8854  A = row -> A = R0 = length without trailing spaces
     JMP sym_ptr         ; $8857  A = symbol -> SYMPTR
+    JMP mouse_poll      ; $885A  1351 mouse in port 1 -> ui_mx / ui_my / ui_mb (ui_mon = 1 once it moved)
 
 ; ---------------------------------------------------------------- set-up
 init:
@@ -105,7 +111,7 @@ in_stub:
     LDA rt_img+$10
     SBC #$08
     STA RTLEN+1
-    LDA #24
+    LDA #$FF
     STA INVROW
     LDA P0
     BNE in_keep
@@ -149,9 +155,7 @@ vic_on:
     STA $D016
     LDA #0
     STA $D015
-    LDA COLOURS
-    BNE vo_col
-    LDA #$E6
+    LDA #$F0             ; light grey on black (the rows set their own colours)
     STA COLOURS
 vo_col:
     PHP
@@ -169,7 +173,7 @@ vo_mx:
     LDX #$36
     STX $01
     PLP
-    AND #$0F
+    LDA #0
     STA $D020
     LDA #$3B
     STA $D011
@@ -222,31 +226,258 @@ da_loop:
 da_row:
     .byte 0
 
+; ---------------------------------------------------------------- the screen (the LZ80N IDE's layout)
+; screen row 0      menu bar             <- shadow row 23
+; screen rows 1-23  text: line numbers in columns 0-4, text (from HSCROLL) in 6-77, scroll bar in 79
+;                                        <- shadow rows 0-22
+; screen row 24     status line          <- shadow row 24
+; Colours are per 8x8 cell (two characters): set from the syntax class of the first non-space
+; character of the cell.
+C_TEXT   = $F0           ; light grey
+C_KEY    = $30           ; cyan: keywords
+C_TYPE   = $D0           ; light green: types
+C_FUNC   = $A0           ; light red: built-in functions
+C_NUM    = $70           ; yellow: numbers
+C_STR    = $80           ; orange: strings
+C_COM    = $E0           ; light blue: comments
+C_GUT    = $C0           ; grey: line numbers
+C_TRACK  = $00           ; the scroll bar track (not shown)
+C_THUMB  = $C0           ; grey: the thumb
+C_MENU   = $16           ; white on blue
+C_MENUHI = $03           ; black on cyan: the open menu, the file's tab
+C_CURSOR = $10           ; white: the cursor's cell
+C_SEL    = $1C           ; white on grey: the selection
+C_BOX    = $16           ; white on blue: an open menu
+C_BOXHI  = $03           ; black on cyan: its chosen item
+
 draw_row:
     STA dr_row
     TAX
+    CPX #23
+    BCC dr_text
+    BEQ dr_menu
+    LDA #24              ; status line
+    STA dr_scr
     LDA sh_lo,X
+    STA dr_src
+    LDA sh_hi,X
+    STA dr_src+1
+    LDA STATCOL
+    LDX #39
+dr_stc:
+    STA colbuf,X
+    DEX
+    BPL dr_stc
+    LDA #$FF
+    LDX CUR_ROW
+    CPX #24
+    BNE dr_st_nc
+    LDA CUR_COL
+dr_st_nc:
+    STA dr_cc
+    JMP dr_render
+dr_menu:
+    LDA #0
+    STA dr_scr
+    LDA sh_lo,X
+    STA dr_src
+    LDA sh_hi,X
+    STA dr_src+1
+    LDX #0
+dm_cell:                 ; blue, the open menu's name and the file's tab in cyan
+    LDA #C_MENU
+    CPX ui_bar_x0
+    BCC dm_t
+    CPX ui_bar_x1
+    BCS dm_t
+    LDA #C_MENUHI
+dm_t:
+    CPX ui_tab_x0
+    BCC dm_c
+    CPX ui_tab_x1
+    BCS dm_c
+    LDA #C_MENUHI
+dm_c:
+    STA colbuf,X
+dm_next:
+    INX
+    CPX #40
+    BNE dm_cell
+    LDA #$FF
+    STA dr_cc
+    JMP dr_render
+
+dr_text:
+    INX
+    STX dr_scr
+    DEX
+    JSR classify         ; cls[0..79] for shadow row X
+    ; the composed line: number, space, text from HSCROLL, space, scroll bar
+    LDX dr_row
+    LDA sh_lo,X
+    CLC
+    ADC HSCROLL
+    STA dt_rd+1
+    LDA sh_hi,X
+    ADC #0
+    STA dt_rd+2
+    LDY #0
+dt_copy:
+dt_rd:
+    LDA $FFFF,Y
+    STA line80+6,Y
+    INY
+    CPY #72
+    BNE dt_copy
+    LDA #32
+    STA line80+5
+    STA line80+78
+    ; line number = GUTBASE + row + 1, blank past the last line
+    CLC
+    LDA GUTBASE
+    ADC dr_row
+    STA dt_n
+    LDA GUTBASE+1
+    ADC #0
+    STA dt_n+1
+    STA dt_l+1
+    LDA dt_n
+    STA dt_l
+    LDA ui_gutoff
+    BNE dt_gblank
+    LDA dt_n
+    CMP LCOUNT
+    LDA dt_n+1
+    SBC LCOUNT+1
+    BCC dt_num
+dt_gblank:
+    LDX #4
+    LDA #32
+dt_blank:
+    STA line80,X
+    DEX
+    BPL dt_blank
+    BMI dt_bar
+dt_num:
+    INC dt_n
+    BNE dt_n1
+    INC dt_n+1
+dt_n1:
+    JSR num5
+dt_bar:
+    LDA #32              ; track (blank, as in the LZ80N IDE)
+    LDX dr_row
+    CPX THUMB_T
+    BCC dt_tr
+    CPX THUMB_B
+    BEQ dt_th
+    BCS dt_tr
+dt_th:
+    LDA #127             ; thumb
+dt_tr:
+    STA line80+79
+    ; colours: gutter, text cells by class, scroll bar
+    LDA #C_GUT
+    STA colbuf
+    STA colbuf+1
+    STA colbuf+2
+    LDX #3
+    LDY HSCROLL
+dt_col:
+    LDA cls,Y            ; left character of the cell (text column Y)
+    STA colbuf,X
+    INY
+    INY
+    INX
+    CPX #39
+    BNE dt_col
+    ; a cell whose left character is a space takes the right character's class
+    LDX #3
+    LDY #6
+dt_fix:
+    LDA line80,Y
+    CMP #32
+    BNE dt_fix_n
+    TYA
+    SEC
+    SBC #5               ; text column of the right character, minus HSCROLL
+    CLC
+    ADC HSCROLL
+    STY dt_c
+    TAY
+    LDA cls,Y
+    STA colbuf,X
+    LDY dt_c
+dt_fix_n:
+    INY
+    INY
+    INX
+    CPX #39
+    BNE dt_fix
+    JSR overlays
+    LDA #C_TRACK
+    LDX dr_row
+    CPX THUMB_T
+    BCC dt_tc
+    CPX THUMB_B
+    BEQ dt_thc
+    BCS dt_tc
+dt_thc:
+    LDA #C_THUMB
+dt_tc:
+    STA colbuf+39
+    LDA #<line80
+    STA dr_src
+    LDA #>line80
+    STA dr_src+1
+    ; cursor: text column -> screen column
+    LDA #$FF
+    LDX CUR_ROW
+    CPX dr_row
+    BNE dt_nc
+    LDA CUR_COL
+    SEC
+    SBC HSCROLL
+    BCC dt_ncc
+    CMP #72
+    BCS dt_ncc
+    ADC #6
+    PHA
+    LSR
+    TAX
+    LDA #C_CURSOR
+    STA colbuf,X
+    PLA
+    BNE dt_nc
+dt_ncc:
+    LDA #$FF
+dt_nc:
+    STA dr_cc
+
+; draw 80 characters from dr_src to screen row dr_scr, colours from colbuf
+dr_render:
+    LDA dr_src
     STA dr_c1+1
     STA dr_c2+1
-    LDA sh_hi,X
+    LDA dr_src+1
     STA dr_c1+2
     STA dr_c2+2
+    LDX dr_scr
     LDA bm_lo,X
     STA dr_bm+1
     LDA bm_hi,X
     STA dr_bm+2
+    LDA mx_lo,X
+    STA dr_mx+1
+    LDA mx_hi,X
+    STA dr_mx+2
     LDA #0
+    LDX dr_row
     CPX INVROW
     BNE dr_noinv
     LDA #$FF
 dr_noinv:
     STA dr_inv
-    LDA #$FF
-    CPX CUR_ROW
-    BNE dr_nocur
-    LDA CUR_COL
-dr_nocur:
-    STA dr_cc
     LDA #0
     STA dr_col
 dr_cell:
@@ -308,21 +539,634 @@ dr_next:
     STA dr_col
     CMP #80
     BNE dr_cell
+    ; the row's colours into the matrix (RAM under the I/O)
+    PHP
+    SEI
+    LDA #$34
+    STA $01
+    LDX #39
+dr_mxl:
+    LDA colbuf,X
+dr_mx:
+    STA $FFFF,X
+    DEX
+    BPL dr_mxl
+    LDA #$36
+    STA $01
+    PLP
     RTS
+
+; selection (lines ui_sel_l0..l1, columns c0 / c1) and the open menu's box on a text row
+overlays:
+    LDA ui_sel_on
+    BEQ ov_jbox
+    LDA dt_l             ; line < l0: none
+    CMP ui_sel_l0
+    LDA dt_l+1
+    SBC ui_sel_l0+1
+    BCC ov_jbox
+    LDA ui_sel_l1        ; l1 < line: none
+    CMP dt_l
+    LDA ui_sel_l1+1
+    SBC dt_l+1
+    BCS ov_go
+ov_jbox:
+    JMP ov_box
+ov_go:
+    LDA #0
+    STA ov_a
+    LDA #80
+    STA ov_b
+    LDA dt_l
+    CMP ui_sel_l0
+    BNE ov_1
+    LDA dt_l+1
+    CMP ui_sel_l0+1
+    BNE ov_1
+    LDA ui_sel_c0
+    STA ov_a
+ov_1:
+    LDA dt_l
+    CMP ui_sel_l1
+    BNE ov_2
+    LDA dt_l+1
+    CMP ui_sel_l1+1
+    BNE ov_2
+    LDA ui_sel_c1
+    STA ov_b
+ov_2:
+    LDX #3
+    LDA HSCROLL
+    STA ov_t
+ov_cell:
+    LDA ov_t             ; left character in [a, b)?
+    CMP ov_a
+    BCC ov_r
+    CMP ov_b
+    BCC ov_sel
+ov_r:
+    LDA ov_t             ; or the right one
+    CLC
+    ADC #1
+    CMP ov_a
+    BCC ov_no
+    CMP ov_b
+    BCS ov_no
+ov_sel:
+    LDA #C_SEL
+    STA colbuf,X
+ov_no:
+    INC ov_t
+    INC ov_t
+    INX
+    CPX #39
+    BNE ov_cell
+ov_box:
+    LDA ui_box_x1
+    BEQ ov_done
+    LDA dr_row
+    CMP ui_box_y0
+    BCC ov_done
+    CMP ui_box_y1
+    BEQ ov_in
+    BCS ov_done
+ov_in:
+    LDY #C_BOX
+    CMP ui_box_sel
+    BNE ov_c
+    LDY #C_BOXHI
+ov_c:
+    TYA
+    LDX ui_box_x0
+ov_bl:
+    STA colbuf,X
+    CPX ui_box_x1
+    BEQ ov_done
+    INX
+    BNE ov_bl
+ov_done:
+    RTS
+ov_a:
+    .byte 0
+ov_b:
+    .byte 0
+ov_t:
+    .byte 0
+dt_l:
+    .word 0
+; cells set by ide.ub (exported to gen.ub as UI_*)
+ui_sel_on:
+    .byte 0
+ui_sel_l0:
+    .word 0
+ui_sel_c0:
+    .byte 0
+ui_sel_l1:
+    .word 0
+ui_sel_c1:
+    .byte 0
+ui_box_x0:
+    .byte 0
+ui_box_x1:
+    .byte 0              ; 0: no box
+ui_box_y0:
+    .byte 0
+ui_box_y1:
+    .byte 0
+ui_box_sel:
+    .byte $FF
+ui_gutoff:
+    .byte 0
+ui_bar_x0:               ; menu bar cells in cyan: [x0, x1) and [tab_x0, tab_x1)
+    .byte 0
+ui_bar_x1:
+    .byte 0
+ui_tab_x0:
+    .byte 0
+ui_tab_x1:
+    .byte 0
+
+; ---------------------------------------------------------------- the mouse (1351, port 1)
+; The pots of port 1 are read while the KERNAL leaves $DC00 = $7F. The mouse counts as present once
+; a pot value changes (no mouse: $FF, steady). The pointer is sprite 0 (data at $D400, under the I/O).
+mouse_poll:
+    LDA $D419
+    LDY mo_ox
+    JSR mo_delta
+    STY mo_ox
+    STA mo_d
+    STX mo_d+1
+    CLC
+    LDA mo_px
+    ADC mo_d
+    STA mo_px
+    LDA mo_px+1
+    ADC mo_d+1
+    STA mo_px+1
+    BPL mp_x1
+    LDA #0
+    STA mo_px
+    STA mo_px+1
+mp_x1:
+    LDA mo_px+1          ; >= 320: 319
+    BEQ mp_x2
+    LDA mo_px
+    CMP #64
+    BCC mp_x2
+    LDA #63
+    STA mo_px
+mp_x2:
+    LDA $D41A
+    LDY mo_oy
+    JSR mo_delta
+    STY mo_oy
+    STA mo_d             ; y grows downwards: subtract
+    SEC
+    LDA mo_py
+    SBC mo_d
+    STA mo_py
+    LDA mo_py+1
+    STX mo_d+1
+    SBC mo_d+1
+    STA mo_py+1
+    BPL mp_y1
+    LDA #0
+    STA mo_py
+    STA mo_py+1
+mp_y1:
+    LDA mo_py+1
+    BNE mp_y2
+    LDA mo_py
+    CMP #200
+    BCC mp_y3
+mp_y2:
+    LDA #0
+    STA mo_py+1
+    LDA #199
+    STA mo_py
+mp_y3:
+    ; buttons: port 1 with the keyboard columns off
+    PHP
+    SEI
+    LDA #$FF
+    STA $DC00
+    LDA $DC01
+    LDX #$7F
+    STX $DC00
+    PLP
+    EOR #$FF
+    TAX
+    LDA #0
+    STA ui_mb
+    TXA
+    AND #$10
+    BEQ mp_b1
+    LDA #1
+    STA ui_mb
+mp_b1:
+    TXA
+    AND #$01
+    BEQ mp_b2
+    LDA ui_mb
+    ORA #2
+    STA ui_mb
+mp_b2:
+    LDA ui_mon
+    BNE mp_on
+    LDA ui_mb
+    STA ui_mb_raw
+    LDA #0
+    STA ui_mb            ; (no mouse: the joystick port's lines are not buttons)
+    RTS
+mp_on:
+    ; column, row
+    LDA mo_px+1
+    LSR
+    LDA mo_px
+    ROR
+    LSR
+    STA ui_mx
+    LDA mo_py
+    LSR
+    LSR
+    LSR
+    STA ui_my
+    ; the pointer
+    CLC
+    LDA mo_px
+    ADC #24
+    STA $D000
+    LDA mo_px+1
+    ADC #0
+    AND #1
+    STA mo_d
+    LDA $D010
+    AND #$FE
+    ORA mo_d
+    STA $D010
+    CLC
+    LDA mo_py
+    ADC #50
+    STA $D001
+    RTS
+
+; A = new pot value, Y = old -> A/X = signed 16-bit delta, Y = new (the 1351 method); the first
+; change of a value that is not $FF switches the mouse on
+mo_delta:
+    STA mo_new
+    STY mo_old
+    CMP #$FF             ; no mouse
+    BEQ md_none
+    CPY #$FF             ; the first reading: only remember it
+    BEQ md_none
+    SEC
+    SBC mo_old
+    AND #$7F
+    CMP #$40
+    BCS md_neg
+    LSR
+    BEQ md_none
+    PHA
+    JSR mo_enable
+    PLA
+    LDX #0
+    LDY mo_new
+    RTS
+md_neg:
+    ORA #$C0
+    CMP #$FF
+    BEQ md_none
+    SEC
+    ROR
+    PHA
+    JSR mo_enable
+    PLA
+    LDX #$FF
+    LDY mo_new
+    RTS
+md_none:
+    LDA #0
+    TAX
+    LDY mo_new
+    RTS
+
+; the first movement: the pointer sprite on
+mo_enable:
+    LDA ui_mon
+    BNE me_done
+    LDA #1
+    STA ui_mon
+    PHP
+    SEI
+    LDA #$34
+    STA $01
+    LDX #63
+me_cp:
+    LDA arrow,X
+    STA $D400,X
+    DEX
+    BPL me_cp
+    LDA #$50             ; $C000 + $50 * 64 = $D400
+    STA $D3F8
+    LDA #$36
+    STA $01
+    PLP
+    LDA #1
+    STA $D027
+    LDA $D015
+    ORA #1
+    STA $D015
+    LDA $D01B
+    AND #$FE
+    STA $D01B
+    LDA $D01C
+    AND #$FE
+    STA $D01C
+me_done:
+    RTS
+
+arrow:
+    .byte $C0, $00, $00, $E0, $00, $00, $F0, $00, $00, $F8, $00, $00
+    .byte $FC, $00, $00, $FE, $00, $00, $FF, $00, $00, $F8, $00, $00
+    .byte $D8, $00, $00, $8C, $00, $00, $0C, $00, $00, $06, $00, $00
+    .byte $06, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
+    .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
+    .byte $00, $00, $00, $00
+mo_ox:
+    .byte $FF
+mo_oy:
+    .byte $FF
+mo_new:
+    .byte 0
+mo_old:
+    .byte 0
+mo_d:
+    .word 0
+mo_px:
+    .word 160
+mo_py:
+    .word 100
+ui_mx:
+    .byte 0
+ui_my:
+    .byte 0
+ui_mb:
+    .byte 0
+ui_mb_raw:
+    .byte 0
+ui_mon:
+    .byte 0
+
+; dt_n (1..65535) -> line80[0..4], right-aligned
+num5:
+    LDX #0
+    STX dt_c             ; 1 once a digit was written
+n5_pow:
+    LDY #48
+n5_sub:
+    LDA dt_n
+    SEC
+    SBC n5_lo,X
+    PHA
+    LDA dt_n+1
+    SBC n5_hi,X
+    BCC n5_out
+    STA dt_n+1
+    PLA
+    STA dt_n
+    INY
+    BNE n5_sub
+n5_out:
+    PLA
+    CPY #48
+    BNE n5_dig
+    LDA dt_c
+    BNE n5_dig
+    CPX #4
+    BEQ n5_dig
+    LDY #32
+    BNE n5_put
+n5_dig:
+    LDA #1
+    STA dt_c
+n5_put:
+    TYA
+    STA line80,X
+    INX
+    CPX #5
+    BNE n5_pow
+    RTS
+
+; classify: shadow row X -> cls[0..79] colours (comments, strings, numbers, names by keyword class)
+classify:
+    LDA sh_lo,X
+    STA cl_rd+1
+    STA cl_rd2+1
+    LDA sh_hi,X
+    STA cl_rd+2
+    STA cl_rd2+2
+    LDY #0
+cl_loop:
+    CPY #80
+    BCC cl_go
+    RTS
+cl_go:
+    JSR cl_ch
+    CMP #35
+    BEQ cl_rest
+    CMP #$27             ; '
+    BEQ cl_rest
+    CMP #34
+    BEQ cl_str
+    CMP #36
+    BEQ cl_num
+    CMP #37
+    BEQ cl_num
+    CMP #48
+    BCC cl_other
+    CMP #58
+    BCC cl_num
+    JSR cl_letter
+    BCS cl_name
+cl_other:
+    LDA #C_TEXT
+    STA cls,Y
+    INY
+    JMP cl_loop
+cl_rest:
+    LDA #C_COM
+cl_fill:
+    STA cls,Y
+    INY
+    CPY #80
+    BNE cl_fill
+    RTS
+cl_str:
+    LDA #C_STR
+    STA cls,Y
+    INY
+    CPY #80
+    BEQ cl_done
+    JSR cl_ch
+    CMP #34
+    BNE cl_str
+    LDA #C_STR
+    STA cls,Y
+    INY
+    JMP cl_loop
+cl_num:
+    LDA #C_NUM
+    STA cls,Y
+    INY
+    CPY #80
+    BEQ cl_done
+    JSR cl_ch
+    CMP #48
+    BCC cl_loop
+    CMP #58
+    BCC cl_num
+    JSR cl_letter        ; hex digits (and the rest of a word such as 1a)
+    BCS cl_num
+    JMP cl_loop
+cl_done:
+    RTS
+cl_name:                 ; a name: copy it (lower case) to IDBUF, look it up
+    STY cl_start
+    LDX #0
+cl_nm:
+    JSR cl_ch
+    JSR cl_letter
+    BCS cl_nm_ok
+    CMP #48
+    BCC cl_nm_end
+    CMP #58
+    BCS cl_nm_end
+cl_nm_ok:
+    CPX #15
+    BCS cl_nm_skip
+    ORA #$20             ; (digits keep their codes: bit 5 is set in them already)
+    STA IDBUF,X
+    INX
+cl_nm_skip:
+    INY
+    CPY #80
+    BNE cl_nm
+cl_nm_end:
+    CPY #80
+    BEQ cl_nm_len
+    JSR cl_ch
+    CMP #36             ; chr$
+    BNE cl_nm_len
+    CPX #15
+    BCS cl_nm_len
+    STA IDBUF,X
+    INX
+    INY
+cl_nm_len:
+    STX IDLEN
+    STY cl_end
+    LDA R0
+    PHA
+    JSR kw_lookup
+    TAX
+    PLA
+    STA R0
+    LDA kw_class,X
+    CPX #K_REM_ID
+    BNE cl_nm_c
+    LDY cl_start
+    LDA #C_COM
+    JMP cl_fill
+cl_nm_c:
+    CMP #C_TEXT
+    BNE cl_nm_c2
+    LDY cl_end           ; a plain name followed by ( : a call
+cl_nm_sp:
+    CPY #80
+    BCS cl_nm_c1
+    JSR cl_ch
+    CMP #32
+    BNE cl_nm_par
+    INY
+    BNE cl_nm_sp
+cl_nm_par:
+    CMP #40
+    BNE cl_nm_c1
+    LDA #C_FUNC
+    BNE cl_nm_c2
+cl_nm_c1:
+    LDA #C_TEXT
+cl_nm_c2:
+    LDY cl_start
+cl_nm_put:
+    STA cls,Y
+    INY
+    CPY cl_end
+    BNE cl_nm_put
+    JMP cl_loop
+; A = character at Y (shadow row)
+cl_ch:
+cl_rd:
+    LDA $FFFF,Y
+    RTS
+; C = 1 if A is a letter or 95
+cl_letter:
+    CMP #95
+    BEQ cl_yes
+    CMP #65
+    BCC cl_no
+    CMP #91
+    BCC cl_yes
+    CMP #97
+    BCC cl_no
+    CMP #123
+    BCC cl_yes
+cl_no:
+    CLC
+    RTS
+cl_yes:
+    SEC
+    RTS
+cl_rd2:
+    LDA $FFFF,Y
+    RTS
+
+n5_lo:
+    .byte $10, $E8, $64, $0A, $01
+n5_hi:
+    .byte $27, $03, $00, $00, $00
 dr_row:
     .byte 0
+dr_scr:
+    .byte 0
+dr_src:
+    .word 0
 dr_col:
     .byte 0
 dr_inv:
     .byte 0
 dr_cc:
     .byte 0
+dt_n:
+    .word 0
+dt_c:
+    .byte 0
+cl_start:
+    .byte 0
+cl_end:
+    .byte 0
+colbuf:
+    .fill 40, 0
+cls:
+    .fill 80, 0
+line80:
+    .fill 80, 0
 
-; A = character -> A = low, X = high byte of (glyph * 8)
+; A = character -> A = low, X = high byte of (glyph * 8); 128 is the scroll bar track
 glyph:
     CMP #$20
     BCC gl_bad
-    CMP #$80
+    CMP #$81
     BCC gl_ok
 gl_bad:
     LDA #$7F
@@ -1241,9 +2085,8 @@ spaces:
     .include "keywords.asm"
 core_end:
 
-* = $9A00
+* = $A000
     .include "font.asm"
 
-    .incbin "rt.bin", $A000
-rt_img = $A000
+rt_img = $8260          ; (ide.ub puts rt.bin there)
 stub_img = $8000

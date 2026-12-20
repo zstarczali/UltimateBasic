@@ -9,6 +9,7 @@
 
 include "gen.ub"
 incbin "asm/stub.bin", $8000
+incbin "asm/rt.bin", $8260
 incbin "asm/core.bin", $8800
 
 include "defs.ub"

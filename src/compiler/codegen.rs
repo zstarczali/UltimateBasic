@@ -2126,6 +2126,22 @@ impl Codegen {
         if let (Expr::BinOp(..), Some(n)) = (expr, crate::compiler::ast::fold_int(expr)) {
             return self.eval_expr(&Expr::Number(n));
         }
+        // `/`, `mod` and `shr` of a 16-bit value: the low byte of the result depends on the high
+        // byte too (`poke a, w / 256` divided the low byte by 0 and gave 255)
+        if let Expr::BinOp(l, BinOp::Div | BinOp::Mod | BinOp::Shr, r) = expr {
+            if (self.can_be_word_result(l) || self.can_be_word_result(r))
+                && !self.is_float_like(l)
+                && !self.is_float_like(r)
+            {
+                let t = self.tmp_zp;
+                self.tmp_zp += 2;
+                let e = expr.clone();
+                self.eval_expr_word(&e, t, t + 1);
+                self.emit(0xA5);
+                self.emit(t); // LDA lo
+                return;
+            }
+        }
         match expr {
             Expr::PrintZone => {} // a print separator (BASIC spacing), no value
             Expr::StructAddr { .. } => {
@@ -3875,6 +3891,7 @@ impl Codegen {
         }
         let wide = self.can_be_word_result(expr)
             || self.is_real_expr(expr)
+            || matches!(expr, Expr::Peek16(_)) // `poke16 a, peek16(b)` copied only the low byte
             || matches!(expr, Expr::BinOp(_, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Shl, _));
         if wide {
             self.eval_expr_word(expr, lo, hi);
@@ -3933,7 +3950,28 @@ impl Codegen {
                     self.emit(hi);
                 }
             }
-            // Word-array element: both bytes (the generic path loaded only lo)
+            // Word-array element / peek16: both bytes (the generic path loaded only lo)
+            Expr::Peek16(_) => {
+                let e = expr.clone();
+                let tmp = if hi == lo.wrapping_add(1) {
+                    lo
+                } else {
+                    let t = self.tmp_zp;
+                    self.tmp_zp += 2;
+                    t
+                };
+                self.gen_word_assign(tmp, &e);
+                if tmp != lo {
+                    self.emit(0xA5);
+                    self.emit(tmp);
+                    self.emit(0x85);
+                    self.emit(lo);
+                    self.emit(0xA5);
+                    self.emit(tmp + 1);
+                    self.emit(0x85);
+                    self.emit(hi);
+                }
+            }
             Expr::ArrayGet(name, _) if self.word_arrays.contains(name.as_str()) => {
                 let e = expr.clone();
                 if hi == lo.wrapping_add(1) {
@@ -11096,10 +11134,49 @@ impl Codegen {
         }
     }
 
+    /// Does `e` call a user function? (Debug text: `FnCall("name", ...)`.)
+    fn calls_user_fn(&self, e: &Expr) -> bool {
+        let text = format!("{e:?}");
+        text.match_indices("FnCall(\"").any(|(at, m)| {
+            let rest = &text[at + m.len()..];
+            let name = &rest[..rest.find('"').unwrap_or(0)];
+            self.sub_params.contains_key(name)
+        })
+    }
+
     fn emit_param_stores(&mut self, name: &str, args: &[Expr]) {
         let Some(param_addrs) = self.sub_params.get(name).cloned() else {
             return;
         };
+        // With shared parameter slots (`set_param_overlay`), a function called by a later argument
+        // may use the slots this call has already filled: evaluate every argument into scratch
+        // first (kept across the inner calls), then copy them into the slots.
+        let staged = self.param_overlay.is_some()
+            && args.iter().skip(1).any(|a| self.calls_user_fn(a))
+            && !param_addrs.iter().any(|(_, t)| matches!(t, Some(VarType::Real)));
+        if !staged {
+            return self.emit_param_stores_to(name, args, &param_addrs);
+        }
+        let temps: Vec<(u8, Option<VarType>)> = param_addrs
+            .iter()
+            .map(|(_, t)| {
+                let z = self.tmp_zp;
+                self.tmp_zp += 2;
+                (z, t.clone())
+            })
+            .collect();
+        self.emit_param_stores_to(name, args, &temps);
+        for (i, (zp, _)) in param_addrs.iter().enumerate().take(args.len()) {
+            for k in 0..2 {
+                self.emit(0xA5);
+                self.emit(temps[i].0 + k); // LDA temp
+                self.emit(0x85);
+                self.emit(zp + k); // STA slot
+            }
+        }
+    }
+
+    fn emit_param_stores_to(&mut self, name: &str, args: &[Expr], param_addrs: &[(u8, Option<VarType>)]) {
         for (i, arg) in args.iter().enumerate() {
             let Some((zp, ptype)) = param_addrs.get(i).cloned() else {
                 continue;

@@ -77,7 +77,7 @@ impl Session {
     /// The program the IDE compiled (REU bank 2, $0801..).
     fn program(&self) -> Vec<u8> {
         let reu = self.cpu.reu.as_ref().unwrap();
-        let len = u16::from_le_bytes([self.cpu.mem[0xA70C], self.cpu.mem[0xA70D]]) as usize;
+        let len = u16::from_le_bytes([self.cpu.mem[0xA7E4], self.cpu.mem[0xA7E5]]) as usize;
         let mut p = vec![0x01, 0x08];
         p.extend_from_slice(&reu.mem[2 * 0x10000 + 0x0801..2 * 0x10000 + len]);
         p
@@ -138,6 +138,24 @@ fn compiled_program_runs_alone() {
 
 #[test]
 #[ignore]
+fn debug_program() {
+    let src = std::env::var("SRC").unwrap_or("var x = 5\\nvar i = 0\\nfor i = 1 to 3\\nprint i * x\\nnext\\n".into()).replace("\\n", "\n");
+    let mut keys = keys_for(&src);
+    keys.push(F2);
+    let s = Session::stop(keys);
+    println!("status {}", s.status());
+    let p = s.program();
+    let start = u16::from_le_bytes([p[2 + 0x0F], p[2 + 0x10]]) as usize; // rt_end at $0810
+    for (k, c) in p[2 + start - 0x0801..].chunks(16).enumerate() {
+        println!("{:04x}: {:02x?}", start + k * 16, c);
+    }
+    let mut cpu = Cpu::new(&p);
+    cpu.run(2_000_000);
+    println!("output {:?}", String::from_utf8_lossy(&cpu.output));
+}
+
+#[test]
+#[ignore]
 fn debug_status() {
     for src in ["print 1\n", "print 1 + 2\n", "var x = 5\n", "var x = 5\nprint x\n"] {
         let mut keys = keys_for(src);
@@ -164,28 +182,115 @@ fn debug_start() {
     println!("comp {:02x?}\nide  {:02x?}\nb5   {:02x?}", &comp[0x20..0x30], &ide[0x20..0x30], &b5[0x1e..0x2e]);
 }
 
+/// Debugging aid: SRC=<source with \\n> cargo test --release --test native_ide debug_trace -- --ignored --nocapture
+/// stops the compiler at its first `error` call and shows the line, the tokens and the stack.
 #[test]
 #[ignore]
 fn debug_trace() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/compiler.ub");
+    let r = compile_with_path(&std::fs::read_to_string(&path).unwrap(), &CompileOptions::default(), Some(&path));
+    let var = |n: &str| {
+        let v = r.map.variables.iter().find(|v| v.name == n).unwrap();
+        v.ram_addr.unwrap_or(v.zp_addr as u16) as usize
+    };
+    let sub = |n: &str| r.map.subroutines.iter().find(|s| s.name == n).unwrap().addr;
+    let src = std::env::var("SRC").unwrap_or("var x = 5\n".into()).replace("\\n", "\n");
     let mut cpu = machine();
-    cpu.keys.extend(keys_for("print 1\n"));
+    cpu.keys.extend(keys_for(&src));
     cpu.keys.push_back(F2);
     cpu.halt_when_idle = true;
     let mut on = false;
-    let mut prev = 0u16;
-    let mut jumps = vec![];
+    let err_at = sub("error");
     while cpu.step() {
-        if cpu.pc == 0xCC0C { on = true; println!("LEN {:02x?} regs before", &cpu.mem[0x2C2..0x2C4]); }
-        if on && cpu.pc == 0x080D { println!("at 080d: {:02x?} reu regs {:02x?}", &cpu.mem[0x0829..0x0831], cpu.reu.as_ref().unwrap().regs); }
-        if on && (cpu.pc < prev || cpu.pc > prev.wrapping_add(3)) {
-            jumps.push((prev, cpu.pc));
+        if cpu.pc == 0x080D && cpu.steps > 1000 { on = true; }
+        if on && cpu.pc == err_at {
+            let m = &cpu.mem;
+            let ntok = m[var("ntok")] as usize;
+            println!("error {} line {} tp {} ct {}", cpu.mem[var("code")], m[var("cl")], m[var("tp")], m[var("ct")]);
+            println!("LBUF {:?}", String::from_utf8_lossy(&m[0xA780..0xA7C0]).trim_end());
+            for k in 0..ntok {
+                let (p, l) = (m[0xBC78 + k] as usize, m[0xBCA0 + k] as usize);
+                print!("[{} {} {:?}] ", m[0xBC00 + k], m[0xBC28 + k] as u16 | (m[0xBC50 + k] as u16) << 8, String::from_utf8_lossy(&m[0xA780 + p..0xA780 + p + l]));
+            }
+            println!();
+            let stack: Vec<u16> = m[0x101 + cpu.sp as usize..0x200].chunks(2).filter(|c| c.len() == 2).map(|c| (c[0] as u16 | (c[1] as u16) << 8) + 1).collect();
+            let name = |a: u16| r.map.subroutines.iter().rev().find(|s| s.addr <= a).map(|s| s.name.clone()).unwrap_or_default();
+            println!("calls {:?}", stack.iter().take(12).map(|&a| format!("{}:{:04x}", name(a), a)).collect::<Vec<_>>());
+            break;
         }
-        prev = cpu.pc;
-        if on && cpu.pc == 0xCC0F { break; }
         if cpu.steps > 300_000_000 { break; }
     }
-    // squeeze repeats
-    let mut seen = std::collections::HashSet::new();
-    for (a, b) in jumps { if seen.insert((a, b)) { print!("{:04x}>{:04x} ", a, b); } }
-    println!();
+}
+
+/// The hires screen (bitmap $E000, colours $D000) as a 24-bit BMP, 2x scaled.
+fn screenshot(cpu: &Cpu, path: &str) {
+    const PAL: [[u8; 3]; 16] = [
+        [0, 0, 0], [255, 255, 255], [136, 57, 50], [103, 182, 189], [139, 63, 150], [85, 160, 73],
+        [64, 49, 141], [191, 206, 114], [139, 84, 41], [87, 66, 0], [184, 105, 98], [80, 80, 80],
+        [120, 120, 120], [148, 224, 137], [120, 105, 196], [159, 159, 159],
+    ];
+    let (w, h) = (640usize, 400usize);
+    let mut px = vec![0u8; w * h * 3];
+    for y in 0..200 {
+        for x in 0..320 {
+            let cell = (y / 8) * 40 + x / 8;
+            let byte = cpu.mem[0xE000 + (y / 8) * 320 + (x / 8) * 8 + y % 8];
+            let col = cpu.mem[0xD000 + cell];
+            let c = if byte & (0x80 >> (x % 8)) != 0 { col >> 4 } else { col & 15 };
+            for dy in 0..2 {
+                for dx in 0..2 {
+                    let o = ((h - 1 - (y * 2 + dy)) * w + x * 2 + dx) * 3;
+                    let p = PAL[c as usize];
+                    px[o] = p[2];
+                    px[o + 1] = p[1];
+                    px[o + 2] = p[0];
+                }
+            }
+        }
+    }
+    let mut f = vec![];
+    let size = 54 + px.len() as u32;
+    f.extend_from_slice(b"BM");
+    f.extend_from_slice(&size.to_le_bytes());
+    f.extend_from_slice(&[0; 4]);
+    f.extend_from_slice(&54u32.to_le_bytes());
+    f.extend_from_slice(&40u32.to_le_bytes());
+    f.extend_from_slice(&(w as i32).to_le_bytes());
+    f.extend_from_slice(&(h as i32).to_le_bytes());
+    f.extend_from_slice(&1u16.to_le_bytes());
+    f.extend_from_slice(&24u16.to_le_bytes());
+    f.extend_from_slice(&[0; 24]);
+    f.extend_from_slice(&px);
+    std::fs::write(path, f).unwrap();
+}
+
+/// SHOT=<file.bmp> SRC=<text> cargo test --release --test native_ide debug_screenshot -- --ignored
+#[test]
+#[ignore]
+fn debug_screenshot() {
+    let src = std::env::var("SRC").unwrap_or_default().replace("\\n", "\n");
+    let s = Session::stop(keys_for(&src));
+    screenshot(&s.cpu, &std::env::var("SHOT").unwrap_or("screen.bmp".into()));
+}
+
+#[test]
+#[ignore]
+fn debug_jumps() {
+    let src = std::env::var("SRC").unwrap_or_default().replace("\\n", "\n");
+    let mut cpu = machine();
+    cpu.keys.extend(keys_for(&src));
+    cpu.halt_when_idle = true;
+    let mut prev = cpu.pc;
+    let mut last: std::collections::VecDeque<(u16, u16)> = Default::default();
+    loop {
+        let op = cpu.mem[cpu.pc as usize];
+        if op == 0 { break; }
+        if !cpu.step() { break; }
+        if cpu.pc < prev || cpu.pc > prev.wrapping_add(3) {
+            last.push_back((prev, cpu.pc));
+            if last.len() > 30 { last.pop_front(); }
+        }
+        prev = cpu.pc;
+    }
+    println!("at {:04x}: {:04x?}", cpu.pc, last);
 }

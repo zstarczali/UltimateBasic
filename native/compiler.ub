@@ -7,6 +7,9 @@ include "gen.ub"
 include "defs.ub"
 
 # ------------------------------------------------------------------ state
+var li = 0
+var lj = 0
+var lc = 0
 var i = 0
 var j = 0
 var n = 0
@@ -165,16 +168,17 @@ fn sym_add(kind, info, v: word)
 end
 
 # token x's identifier -> IDBUF / IDLEN (lower case)
+# (own counters: called from the lexer, which keeps its position in i / j)
 sub load_id(x)
-  i = peek(TLEN + x)
-  if i > 15 then i = 15
-  poke IDLEN, i
-  j = 0
-  while j < i
-    ch = peek(LBUF + peek(TPOS + x) + j)
-    if ch >= 65 and ch <= 90 then ch = ch + 32
-    poke IDBUF + j, ch
-    inc j
+  li = peek(TLEN + x)
+  if li > 15 then li = 15
+  poke IDLEN, li
+  lj = 0
+  while lj < li
+    lc = peek(LBUF + peek(TPOS + x) + lj)
+    if lc >= 65 and lc <= 90 then lc = lc + 32
+    poke IDBUF + lj, lc
+    inc lj
   wend
 end
 
@@ -442,7 +446,7 @@ sub load_slot(a: word)
 end
 
 sub load_var(x)
-  pend = sk(x)
+  pend = sk(x) + 1             # S_BYTE -> 2, S_WORD -> 3
   pv = sv(x)
   emit_load()
 end
@@ -774,7 +778,7 @@ sub id_operand()
   k = sk(s)
   if k == S_BYTE or k == S_WORD then
     psigned = si(s) and 1
-    operand(k, sv(s))
+    operand(k + 1, sv(s))        # S_BYTE -> 2 (byte variable), S_WORD -> 3
     adv()
   elseif k == S_CONST then
     operand(1, sv(s))
