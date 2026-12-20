@@ -1,6 +1,7 @@
 ; Ultimate Basic 64 (native) - run-time library.
-; The compiler on the C64 copies this image to $0801 at the start of every program it builds;
-; the generated code follows it (at rt_end) and calls the routines through the jump table.
+; The compiler on the C64 copies the BASIC line and the jump table to $0801 at the start of every program;
+; the generated code follows them and calls the routines through the table; at the end the compiler
+; appends only the regions the program calls (rt_link in compiler.ub, rtlink.bin from build.py).
 ;
 ; Evaluation stack: ESP counts the entries, low bytes at $CB00+, high bytes at $CB80+, so the
 ; top of the stack is at $CAFF+ESP / $CB7F+ESP. Binary operators take the right operand in A/Y
@@ -26,7 +27,7 @@ GETIN  = $FFE4
 * = $0801
     .byte $0B, $08, $0A, $00, $9E, $32, $30, $36, $31, $00, $00, $00
     JMP rt_init         ; $080D
-    .word rt_end        ; $0810: where the generated code starts
+    .word rt_init       ; $0810: where the generated code starts (the routines follow it)
     JMP push            ; $0812
     JMP pop             ; $0815
     JMP popz            ; $0818

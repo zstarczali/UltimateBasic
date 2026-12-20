@@ -4,7 +4,7 @@
 ;
 ; Memory of the IDE:
 ;   $0801-$7FFF the editor (ide.ub) or the compiler (compiler.ub, swapped in from REU bank 5)
-;   $8000 swapper image  $8260 run-time image  $8800-$9FFF this code  $A000-$A60F font
+;   $8000 swapper image  $8260 run-time image  $8800-$A0EF this code  $A0F0-$A6FF font
 ;   $A700 cells / LBUF         $A800-$AFFF line table $B000-$BBFF symbols          $BC00 tokens, operators
 ;   $BD00-$BEFF fix-ups        $BF00-$BFFF block stack
 ;   $C000-$C3FF Ultimate Basic (spilled variables)   $C400-$CBCF shadow text (80 x 25)   $CC00-$CFFF swapper (image at $8000)
@@ -155,7 +155,7 @@ vic_on:
     STA $D016
     LDA #0
     STA $D015
-    LDA #$F0             ; light grey on black (the rows set their own colours)
+    LDA #$00             ; black on black until the rows are drawn (no garbage at start)
     STA COLOURS
 vo_col:
     PHP
@@ -245,6 +245,7 @@ C_TRACK  = $00           ; the scroll bar track (not shown)
 C_THUMB  = $C0           ; grey: the thumb
 C_MENU   = $16           ; white on blue
 C_MENUHI = $03           ; black on cyan: the open menu, the file's tab
+BOXBUF   = $7E40         ; menu box text: 20 characters per row
 C_CURSOR = $10           ; white: the cursor's cell
 C_SEL    = $1C           ; white on grey: the selection
 C_BOX    = $16           ; white on blue: an open menu
@@ -426,6 +427,46 @@ dt_thc:
     LDA #C_THUMB
 dt_tc:
     STA colbuf+39
+    ; the open box: ui_box_w characters per row from ui_box_txt, over the composed line (gutter included)
+    LDA ui_box_x1
+    BEQ dt_nobox
+    LDA dr_row
+    CMP ui_box_y0
+    BCC dt_nobox
+    CMP ui_box_y1
+    BEQ dt_bx
+    BCS dt_nobox
+dt_bx:
+    SEC
+    SBC ui_box_y0
+    TAX
+    LDA ui_box_txt
+    STA dt_bs+1
+    LDA ui_box_txt+1
+    STA dt_bs+2
+dt_bxm:
+    DEX
+    BMI dt_bxc
+    CLC
+    LDA dt_bs+1
+    ADC ui_box_w
+    STA dt_bs+1
+    BCC dt_bxm
+    INC dt_bs+2
+    BNE dt_bxm
+dt_bxc:
+    LDA ui_box_x0
+    ASL
+    TAX
+    LDY #0
+dt_bs:
+    LDA $FFFF,Y
+    STA line80,X
+    INX
+    INY
+    CPY ui_box_w
+    BNE dt_bs
+dt_nobox:
     LDA #<line80
     STA dr_src
     LDA #>line80
@@ -677,6 +718,10 @@ ui_box_sel:
     .byte $FF
 ui_gutoff:
     .byte 0
+ui_box_w:                ; box text: characters per row, and where the rows are
+    .byte 20
+ui_box_txt:
+    .word BOXBUF
 ui_bar_x0:               ; menu bar cells in cyan: [x0, x1) and [tab_x0, tab_x1)
     .byte 0
 ui_bar_x1:
@@ -2085,7 +2130,7 @@ spaces:
     .include "keywords.asm"
 core_end:
 
-* = $A000
+* = $A0F0
     .include "font.asm"
 
 rt_img = $8260          ; (ide.ub puts rt.bin there)

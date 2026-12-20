@@ -5,6 +5,11 @@
 
 include "gen.ub"
 include "defs.ub"
+incbin "asm/rtlink.bin", $7800
+
+const RL_USEDE = $7F00      # 1 per jump-table entry the program calls
+const RL_BASE = $7F40       # new address of every region (word)
+const RL_USED = $7FC0       # regions in the program (bit mask, 8 bytes)
 
 # ------------------------------------------------------------------ state
 var li = 0
@@ -19,7 +24,7 @@ var w2: word = 0
 var sa: word = 0
 # compiler
 var err = 0
-var errname = 0             # 1: ERRNAME holds a name for the message
+var errnm = 0             # 1: ERRNAME holds a name for the message
 var err_line: word = 0
 var cl: word = 0
 var tp = 0
@@ -57,12 +62,19 @@ fn pc_now(): word
   return peek16(OUTPC)
 end
 
+# a call of the run-time library marks its entry: rt_link puts only those routines in the program
+sub rt_mark(a: word)
+  if a >= $0812 and a < $0812 + RT_NENT * 3 then poke RL_USEDE + (a - $0812) / 3, 1
+end
+
 sub jsr(a: word)
+  rt_mark(a)
   emit($20)
   emit2(a)
 end
 
 sub jmp(a: word)
+  rt_mark(a)
   emit($4C)
   emit2(a)
 end
@@ -105,7 +117,7 @@ sub error(code)
   if err == 0 then
     err = code
     err_line = cl
-    errname = 0
+    errnm = 0
   end
 end
 
@@ -113,7 +125,7 @@ end
 sub error_name(code)
   if err == 0 then
     error(code)
-    errname = 1
+    errnm = 1
     i = 0
     while i < 16
       poke ERRNAME + i, peek(IDLEN + i)
@@ -143,9 +155,9 @@ fn sv(x): word
   return peek16(sp + 14)
 end
 
-sub set_si(x, v)
+sub set_si(x, v8)
   symsel(x)
-  poke sp + 13, v
+  poke sp + 13, v8
 end
 
 sub set_sv(x, v: word)
@@ -542,12 +554,12 @@ fn routine_sym()
   return s2
 end
 
-sub check_args(x, count)
+sub check_args(x, cnt)
   k = si(x)
   if (k and $10) != 0 then
-    if (k and 15) != count then error(M_ARGS)
+    if (k and 15) != cnt then error(M_ARGS)
   else
-    set_si(x, k or $10 or count)
+    set_si(x, k or $10 or cnt)
   end
 end
 
@@ -597,13 +609,13 @@ sub apply(o)
   jsr(op_rt(o))
 end
 
-sub push_op(o, a)
+sub push_op(o, a8)
   if osp >= 16 then
     error(M_COMPLEX)
     return
   end
   poke OPS + osp, o
-  poke OPA + osp, a
+  poke OPA + osp, a8
   poke OPC + osp, 0
   inc osp
 end
@@ -646,32 +658,32 @@ sub operand(kind, v: word)
   expect = 0
 end
 
-sub open_marker(m, a)
+sub open_marker(m, a8)
   if expect == 0 then
     error(M_SYNTAX)
     return
   end
-  push_op(m, a)
+  push_op(m, a8)
   inc depth
   expect = 1
   adv()
 end
 
-sub builtin(f, count)
+sub builtin(f, cnt)
   if f == K_RND then
-    if count == 0 then
+    if cnt == 0 then
       emit($A9)
       emit(0)
       emit($A8)
       jsr(RT_PUSH)
-    elseif count != 1 then
+    elseif cnt != 1 then
       error(M_ARGS)
     end
     jsr(RT_F_RND)
     return
   end
   if f == K_INKEY or f == K_GETCH then
-    if count != 0 then error(M_ARGS)
+    if cnt != 0 then error(M_ARGS)
     if f == K_INKEY then
       jsr(RT_F_INKEY)
     else
@@ -679,14 +691,14 @@ sub builtin(f, count)
     end
     return
   end
-  if count != 1 then error(M_ARGS)
+  if cnt != 1 then error(M_ARGS)
   if f == K_PEEK then jsr(RT_F_PEEK)
   if f == K_PEEK16 then jsr(RT_F_PEEK16)
   if f == K_JOY then jsr(RT_F_JOY)
   if f == K_ABS then jsr(RT_F_ABS)
 end
 
-sub fn_call(x, count)
+sub fn_call(x, cnt)
   k = si(x)
   if (k and $80) != 0 and (k and $40) == 0 then
     symsel(x)
@@ -700,7 +712,7 @@ sub fn_call(x, count)
     return
   end
   set_si(x, si(x) or $20)
-  check_args(x, count)
+  check_args(x, cnt)
   emit_to($20, x)
 end
 
@@ -1287,21 +1299,23 @@ sub stmt_const()
   s = sym_add(S_CONST, 0, w2)
 end
 
+var pnl = 0
+
 sub stmt_print()
   adv()
-  n = 1
+  pnl = 1
   if is_kw(K_AT) then
     adv()
     expr_push()
     need_op(44)
     expr_ay()
     jsr(RT_S_CURSOR)
-    n = 0
+    pnl = 0
     if is_op(44) then adv()
   end
   while err == 0
     if at_end() then break
-    n = 1
+    pnl = 1
     if ct == T_STR then
       jsr(RT_PRSTR)
       i = 0
@@ -1335,12 +1349,12 @@ sub stmt_print()
     end
     if is_op(59) or is_op(44) or is_op(43) then
       adv()
-      n = 0
+      pnl = 0
     elseif at_end() == 0 then
       error(M_SYNTAX)
     end
   wend
-  if n == 1 then
+  if pnl == 1 then
     emit($A9)
     emit(13)
     jsr($FFD2)
@@ -1910,6 +1924,9 @@ sub stmt_end()
 end
 
 # name ... : assignment, array element or call
+var ts = 0
+var tk = 0
+
 sub stmt_name()
   load_id(tp)
   s = sym_find()
@@ -1938,26 +1955,30 @@ sub stmt_name()
       error_name(M_KIND)
       return
     end
+    ts = s                       # (the expression below changes s and k)
     adv()
     adv()
     if j == 61 then
       expr_ay()
     else
-      load_var(s)
+      load_var(ts)
       jsr(RT_PUSH)
+      tk = j                     # (the expression changes j)
       expr_ay()
-      if j == O_ADDEQ then jsr(RT_OP_ADD)
-      if j == O_SUBEQ then jsr(RT_OP_SUB)
-      if j == O_MULEQ then jsr(RT_OP_MUL)
-      if j == O_DIVEQ then jsr(RT_OP_DIV)
+      if tk == O_ADDEQ then jsr(RT_OP_ADD)
+      if tk == O_SUBEQ then jsr(RT_OP_SUB)
+      if tk == O_MULEQ then jsr(RT_OP_MUL)
+      if tk == O_DIVEQ then jsr(RT_OP_DIV)
       jsr(RT_POP)
     end
-    if err == 0 then store_var(s)
+    if err == 0 then store_var(ts)
     return
   end
   if s != 255 then
     k = sk(s)
     if k == S_ARR or k == S_ARRW then
+      ts = s                     # (the index and the value change s and k)
+      tk = k
       adv()
       if is_op(40) == 0 and is_op(91) == 0 then
         error(M_SYNTAX)
@@ -1974,12 +1995,12 @@ sub stmt_name()
       need_op(61)
       expr_push()
       if err != 0 then return
-      w2 = sv(s)
+      w2 = sv(ts)
       emit($A9)
       emit(w2)
       emit($A0)
       emit(w2 / 256)
-      if k == S_ARRW then
+      if tk == S_ARRW then
         jsr(RT_ASETW)
       else
         jsr(RT_ASET)
@@ -2170,6 +2191,7 @@ sub compile()
   bsp = 0
   sys C_SYM_CLEAR
   sys C_OUT_RT
+  fill RL_USEDE, RT_NENT, 0
   cl = 0
   w = peek16(LCOUNT)
   while cl < peek16(LCOUNT) and err == 0
@@ -2202,7 +2224,74 @@ sub compile()
     end
     inc i
   wend
+  if err == 0 then rt_link()
   if err == 0 and pc_now() > CODEEND then error(M_TOOBIG)
+end
+
+# ------------------------------------------------------------------ linking the run-time library
+var rr = 0
+var rk = 0
+var ra: word = 0
+
+# address of region rg's entry in rtlink.bin (12 bytes each)
+fn rt_reg(rg: word): word
+  return rg * 12 + RL_REG
+end
+
+sub rt_use(r)
+  ra = rt_reg(r) + 4
+  rk = 0
+  while rk < 8
+    poke RL_USED + rk, peek(RL_USED + rk) or peek(ra + rk)
+    inc rk
+  wend
+end
+
+fn rt_used(r)
+  if r == 255 then return 1
+  return peek(RL_USED + r / 8) and (1 shl (r and 7))
+end
+
+# the regions of the called routines (and what they need) after the code; addresses fixed up
+sub rt_link()
+  fill RL_USED, 8, 0
+  poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
+  rt_use(RL_INIT)
+  rr = 0
+  while rr < RT_NENT
+    if peek(RL_USEDE + rr) == 1 then rt_use(peek(RL_ENT + rr))
+    inc rr
+  wend
+  poke16 RL_BASE, $0801
+  rr = 1
+  while rr < RL_NREG
+    ra = rt_reg(rr)
+    if rt_used(rr) != 0 then
+      w = pc_now()
+      poke16 RL_BASE + rr * 2, w
+      ra = $8260 + peek16(ra)
+      w2 = peek16(rt_reg(rr) + 2)
+      reu stash ra, 2, w, w2
+      poke16 OUTPC, w + w2
+    end
+    inc rr
+  wend
+  ra = RL_REL
+  w2 = 0
+  while w2 < RL_NREL
+    rr = peek(ra)
+    rk = peek(ra + 5)
+    if rt_used(rr) != 0 and rt_used(rk) != 0 then
+      if rk == 255 then
+        w = RT_CODE
+      else
+        w = peek16(RL_BASE + rk * 2) + peek16(ra + 3) - peek16(rt_reg(rk))
+      end
+      patch16(peek16(RL_BASE + rr * 2) + peek16(ra + 1) - peek16(rt_reg(rr)), w)
+    end
+    ra = ra + 6
+    inc w2
+  wend
 end
 
 
@@ -2214,6 +2303,6 @@ speed max
 compile()
 poke RS_ERR, err
 poke16 RS_LINE, err_line
-poke RS_NAME, errname
+poke RS_NAME, errnm
 poke16 RS_PC, pc_now()
 memcopy ERRNAME, RS_ENAME, 24

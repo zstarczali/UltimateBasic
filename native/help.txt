@@ -1,0 +1,46 @@
+# Ultimate Basic 64 IDE - help
+
+The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
+
+# Keys
+  F1          the menus (cursor keys, RETURN, STOP)
+  F2          this help
+  F3          compile and run
+  F4          compile
+  F5 / F6     page up / page down
+  F7          find next
+  F8          save
+  STOP        clears the selection
+
+# File
+  C=N  new          C=O  open          C=S  save
+  C=W  save PRG     C=Q  quit (asks about unsaved changes)
+
+# Edit
+  C=Z  undo         C=X  cut           C=C  copy
+  C=V  paste        C=A  select all    C=M  mark: the cursor keys select
+  C=K  delete line  C=T  indent        C=U  unindent
+  Cut and copy take the line when nothing is selected.
+  RETURN keeps the indentation of the line.
+
+# Search
+  C=F  find         C=J  find next     C=P  find previous
+  C=E  replace (Y yes, N no, A all, STOP stop)
+  C=G  go to line   C=D  definition of the name under the cursor
+
+# Build
+  C=B  compile      C=R  compile and run
+  A compile error puts the cursor on the line of the error.
+  The program runs at 1 MHz; when it ends, the IDE comes back.
+
+# Mouse (1351 in port 1)
+  click       places the cursor; on the menu bar opens a menu
+  drag        selects
+  line numbers  a click selects the line
+  scroll bar  a click above / below the thumb pages
+  right button  pop-up menu: undo, cut, copy, paste, select all, find,
+              definition, compile
+
+# Memory
+  The source lives in the REU (up to 1024 lines of 80 characters).
+  The compiler, UB64C, is loaded from the disk at start.

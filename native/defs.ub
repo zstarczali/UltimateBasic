@@ -32,6 +32,7 @@ const SLEN = $02C2
 const RES_LO = $02C4
 const RES_HI = $02C5
 const RES_ERR = $02C6
+const SBANK = $02C8         # S_LOADC: the REU bank for the file
 
 # tokens of the current line
 const TT = $BC00
@@ -118,3 +119,10 @@ const RS_NAME = $A7E3
 const RS_PC = $A7E4
 const RS_ENAME = $A7E8
 const CLEN = $A7DC          # length of the compiler image in REU bank 5
+
+# screen cells of the core (draw_row)
+const GUTBASE = $A7D2       # line number of shadow row 0 - 1 (word)
+const THUMB_T = $A7D4       # scroll bar thumb: first and last row
+const THUMB_B = $A7D5
+const STATCOL = $A7D6       # status line colour
+const HSCROLL = $A7D7       # first text column on the screen (even)

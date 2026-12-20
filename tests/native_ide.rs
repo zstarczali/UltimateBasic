@@ -1,5 +1,5 @@
 // The native IDE (native/ide.ub) in the test emulator with a REU: keys typed into the editor,
-// F1 compiles and runs the program on the "C64", and its output must be the same as the
+// F3_RUN compiles and runs the program on the "C64", and its output must be the same as the
 // output of the same source compiled by this (PC) compiler.
 //
 // native/gen.ub and native/asm/*.bin are made by `python native/build.py` and committed.
@@ -8,8 +8,8 @@ mod common;
 use common::cpu6502::{Cpu, Reu};
 use ultimate_basic::compiler::{compile_with_path, CompileOptions};
 
-const F1: u8 = 133;
-const F2: u8 = 137;
+const F3_RUN: u8 = 134;
+const F4_COMPILE: u8 = 138;
 const CTRL_X: u8 = 24;
 
 fn build(file: &str) -> Vec<u8> {
@@ -25,8 +25,17 @@ fn machine() -> Cpu {
     static PRGS: std::sync::OnceLock<(Vec<u8>, Vec<u8>)> = std::sync::OnceLock::new();
     let (ide, comp) = PRGS.get_or_init(|| (build("ide.ub"), build("compiler.ub")));
     let mut cpu = Cpu::new(ide);
+    // RAM the program does not load holds the power-on pattern of a real C64 (VICE: $FF $FF 0 0 0 0 $FF $FF ...),
+    // so a byte read before it is written is caught as on the real machine
+    let end = 0x0801 + ide.len() - 2;
+    for a in (0x02..0x100).chain(0x0400..0x0800).chain(end..0xD000) {
+        cpu.mem[a] = if ((a + 2) / 4) % 2 == 0 { 0xFF } else { 0 };
+    }
     cpu.reu = Some(Reu::new(512 * 1024));
     cpu.disk.insert(b"UB64C".to_vec(), comp.clone());
+    // the opening screen and the help, written by native/build.py
+    let help = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64help.prg");
+    cpu.disk.insert(b"UB64HELP".to_vec(), std::fs::read(help).expect("run python native/build.py"));
     cpu
 }
 
@@ -49,8 +58,9 @@ struct Session {
 impl Session {
     fn run(keys: Vec<u8>) -> Session {
         let mut cpu = machine();
+        cpu.keys.push_back(3); // STOP: away with the opening screen
         cpu.keys.extend(keys);
-        cpu.keys.extend([CTRL_X, b'Y']);
+        cpu.keys.extend([CTRL_X, b'N']);
         cpu.run(400_000_000);
         Session { cpu }
     }
@@ -58,19 +68,23 @@ impl Session {
     /// Type the keys and stop when the IDE waits for the next one.
     fn stop(keys: Vec<u8>) -> Session {
         let mut cpu = machine();
+        cpu.keys.push_back(3); // STOP: away with the opening screen
         cpu.keys.extend(keys);
         cpu.halt_when_idle = true;
         cpu.run(400_000_000);
         Session { cpu }
     }
 
+    /// What the programs printed (the IDE's own CHR$(14) / CHR$(142) for the character set left out).
     fn output(&self) -> String {
-        String::from_utf8_lossy(&self.cpu.output).into_owned()
+        let out: Vec<u8> = self.cpu.output.iter().copied().filter(|&c| c != 14 && c != 142).collect();
+        String::from_utf8_lossy(&out).into_owned()
     }
 
     /// The status line (row 24 of the shadow text at $C400).
+    /// The message of the status line (from column 26, after "Ln N  Col N").
     fn status(&self) -> String {
-        let row = &self.cpu.mem[0xC400 + 24 * 80..0xC400 + 25 * 80];
+        let row = &self.cpu.mem[0xC400 + 24 * 80 + 26..0xC400 + 25 * 80];
         String::from_utf8_lossy(row).trim_end().to_string()
     }
 
@@ -93,10 +107,10 @@ fn pc_output(src: &str) -> String {
     String::from_utf8_lossy(&cpu.output).into_owned()
 }
 
-/// Type `src`, run it with F1 (a key after it ends), quit; returns the session.
+/// Type `src`, run it with F3_RUN (a key after it ends), quit; returns the session.
 fn type_and_run(src: &str) -> Session {
     let mut keys = keys_for(src);
-    keys.push(F1);
+    keys.push(F3_RUN);
     keys.push(b' ');
     Session::run(keys)
 }
@@ -120,7 +134,7 @@ fn compiles_print_and_for() {
 #[test]
 fn compile_error_is_shown() {
     let mut keys = keys_for("var x = 5\nprint (x\n");
-    keys.push(F2);
+    keys.push(F4_COMPILE);
     let s = Session::stop(keys);
     assert!(s.status().contains("expected )"), "status: {}", s.status());
 }
@@ -128,12 +142,24 @@ fn compile_error_is_shown() {
 #[test]
 fn compiled_program_runs_alone() {
     let mut keys = keys_for("print 1 + 2\n");
-    keys.push(F2);
+    keys.push(F4_COMPILE);
     let s = Session::stop(keys);
     assert!(s.status().starts_with("ok"), "status: {}", s.status());
     let mut cpu = Cpu::new(&s.program());
     cpu.run(1_000_000);
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
+    // only the run-time routines the program calls are in it (the whole library is ~1200 bytes)
+    assert!(s.program().len() < 400, "{} bytes", s.program().len());
+}
+
+#[test]
+fn linked_routines_arithmetic_and_compare() {
+    same_as_pc("var a = 17\nvar b = 5\nprint a * b\nprint a / b\nprint a mod b\nif a > b then\nprint 1\nend\nif a <= b then\nprint 2\nend\nprint a and 3\nprint a or 8\nprint a xor 1\n");
+}
+
+#[test]
+fn linked_routines_arrays_and_memory() {
+    same_as_pc("var t = array(5)\nvar i = 0\nfor i = 0 to 4\nt[i] = i * 3\nnext\nfor i = 0 to 4\nprint t[i]\nnext\npoke 49152, 7\nprint peek(49152)\n");
 }
 
 #[test]
@@ -141,11 +167,11 @@ fn compiled_program_runs_alone() {
 fn debug_program() {
     let src = std::env::var("SRC").unwrap_or("var x = 5\\nvar i = 0\\nfor i = 1 to 3\\nprint i * x\\nnext\\n".into()).replace("\\n", "\n");
     let mut keys = keys_for(&src);
-    keys.push(F2);
+    keys.push(F4_COMPILE);
     let s = Session::stop(keys);
     println!("status {}", s.status());
     let p = s.program();
-    let start = u16::from_le_bytes([p[2 + 0x0F], p[2 + 0x10]]) as usize; // rt_end at $0810
+    let start = 0x0896usize; // the code follows the jump table
     for (k, c) in p[2 + start - 0x0801..].chunks(16).enumerate() {
         println!("{:04x}: {:02x?}", start + k * 16, c);
     }
@@ -159,7 +185,7 @@ fn debug_program() {
 fn debug_status() {
     for src in ["print 1\n", "print 1 + 2\n", "var x = 5\n", "var x = 5\nprint x\n"] {
         let mut keys = keys_for(src);
-        keys.push(F2);
+        keys.push(F4_COMPILE);
         let s = Session::stop(keys);
         let shadow: String = (0..3).map(|r| String::from_utf8_lossy(&s.cpu.mem[0xC400 + r * 80..0xC400 + r * 80 + 80]).trim_end().to_string() + "|").collect();
         println!("{:?} -> {} / {}", src, s.status(), shadow);
@@ -197,7 +223,7 @@ fn debug_trace() {
     let src = std::env::var("SRC").unwrap_or("var x = 5\n".into()).replace("\\n", "\n");
     let mut cpu = machine();
     cpu.keys.extend(keys_for(&src));
-    cpu.keys.push_back(F2);
+    cpu.keys.push_back(F4_COMPILE);
     cpu.halt_when_idle = true;
     let mut on = false;
     let err_at = sub("error");
@@ -282,9 +308,11 @@ fn debug_jumps() {
     cpu.halt_when_idle = true;
     let mut prev = cpu.pc;
     let mut last: std::collections::VecDeque<(u16, u16)> = Default::default();
+    let mut steps = 0u64;
     loop {
         let op = cpu.mem[cpu.pc as usize];
-        if op == 0 { break; }
+        steps += 1;
+        if op == 0 || steps > 30_000_000 { break; }
         if !cpu.step() { break; }
         if cpu.pc < prev || cpu.pc > prev.wrapping_add(3) {
             last.push_back((prev, cpu.pc));
@@ -293,4 +321,139 @@ fn debug_jumps() {
         prev = cpu.pc;
     }
     println!("at {:04x}: {:04x?}", cpu.pc, last);
+}
+
+#[test]
+#[ignore]
+fn debug_rows() {
+    let src = std::env::var("SRC").unwrap_or_default().replace("\\n", "\n");
+    let s = Session::stop(keys_for(&src));
+    for r in [0usize, 1, 2, 23, 24] {
+        let row = &s.cpu.mem[0xC400 + r * 80..0xC400 + r * 80 + 80];
+        println!("row {:2}: {:?}", r, String::from_utf8_lossy(row));
+    }
+}
+
+// ---------------------------------------------------------------- editing (keys as on the C64)
+const C_A: u8 = 176; // C= + letter
+const C_F: u8 = 187;
+const C_G: u8 = 165;
+const C_V: u8 = 190;
+const C_X: u8 = 189;
+const C_Z: u8 = 173;
+const UP: u8 = 145;
+const DOWN: u8 = 17;
+const F1: u8 = 133;
+const F2: u8 = 137;
+const STOP: u8 = 3;
+
+impl Session {
+    /// Text row r of the screen (shadow row, trailing spaces cut).
+    fn row(&self, r: usize) -> String {
+        let row = &self.cpu.mem[0xC400 + r * 80..0xC400 + r * 80 + 80];
+        String::from_utf8_lossy(row).trim_end().to_string()
+    }
+    /// The whole status line.
+    fn status_line(&self) -> String {
+        let row = &self.cpu.mem[0xC400 + 24 * 80..0xC400 + 25 * 80];
+        String::from_utf8_lossy(row).trim_end().to_string()
+    }
+}
+
+fn with(text: &str, more: &[u8]) -> Session {
+    let mut keys = keys_for(text);
+    keys.extend_from_slice(more);
+    Session::stop(keys)
+}
+
+#[test]
+fn compound_assignments_keep_their_target() {
+    same_as_pc("var a = 3\nvar b = 4\nvar x = 0\nx = a + b\nx += a * b\nprint x\n");
+}
+
+#[test]
+fn cut_line_and_paste_it_below() {
+    let s = with("aaa\nbbb\n", &[UP, UP, C_X, DOWN, C_V]);
+    assert_eq!((s.row(0), s.row(1)), ("bbb".into(), "aaa".into()));
+}
+
+#[test]
+fn undo_takes_typing_back() {
+    let s = with("abc", &[C_Z]);
+    assert_eq!(s.row(0), "");
+}
+
+#[test]
+fn find_moves_to_the_match() {
+    let mut keys = vec![UP, UP, UP, C_F];
+    keys.extend(keys_for("foo\n"));
+    let s = with("x1\nfoo\nx2\n", &keys);
+    assert!(s.status_line().starts_with(" Ln 2 "), "{}", s.status_line());
+}
+
+#[test]
+fn go_to_line() {
+    let mut keys = vec![C_G];
+    keys.extend(keys_for("2\n"));
+    let s = with("a\nb\nc\n", &keys);
+    assert!(s.status_line().starts_with(" Ln 2 "), "{}", s.status_line());
+}
+
+#[test]
+fn help_and_back() {
+    let s = with("", &[F2]);
+    assert!(s.row(0).contains("help"), "{}", s.row(0));
+    let s = with("abc", &[F2, STOP]);
+    assert_eq!(s.row(0), "abc");
+}
+
+#[test]
+fn menu_file_new_after_no() {
+    // F1, RETURN = File / New; the text was changed: "Save the changes?" N
+    let s = with("abc", &[F1, b'\r', b'N']);
+    assert_eq!(s.row(0), "");
+    assert!(s.row(23).contains("(new)"), "{}", s.row(23));
+}
+
+#[test]
+fn select_all_and_cut() {
+    let s = with("one\ntwo\n", &[C_A, C_X]);
+    assert_eq!((s.row(0), s.row(1)), ("".into(), "".into()));
+}
+
+/// cargo test --release --test native_ide debug_examples -- --ignored --nocapture
+/// Types every examples/*.ub into the IDE, compiles it with F4 and prints the status line.
+#[test]
+#[ignore]
+fn debug_examples() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path())
+        .filter(|p| p.extension().map_or(false, |x| x == "ub")).collect();
+    files.sort();
+    for f in files {
+        let text = std::fs::read_to_string(&f).unwrap_or_default().replace("\r\n", "\n").replace('\t', "  ");
+        // ASCII only (the C64 has no other characters), at most 79 per line
+        let text: String = text.lines()
+            .map(|l| l.chars().map(|c| if c.is_ascii() { c } else { '-' }).take(79).collect::<String>())
+            .collect::<Vec<_>>().join("\n") + "\n";
+        if text.lines().count() > 1000 {
+            println!("{:28} too long", f.file_name().unwrap().to_string_lossy());
+            continue;
+        }
+        let mut keys = keys_for(&text);
+        keys.push(F4_COMPILE);
+        let r = std::panic::catch_unwind(|| Session::stop(keys).status());
+        println!("{:28} {}", f.file_name().unwrap().to_string_lossy(), r.unwrap_or_else(|_| "CRASH".into()));
+    }
+}
+
+#[test]
+fn opening_screen_until_a_key() {
+    let mut cpu = machine();
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert!(s.row(23).contains("File"));
+    // the box is drawn from the help file: the rows under it are untouched in the shadow
+    assert_eq!(s.cpu.mem[0x7E40 + 40 + 5], b'U');
 }

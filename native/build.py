@@ -202,6 +202,146 @@ def jump_table(name, first, stop_label):
             entries.append(mm.group(1))
     return [(e, first + 3 * i) for i, e in enumerate(entries)]
 
+# 6502 instruction lengths by opcode (rt_link_data decodes rt.bin for relative branches)
+OPLEN = [1] * 256
+for _m, _n in ((0x00, 1), (0x20, 3), (0x40, 1), (0x60, 1)):
+    OPLEN[_m] = _n
+for _op in range(256):
+    _a, _b, _c = _op >> 5, (_op >> 2) & 7, _op & 3
+    if _c == 1:
+        OPLEN[_op] = 2 if _b in (0, 1, 2, 4, 5) else 3
+    elif _c == 2 and _op not in (0x82, 0xC2, 0xE2):
+        OPLEN[_op] = {0: 2, 1: 2, 2: 1, 3: 3, 4: 1, 5: 2, 6: 1, 7: 3}[_b]
+        if _op == 0xA2:
+            OPLEN[_op] = 2
+    elif _c == 0:
+        if _b == 4:
+            OPLEN[_op] = 2          # branches
+        elif _b in (1, 5):
+            OPLEN[_op] = 2
+        elif _b in (3, 7):
+            OPLEN[_op] = 3
+        elif _b == 0 and _a >= 5:
+            OPLEN[_op] = 2          # LDY/CPY/CPX #
+        elif _b in (2, 6):
+            OPLEN[_op] = 1
+
+
+RTLINK = 0x7800      # rtlink.bin in the compiler (ub64c), see rt_link in compiler.ub
+
+
+def rt_link_data(vma_exe, rt, rsyms):
+    """Relocation data so the compiler copies only the run-time routines a program calls.
+
+    The image is cut into regions at every jump-table target (region 0 = BASIC line + jump
+    table, always in the program). rt.asm is assembled a second time at another origin: the
+    bytes that differ are the absolute addresses inside the image (all of them 16-bit)."""
+    src = open(os.path.join(ASM, "rt.asm")).read()
+    shift = 0x1101
+    open(os.path.join(ASM, "rt_shift.asm"), "w", newline="\n").write(
+        src.replace("* = $0801", "* = $%04X" % (0x0801 + shift), 1))
+    _, rt2 = vma(vma_exe, "rt_shift")
+    for f in ("rt_shift.asm", "rt_shift.bin", "rt_shift.sym"):
+        if os.path.exists(os.path.join(ASM, f)):
+            os.remove(os.path.join(ASM, f))
+    assert len(rt2) == len(rt)
+    base = 0x0801
+    end = base + len(rt)
+    # addresses from the image itself (VMA's .sym of rt.asm is off by the BASIC line's 12 bytes):
+    # JMP rt_init at $080D, the jump table from $0812
+    nent = len(jump_table("rt", 0x080D, "rt_init")) - 1
+    init_addr = rt[0x0D] | rt[0x0E] << 8
+    targets = [rt[0x12 + 3 * e] | rt[0x13 + 3 * e] << 8 for e in range(nent)]
+    starts = sorted({init_addr} | set(targets))
+    regions = [(base, starts[0])] + [(a, b) for a, b in zip(starts, starts[1:] + [end])]
+    # a relative branch from one region into another needs them side by side: merge the regions
+    # it spans (the code is decoded straight through; data decoded as code only merges more)
+    merged = True
+    while merged:
+        merged = False
+        for r in range(1, len(regions)):
+            a, b = regions[r]
+            i = a
+            while i < b:
+                op = rt[i - base]
+                ln = OPLEN[op]
+                if (op & 0x1F) == 0x10 and i + 1 < base + len(rt):
+                    d = rt[i + 1 - base]
+                    t = i + 2 + (d - 256 if d >= 128 else d)
+                    if not a <= t < b:
+                        lo = min(r, next(k for k, (x, y) in enumerate(regions) if x <= t < y))
+                        hi = max(r, next(k for k, (x, y) in enumerate(regions) if x <= t < y))
+                        if lo == 0:
+                            sys.exit("rt.asm: a branch at $%04X leaves the routines" % i)
+                        regions[lo:hi + 1] = [(regions[lo][0], regions[hi][1])]
+                        merged = True
+                        break
+                i += ln
+            if merged:
+                break
+
+    def region_of(addr):
+        for i, (a, b) in enumerate(regions):
+            if a <= addr < b:
+                return i
+        return 255 if addr == end else None
+
+    relocs = []
+    i = 0
+    while i < len(rt):
+        if rt[i] != rt2[i]:
+            w1 = rt[i] | rt[i + 1] << 8
+            w2 = rt2[i] | rt2[i + 1] << 8
+            if w2 - w1 != shift:
+                sys.exit("rt.asm: address at $%04X is not a whole word" % (base + i))
+            tr = region_of(w1)
+            if tr is None:
+                sys.exit("rt.asm: $%04X points outside the image" % w1)
+            relocs.append((region_of(base + i), i, w1 - base if tr != 255 else 0xFFFF, tr))
+            i += 2
+        else:
+            i += 1
+    # dependencies: references, and falling through into the next region
+    n = len(regions)
+    deps = [{r} for r in range(n)]
+    for sr, _, _, tr in relocs:
+        if tr != 255:
+            deps[sr].add(tr)
+    for r, (a, b) in enumerate(regions[:-1]):
+        body = rt[a - base:b - base]
+        ends = body[-1] == 0x60 or (len(body) >= 3 and body[-3] in (0x4C, 0x6C))
+        if r > 0 and not ends:
+            deps[r].add(r + 1)
+    changed = True
+    while changed:
+        changed = False
+        for r in range(n):
+            new = set().union(*(deps[d] for d in deps[r]))
+            if new != deps[r]:
+                deps[r] = new
+                changed = True
+    out = bytearray([n])
+    for r, (a, b) in enumerate(regions):
+        mask = sum(1 << d for d in deps[r])
+        out += bytes([(a - base) & 255, (a - base) >> 8, (b - a) & 255, (b - a) >> 8])
+        out += mask.to_bytes(8, "little")
+    ent = len(out)
+    for t in targets:
+        out.append(region_of(t))
+    rel = len(out)
+    for sr, so, to, tr in relocs:
+        out += bytes([sr, so & 255, so >> 8, to & 255, to >> 8, tr])
+    open(os.path.join(ASM, "rtlink.bin"), "wb").write(out)
+    init = region_of(init_addr)
+    print("rtlink.bin %d bytes: %d regions, %d addresses" % (len(out), n, len(relocs)))
+    if RTLINK + len(out) > 0x7F00:
+        sys.exit("rtlink.bin is too long")
+    return ["const RL_NREG = %d" % n, "const RL_REG = $%04X" % (RTLINK + 1),
+            "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_REL = $%04X" % (RTLINK + rel),
+            "const RL_NREL = %d" % len(relocs), "const RL_INIT = %d" % init,
+            "const RT_NENT = %d" % nent,
+            "const RT_CODE = $%04X" % init_addr]
+
 
 def main():
     sys.path.insert(0, os.path.join(HERE, "tools"))
@@ -221,8 +361,8 @@ def main():
     code_end = csyms["core_end"]
     print("rt.bin %d bytes, stub.bin %d bytes, core code $8800-$%04X, core.bin $8800-$%04X" %
           (len(rt), len(stub), code_end - 1, 0x8800 + len(core) - 1))
-    if code_end > 0xA000:
-        sys.exit("core code reaches the font at $A000")
+    if code_end > 0xA0F0:
+        sys.exit("core code reaches the font at $A0F0")
     if len(stub) > 0x260:
         sys.exit("stub.bin reaches the run-time image at $8260")
     if 0x8260 + len(rt) > 0x8800:
@@ -234,7 +374,7 @@ def main():
     g.append("# run-time library (rt.asm) entries")
     for e, a in jump_table("rt", 0x080F, "rt_init")[1:]:
         g.append("const RT_%s = $%04X" % (e.upper(), a))
-    g.append("const RT_START = $%04X" % rsyms["rt_end"])
+    g.extend(rt_link_data(vma_exe, rt, rsyms))
     g.append("")
     g.append("# IDE core (core.asm) entries")
     for e, a in jump_table("core", 0x8800, "init"):
@@ -256,11 +396,31 @@ def main():
         g.append("const M_%s = %d" % (name, i + 1))
     write(os.path.join(HERE, "gen.ub"), "\n".join(g) + "\n")
 
+    # splash.txt + help.txt -> ub64help.prg ($0801 like every file loadc loads; the IDE keeps it in
+    # REU bank 4): 11 rows of 40 characters of the opening screen, the number of help lines (word)
+    # at 440, the help lines from 512, 80 characters each
+    sp = open(os.path.join(HERE, "splash.txt"), encoding="utf-8").read().splitlines()
+    if len(sp) > 11 or any(len(l) > 40 for l in sp):
+        sys.exit("splash.txt: at most 11 lines of 40 characters")
+    hb = bytearray(b" " * 440)
+    for i, line in enumerate(sp):
+        hb[i * 40:i * 40 + len(line)] = line.encode("ascii")
+    hl = open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines()
+    hb += len(hl).to_bytes(2, "little") + bytes(70)
+    for line in hl:
+        if len(line) > 80:
+            sys.exit("help.txt: a line over 80 characters: " + line)
+        hb += line.encode("ascii").ljust(80, b" ")
+    helpprg = os.path.join(HERE, "ub64help.prg")
+    open(helpprg, "wb").write(b"\x01\x08" + hb)
+    if 0x0801 + len(hb) > 0xCC00:
+        sys.exit("ub64help.prg is too long")
+
     ub = find_ub()
     comp = os.path.join(HERE, "ub64c.prg")
     for src, out, extra in (("compiler.ub", comp, []),
                             ("ide.ub", os.path.join(HERE, "ide.prg"),
-                             ["--d64", os.path.join(HERE, "ide.d64"), "--add", comp])):
+                             ["--d64", os.path.join(HERE, "ide.d64"), "--add", comp, "--add", helpprg])):
         r = subprocess.run([ub, "build", src, "-o", out] + extra, capture_output=True, text=True, cwd=HERE)
         tail = [l for l in r.stdout.splitlines() if "->" in l or "error" in l.lower() or l.startswith("  ")]
         print("\n".join(tail[-6:]), r.stderr[-3000:])
@@ -271,6 +431,8 @@ def main():
     print("ub64c.prg $0801-$%04X" % (end - 1))
     if end > 0x8800:
         sys.exit("the compiler reaches the core at $8800")
+    end = 0x0801 + os.path.getsize(os.path.join(HERE, "ide.prg")) - 2
+    print("ide.prg ends $%04X" % (end - 1))
 
 if __name__ == "__main__":
     main()

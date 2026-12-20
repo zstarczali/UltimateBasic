@@ -2080,6 +2080,28 @@ impl Codegen {
         addr
     }
 
+    /// Undo a routine's parameter bindings (see `Stmt::SubDef`), last first.
+    fn restore_params(&mut self, saved: Vec<(String, Option<u8>, Option<VarType>)>) {
+        for (name, addr, ty) in saved.into_iter().rev() {
+            match addr {
+                Some(a) => {
+                    self.vars.insert(name.clone(), a);
+                }
+                None => {
+                    self.vars.remove(&name);
+                }
+            }
+            match ty {
+                Some(t) => {
+                    self.var_types.insert(name, t);
+                }
+                None => {
+                    self.var_types.remove(&name);
+                }
+            }
+        }
+    }
+
     fn var_addr(&self, name: &str) -> Option<u8> {
         self.vars.get(name).copied()
     }
@@ -3661,6 +3683,8 @@ impl Codegen {
             Expr::Abs(e) => self.is_signed_expr(e),
             // val() reads 16-bit numbers (1.6.3)
             Expr::Val(_) => true,
+            // `w = peek16(a) + peek16(b)` added only the low bytes
+            Expr::Peek16(_) => true,
             _ => false,
         }
     }
@@ -9964,20 +9988,20 @@ impl Codegen {
                         if matches!(self.var_types.get(vname.as_str()), Some(VarType::Word)) =>
                     {
                         if let Some(ptr_zp) = self.var_addr(vname) {
-                            // LDA (ptr),Y with Y=0 → lo
-                            self.emit(0xA0);
-                            self.emit(0x00); // LDY #0
-                            self.emit(0xB1);
-                            self.emit(ptr_zp); // LDA (ptr),Y
-                            self.emit(0x85);
-                            self.emit(dst_zp); // STA lo
-                            // LDA (ptr),Y with Y=1 → hi
+                            // hi first, lo last: `p = peek16(p)` must not move the pointer
+                            // before its second byte is read
                             self.emit(0xA0);
                             self.emit(0x01); // LDY #1
                             self.emit(0xB1);
-                            self.emit(ptr_zp); // LDA (ptr),Y
+                            self.emit(ptr_zp); // LDA (ptr),Y → hi
+                            self.emit(0xAA); // TAX
+                            self.emit(0x88); // DEY
+                            self.emit(0xB1);
+                            self.emit(ptr_zp); // LDA (ptr),Y → lo
                             self.emit(0x85);
-                            self.emit(dst_zp + 1); // STA hi
+                            self.emit(dst_zp); // STA lo
+                            self.emit(0x86);
+                            self.emit(dst_zp + 1); // STX hi
                             true
                         } else {
                             false
@@ -12807,6 +12831,7 @@ impl Codegen {
                 self.subs.insert(name.clone(), addr);
                 // Register params as vars with their pre-allocated ZP addresses
                 let mut shadowed_reals = vec![];
+                let mut shadowed_vars: Vec<(String, Option<u8>, Option<VarType>)> = vec![];
                 if let Some(param_addrs) = self.sub_params.get(name).cloned() {
                     for (i, (param_name, _ptype)) in params.iter().enumerate() {
                         if let Some((zp, ptype)) = param_addrs.get(i).cloned() {
@@ -12818,9 +12843,21 @@ impl Codegen {
                                 }
                                 continue;
                             }
+                            // parameters live in the routine's body only: keep what the name meant
+                            // outside (a global, or another routine's parameter) and restore it after
+                            shadowed_vars.push((
+                                param_name.clone(),
+                                self.vars.get(param_name).copied(),
+                                self.var_types.get(param_name).cloned(),
+                            ));
                             self.vars.insert(param_name.clone(), zp);
-                            if let Some(ptype) = ptype {
-                                self.var_types.insert(param_name.clone(), ptype);
+                            match ptype {
+                                Some(ptype) => {
+                                    self.var_types.insert(param_name.clone(), ptype);
+                                }
+                                None => {
+                                    self.var_types.remove(param_name);
+                                }
                             }
                         }
                     }
@@ -12834,12 +12871,14 @@ impl Codegen {
                 self.spill_level = prev_level;
                 self.emit(0x60); // RTS
                 self.restore_real_params(shadowed_reals);
+                self.restore_params(shadowed_vars);
             }
             Stmt::FnDef(name, params, ret_type, body) => {
                 let addr = self.current_addr();
                 self.subs.insert(name.clone(), addr);
                 // Register params as vars with their pre-allocated ZP addresses
                 let mut shadowed_reals = vec![];
+                let mut shadowed_vars: Vec<(String, Option<u8>, Option<VarType>)> = vec![];
                 if let Some(param_addrs) = self.sub_params.get(name).cloned() {
                     for (i, (param_name, _ptype)) in params.iter().enumerate() {
                         if let Some((zp, ptype)) = param_addrs.get(i).cloned() {
@@ -12851,9 +12890,21 @@ impl Codegen {
                                 }
                                 continue;
                             }
+                            // parameters live in the routine's body only: keep what the name meant
+                            // outside (a global, or another routine's parameter) and restore it after
+                            shadowed_vars.push((
+                                param_name.clone(),
+                                self.vars.get(param_name).copied(),
+                                self.var_types.get(param_name).cloned(),
+                            ));
                             self.vars.insert(param_name.clone(), zp);
-                            if let Some(ptype) = ptype {
-                                self.var_types.insert(param_name.clone(), ptype);
+                            match ptype {
+                                Some(ptype) => {
+                                    self.var_types.insert(param_name.clone(), ptype);
+                                }
+                                None => {
+                                    self.var_types.remove(param_name);
+                                }
                             }
                         }
                     }
@@ -12872,6 +12923,7 @@ impl Codegen {
                 self.cur_fn = prev_fn;
                 self.emit(0x60); // RTS
                 self.restore_real_params(shadowed_reals);
+                self.restore_params(shadowed_vars);
             }
             Stmt::Call(name, args, src_line) => {
                 // Store args into the sub's parameter ZP slots before calling

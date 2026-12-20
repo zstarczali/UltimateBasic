@@ -1,0 +1,11 @@
+
+     U L T I M A T E   B A S I C  64
+      the IDE and compiler on the C64
+
+ F1 menus  F2 help  F3 run  F4 compile
+ C=X C=C C=V cut copy paste  C=Z undo
+ C=F find  C=E replace  C=G go to line
+ 1351 mouse, source in the REU (1024 l.)
+ 6502 code, only the routines it uses
+
+         Press a key or click

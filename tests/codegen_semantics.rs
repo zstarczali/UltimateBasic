@@ -1712,3 +1712,18 @@ fn struct_element_at_most_256_bytes() {
     let bad = ultimate_basic::compiler::compile("type T\n  var a: string * 200\n  var b: string * 60\nendtype\n", &opts);
     assert!(bad.errors.iter().any(|e| e.contains("at most 256 bytes")), "{:?}", bad.errors);
 }
+
+#[test]
+fn word_sum_of_peek16_keeps_16_bits() {
+    let src = "poke16 $C000, $1234\npoke16 $C002, $0F0F\nvar w: word = 0\nw = peek16($C000) + peek16($C002) - 1\npoke16 $C010, w\n";
+    let r = run_src(src);
+    assert_eq!(r.mem(0xC010) as u16 | (r.mem(0xC011) as u16) << 8, 0x1234 + 0x0F0F - 1);
+}
+
+/// `p = peek16(p)` follows the pointer: both bytes come from the old address.
+#[test]
+fn word_var_from_peek16_of_itself() {
+    let r = run_src("poke16 $C000, $1234\nvar p: word = $C000\np = peek16(p)\npoke16 $C010, p\np = $C000\np = $8000 + peek16(p)\npoke16 $C012, p\n");
+    assert_eq!((r.mem(0xC010), r.mem(0xC011)), (0x34, 0x12));
+    assert_eq!((r.mem(0xC012), r.mem(0xC013)), (0x34, 0x92));
+}

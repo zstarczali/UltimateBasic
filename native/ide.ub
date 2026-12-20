@@ -1,12 +1,23 @@
 # Ultimate Basic 64 - the native IDE for the C64 / C64 Ultimate (needs a REU of 512 KB or more).
 # Built with the PC compiler: python native/build.py  ->  native/ide.prg, native/ub64c.prg, native/ide.d64
 #
-# The editor shows 80 columns of half-width characters on the hires bitmap (core.asm draws them).
-# Source lines live in the REU. The compiler is a program of its own (compiler.ub, UB64C on the disk):
-# loaded into REU bank 5 at start, the swapper (stub.asm, $CE00) runs it at $0801 in place of the
-# editor, like the stages of the LZ80N IDE. It writes the program into REU bank 2.
-# F1 runs the program the same way and brings the IDE back when it ends (or when RESTORE is pressed).
+# Modelled on the LZ80N IDE: a menu bar (File Edit Search Build Help), line numbers, a scroll bar,
+# a status line, syntax colours, selection, cut / copy / paste, undo, find / replace, go to line,
+# the definition of a name, help, and the mouse (1351 in port 1).
+# The screen: 80 columns of half-width characters on the hires bitmap, drawn mby core.asm:
+#   screen row 0 = shadow row 23 (menu bar), rows 1-23 = shadow rows 0-22 (text), row 24 = status.
+# Source lines live in the REU (banks 0-1); the compiler is a program of its own (compiler.ub, UB64C
+# on the disk), loaded into REU bank 5 at start and run in place of the IDE mby the swapper (stub.asm).
+# REU bank 6: the clipboard ($0000-$7FFF) and the undo ring ($8000-$FFFF).
+#
+# Keys (C= is the Commodore key, like EXTEND in the LZ80N IDE):
+#   F1 menus  F2 help  F3 compile & run  F4 compile  F5 / F6 page up / down  F7 find next  F8 save
+#   C=N new  C=O open  C=S save  C=Q quit  C=Z undo  C=X cut  C=C copy  C=V paste  C=A select all
+#   C=M mark (cursor keys select)  C=K delete line  C=T / C=U indent / unindent  C=F find
+#   C=J find next  C=P find previous  C=E replace  C=G go to line  C=D definition  C=B compile
+#   C=R compile & run  C=W save PRG  STOP cancels
 
+lowercase                   # string literals keep their case (PETSCII of the lower case set)
 include "gen.ub"
 incbin "asm/stub.bin", $8000
 incbin "asm/rt.bin", $8260
@@ -14,15 +25,32 @@ incbin "asm/core.bin", $8800
 
 include "defs.ub"
 
+const TAILB = $7D00         # 80 bytes: the rest of a line
+const CHUNK = $7D80         # 128 bytes: clipboard transfers
+const FINDB = $7E00         # 32: what Find looks for
+const REPLB = $7E20         # 32: what Replace puts in
+const BOXBUF = $7E40        # menu box text, 20 characters per row (row 100 + n for put_str)
+const UREC = $A77C          # undo record: type, line (2), group flag, then LBUF (80)
+const SCR = 24              # shadow row used as a scratch line (the status row, redrawn after)
+const TROWS = 23            # text rows on the screen
+const UNDO_N = 390          # undo records (84 bytes each) in REU bank 6 $8000-$FFFF
+
+# events (beside the keys)
+const EV_CLICK = 250
+const EV_DRAG = 251
+const EV_RCLICK = 252
+
 # ------------------------------------------------------------------ state
 var vtop: word = 0          # first line on the screen
-var cy = 0                  # cursor row (0-23)
+var cy = 0                  # cursor row (0-22)
 var cx = 0                  # cursor column (0-79)
 var cur: word = 0           # line under the cursor
+var hs = 0                  # first text column shown (0 or 8)
 var dirty = 0               # the cursor row differs from its REU copy
-var msg = 0                 # message on the status line (0: help)
+var modified = 0
+var msg = 0                 # message on the status line: 0 none, < 200 core message, >= 200 ui_msg
 var msgnum: word = 0
-var msgshow = 0             # 1: number after the message, 2: name, 3: name + number
+var msgshow = 0             # 1: number after the message, 3: name + " - line " + number (an error)
 var kk = 0
 var ch = 0
 var i = 0
@@ -31,19 +59,118 @@ var n = 0
 var w: word = 0
 var w2: word = 0
 var sa: word = 0
+var t: word = 0
+# selection: from the anchor (al, ac) to the cursor
+var marking = 0
+var selon = 0
+var al: word = 0
+var ac = 0
+var l0: word = 0
+var c0 = 0
+var l1: word = 0
+var c1 = 0
+# clipboard length, undo ring
+var cblen: word = 0
+var uidx: word = 0
+var ucnt: word = 0
+var ugrp = 0
+# find
+var fl = 0
+var rl = 0
+var fp = 0
+# mouse
+var mdown = 0
+var mlx = 0
+var mly = 0
+var dragging = 0
+# menus
+var mopen = 255
+var msel = 0
+var mcmd = 0
+var mbx = 0
+var mby = 0
+var bn = 0
+# put_str
+var pcol = 0
+var pa: word = 0
+var pi = 0
+var pn = 0
+var pc = 0
 
 var err = 0
-var errname = 0
+var hch = 0
+var hsel = 0
+var kg = 0
+var mi = 0
+var fres = 0
+var quit = 0
+var mr = 0
+var mr2 = 0
+var mvt: word = 0
+var mhs = 0
+var hadsel = 0
+var st_ok = 0
+var st_cur: word = 0
+var st_cx = 0
+var st_msg = 0
+var st_mk = 0
+var errnm = 0
 var err_line: word = 0
 
-# ------------------------------------------------------------------ editor: screen
-fn row_addr(r): word
-  w = r
-  return w * 80 + SHADOW
+# ------------------------------------------------------------------ the screen
+fn row_addr(ra: word): word
+  return ra * 80 + SHADOW
 end
 
-sub draw(r)
-  sys C_DRAW_ROW, r
+# text (a UB string: PETSCII) -> shadow row r from column c, as ASCII; pcol = the column after it
+sub put_str(c, r, s: string)
+  if r >= 100 then
+    pa = BOXBUF + (r - 100) * 20 + c
+  else
+    pa = row_addr(r) + c
+  end
+  pn = len(s)
+  pi = 0
+  while pi < pn
+    pc = s[pi]
+    if pc >= 65 and pc <= 90 then
+      pc = pc + 32
+    elseif pc >= 97 and pc <= 122 then
+      pc = pc - 32
+    elseif pc >= 193 and pc <= 218 then
+      pc = pc - 128
+    end
+    poke pa + pi, pc
+    inc pi
+  wend
+  pcol = c + pn
+end
+
+sub put_num(c, r, v: word)
+  poke16 P0, v
+  poke P2, c
+  poke P3, r
+  sys C_PUTNUM
+  pcol = peek(R0)
+end
+
+# the line number, the scroll bar and the horizontal scroll for the core
+sub set_view()
+  poke16 GUTBASE, vtop
+  poke HSCROLL, hs
+  w = peek16(LCOUNT)
+  if w <= TROWS then
+    poke THUMB_T, 0
+    poke THUMB_B, TROWS - 1
+  else
+    t = vtop * TROWS / w
+    w2 = 529 / w
+    if w2 < 1 then w2 = 1
+    poke THUMB_T, t
+    t = t + w2 - 1
+    if t > TROWS - 1 then t = TROWS - 1
+    poke THUMB_B, t
+  end
 end
 
 sub show_cursor()
@@ -51,11 +178,15 @@ sub show_cursor()
   poke CUR_COL, cx
 end
 
-# rows r .. 23 from the REU
+sub draw(r)
+  sys C_DRAW_ROW, r
+end
+
+# rows r .. 22 from the REU
 sub redraw_from(r)
-  poke CUR_ROW, cy
-  poke CUR_COL, cx
-  while r < 24
+  set_view()
+  show_cursor()
+  while r < TROWS
     poke16 P0, vtop + r
     sys C_FETCH_LINE, r
     draw(r)
@@ -63,51 +194,208 @@ sub redraw_from(r)
   wend
 end
 
-sub status()
-  sys C_FILL_ROW, 24
-  poke P2, 0
-  poke P3, 24
-  if msg == 0 then
-    sys C_PUTS, M_HELP
-  else
-    sys C_PUTS, msg
-    if msgshow >= 2 and errname == 1 then
-      poke P2, peek(R0)
-      poke16 $A704, ERRNAME + 1
-      poke P6, peek(ERRNAME)
-      sys C_PUTBUF
+# every text row again, from the shadow (selection, scrolling sideways)
+sub redraw_rows()
+  set_view()
+  show_cursor()
+  i = 0
+  while i < TROWS
+    draw(i)
+    inc i
+  wend
+end
+
+# the cursor moved on the screen from row r: draw both rows (the cursor first)
+sub moved_from(r)
+  show_cursor()
+  if selon == 1 then
+    # the selection changes only between the old and the new cursor row
+    sel_update()
+    set_view()
+    mr = r
+    if mr > cy then
+      mr2 = mr
+      mr = cy
+    else
+      mr2 = cy
     end
-    if msgshow == 1 or msgshow == 3 then
+    if mr2 >= TROWS then mr2 = TROWS - 1
+    while mr <= mr2
+      draw(mr)
+      inc mr
+    wend
+    return
+  end
+  if r != cy and r < TROWS then draw(r)
+  draw(cy)
+end
+
+# the cursor to line l: only the cursor rows when the view stays, all rows when it scrolls
+sub move_to(l: word)
+  commit()
+  if l >= peek16(LCOUNT) then l = peek16(LCOUNT) - 1
+  mvt = vtop
+  mhs = hs
+  mr = cy
+  hadsel = peek(UI_SEL_ON)
+  cur = l
+  if cur < vtop or cur >= vtop + TROWS then
+    if cur >= 11 then
+      vtop = cur - 11
+    else
+      vtop = 0
+    end
+  end
+  cy = cur - vtop
+  fix_hscroll()
+  if vtop != mvt or hs != mhs or (hadsel == 1 and selon == 0) then
+    sel_update()
+    redraw_from(0)
+  else
+    moved_from(mr)
+  end
+end
+
+# keep the cursor's column on the screen (72 text columns)
+sub fix_hscroll()
+  hch = hs
+  if cx < hs then hs = 0
+  if cx >= hs + 72 then hs = 8
+  if hch != hs then
+    hch = 1
+  else
+    hch = 0
+  end
+end
+
+# ------------------------------------------------------------------ menu bar and status line
+fn menu_x(m)
+  if m == 0 then return 1
+  if m == 1 then return 7
+  if m == 2 then return 13
+  if m == 3 then return 21
+  return 28
+end
+
+fn menu_len(m)
+  if m == 2 then return 6
+  if m == 3 then return 5
+  return 4
+end
+
+sub draw_bar()
+  sys C_FILL_ROW, 23
+  put_str(1, 23, "File  Edit  Search  Build  Help")
+  if mopen < 5 then
+    poke UI_BAR_X0, (menu_x(mopen) - 1) / 2
+    poke UI_BAR_X1, (menu_x(mopen) + menu_len(mopen) + 2) / 2
+  else
+    poke UI_BAR_X0, 0
+    poke UI_BAR_X1, 0
+  end
+  # the file's tab at the right, then the IDE's name
+  n = peek(FNLEN)
+  j = 62 - n
+  if n == 0 then j = 57
+  if modified == 1 then dec j
+  j = j and $FE
+  poke UI_TAB_X0, j / 2
+  if n == 0 then
+    put_str(j + 1, 23, "(new)")
+  else
+    i = 0
+    while i < n
+      poke SHADOW + 23 * 80 + j + 1 + i, peek(FNAME + i)
+      inc i
+    wend
+    pcol = j + 1 + n
+  end
+  if modified == 1 then
+    poke SHADOW + 23 * 80 + pcol, 42
+    inc pcol
+  end
+  poke UI_TAB_X1, (pcol + 2) / 2
+  put_str(70, 23, "UB64 IDE")
+  draw(23)
+end
+
+# messages of the IDE itself (msg >= 200)
+sub ui_msg(m, c)
+  if m == 200 then put_str(c, 24, "Not found")
+  if m == 201 then put_str(c, 24, "Nothing to undo")
+  if m == 202 then put_str(c, 24, "Copied")
+  if m == 203 then put_str(c, 24, "The clipboard is empty")
+  if m == 204 then put_str(c, 24, "Replace? Y yes  N no (next)  A all  STOP stop")
+  if m == 205 then put_str(c, 24, "Replaced: ")
+  if m == 206 then put_str(c, 24, "Save the changes? Y yes  N no  STOP cancel")
+  if m == 207 then put_str(c, 24, "No definition found")
+  if m == 208 then put_str(c, 24, "Ultimate Basic 64 IDE 1.0 - F1 menus, F2 help, F3 compile and run")
+  if m == 209 then put_str(c, 24, "Help: cursor keys and F5 / F6 scroll, STOP or F2 returns")
+  if m == 210 then put_str(c, 24, "Ultimate Basic 64 IDE 1.0 - Ultimate Basic 1.7.0 for the C64 and the REU")
+  if m == 211 then put_str(c, 24, "Undone")
+  if m == 212 then put_str(c, 24, "The help (UB64HELP) was not on the start disk")
+end
+
+sub status()
+  # the same as on the screen: nothing to do (typing redraws only the cursor's row)
+  if st_ok == 1 and cur == st_cur and cx == st_cx and msg == st_msg and marking == st_mk then return
+  st_ok = 1
+  st_cur = cur
+  st_cx = cx
+  st_msg = msg
+  st_mk = marking
+  sys C_FILL_ROW, 24
+  poke STATCOL, $1B
+  put_str(1, 24, "Ln")
+  put_num(4, 24, cur + 1)
+  put_str(11, 24, "Col")
+  put_num(15, 24, cx + 1)
+  if marking == 1 then put_str(20, 24, "MARK")
+  if msg != 0 then
+    if msg >= 200 then
+      ui_msg(msg, 26)
+      if msgshow == 1 then put_num(pcol, 24, msgnum)
+    else
+      poke P2, 26
+      poke P3, 24
+      sys C_PUTS, msg
       if msgshow == 3 then
+        poke STATCOL, $12
+        if errnm == 1 then
+          poke P2, peek(R0)
+          poke16 P4, ERRNAME + 1
+          poke P6, peek(ERRNAME)
+          sys C_PUTBUF
+        end
         poke P2, peek(R0)
         sys C_PUTS, M_ERRLINE
       end
-      poke P2, peek(R0)
-      poke16 P0, msgnum
-      sys C_PUTNUM
+      if msgshow == 1 or msgshow == 3 then
+        poke16 P0, msgnum
+        poke P2, peek(R0)
+        sys C_PUTNUM
+      end
     end
   end
-  poke P2, 70
-  sys C_PUTS, M_LN
-  poke P2, peek(R0)
-  poke16 P0, cur + 1
-  sys C_PUTNUM
   draw(24)
 end
 
 sub say(m)
+  st_ok = 0
   msg = m
   msgshow = 0
-  errname = 0
+  errnm = 0
 end
 
 sub say_num(m, v: word)
+  st_ok = 0
   msg = m
   msgshow = 1
   msgnum = v
-  errname = 0
+  errnm = 0
 end
 
+# ------------------------------------------------------------------ lines
 # write the cursor row back to the REU
 sub commit()
   if dirty == 1 then
@@ -117,18 +405,124 @@ sub commit()
   end
 end
 
+sub get_line(l: word)
+  poke16 P0, l
+  sys C_GET_LBUF
+end
+
+# LBUF -> line l (through the scratch row)
+sub put_lbuf(l: word)
+  memcopy LBUF, SHADOW + SCR * 80, 80
+  poke16 P0, l
+  sys C_STORE_LINE, SCR
+end
+
+sub line_len(l: word)
+  get_line(l)
+  n = 80
+  while n > 0 and peek(LBUF + n - 1) == 32
+    dec n
+  wend
+end
+
+# ------------------------------------------------------------------ undo (REU bank 6 $8000-$FFFF)
+sub u_group()
+  ugrp = 1
+  modified = 1
+end
+
+# record type t for line l (LBUF holds the old text of types 1 and 3)
+sub u_rec(rt, l: word)
+  poke UREC, rt
+  poke16 UREC + 1, l
+  poke UREC + 3, ugrp
+  ugrp = 0
+  w2 = uidx * 84 + $8000
+  reu stash UREC, 6, w2, 84
+  inc uidx
+  if uidx >= UNDO_N then uidx = 0
+  if ucnt < UNDO_N then inc ucnt
+end
+
+# line l is about to change
+sub u_line(l: word)
+  get_line(l)
+  u_rec(1, l)
+end
+
+# a line was inserted at l
+sub u_ins(l: word)
+  u_rec(2, l)
+end
+
+# line l is about to be deleted
+sub u_del(l: word)
+  get_line(l)
+  u_rec(3, l)
+end
+
+# the cursor row is about to change (one undo step for the typing on a line)
+sub touch()
+  if dirty == 0 then
+    u_group()
+    u_line(cur)
+    dirty = 1
+  end
+  if modified == 0 then
+    modified = 1
+    draw_bar()
+  end
+end
+
+sub undo()
+  commit()
+  if ucnt == 0 then
+    say(201)
+    return
+  end
+  w = cur
+  loop
+    if ucnt == 0 then break
+    if uidx == 0 then uidx = UNDO_N
+    dec uidx
+    dec ucnt
+    w2 = uidx * 84 + $8000
+    reu fetch UREC, 6, w2, 84
+    kk = peek(UREC)
+    w = peek16(UREC + 1)
+    if kk == 1 then
+      put_lbuf(w)
+    elseif kk == 2 then
+      poke16 P0, w
+      sys C_DEL_LINE
+    else
+      poke16 P0, w
+      sys C_INS_LINE
+      put_lbuf(w)
+    end
+    if peek(UREC + 3) == 1 then break
+  end
+  modified = 1
+  sel_clear()
+  goto_line(w)
+  say(211)
+end
+
+# ------------------------------------------------------------------ moving
 sub goto_line(l: word)
   commit()
   if l >= peek16(LCOUNT) then l = peek16(LCOUNT) - 1
   cur = l
-  if cur < vtop or cur >= vtop + 24 then
-    if cur >= 12 then
-      vtop = cur - 12
+  if cur < vtop or cur >= vtop + TROWS then
+    if cur >= 11 then
+      vtop = cur - 11
     else
       vtop = 0
     end
   end
   cy = cur - vtop
+  fix_hscroll()
+  sel_update()
   redraw_from(0)
 end
 
@@ -137,11 +531,498 @@ sub fresh_lines()
   cur = 0
   cy = 0
   cx = 0
+  hs = 0
   dirty = 0
+  ucnt = 0
+  uidx = 0
+  sel_clear()
   redraw_from(0)
 end
 
-# ------------------------------------------------------------------ editor: keys
+sub cursor_down()
+  if cur + 1 >= peek16(LCOUNT) then return
+  commit()
+  inc cur
+  if cy == TROWS - 1 then
+    inc vtop
+    sel_update()
+    redraw_from(0)
+  else
+    inc cy
+    moved_from(cy - 1)
+  end
+end
+
+sub cursor_up()
+  if cur == 0 then return
+  commit()
+  dec cur
+  if cy == 0 then
+    dec vtop
+    sel_update()
+    redraw_from(0)
+  else
+    dec cy
+    moved_from(cy + 1)
+  end
+end
+
+sub cursor_x(c)
+  cx = c
+  fix_hscroll()
+  if hch == 1 then
+    sel_update()
+    redraw_rows()
+  else
+    moved_from(cy)
+  end
+end
+
+sub page(down)
+  commit()
+  w = peek16(LCOUNT) - 1
+  if down == 1 then
+    cur = cur + TROWS
+    if cur > w then cur = w
+    vtop = vtop + TROWS
+    if vtop > cur then vtop = cur
+  else
+    if cur >= TROWS then
+      cur = cur - TROWS
+    else
+      cur = 0
+    end
+    if vtop >= TROWS then
+      vtop = vtop - TROWS
+    else
+      vtop = 0
+    end
+  end
+  if cur < vtop then vtop = cur
+  if cur >= vtop + TROWS then vtop = cur - TROWS + 1
+  cy = cur - vtop
+  sel_update()
+  redraw_from(0)
+end
+
+# ------------------------------------------------------------------ selection
+sub sel_clear()
+  selon = 0
+  marking = 0
+  poke UI_SEL_ON, 0
+end
+
+# anchor at the cursor (marking: the cursor keys select)
+sub sel_start()
+  al = cur
+  ac = cx
+  selon = 1
+end
+
+# normalise anchor / cursor into l0 c0 .. l1 c1 for the core
+sub sel_update()
+  if selon == 0 then
+    poke UI_SEL_ON, 0
+    return
+  end
+  if al < cur or (al == cur and ac <= cx) then
+    l0 = al
+    c0 = ac
+    l1 = cur
+    c1 = cx
+  else
+    l0 = cur
+    c0 = cx
+    l1 = al
+    c1 = ac
+  end
+  poke16 UI_SEL_L0, l0
+  poke UI_SEL_C0, c0
+  poke16 UI_SEL_L1, l1
+  poke UI_SEL_C1, c1
+  if l0 == l1 and c0 == c1 then
+    poke UI_SEL_ON, 0
+  else
+    poke UI_SEL_ON, 1
+  end
+end
+
+sub has_sel()
+  hsel = 0
+  if selon == 1 then
+    sel_update()
+    hsel = peek(UI_SEL_ON)
+  end
+end
+
+sub select_all()
+  commit()
+  al = 0
+  ac = 0
+  selon = 1
+  marking = 0
+  goto_line(peek16(LCOUNT) - 1)
+  line_len(cur)
+  cx = n
+  fix_hscroll()
+  sel_update()
+  redraw_rows()
+end
+
+# the selection -> clipboard (REU bank 6 from 0, lines joined mby LF)
+sub copy_sel()
+  commit()
+  sel_update()
+  cblen = 0
+  w = l0
+  while w <= l1
+    line_len(w)
+    j = n
+    i = 0
+    if w == l0 then i = c0
+    if w == l1 then j = c1
+    if j > i then
+      reu stash LBUF + i, 6, cblen, j - i
+      cblen = cblen + j - i
+    end
+    if w < l1 then
+      poke CHUNK, 10
+      reu stash CHUNK, 6, cblen, 1
+      inc cblen
+    end
+    inc w
+  wend
+end
+
+# delete the selection; the cursor goes to its start
+sub delete_sel()
+  commit()
+  sel_update()
+  u_group()
+  # the end of the last line
+  get_line(l1)
+  i = 0
+  while i < 80
+    if c1 + i < 80 then
+      poke TAILB + i, peek(LBUF + c1 + i)
+    else
+      poke TAILB + i, 32
+    end
+    inc i
+  wend
+  u_line(l0)
+  i = 0
+  while c0 + i < 80
+    poke LBUF + c0 + i, peek(TAILB + i)
+    inc i
+  wend
+  put_lbuf(l0)
+  w = l1
+  while w > l0
+    u_del(w)
+    poke16 P0, w
+    sys C_DEL_LINE
+    dec w
+  wend
+  cx = c0
+  sel_clear()
+  goto_line(l0)
+end
+
+sub cut()
+  has_sel()
+  if hsel == 0 then
+    # no selection: the line
+    commit()
+    al = cur
+    ac = 0
+    selon = 1
+    if cur + 1 < peek16(LCOUNT) then
+      cur = cur + 1
+      cx = 0
+    else
+      line_len(cur)
+  cx = n
+    end
+  end
+  copy_sel()
+  delete_sel()
+end
+
+sub copy()
+  has_sel()
+  if hsel == 0 then
+    commit()
+    al = cur
+    ac = 0
+    selon = 1
+    w = cur
+    n = cx
+    if cur + 1 < peek16(LCOUNT) then
+      cur = cur + 1
+      cx = 0
+    else
+      line_len(cur)
+  cx = n
+    end
+    copy_sel()
+    cur = w
+    cx = n
+    sel_clear()
+  else
+    copy_sel()
+  end
+  say(202)
+end
+
+sub paste()
+  if cblen == 0 then
+    say(203)
+    return
+  end
+  has_sel()
+  if hsel == 1 then delete_sel()
+  commit()
+  u_group()
+  get_line(cur)
+  i = 0
+  while i < 80
+    if cx + i < 80 then
+      poke TAILB + i, peek(LBUF + cx + i)
+    else
+      poke TAILB + i, 32
+    end
+    inc i
+  wend
+  u_line(cur)
+  sys C_FETCH_LINE, SCR
+  poke16 P0, cur
+  sys C_FETCH_LINE, SCR
+  sa = SHADOW + SCR * 80
+  j = cx
+  w = cur
+  t = 0
+  while t < cblen
+    n = 128
+    if cblen - t < 128 then n = cblen - t
+    reu fetch CHUNK, 6, t, n
+    i = 0
+    while i < n
+      ch = peek(CHUNK + i)
+      if ch == 10 then
+        poke16 P0, w
+        sys C_STORE_LINE, SCR
+        if peek16(LCOUNT) >= 1024 then
+          say(M_LINES)
+          break
+        end
+        inc w
+        poke16 P0, w
+        sys C_INS_LINE
+        u_ins(w)
+        sys C_FILL_ROW, SCR
+        j = 0
+      elseif j < 80 then
+        poke sa + j, ch
+        inc j
+      end
+      inc i
+    wend
+    t = t + n
+  wend
+  n = j
+  i = 0
+  while j < 80
+    poke sa + j, peek(TAILB + i)
+    inc i
+    inc j
+  wend
+  poke16 P0, w
+  sys C_STORE_LINE, SCR
+  modified = 1
+  cx = n
+  goto_line(w)
+end
+
+# indent (dir 1) or unindent (dir 0) the selected lines or the cursor's line mby 2
+sub indent(dir)
+  commit()
+  has_sel()
+  if hsel == 1 then
+    l0 = l0
+  else
+    l0 = cur
+    l1 = cur
+  end
+  u_group()
+  w = l0
+  while w <= l1
+    u_line(w)
+    if dir == 1 then
+      i = 79
+      while i >= 2
+        poke LBUF + i, peek(LBUF + i - 2)
+        dec i
+      wend
+      poke LBUF, 32
+      poke LBUF + 1, 32
+    else
+      n = 0
+      while n < 2 and peek(LBUF + n) == 32
+        inc n
+      wend
+      i = 0
+      while i < 80
+        if i + n < 80 then
+          poke LBUF + i, peek(LBUF + i + n)
+        else
+          poke LBUF + i, 32
+        end
+        inc i
+      wend
+    end
+    put_lbuf(w)
+    inc w
+  wend
+  goto_line(cur)
+end
+
+# ------------------------------------------------------------------ typing
+sub type_char(c)
+  has_sel()
+  if hsel == 1 then delete_sel()
+  touch()
+  poke P2, cx
+  sys C_INS_CHAR, cy
+  poke row_addr(cy) + cx, c
+  if cx < 79 then inc cx
+  fix_hscroll()
+  if hch == 1 then
+    redraw_rows()
+  else
+    show_cursor()
+    draw(cy)
+  end
+end
+
+# RETURN: split the line at the cursor, keep the indentation
+sub key_return()
+  has_sel()
+  if hsel == 1 then delete_sel()
+  if peek16(LCOUNT) >= 1024 then
+    say(M_LINES)
+    return
+  end
+  commit()
+  u_group()
+  u_line(cur)
+  u_ins(cur + 1)
+  sa = row_addr(cy)
+  n = 0
+  while n < cx and peek(sa + n) == 32
+    inc n
+  wend
+  i = 0
+  while i < 80
+    if i + cx < 80 then
+      poke LBUF + i, peek(sa + cx + i)
+      poke sa + cx + i, 32
+    else
+      poke LBUF + i, 32
+    end
+    inc i
+  wend
+  poke16 P0, cur
+  sys C_STORE_LINE, cy
+  inc cur
+  poke16 P0, cur
+  sys C_INS_LINE
+  mr = 255
+  if cy == TROWS - 1 then
+    inc vtop
+  else
+    mr = cy
+    inc cy
+  end
+  sa = row_addr(cy)
+  sys C_FILL_ROW, cy
+  i = 0
+  while n + i < 80
+    poke sa + n + i, peek(LBUF + i)
+    inc i
+  wend
+  poke16 P0, cur
+  sys C_STORE_LINE, cy
+  cx = n
+  mhs = hs
+  fix_hscroll()
+  if mr == 255 or hs != mhs then
+    redraw_from(0)
+  else
+    redraw_from(mr)
+  end
+end
+
+# DEL at column 0: join the line to the one above
+sub key_join()
+  if cur == 0 then return
+  commit()
+  line_len(cur)
+  j = n
+  line_len(cur - 1)
+  i = n
+  if i + j > 80 then
+    say(M_LONGLINE)
+    return
+  end
+  u_group()
+  u_line(cur - 1)
+  u_del(cur)
+  memcopy LBUF, TAILB, 80
+  get_line(cur - 1)
+  n = 0
+  while n < j
+    poke LBUF + i + n, peek(TAILB + n)
+    inc n
+  wend
+  put_lbuf(cur - 1)
+  poke16 P0, cur
+  sys C_DEL_LINE
+  cx = i
+  dec cur
+  mhs = hs
+  fix_hscroll()
+  if cy == 0 or hs != mhs then
+    goto_line(cur)
+  else
+    dec cy
+    redraw_from(cy)
+  end
+end
+
+sub key_delete_line()
+  commit()
+  u_group()
+  u_del(cur)
+  poke16 P0, cur
+  sys C_DEL_LINE
+  if peek16(LCOUNT) == 0 then
+    poke16 P0, 0
+    sys C_INS_LINE
+    u_ins(0)
+  end
+  if cur >= peek16(LCOUNT) then cur = peek16(LCOUNT) - 1
+  cx = 0
+  mhs = hs
+  fix_hscroll()
+  if cur < vtop + cy or hs != mhs then
+    goto_line(cur)
+  else
+    redraw_from(cy)
+  end
+end
+
+# ------------------------------------------------------------------ keyboard
 # keyboard (PETSCII) -> source character (ASCII), 0 if none
 fn key_char(c)
   if c >= 32 and c <= 64 then return c
@@ -166,33 +1047,70 @@ fn name_char(c)
   return c
 end
 
-# a line of input on the status line into PBUF; returns its length (0: cancelled)
-fn prompt(m, preset)
+# the next key, or a mouse event (EV_CLICK / EV_DRAG / EV_RCLICK at ui_mx, ui_my)
+sub event()
+  loop
+    kk = inkey()
+    if kk != 0 then return
+    sys C_MOUSE_POLL
+    kk = peek(UI_MB)
+    if kk != 0 then
+      if mdown == 0 then
+        mdown = kk
+        mlx = peek(UI_MX)
+        mly = peek(UI_MY)
+        kk = EV_CLICK
+        if mdown == 2 then kk = EV_RCLICK
+        return
+      end
+      if mdown == 1 and (peek(UI_MX) != mlx or peek(UI_MY) != mly) then
+        mlx = peek(UI_MX)
+        mly = peek(UI_MY)
+        kk = EV_DRAG
+        return
+      end
+    else
+      mdown = 0
+      dragging = 0
+    end
+  end
+end
+
+# a line of input on the status line into PBUF (at most 30); returns its length (0: cancelled)
+sub prompt(m, preset)
   n = 0
   if preset == 1 then
     n = peek(FNLEN)
-    i = 0
-    while i < n
-      poke PBUF + i, peek(FNAME + i)
-      inc i
-    wend
+    memcopy FNAME, PBUF, n
   end
-  poke CUR_ROW, 24
+  if preset == 2 then
+    n = fl
+    memcopy FINDB, PBUF, n
+  end
   loop
     sys C_FILL_ROW, 24
-    poke P2, 0
-    poke P3, 24
-    sys C_PUTS, m
-    j = peek(R0)
-    poke16 $A704, PBUF
+    poke STATCOL, $1B
+    if m >= 200 then
+      if m == 220 then put_str(1, 24, "Find: ")
+      if m == 221 then put_str(1, 24, "Replace with: ")
+      j = pcol
+    else
+      poke P2, 1
+      poke P3, 24
+      sys C_PUTS, m
+      j = peek(R0)
+    end
+    poke16 P4, PBUF
     poke P2, j
+    poke P3, 24
     poke P6, n
     sys C_PUTBUF
+    poke CUR_ROW, 24
     poke CUR_COL, j + n
     draw(24)
-    kk = getch()
+    event()
     if kk == 13 then break
-    if kk == 3 then
+    if kk == 3 or kk == EV_CLICK or kk == EV_RCLICK then
       n = 0
       break
     end
@@ -200,34 +1118,43 @@ fn prompt(m, preset)
       if n > 0 then dec n
     else
       ch = key_char(kk)
-      if ch != 0 and n < 16 then
+      if ch != 0 and n < 30 then
         poke PBUF + n, ch
         inc n
       end
     end
   end
   show_cursor()
-  draw(24)
-  return n
+  st_ok = 0
 end
 
-fn yes_no(m)
+# a question on the status line: 1 yes, 0 no, 2 cancelled
+sub ask(m)
   say(m)
   status()
-  kk = getch()
+  loop
+    event()
+    if kk == 89 or kk == 217 then
+      n = 1
+      break
+    end
+    if kk == 78 or kk == 206 then
+      n = 0
+      break
+    end
+    if kk == 3 or kk == EV_CLICK then
+      n = 2
+      break
+    end
+  end
   say(0)
-  if kk == 89 or kk == 217 then return 1
-  return 0
 end
 
+# ------------------------------------------------------------------ disk
 # PBUF (n characters) -> current file name
 sub set_fname()
   poke FNLEN, n
-  i = 0
-  while i < n
-    poke FNAME + i, peek(PBUF + i)
-    inc i
-  wend
+  memcopy PBUF, FNAME, n
 end
 
 # NAMEBUF = [@0:] PBUF [,s,r|,s,w]
@@ -264,9 +1191,11 @@ end
 
 # after a swapper call: back to the IDE's screen
 sub back_to_ide()
+  st_ok = 0
   poke 1, $36
   speed max
   sys C_VIC_ON
+  draw_bar()
   redraw_from(0)
 end
 
@@ -285,13 +1214,14 @@ sub do_compile()
   reu fetch RS_BLOCK, 7, $FFE0, 32
   err = peek(RS_ERR)
   err_line = peek16(RS_LINE)
-  errname = peek(RS_NAME)
+  errnm = peek(RS_NAME)
   memcopy RS_ENAME, ERRNAME, 24
   if err != 0 then
+    sel_clear()
+    goto_line(err_line)
     msg = err
     msgshow = 3
     msgnum = err_line + 1
-    goto_line(err_line)
   else
     say_num(M_OK, peek16(RS_PC) - $0801)
   end
@@ -307,22 +1237,24 @@ sub do_run()
   back_to_ide()
 end
 
-sub do_save_src()
+# save the source: ask = 1 asks for a name (Save as), else only when it has none
+sub do_save(ask_name)
   commit()
-  n = prompt(M_FNAME, 1)
-  if n == 0 then return
-  set_fname()
+  n = peek(FNLEN)
+  if ask_name == 1 or n == 0 then
+    prompt(M_FNAME, 1)
+    if n == 0 then return
+    set_fname()
+  else
+    memcopy FNAME, PBUF, n
+  end
   say(M_SAVING)
   status()
   poke16 FBPC, $0801
   w2 = 0
   while w2 < peek16(LCOUNT)
-    poke16 P0, w2
-    sys C_GET_LBUF
-    j = 80
-    while j > 0 and peek(LBUF + j - 1) == 32
-      dec j
-    wend
+    line_len(w2)
+    j = n
     i = 0
     while i < j
       sys C_FB_PUT, peek(LBUF + i)
@@ -338,12 +1270,14 @@ sub do_save_src()
   back_to_ide()
   say(M_SAVED)
   disk_result()
+  if peek(RES_ERR) == 0 then modified = 0
+  draw_bar()
 end
 
 sub do_save_prg()
   do_compile()
   if err != 0 then return
-  n = prompt(M_PRGNAME, 1)
+  prompt(M_PRGNAME, 1)
   if n == 0 then return
   say(M_SAVING)
   status()
@@ -356,20 +1290,34 @@ sub do_save_prg()
   disk_result()
 end
 
-# store row 24 (the line being built) as line w2, append a new one
+# changes not saved: ask; 0 = stop what was asked for
+sub keep_going()
+  kg = 1
+  if modified == 0 then return
+  ask(206)
+  if n == 2 then kg = 0
+  if n == 1 then
+    do_save(0)
+    if modified == 1 then kg = 0
+  end
+end
+
+# store row SCR (the line being built) as line w2, append a new one
 sub load_flush()
   poke16 P0, w2
-  sys C_STORE_LINE, 24
+  sys C_STORE_LINE, SCR
   inc w2
   poke16 P0, w2
   sys C_INS_LINE
-  sys C_FILL_ROW, 24
+  sys C_FILL_ROW, SCR
   j = 0
 end
 
 sub do_load()
   commit()
-  n = prompt(M_FNAME, 1)
+  keep_going()
+  if kg == 0 then return
+  prompt(M_FNAME, 1)
   if n == 0 then return
   say(M_LOADING)
   status()
@@ -388,7 +1336,7 @@ sub do_load()
   w2 = 0
   j = 0
   ch = 0
-  sys C_FILL_ROW, 24
+  sys C_FILL_ROW, SCR
   poke16 FBPC, $0801
   w = 0
   while w < sa
@@ -408,33 +1356,39 @@ sub do_load()
     if ch == 9 then ch = 32
     if ch >= 193 and ch <= 218 then ch = ch - 128
     if ch < 32 or ch > 126 then ch = 63
-    if j < 80 then poke SHADOW + 1920 + j, ch
+    if j < 80 then poke SHADOW + SCR * 80 + j, ch
     inc j
   wend
   poke16 P0, w2
-  sys C_STORE_LINE, 24
+  sys C_STORE_LINE, SCR
   # a final line break leaves an empty last line
   if j == 0 and w2 > 0 then
     poke16 P0, w2
     sys C_DEL_LINE
   end
   sys C_SAVE_META
+  modified = 0
   fresh_lines()
+  draw_bar()
   if msg != M_LINES then say_num(M_LOADED, peek16(LCOUNT))
 end
 
 sub do_new()
-  if yes_no(M_NEWQ) == 0 then return
+  commit()
+  keep_going()
+  if kg == 0 then return
   poke P0, 0
   sys C_INIT
   poke FNLEN, 0
   sys C_SAVE_META
+  modified = 0
   fresh_lines()
+  draw_bar()
 end
 
 sub do_goto()
   commit()
-  n = prompt(M_GOTO, 0)
+  prompt(M_GOTO, 0)
   w = 0
   i = 0
   while i < n
@@ -442,186 +1396,677 @@ sub do_goto()
     if ch >= 48 and ch <= 57 then w = w * 10 + ch - 48
     inc i
   wend
-  if w > 0 then goto_line(w - 1)
-end
-
-sub cursor_down()
-  if cur + 1 >= peek16(LCOUNT) then return
-  commit()
-  inc cur
-  if cy == 23 then
-    inc vtop
-    redraw_from(0)
-  else
-    draw(cy)
-    inc cy
-    show_cursor()
-    draw(cy)
+  if w > 0 then
+    sel_clear()
+    move_to(w - 1)
   end
 end
 
-sub cursor_up()
-  if cur == 0 then return
-  commit()
-  dec cur
-  if cy == 0 then
-    dec vtop
-    redraw_from(0)
-  else
-    draw(cy)
-    dec cy
-    show_cursor()
-    draw(cy)
-  end
+# ------------------------------------------------------------------ find / replace
+fn lower(c)
+  if c >= 65 and c <= 90 then return c + 32
+  return c
 end
 
-sub page(down)
+# does FINDB match LBUF at p? (letters in either case)
+fn match_at(p)
+  if p + fl > 80 then return 0
+  mi = 0
+  while mi < fl
+    if lower(peek(LBUF + p + mi)) != lower(peek(FINDB + mi)) then return 0
+    inc mi
+  wend
+  return 1
+end
+
+# from the cursor, forwards (dir 1) or backwards (dir 0), all the lines round once;
+# found: the cursor on it, the match selected
+sub find(dir)
   commit()
-  n = peek16(LCOUNT) - 1
-  if down == 1 then
-    cur = cur + 24
-    if cur > n then cur = n
-    vtop = vtop + 24
-    if vtop > cur then vtop = cur
-  else
-    if cur >= 24 then
-      cur = cur - 24
+  fres = 0
+  if fl == 0 then return
+  w = cur
+  n = cx + 1
+  if dir == 0 then
+    if cx == 0 then
+      n = 255
     else
-      cur = 0
-    end
-    if vtop >= 24 then
-      vtop = vtop - 24
-    else
-      vtop = 0
+      n = cx - 1
     end
   end
-  if cur < vtop then vtop = cur
-  if cur >= vtop + 24 then vtop = cur - 23
-  cy = cur - vtop
+  t = 0
+  while t <= peek16(LCOUNT)
+    get_line(w)
+    if dir == 1 then
+      fp = n
+      while fp + fl <= 80
+        if match_at(fp) == 1 then
+          found_at(w)
+          fres = 1
+          return
+        end
+        inc fp
+      wend
+      inc w
+      if w >= peek16(LCOUNT) then w = 0
+      n = 0
+    else
+      fp = n
+      if fp > 80 - fl then fp = 80 - fl
+      if n != 255 then
+        loop
+          if match_at(fp) == 1 then
+            found_at(w)
+            fres = 1
+            return
+          end
+          if fp == 0 then break
+          dec fp
+        end
+      end
+      if w == 0 then w = peek16(LCOUNT)
+      dec w
+      n = 80
+    end
+    inc t
+  wend
+  say(200)
+end
+
+sub found_at(l: word)
+  al = l
+  ac = fp
+  selon = 1
+  marking = 0
+  cx = fp + fl
+  if cx > 79 then cx = 79
+  goto_line(l)
+end
+
+sub do_find()
+  prompt(220, 2)
+  if n == 0 then return
+  fl = n
+  memcopy PBUF, FINDB, n
+  find(1)
+end
+
+sub do_replace()
+  prompt(220, 2)
+  if n == 0 then return
+  fl = n
+  memcopy PBUF, FINDB, n
+  prompt(221, 0)
+  rl = n
+  memcopy PBUF, REPLB, n
+  w2 = 0
+  kk = 0
+  loop
+    find(1)
+    if fres == 0 then break
+    if kk != 65 then
+      say(204)
+      status()
+      loop
+        event()
+        if kk == 89 or kk == 78 or kk == 65 or kk == 3 then break
+        if kk == 217 then kk = 89
+        if kk == 206 then kk = 78
+        if kk == 193 then kk = 65
+        if kk == 89 or kk == 78 or kk == 65 then break
+      end
+      if kk == 3 then break
+    end
+    if kk == 89 or kk == 65 then
+      # the match is on the cursor row, from ac
+      sel_clear()
+      touch()
+      i = 0
+      while i < fl
+        poke P2, ac
+        sys C_DEL_CHAR, cy
+        inc i
+      wend
+      i = 0
+      while i < rl
+        poke P2, ac + i
+        sys C_INS_CHAR, cy
+        poke row_addr(cy) + ac + i, peek(REPLB + i)
+        inc i
+      wend
+      cx = ac + rl
+      if cx > 0 then dec cx
+      commit()
+      draw(cy)
+      inc w2
+    end
+  end
+  sel_clear()
+  redraw_rows()
+  say_num(205, w2)
+end
+
+# the name under the cursor -> FINDB / fl
+sub word_at()
+  commit()
+  get_line(cur)
+  fp = cx
+  while fp > 0 and is_name(peek(LBUF + fp - 1)) == 1
+    dec fp
+  wend
+  fl = 0
+  while fp + fl < 80 and is_name(peek(LBUF + fp + fl)) == 1
+    poke FINDB + fl, peek(LBUF + fp + fl)
+    inc fl
+  wend
+end
+
+fn is_name(c)
+  c = lower(c)
+  if c >= 97 and c <= 122 then return 1
+  if c >= 48 and c <= 57 then return 1
+  if c == 95 or c == 36 then return 1
+  return 0
+end
+
+# the line that defines the name under the cursor (sub / fn / function / label / const / var / dim)
+sub definition()
+  word_at()
+  if fl == 0 then return
+  w = 0
+  while w < peek16(LCOUNT)
+    get_line(w)
+    fp = 0
+    while fp < 80 and peek(LBUF + fp) == 32
+      inc fp
+    wend
+    n = fp
+    while n < 80 and is_name(peek(LBUF + n)) == 1
+      inc n
+    wend
+    if def_word(fp, n - fp) == 1 then
+      while n < 80 and peek(LBUF + n) == 32
+        inc n
+      wend
+      if match_at(n) == 1 and is_name(peek(LBUF + n + fl)) == 0 then
+        sel_clear()
+        cx = n
+        move_to(w)
+        return
+      end
+    end
+    inc w
+  wend
+  say(207)
+end
+
+# is LBUF[p .. p + l) one of the defining words?
+fn def_word(p, dl)
+  if dl == 3 and lower(peek(LBUF + p)) == 115 and lower(peek(LBUF + p + 1)) == 117 then return 1
+  if dl == 2 and lower(peek(LBUF + p)) == 102 and lower(peek(LBUF + p + 1)) == 110 then return 1
+  if dl == 8 and lower(peek(LBUF + p)) == 102 and lower(peek(LBUF + p + 1)) == 117 then return 1
+  if dl == 5 and lower(peek(LBUF + p)) == 108 and lower(peek(LBUF + p + 1)) == 97 then return 1
+  if dl == 5 and lower(peek(LBUF + p)) == 99 and lower(peek(LBUF + p + 1)) == 111 then return 1
+  if dl == 3 and lower(peek(LBUF + p)) == 118 and lower(peek(LBUF + p + 1)) == 97 then return 1
+  if dl == 3 and lower(peek(LBUF + p)) == 100 and lower(peek(LBUF + p + 1)) == 105 then return 1
+  return 0
+end
+
+# ------------------------------------------------------------------ help
+# UB64HELP (REU bank 4): the opening screen (11 x 40) at 0, the number of help lines at 440, the
+# help lines from 512, 80 characters each: a line goes onto the screen with one REU fetch
+var htop: word = 0
+var hcount: word = 0
+
+sub help_draw()
+  i = 0
+  while i < TROWS
+    w = htop + i
+    if w < hcount then
+      w = w * 80 + 512
+      reu fetch row_addr(i), 4, w, 80
+    else
+      sys C_FILL_ROW, i
+    end
+    draw(i)
+    inc i
+  wend
+end
+
+sub help()
+  commit()
+  sel_clear()
+  if hcount == 0 then
+    say(212)
+    return
+  end
+  poke UI_GUTOFF, 1
+  poke CUR_ROW, 255
+  poke16 GUTBASE, 0
+  htop = 0
+  hs = 0
+  poke HSCROLL, 0
+  poke THUMB_T, 255
+  poke THUMB_B, 255
+  say(209)
+  status()
+  loop
+    help_draw()
+    event()
+    if kk == 3 or kk == 137 or kk == 13 or kk == EV_CLICK then break
+    if kk == 17 and htop + TROWS < hcount then inc htop
+    if kk == 145 and htop > 0 then dec htop
+    if kk == 139 then
+      htop = htop + TROWS
+      if htop + TROWS > hcount then
+        if hcount > TROWS then
+          htop = hcount - TROWS
+        else
+          htop = 0
+        end
+      end
+    end
+    if kk == 135 then
+      if htop > TROWS then
+        htop = htop - TROWS
+      else
+        htop = 0
+      end
+    end
+  end
+  poke UI_GUTOFF, 0
+  say(0)
+  fix_hscroll()
   redraw_from(0)
 end
 
-# RETURN: split the line at the cursor, keep the indentation
-sub key_return()
-  if peek16(LCOUNT) >= 1024 then
-    say(M_LINES)
-    return
-  end
-  sa = row_addr(cy)
-  n = 0
-  while n < cx and peek(sa + n) == 32
-    inc n
-  wend
-  # the rest of the line -> LBUF, cleared on screen
+# the opening screen: a 40-character box in the middle until a key or a click
+sub splash()
+  if hcount == 0 then return
+  reu fetch BOXBUF, 4, 0, 440
+  poke UI_BOX_W, 40
+  mbx = 20
+  mby = 5
+  bn = 11
+  poke UI_BOX_X0, 10
+  poke UI_BOX_X1, 29
+  poke UI_BOX_Y0, mby
+  poke UI_BOX_Y1, mby + bn - 1
+  poke UI_BOX_SEL, mby + 1
+  poke CUR_ROW, 255
   i = 0
-  while i < 80
-    if i + cx < 80 then
-      poke LBUF + i, peek(sa + cx + i)
-      poke sa + cx + i, 32
-    else
-      poke LBUF + i, 32
-    end
+  while i < bn
+    draw(mby + i)
     inc i
   wend
-  poke16 P0, cur
-  sys C_STORE_LINE, cy
-  inc cur
-  poke16 P0, cur
-  sys C_INS_LINE
-  if cy == 23 then
-    inc vtop
-  else
-    inc cy
+  event()
+  if kk >= EV_CLICK then mdown = 1
+  menu_close_box()
+  poke UI_BOX_W, 20
+end
+
+# ------------------------------------------------------------------ menus
+fn menu_count(m)
+  if m == 0 then return 6
+  if m == 1 then return 9
+  if m == 2 then return 6
+  if m == 3 then return 3
+  if m == 4 then return 2
+  return 8
+end
+
+# the command of item i of menu m (5: the pop-up menu of the right button)
+fn menu_cmd(m, it)
+  if m == 5 then
+    if it == 0 then return 11
+    if it == 1 then return 12
+    if it == 2 then return 13
+    if it == 3 then return 14
+    if it == 4 then return 15
+    if it == 5 then return 21
+    if it == 6 then return 26
+    return 31
   end
-  sa = row_addr(cy)
-  sys C_FILL_ROW, cy
+  return m * 10 + it + 1
+end
+
+# the text of command c at column x of shadow row r (20 characters)
+sub cmd_text(c, x, r)
+  if c == 1 then put_str(x, r, " New          C=N")
+  if c == 2 then put_str(x, r, " Open...      C=O")
+  if c == 3 then put_str(x, r, " Save         C=S")
+  if c == 4 then put_str(x, r, " Save as...")
+  if c == 5 then put_str(x, r, " Save PRG...  C=W")
+  if c == 6 then put_str(x, r, " Quit         C=Q")
+  if c == 11 then put_str(x, r, " Undo         C=Z")
+  if c == 12 then put_str(x, r, " Cut          C=X")
+  if c == 13 then put_str(x, r, " Copy         C=C")
+  if c == 14 then put_str(x, r, " Paste        C=V")
+  if c == 15 then put_str(x, r, " Select all   C=A")
+  if c == 16 then put_str(x, r, " Mark         C=M")
+  if c == 17 then put_str(x, r, " Delete line  C=K")
+  if c == 18 then put_str(x, r, " Indent       C=T")
+  if c == 19 then put_str(x, r, " Unindent     C=U")
+  if c == 21 then put_str(x, r, " Find...      C=F")
+  if c == 22 then put_str(x, r, " Find next    F7")
+  if c == 23 then put_str(x, r, " Find prev.   C=P")
+  if c == 24 then put_str(x, r, " Replace...   C=E")
+  if c == 25 then put_str(x, r, " Go to line   C=G")
+  if c == 26 then put_str(x, r, " Definition   C=D")
+  if c == 31 then put_str(x, r, " Compile      F4")
+  if c == 32 then put_str(x, r, " Compile+run  F3")
+  if c == 33 then put_str(x, r, " Save PRG...  C=W")
+  if c == 41 then put_str(x, r, " Help         F2")
+  if c == 42 then put_str(x, r, " About")
+end
+
+# draw the open menu: a box of rows mby .. mby + bn - 1 at screen column mbx (text column mbx - 6 + hs)
+sub menu_draw()
+  draw_bar()
   i = 0
-  while n + i < 80
-    poke sa + n + i, peek(LBUF + i)
+  while i < bn
+    fill BOXBUF + i * 20, 20, 32
+    cmd_text(menu_cmd(mopen, i), 0, 100 + i)
     inc i
   wend
-  poke16 P0, cur
-  sys C_STORE_LINE, cy
-  dirty = 0
-  cx = n
-  if cy == 0 then
-    redraw_from(0)
-  else
-    redraw_from(cy - 1)
+  poke UI_BOX_X0, mbx / 2
+  poke UI_BOX_X1, mbx / 2 + 9
+  poke UI_BOX_Y0, mby
+  poke UI_BOX_Y1, mby + bn - 1
+  poke UI_BOX_SEL, mby + msel
+  poke CUR_ROW, 255
+  i = 0
+  while i < bn
+    draw(mby + i)
+    inc i
+  wend
+end
+
+sub menu_place(m)
+  mopen = m
+  bn = menu_count(m)
+  if msel >= bn then msel = 0
+  if m < 5 then
+    mbx = (menu_x(m) - 1) and $FE
+    mby = 0
   end
 end
 
-# DEL at column 0: join the line to the one above
-sub key_join()
-  if cur == 0 then return
-  commit()
-  if cy == 0 then
-    dec vtop
-    inc cy
-    redraw_from(0)
-  end
-  sys C_ROW_LEN, cy - 1
-  i = peek(R0)
-  sys C_ROW_LEN, cy
-  j = peek(R0)
-  if i + j > 80 then
-    say(M_LONGLINE)
-    return
-  end
-  sa = row_addr(cy)
-  w = row_addr(cy - 1)
-  n = 0
-  while n < j
-    poke w + i + n, peek(sa + n)
-    inc n
+# the menu which the menu bar shows at column c (255: none)
+sub menu_at(c)
+  j = 0
+  while j < 5
+    if c + 1 >= menu_x(j) and c <= menu_x(j) + menu_len(j) then return
+    inc j
   wend
-  poke16 P0, cur - 1
-  sys C_STORE_LINE, cy - 1
-  poke16 P0, cur
-  sys C_DEL_LINE
-  dec cur
-  dec cy
-  cx = i
-  redraw_from(cy)
+  j = 255
 end
 
-sub key_delete_line()
+# open menu m (5: pop-up at the mouse); runs the chosen command
+sub menu(m)
   commit()
-  poke16 P0, cur
-  sys C_DEL_LINE
-  if peek16(LCOUNT) == 0 then
-    poke16 P0, 0
-    sys C_INS_LINE
+  sel_update()
+  msel = 0
+  if m == 5 then
+    mbx = peek(UI_MX) and $FE
+    if mbx > 58 then mbx = 58
+    mby = peek(UI_MY)
+    if mby > 0 then dec mby
+    if mby + 8 > TROWS then mby = TROWS - 8
   end
-  if cur >= peek16(LCOUNT) then
-    cur = peek16(LCOUNT) - 1
-    if cy > 0 then
-      dec cy
-    else
-      vtop = cur
+  menu_place(m)
+  mcmd = 0
+  loop
+    menu_draw()
+    event()
+    if kk == 3 or kk == 133 then break
+    if kk == 17 then
+      inc msel
+      if msel >= bn then msel = 0
+    elseif kk == 145 then
+      if msel == 0 then msel = bn
+      dec msel
+    elseif kk == 29 and mopen < 5 then
+      menu_close_box()
+      menu_place((mopen + 1) mod 5)
+    elseif kk == 157 and mopen < 5 then
+      menu_close_box()
+      menu_place((mopen + 4) mod 5)
+    elseif kk == 13 then
+      mcmd = menu_cmd(mopen, msel)
+      break
+    elseif kk == EV_CLICK or kk == EV_RCLICK then
+      j = peek(UI_MX)
+      n = peek(UI_MY)
+      if n == 0 then
+        menu_at(j)
+        if j == 255 or j == mopen then break
+        menu_close_box()
+        msel = 0
+        menu_place(j)
+      elseif n - 1 >= mby and n - 1 < mby + bn and j >= mbx and j < mbx + 20 then
+        mcmd = menu_cmd(mopen, n - 1 - mby)
+        break
+      else
+        break
+      end
+    elseif kk == EV_DRAG then
+      n = peek(UI_MY)
+      j = peek(UI_MX)
+      if n - 1 >= mby and n - 1 < mby + bn and j >= mbx and j < mbx + 20 then msel = n - 1 - mby
     end
   end
+  menu_close_box()
+  mopen = 255
+  draw_bar()
   redraw_from(0)
+  if mcmd != 0 then run_cmd(mcmd)
 end
 
-sub type_char(c)
-  poke P2, cx
-  sys C_INS_CHAR, cy
-  poke row_addr(cy) + cx, c
-  dirty = 1
-  if cx < 79 then inc cx
+sub menu_close_box()
+  poke UI_BOX_X1, 0
+  poke UI_BOX_SEL, 255
   show_cursor()
-  draw(cy)
+  i = 0
+  while i < bn
+    draw(mby + i)
+    inc i
+  wend
+end
+
+# ------------------------------------------------------------------ commands
+
+sub run_cmd(c)
+  if c == 1 then do_new()
+  if c == 2 then do_load()
+  if c == 3 then do_save(0)
+  if c == 4 then do_save(1)
+  if c == 5 or c == 33 then do_save_prg()
+  if c == 6 then
+    commit()
+    keep_going()
+    if kg == 1 then quit = 1
+  end
+  if c == 11 then undo()
+  if c == 12 then cut()
+  if c == 13 then copy()
+  if c == 14 then paste()
+  if c == 15 then select_all()
+  if c == 16 then
+    if marking == 1 then
+      marking = 0
+    else
+      marking = 1
+      sel_start()
+    end
+  end
+  if c == 17 then key_delete_line()
+  if c == 18 then indent(1)
+  if c == 19 then indent(0)
+  if c == 21 then do_find()
+  if c == 22 then find(1)
+  if c == 23 then find(0)
+  if c == 24 then do_replace()
+  if c == 25 then do_goto()
+  if c == 26 then definition()
+  if c == 31 then do_compile()
+  if c == 32 then do_run()
+  if c == 41 then help()
+  if c == 42 then say(210)
+  draw_bar()
+end
+
+# the Commodore key + a letter -> command (0: none)
+fn cbm_cmd(c)
+  if c == 170 then return 1
+  if c == 185 then return 2
+  if c == 174 then return 3
+  if c == 179 then return 5
+  if c == 171 then return 6
+  if c == 173 then return 11
+  if c == 189 then return 12
+  if c == 188 then return 13
+  if c == 190 then return 14
+  if c == 176 then return 15
+  if c == 167 then return 16
+  if c == 161 then return 17
+  if c == 163 then return 18
+  if c == 184 then return 19
+  if c == 187 then return 21
+  if c == 181 then return 22
+  if c == 175 then return 23
+  if c == 177 then return 24
+  if c == 165 then return 25
+  if c == 172 then return 26
+  if c == 191 then return 31
+  if c == 178 then return 32
+  if c == 180 then return 41
+  return 0
+end
+
+# a cursor key: with marking on it moves the selection's end
+sub move_key(c)
+  if marking == 1 and selon == 0 then sel_start()
+  if marking == 0 and selon == 1 then
+    sel_clear()
+    redraw_rows()
+  end
+  if c == 17 then
+    cursor_down()
+  elseif c == 145 then
+    cursor_up()
+  elseif c == 29 then
+    if cx < 79 then cursor_x(cx + 1)
+  elseif c == 157 then
+    if cx > 0 then cursor_x(cx - 1)
+  elseif c == 19 then
+    if cx == 0 then
+      goto_line(vtop)
+    else
+      cursor_x(0)
+    end
+  elseif c == 147 then
+    cx = 0
+    goto_line(0)
+  elseif c == 5 then
+    commit()
+    line_len(cur)
+    cursor_x(n)
+  end
+end
+
+# the mouse: a click places the cursor (and starts a selection), a drag selects
+sub mouse_click(drag)
+  j = peek(UI_MX)
+  n = peek(UI_MY)
+  if drag == 0 and n == 0 then
+    menu_at(j)
+    if j != 255 then menu(j)
+    return
+  end
+  if drag == 0 and j >= 78 and n >= 1 and n <= TROWS then
+    # the scroll bar: page up / down
+    if n - 1 < peek(THUMB_T) then page(0)
+    if n - 1 > peek(THUMB_B) then page(1)
+    return
+  end
+  if drag == 1 and dragging == 0 then return
+  commit()
+  if n == 0 then
+    if vtop > 0 then dec vtop
+    n = 1
+  end
+  if n > TROWS then
+    if vtop + TROWS < peek16(LCOUNT) then inc vtop
+    n = TROWS
+  end
+  w = vtop + n - 1
+  if w >= peek16(LCOUNT) then w = peek16(LCOUNT) - 1
+  if j < 6 then
+    # the line numbers: the whole line
+    cx = 0
+    if drag == 0 then
+      al = w
+      ac = 0
+      selon = 1
+      dragging = 1
+      if w + 1 < peek16(LCOUNT) then
+        w = w + 1
+      else
+        line_len(w)
+        cx = n
+      end
+    end
+  else
+    cx = j - 6 + hs
+    if cx > 79 then cx = 79
+    if drag == 0 then
+      al = w
+      ac = cx
+      selon = 1
+      marking = 0
+      dragging = 1
+    end
+  end
+  if n == 1 and vtop > 0 and w < vtop then
+    cur = w
+    vtop = w
+    cy = 0
+    fix_hscroll()
+    sel_update()
+    redraw_from(0)
+  else
+    move_to(w)
+  end
 end
 
 sub key(c)
   if msg != 0 then say(0)
+  if c == EV_CLICK then
+    mouse_click(0)
+    return
+  end
+  if c == EV_DRAG then
+    mouse_click(1)
+    return
+  end
+  if c == EV_RCLICK then
+    menu(5)
+    return
+  end
   ch = key_char(c)
   if ch != 0 then
     type_char(ch)
     return
   end
-  if c == 13 then
+  n = cbm_cmd(c)
+  if n != 0 then
+    run_cmd(n)
+    return
+  end
+  if c == 17 or c == 145 or c == 29 or c == 157 or c == 19 or c == 147 then
+    move_key(c)
+  elseif c == 13 then
     key_return()
   elseif c == 141 then
     if cur + 1 >= peek16(LCOUNT) then
@@ -632,91 +2077,89 @@ sub key(c)
       cursor_down()
     end
   elseif c == 20 then
-    if cx > 0 then
+    has_sel()
+    if hsel == 1 then
+      delete_sel()
+    elseif cx > 0 then
+      touch()
       dec cx
       poke P2, cx
       sys C_DEL_CHAR, cy
-      dirty = 1
       show_cursor()
       draw(cy)
     else
       key_join()
     end
   elseif c == 148 then
+    touch()
     poke P2, cx
     sys C_INS_CHAR, cy
-    dirty = 1
     draw(cy)
-  elseif c == 17 then
-    cursor_down()
-  elseif c == 145 then
-    cursor_up()
-  elseif c == 29 then
-    if cx < 79 then inc cx
-    show_cursor()
-    draw(cy)
-  elseif c == 157 then
-    if cx > 0 then dec cx
-    show_cursor()
-    draw(cy)
-  elseif c == 19 then
-    if cx == 0 then
-      goto_line(vtop)
+  elseif c == 3 then
+    if selon == 1 then
+      sel_clear()
+      redraw_rows()
     end
-    cx = 0
-    show_cursor()
-    draw(cy)
-  elseif c == 147 then
-    cx = 0
-    goto_line(0)
-  elseif c == 5 then
-    sys C_ROW_LEN, cy
-    cx = peek(R0)
-    if cx > 79 then cx = 79
-    show_cursor()
-    draw(cy)
   elseif c == 133 then
-    do_run()
+    menu(0)
   elseif c == 137 then
-    do_compile()
+    help()
   elseif c == 134 then
-    do_load()
+    do_run()
   elseif c == 138 then
-    do_save_src()
+    do_compile()
   elseif c == 135 then
     page(0)
   elseif c == 139 then
     page(1)
   elseif c == 136 then
-    do_save_prg()
+    find(1)
   elseif c == 140 then
-    do_new()
+    do_save(0)
   elseif c == 4 then
     key_delete_line()
   elseif c == 7 then
     do_goto()
+  elseif c == 24 then
+    run_cmd(6)
   end
 end
 
-# the compiler (UB64C on the start disk) into REU bank 5
+# the file named in NAMEBUF (n characters) from the start disk into REU bank bk; length in w (0: none)
+sub load_bank(bk)
+  poke NAMELEN, n
+  poke SDEV, peek(DEVICE)
+  poke SBANK, bk
+  sys S_LOADC
+  w = 0
+  if peek(RES_ERR) == 0 then w = peek(RES_HI) * 256 + peek(RES_LO)
+end
+
+# the compiler (UB64C) into bank 5, the opening screen and the help (UB64HELP) into bank 4
 sub load_compiler()
   poke NAMEBUF, 85                # "UB64C"
   poke NAMEBUF + 1, 66
   poke NAMEBUF + 2, 54
   poke NAMEBUF + 3, 52
   poke NAMEBUF + 4, 67
-  poke NAMELEN, 5
-  poke SDEV, peek(DEVICE)
-  sys S_LOADC
-  if peek(RES_ERR) == 0 then
-    poke CLEN, peek(RES_LO)
-    poke CLEN + 1, peek(RES_HI)
-  else
-    poke16 CLEN, 0
+  n = 5
+  load_bank(5)
+  poke16 CLEN, w
+  poke NAMEBUF + 4, 72            # "UB64HELP"
+  poke NAMEBUF + 5, 69
+  poke NAMEBUF + 6, 76
+  poke NAMEBUF + 7, 80
+  n = 8
+  load_bank(4)
+  hcount = 0
+  if w > 512 then
+    reu fetch TAILB, 4, 440, 2
+    hcount = peek16(TAILB)
   end
 end
 
 # ------------------------------------------------------------------ start
+print chr$(142);              # the programs run with the upper case set (lowercase above is for literals)
 poke 1, $36
 speed max
 fill $A700, 128, 0
@@ -732,26 +2175,28 @@ i = peek(R0)
 poke P0, i
 sys C_INIT
 nmi S_NMI_IGNORE
+poke UI_BOX_X1, 0
+poke UI_BOX_SEL, 255
+poke UI_SEL_ON, 0
 load_compiler()
 if peek(DEVICE) < 8 then poke DEVICE, 8
+draw_bar()
 fresh_lines()
 if i == 1 then
   say(M_RECOVERED)
 else
-  say(M_FRESH)
+  splash()
+  say(208)
 end
 loop
   status()
-  kk = getch()
-  if kk == 24 then
-    commit()
-    if yes_no(M_QUITQ) == 1 then break
-  else
-    key(kk)
-  end
+  event()
+  key(kk)
+  if quit == 1 then break
 end
 commit()
 sys C_SAVE_META
+poke $D015, 0
 sys C_VIC_OFF
 poke $0318, $47
 poke $0319, $FE

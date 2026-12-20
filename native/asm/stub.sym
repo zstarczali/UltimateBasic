@@ -8,6 +8,7 @@
 .label RES_HI=$02c5
 .label RES_ERR=$02c6
 .label SAVSP=$02c7
+.label SBANK=$02c8
 .label nmi_ignore=$cc12
 .label xfer=$cc13
 .label snap=$cc36
@@ -36,4 +37,4 @@
 .label close2=$cdc8
 .label comp=$cdd0
 .label loadc=$ce19
-.label lc_err=$ce56
+.label lc_err=$ce57
