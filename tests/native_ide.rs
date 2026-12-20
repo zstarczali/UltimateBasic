@@ -486,8 +486,9 @@ fn typing_after_the_opening_screen() {
 fn open_shows_the_directory() {
     // C=O: the browser lists the disk; the IDE itself is there as "UB64C" etc.
     let s = Session::stop(vec![185]);
-    let rows: Vec<String> = (0..20).map(|r| s.row(r)).collect();
-    let all = rows.join("\n");
+    // the box is an overlay: its text is in BOXBUF ($C240), 20 characters per row
+    let all: String = (0..17).map(|r| String::from_utf8_lossy(&s.cpu.mem[0xC240 + r * 20..0xC240 + r * 20 + 20]).to_string())
+        .collect::<Vec<_>>().join("\n");
     assert!(all.contains("Open: RETURN/STOP"), "{}", all);
     assert!(all.contains("(type a name)"), "{}", all);
     assert!(all.contains("ub64c"), "{}", all);
@@ -504,5 +505,5 @@ fn open_a_file_from_the_browser() {
     keys.extend(keys_for("t"));      // the first file starting with t
     keys.push(13);
     let s = Session::stop(keys);
-    assert_eq!(s.row(0), "print 7", "{}", (0..20).map(|r| s.row(r)).collect::<Vec<_>>().join("\n"));
+    assert_eq!(s.row(0), "print 7", "{} / {:?}", s.status_line(), s.cpu.disk.keys().map(|k| String::from_utf8_lossy(k).to_string()).collect::<Vec<_>>());
 }
