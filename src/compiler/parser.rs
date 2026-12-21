@@ -213,6 +213,9 @@ pub struct Parser {
     /// C64 BASIC PRINT spacing (`--basic-print` / `option basic print`): a `,`
     /// between print items becomes `Expr::PrintZone`.
     basic_print: bool,
+    /// `option recursion`: no compile error for call cycles (the program keeps its own state;
+    /// parameters and locals still live in fixed zero-page slots)
+    allow_recursion: bool,
     /// `option strings n, m` (codegen limits, see `SourceOptions`).
     str_cap: u8,
     str_slot: u16,
@@ -268,6 +271,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -304,6 +308,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -343,6 +348,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -383,6 +389,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -439,6 +446,18 @@ impl Parser {
             {
                 self.basic_print = true;
                 self.tokens.drain(i..i + 3);
+                if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
+                    self.tokens.remove(i);
+                }
+                continue;
+            }
+            // `option recursion`: allow call cycles (check_recursion reports nothing)
+            if at_start
+                && matches!(&self.tokens[i], Token::Ident(o) if o == "option")
+                && matches!(&self.tokens[i + 1], Token::Ident(r) if r == "recursion")
+            {
+                self.allow_recursion = true;
+                self.tokens.drain(i..i + 2);
                 if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
                     self.tokens.remove(i);
                 }
@@ -1629,6 +1648,9 @@ impl Parser {
     /// (direct or indirect) recursive call overwrites the caller's values and
     /// returns wrong results. Report every call cycle as a compile error.
     pub fn check_recursion(&mut self) {
+        if self.allow_recursion {
+            return;
+        }
         let mut reported: std::collections::BTreeSet<Vec<String>> = Default::default();
         let mut names: Vec<&String> = self.call_graph.keys().collect();
         names.sort();

@@ -3,12 +3,16 @@
 # 6502 code that calls the run-time library (rt.asm) and writes the program into REU bank 2.
 # Built with the PC compiler: python native/build.py -> native/ub64c.prg
 
+option recursion         # the string compiler nests (str_val, expr): it keeps its own state in STRK
 include "gen.ub"
 include "defs.ub"
 
 # Memory of the compiler (the swapper saves $0002-$CFFF before it runs and restores it after):
 #   $0801-$82FF  the compiler's first part (UB64C)    $C000-$C0FF its variables
 #   $8300-$87FF  its third part (the subs after "org CHI_MID"), fetched from UB64HELP at the start
+#   $A0F0-$A6FF  the linker (after "org CHI_LNK"), over the IDE's font, fetched before linking
+#   $A800-$AFFF  its fourth part (after "org CHI_P4"), over the IDE's line table (the compiler reads
+#                the table from the snapshot in REU bank 3), fetched at the start
 #   $C100-$CAFF  its second part (the subs after "org $C100"), fetched from UB64HELP at the start
 #   $CB00-$CBEF  RL_USEDE, $CBF0 CE_*
 #   $B000-$BFFF  symbols, tokens, fix-ups, blocks while compiling; then, for linking, rtlink.bin
@@ -16,6 +20,23 @@ include "defs.ub"
 const RL_USEDE = $CB00      # 1 per jump-table entry the program calls
 const RL_BASE = $BD00       # new address of every region (word)
 const RL_USED = $BE00       # regions in the program (bit mask, RL_MB bytes)
+const NDATA = $CBFA         # the data bytes so far (word)
+const DBYTE = $CBFC
+const DLEN = $CBFD          # data name: where the number of bytes goes (word)
+const DKIND = $CBFF
+const ASMON = $CBD1         # 1 inside an asm { } block (its lines go to the line assembler)
+const MDTAB = $CB80         # arrays of more than one dimension: 8 bytes each (md_add), 8 of them
+const MD_N = $CBC0          # the bytes used in MDTAB
+const MDR = $CBC1           # md_dims: the number of dimensions
+const MDP = $CBC2           # md_dims: the number of elements (word)
+const MDT = $CBC4           # md_dims: the sizes (4 words)
+const MDS = $CBCC           # md_find: the symbol; md_sep: the array
+const MDK = $CBCD           # md_sep: the indices before the comma - 1
+const MDE = $CBCE           # md_find: the entry (word; 0: none)
+const MDC = $CBD0           # md_index: the indices so far - 1
+const DOFF = $CBEC          # data name: the bytes the lines before gave the array (word) ...
+const DARR = $CBEE          # ... if it was this one (a line for another array starts again at 0)
+const RT_DATA = $0812 + RT_NENT * 3   # rt.asm: rt_data, after the jump table
 
 # ------------------------------------------------------------------ state
 var li = 0
@@ -41,6 +62,10 @@ var pend = 0                # pending operand: 0 none, 1 constant, 2 byte variab
 var pv: word = 0
 var psigned = 0
 var osp = 0
+const OFL = $BCF8           # the operator stack's floor (a numeric expression inside a string one)
+const SDP = $BCF9           # strings: the nesting level (STKK ...)
+const SRES = $BCFA          # str_at: 1 when the operand was a string one
+const AEND = $BCFB          # the end of the array memory (ARREND; $CA00 once strings are used; word)
 var expect = 0
 var depth = 0
 var nvars: word = 0
@@ -235,7 +260,7 @@ sub decl_array(kind, count: word)
     return
   end
   if kind == S_ARRW then count = count * 2
-  if count > ARREND - arrp then
+  if count > peek16(AEND) - arrp then
     error(M_ARRMEM)
     return
   end
@@ -638,13 +663,13 @@ sub push_op(o, a8)
 end
 
 fn top_op()
-  if osp == 0 then return 0
+  if osp == peek(OFL) then return 0
   return peek(OPS + osp - 1)
 end
 
 # apply the operators above the innermost marker
 sub unwind(p)
-  while osp > 0 and err == 0
+  while osp > peek(OFL) and err == 0
     k = top_op()
     if k >= 30 then break
     if prec(k) < p then break
@@ -739,7 +764,7 @@ end
 
 sub close_marker()
   unwind(0)
-  if osp == 0 then
+  if osp == peek(OFL) then
     error(M_SYNTAX)
     return
   end
@@ -767,7 +792,7 @@ sub close_marker()
   elseif k == 32 then
     fn_call(s, argc)
   else
-    if argc != 1 then error(M_ARGS)
+    if argc != 1 then md_close()
     w = sv(s)
     emit($A9)
     emit(w)
@@ -784,11 +809,16 @@ end
 
 sub arg_sep()
   unwind(0)
-  if osp == 0 or top_op() == 30 or expect == 1 then
+  if osp == peek(OFL) or top_op() == 30 or expect == 1 then
     error(M_SYNTAX)
     return
   end
   flush()
+  if top_op() == 33 then
+    poke MDS, peek(OPA + osp - 1)
+    poke MDK, peek(OPC + osp - 1)
+    md_sep()
+  end
   poke OPC + osp - 1, peek(OPC + osp - 1) + 1
   expect = 1
   adv()
@@ -844,12 +874,16 @@ end
 
 # compile an expression; the value is left pending or on the evaluation stack
 sub expr()
-  osp = 0
+  osp = peek(OFL)
   expect = 1
   pend = 0
   depth = 0
   psigned = 0
   while err == 0
+    if expect == 1 then
+      str_at()
+      if peek(SRES) == 1 then continue
+    end
     if ct == T_NUM then
       operand(1, cv)
       adv()
@@ -926,7 +960,7 @@ sub expr()
       elseif expect == 1 and k == 43 then
         adv()
       elseif k == 43 then
-        if peek(TT + tp + 1) == T_STR then break
+        if str_start(tp + 1) == 1 then break
         binary(13)
       elseif k == 45 then
         binary(14)
@@ -1232,6 +1266,10 @@ fn type_kind()
       adv()
       return S_BYTE
     end
+    if cv == K_STRING then
+      adv()
+      return S_STR
+    end
   end
   if ct == T_ID then
     load_id(tp)
@@ -1251,7 +1289,7 @@ fn opt_type()
   if is_op(58) then
     n = peek(TT + tp + 1)
     j = peek(TL + tp + 1)
-    if n == T_ID or (n == T_KW and (j == K_WORD or j == K_INTEGER or j == K_INT or j == K_BYTE)) then
+    if n == T_ID or (n == T_KW and (j == K_WORD or j == K_INTEGER or j == K_INT or j == K_BYTE or j == K_STRING)) then
       adv()
       return type_kind()
     end
@@ -1288,42 +1326,39 @@ sub stmt_var(isdim)
     adv()
     if isdim == 1 and is_op(40) then
       adv()
-      w2 = const_expr() + 1
-      if is_op(44) then
-        error_name(M_NOTSUP)       # one dimension only
-        return
-      end
+      md_dims(1)
       need_op(41)
       k = opt_type()
       if err != 0 then return
       load_id(ntp)
       if (k and 15) == S_WORD then
-        decl_array(S_ARRW, w2)
+        decl_array(S_ARRW, peek16(MDP))
         if err == 0 then set_signed(s2, k)   # dim t(n) as integer
       else
-        decl_array(S_ARR, w2)
+        decl_array(S_ARR, peek16(MDP))
       end
+      md_add()
     else
       k = opt_type()
-      if is_op(61) then
+      if k == S_STR or (k == 0 and is_op(61) and str_start(tp + 1) == 1) then
+        str_decl()
+        if err != 0 then return
+      elseif is_op(61) then
         adv()
         if is_kw(K_ARRAY) or is_kw(K_ARRAY_WORD) then
           s = cv
           adv()
           need_op(40)
-          w2 = const_expr()
-          if is_op(44) then
-            error_name(M_NOTSUP)
-            return
-          end
+          md_dims(0)
           need_op(41)
           if err != 0 then return
           load_id(ntp)
           if s == K_ARRAY_WORD then
-            decl_array(S_ARRW, w2)
+            decl_array(S_ARRW, peek16(MDP))
           else
-            decl_array(S_ARR, w2)
+            decl_array(S_ARR, peek16(MDP))
           end
+          md_add()
         else
           if k == 0 then
             k = S_BYTE
@@ -1413,6 +1448,9 @@ sub stmt_print()
       else
         jsr(RT_S_SPC)
       end
+    elseif str_start(tp) == 1 then
+      str_val()
+      jsr(RT_S_PRINT)
     else
       expr()
       if err != 0 then return
@@ -2058,6 +2096,13 @@ sub stmt_name()
     end
     if s == fsym then s = fvar   # f = x inside FUNCTION f: the function's value
     k = sk(s)
+    if k == S_STR then
+      adv()
+      ts = s
+      tk = j
+      str_assign()
+      return
+    end
     if k != S_BYTE and k != S_WORD then
       error_name(M_KIND)
       return
@@ -2095,6 +2140,7 @@ sub stmt_name()
       pk = cv                    # ( or [ (the index changes i)
       adv()
       expr_push()
+      md_index()
       if pk == 40 then
         need_op(41)
       else
@@ -2274,7 +2320,11 @@ end
 var if1 = 0                 # 1: the statement was IF c THEN with a statement after it
 
 sub compile_line()
-  sys C_GET_LBUF
+  get_line()
+  if peek(ASMON) == 1 then
+    asm_line()
+    return
+  end
   lex()
   while err == 0 and ct != T_EOL
     if1 = 0
@@ -2296,6 +2346,13 @@ sub compile()
   err = 0
   nvars = 0
   arrp = ARRBASE
+  poke16 AEND, ARREND
+  poke OFL, 0
+  poke SDP, 0
+  poke16 NDATA, 0
+  poke MD_N, 0
+  poke ASMON, 0
+  poke DARR, 255
   nfix = 0
   bsp = 0
   sys C_SYM_CLEAR
@@ -2313,6 +2370,10 @@ sub compile()
     inc cl
   wend
   if err != 0 then return
+  if peek(ASMON) == 1 then
+    error(M_ASMOPEN)
+    return
+  end
   if bsp > 0 then
     cl = bget(BNL, bsp - 1)
     error(M_OPEN)
@@ -2337,91 +2398,392 @@ sub compile()
     end
     inc i
   wend
-  if err == 0 then rt_link()
+  if err == 0 then
+    data_flush()
+    reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + $1700, $A700 - CHI_LNK   # the linker, over the font
+    rt_link()
+  end
   if err == 0 and pc_now() > CODEEND then error(M_TOOBIG)
 end
 
-# ------------------------------------------------------------------ linking the run-time library
-var rr = 0
-var rk = 0
-var ra: word = 0
+# ------------------------------------------------------------------ strings
+# A string value is built at run time in the work string (rt.asm: s_mark): s_mark, then its pieces
+# (s_lit, s_var, s_num, left$ ...), then the routine that uses it (s_print, s_store, s_len, s_cmp ...).
+# The pieces nest (left$ of a sum of pieces, a number inside them, a comparison inside a number): what
+# a level keeps lives in the STK* arrays (index SDP), not in variables, and the small routines below
+# are assembly (the UB of this was 4 KB).
+const STKK = $BE80          # per level: the function (left$ ...)
+const STKO = $BE98          # expr()'s operator stack pointer, depth, psigned and floor (OFL)
+const STKD = $BEB0
+const STKP = $BEC8
+const STKF = $BEE0
+const SQ = $BEF8            # the strings' scratch byte
+const SSGN = $BEF9          # str_num: 1 when the number was signed
+const SBYT = $BEFA          # str_isbyte: 1 when the number of str$( is a byte
+const SV_A = $BCFD          # osp, depth, psigned in and out of str_num
+const SV_B = $BCFE
+const SV_C = $BCFF
 
-# address of region rg's entry in rtlink.bin (RL_RSZ bytes each)
-fn rt_reg(rg: word): word
-  return rg * RL_RSZ + RL_REG
+# SQ -> STKK[SDP], one level deeper
+sub kpush()
+  asm {
+    LDX SDP
+    LDA SQ
+    STA STKK,X
+    INC SDP
+  }
 end
 
-sub rt_use(r)
-  ra = rt_reg(r) + 4
-  rk = 0
-  while rk < RL_MB
-    poke RL_USED + rk, peek(RL_USED + rk) or peek(ra + rk)
-    inc rk
-  wend
+# one level up, its STKK -> SQ
+sub kpop()
+  asm {
+    DEC SDP
+    LDX SDP
+    LDA STKK,X
+    STA SQ
+  }
 end
 
-fn rt_used(r)
-  if r == 255 then return 1
-  return peek(RL_USED + r / 8) and (1 shl (r and 7))
+# token t starts a string: a literal, a string variable, left$ right$ mid$ str$
+fn str_start(t)
+  poke SQ, peek(TT + t)
+  if peek(SQ) == T_STR then return 1
+  if peek(SQ) == T_KW then
+    poke SQ, peek(TL + t)
+    if peek(SQ) == K_LEFTS or peek(SQ) == K_RIGHTS or peek(SQ) == K_MIDS or peek(SQ) == K_STRS then return 1
+    return 0
+  end
+  if peek(SQ) != T_ID then return 0
+  load_id(t)
+  poke SQ, sym_find()
+  if peek(SQ) == 255 then return 0
+  if sk(peek(SQ)) == S_STR then return 1
+  return 0
 end
 
-# the regions of the called routines (and what they need) after the code; addresses fixed up
-# rt.bin bytes w .. w + w2 - 1 (kept in UB64HELP, REU bank 5) to the program at OUTPC, through
-# RT_BUF (256 bytes)
-const RT_BUF = $BF00
-sub rt_copy()
-  while w2 > 0
-    ra = w2
-    if ra > 256 then ra = 256
-    reu fetch RT_BUF, 5, HELPREU + RT_HOFF + w, ra
-    reu stash RT_BUF, 2, pc_now(), ra
-    poke16 OUTPC, pc_now() + ra
-    w = w + ra
-    w2 = w2 - ra
-  wend
+# the work string is at $CA00: once a program uses strings, the arrays end there
+sub str_mem()
+  if peek16(AEND) != $CA00 then
+    poke16 AEND, $CA00
+    if arrp > $CA00 then error(M_ARRMEM)
+  end
 end
 
-sub rt_link()
-  # the linking data (rtlink.bin): kept at the end of UB64HELP in REU bank 5
-  reu fetch RL_REG - 1, 5, HELPREU + RL_HOFF, RL_LEN
-  fill RL_USED, RL_MB, 0
-  poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
-  rt_use(RL_INIT)
-  rr = 0
-  while rr < RT_NENT
-    if peek(RL_USEDE + rr) == 1 then rt_use(peek(RL_ENT + rr))
-    inc rr
-  wend
-  poke16 RL_BASE, $0801
-  rr = 1
-  while rr < RL_NREG
-    ra = rt_reg(rr)
-    if rt_used(rr) != 0 then
-      poke16 RL_BASE + rr * 2, pc_now()
-      w = peek16(ra)
-      w2 = peek16(ra + 2)
-      rt_copy()
-    end
-    inc rr
-  wend
-  ra = RL_REL
-  w2 = 0
-  while w2 < RL_NREL
-    rr = peek(ra)
-    rk = peek(ra + 5)
-    if rt_used(rr) != 0 and rt_used(rk) != 0 then
-      if rk == 255 then
-        w = RT_CODE
+# s_mark, then the pieces joined with +
+sub str_val()
+  str_begin()
+  str_more()
+end
+
+sub str_begin()
+  str_mem()
+  jsr(RT_S_MARK)
+end
+
+sub str_more()
+  loop
+    str_piece()
+    if err != 0 or is_op(43) == 0 then break
+    adv()
+  end
+end
+
+# a numeric expression inside a string one, which may itself be inside a numeric expression: expr()
+# with the operators above the outer ones; SSGN = 1 when it is signed (the value stays pending)
+sub str_num()
+  poke SV_A, osp
+  poke SV_B, depth
+  poke SV_C, psigned
+  asm {
+    LDX SDP
+    LDA SV_A
+    STA STKO,X
+    LDA SV_B
+    STA STKD,X
+    LDA SV_C
+    STA STKP,X
+    LDA OFL
+    STA STKF,X
+    LDA SV_A
+    STA OFL
+    INC SDP
+  }
+  expr()
+  poke SSGN, psigned
+  asm {
+    DEC SDP
+    LDX SDP
+    LDA STKO,X
+    STA SV_A
+    LDA STKD,X
+    STA SV_B
+    LDA STKP,X
+    STA SV_C
+    LDA STKF,X
+    STA OFL
+  }
+  osp = peek(SV_A)
+  depth = peek(SV_B)
+  psigned = peek(SV_C)
+end
+
+sub str_num_ay()
+  str_num()
+  if err == 0 then load_ay()
+end
+
+# the text of a number (pending): signed (SSGN = 1), or as it is
+sub str_numtext()
+  load_ay()
+  if peek(SSGN) == 1 then
+    jsr(RT_S_SNUM)
+  else
+    jsr(RT_S_NUM)
+  end
+end
+
+sub str_piece()
+  if ct == T_STR then
+    w2 = RT_S_LIT
+    emit_lit()
+    return
+  end
+  if ct == T_KW then
+    poke SQ, cv
+    if cv == K_LEFTS or cv == K_RIGHTS or cv == K_MIDS then
+      adv()
+      need_op(40)
+      kpush()
+      str_val()
+      need_op(44)
+      if err != 0 then return
+      if peek(STKK + peek(SDP) - 1) == K_MIDS then
+        str_num()
+        flush()
+        if is_op(44) then
+          adv()
+          str_num_ay()
+        else
+          emit($A9)
+          emit($FF)
+          emit($A8)
+        end
       else
-        w = peek16(RL_BASE + rk * 2) + peek16(ra + 3) - peek16(rt_reg(rk))
+        str_num_ay()
       end
-      patch16(peek16(RL_BASE + rr * 2) + peek16(ra + 1) - peek16(rt_reg(rr)), w)
+      kpop()
+      if peek(SQ) == K_LEFTS then jsr(RT_S_LEFT)
+      if peek(SQ) == K_RIGHTS then jsr(RT_S_RIGHT)
+      if peek(SQ) == K_MIDS then jsr(RT_S_MID)
+      need_op(41)
+      return
     end
-    ra = ra + 6
-    inc w2
-  wend
+    if cv == K_STRS or cv == K_CHRS then
+      adv()
+      need_op(40)
+      kpush()
+      str_isbyte()                # (uses SQ: after kpush, which keeps it)
+      str_num()
+      kpop()
+      need_op(41)
+      if err != 0 then return
+      if peek(SQ) == K_CHRS then
+        load_ay()
+        jsr(RT_S_CHR)
+      elseif peek(SBYT) == 1 then
+        load_ay()
+        jsr(RT_S_NUM3)           # str$ of a byte: 3 digits, like ub
+      else
+        str_numtext()
+      end
+      return
+    end
+  end
+  if ct == T_ID then
+    load_id(tp)
+    poke SQ, sym_find()
+    if peek(SQ) != 255 then
+      if sk(peek(SQ)) == S_STR then
+        str_addr()
+        jsr(RT_S_VAR)
+        adv()
+        return
+      end
+    end
+  end
+  # a number: its text
+  str_num()
+  if err == 0 then str_numtext()
 end
 
+# JSR w2, then the text of the string token and a 0
+sub emit_lit()
+  jsr(w2)
+  poke SQ, 0
+  while peek(SQ) < peek(TLEN + tp)
+    emit(peek(LBUF + peek(TPOS + tp) + peek(SQ)))
+    poke SQ, peek(SQ) + 1
+  wend
+  emit(0)
+  adv()
+end
+
+# LDA / LDY the address of string variable SQ
+sub str_addr()
+  w2 = sv(peek(SQ))
+  emit($A9)
+  emit(w2)
+  emit($A0)
+  emit(w2 / 256)
+end
+
+# in expr(), at an operand: a comparison of strings, or len / val / asc of one; SRES = 1 when it was one
+# (a sub, not a fn: what a fn in an expression reaches cannot move to RAM, see ub's spill.rs)
+sub str_at()
+  poke SRES, 1
+  if ct == T_KW and (cv == K_LEN or cv == K_VAL or cv == K_ASC) then
+    poke SQ, cv
+    adv()
+    need_op(40)
+    kpush()
+    str_val()
+    kpop()
+    need_op(41)
+    if peek(SQ) == K_LEN then jsr(RT_S_LEN)
+    if peek(SQ) == K_VAL then jsr(RT_S_VAL)
+    if peek(SQ) == K_ASC then jsr(RT_S_ASC)
+  elseif str_start(tp) == 1 then
+    str_val()
+    poke SQ, 0
+    if ct == T_OP then
+      if cv == 61 or cv == O_EQ2 then poke SQ, 1
+      if cv == O_NE then poke SQ, 2
+      if cv == 60 then poke SQ, 3
+      if cv == 62 then poke SQ, 4
+      if cv == O_LE then poke SQ, 5
+      if cv == O_GE then poke SQ, 6
+    end
+    if peek(SQ) == 0 then
+      error(M_STRING)
+      return
+    end
+    adv()
+    kpush()
+    str_val()
+    kpop()
+    emit($A2)
+    emit(peek(SQ))
+    jsr(RT_S_CMP)
+  else
+    poke SRES, 0
+    return
+  end
+  pend = 0
+  expect = 0
+end
+
+# string variable ts = (tk = 61) or += (O_ADDEQ) the string after the operator (at it)
+sub str_assign()
+  if tk != 61 and tk != O_ADDEQ then
+    error_name(M_KIND)
+    return
+  end
+  adv()
+  str_begin()
+  poke SQ, ts
+  if tk == O_ADDEQ then
+    str_addr()
+    jsr(RT_S_VAR)
+  end
+  str_more()
+  if err != 0 then return
+  poke SQ, ts
+  str_addr()
+  jsr(RT_S_STORE)
+end
+
+# ------------------------------------------------------------------ indices of arrays of more than one dimension (see md_dims)
+# a comma after index MDK + 1 of array MDS (that index on the stack): add it to the ones before, then
+# times the size of the next dimension
+sub md_sep()
+  md_find()
+  if peek(MDE + 1) == 0 then
+    error(M_ARGS)
+    return
+  end
+  if peek(MDK) + 1 >= peek(peek16(MDE) + 1) then
+    error(M_ARGS)
+    return
+  end
+  if peek(MDK) > 0 then
+    jsr(RT_POP)
+    jsr(RT_OP_ADD)
+  end
+  w2 = peek16(peek16(MDE) + 2 + peek(MDK) * 2)
+  emit($A9)
+  emit(w2)
+  emit($A0)
+  emit(w2 / 256)
+  jsr(RT_OP_MUL)
+end
+
+# the ) of array s with argc indices (more than one): the last one added
+sub md_close()
+  poke MDS, s
+  md_find()
+  if peek(MDE + 1) == 0 then
+    error(M_ARGS)
+    return
+  end
+  if peek(peek16(MDE) + 1) != argc then
+    error(M_ARGS)
+    return
+  end
+  jsr(RT_POP)
+  jsr(RT_OP_ADD)
+end
+
+# assignment to array ts, after its first index (on the stack): the other indices
+sub md_index()
+  poke MDC, 0
+  while is_op(44) and err == 0
+    poke MDS, ts
+    poke MDK, peek(MDC)
+    md_sep()
+    adv()
+    expr_push()
+    poke MDC, peek(MDC) + 1
+  wend
+  if peek(MDC) > 0 and err == 0 then
+    poke MDS, ts
+    md_find()
+    if peek(peek16(MDE) + 1) != peek(MDC) + 1 then
+      error(M_ARGS)
+      return
+    end
+    jsr(RT_POP)
+    jsr(RT_OP_ADD)
+  end
+end
+
+# a line of an asm { } block
+const ASM_LN = ASM_W + 3    # inasm.asm: ia_line
+sub asm_line()
+  sys ASM_LN
+  k = peek(R0)
+  if k == 1 then
+    poke ASMON, 0
+    reu fetch ASM_W, 5, ASM_W, ASM_LEN
+  elseif k == 2 then
+    error(M_SYNTAX)
+  elseif k == 3 then
+    error_name(M_UNDEF)
+  elseif k == 4 then
+    error(M_BRANCH)
+  elseif k == 5 then
+    error(M_SYMFULL)
+  end
+end
 
 # ------------------------------------------------------------------ start
 # Run by the IDE through the swapper (S_COMP): the source lines are in the REU, the line table and
@@ -2429,6 +2791,7 @@ end
 poke 1, $36
 reu fetch $C100, 5, HELPREU + CHI_HOFF, $0A00   # the compiler's second part (see the memory above)
 reu fetch CHI_MID, 5, HELPREU + CHI_HOFF + $0A00, $8800 - CHI_MID   # and its third part
+reu fetch CHI_P4, 5, HELPREU + CHI_HOFF + $0F00, $B000 - CHI_P4     # and its fourth part
 speed max
 compile()
 poke RS_ERR, err
@@ -2493,6 +2856,394 @@ sub sprdef_end()
   emit((w + 65) / 64)
   emit($8D)
   emit2($07F8 + peek(BX + bsp))
+end
+
+# ================================================================== the linker (an overlay)
+# $A0F0-$A6FF (CHI_LNK): the IDE's font, which the compiler does not use (it draws
+# nothing); compile() fetches these subs there from UB64HELP just before rt_link (the swapper
+# restores the font after the compile).
+org CHI_LNK
+
+# ------------------------------------------------------------------ linking the run-time library
+var rr = 0
+var rk = 0
+var ra: word = 0
+
+# address of region rg's entry in rtlink.bin (RL_RSZ bytes each)
+sub rt_use(r)
+  ra = rt_reg(r) + 4
+  rk = 0
+  while rk < RL_MB
+    poke RL_USED + rk, peek(RL_USED + rk) or peek(ra + rk)
+    inc rk
+  wend
+end
+
+sub rt_link()
+  # the linking data (rtlink.bin): kept at the end of UB64HELP in REU bank 5
+  reu fetch RL_REG - 1, 5, HELPREU + RL_HOFF, RL_LEN
+  fill RL_USED, RL_MB, 0
+  poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
+  rt_use(RL_INIT)
+  rr = 0
+  while rr < RT_NENT
+    if peek(RL_USEDE + rr) == 1 then rt_use(peek(RL_ENT + rr))
+    inc rr
+  wend
+  poke16 RL_BASE, $0801
+  rr = 1
+  while rr < RL_NREG
+    ra = rt_reg(rr)
+    if rt_used(rr) != 0 then
+      poke16 RL_BASE + rr * 2, pc_now()
+      w = peek16(ra)
+      w2 = peek16(ra + 2)
+      rt_copy()
+    end
+    inc rr
+  wend
+  ra = RL_REL
+  w2 = 0
+  while w2 < RL_NREL
+    rr = peek(ra)
+    rk = peek(ra + 5)
+    if rt_used(rr) != 0 and rt_used(rk) != 0 then
+      if rk == 255 then
+        w = RT_CODE
+      else
+        w = peek16(RL_BASE + rk * 2) + peek16(ra + 3) - peek16(rt_reg(rk))
+      end
+      patch16(peek16(RL_BASE + rr * 2) + peek16(ra + 1) - peek16(rt_reg(rr)), w)
+    end
+    ra = ra + 6
+    inc w2
+  wend
+end
+
+# ================================================================== the compiler's fourth part
+# $A800-$AFFF (CHI_P4): the IDE's line table (see compile_line), fetched from UB64HELP at the start.
+org CHI_P4
+
+fn rt_reg(rg: word): word
+  return rg * RL_RSZ + RL_REG
+end
+
+fn rt_used(r)
+  if r == 255 then return 1
+  return peek(RL_USED + r / 8) and (1 shl (r and 7))
+end
+
+# ------------------------------------------------------------------ statements of the fourth part
+# a keyword statement that is not in TABLE (stmt_table): data, read, or not supported
+sub stmt_more()
+  if is_kw(K_DATA) then
+    stmt_data()
+  elseif is_kw(K_READ) then
+    stmt_read()
+  elseif is_kw(K_ASM) then
+    stmt_asm()
+  else
+    load_id(tp)
+    error_name(M_NOTSUP)
+  end
+end
+
+# ------------------------------------------------------------------ data / read
+# The bytes of every "data" line wait in REU bank 2 from $C000 (above the program) while the lines are
+# compiled; data_flush puts them after the program's code and their address into rt_data (rt.asm),
+# where read takes them from one by one. "data name: ..." fills an array instead (when the line runs).
+# (NDATA, DBYTE, DLEN, DKIND, RT_DATA: at the top)
+
+sub stmt_data()
+  adv()
+  if ct == T_ID and peek(TL + tp + 1) == 58 then
+    data_array()
+    return
+  end
+  loop
+    w2 = const_expr()
+    if err != 0 then return
+    data_add()
+    if is_op(44) == 0 then break
+    adv()
+  end
+end
+
+# the low byte of w2 -> REU bank 2 $C000 + NDATA; NDATA + 1
+sub data_add()
+  poke DBYTE, w2
+  asm {
+    LDA #$FC
+    STA $DF02
+    LDA #$CB
+    STA $DF03
+    LDA NDATA
+    STA $DF04
+    LDA NDATA+1
+    ORA #$C0
+    STA $DF05
+    LDA #2
+    STA $DF06
+    LDA #1
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$90
+    STA $DF01
+    INC NDATA
+    BNE da_1
+    INC NDATA+1
+da_1:
+  }
+  if peek(NDATA + 1) >= $40 then error(M_TOOBIG)
+end
+
+# data name: v, v ... (at the name): JSR s_ainit, the array, the number of bytes, the bytes
+sub data_array()
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then
+    error_name(M_UNDEF)
+    return
+  end
+  poke DKIND, sk(s)
+  if peek(DKIND) != S_ARR and peek(DKIND) != S_ARRW then
+    error_name(M_KIND)
+    return
+  end
+  if peek(DARR) != s then poke16 DOFF, 0
+  poke DARR, s
+  jsr(RT_S_AINIT)
+  emit2(sv(s) + peek16(DOFF))
+  sa = pc_now()
+  emit2(0)
+  adv()
+  adv()
+  loop
+    w2 = const_expr()
+    if err != 0 then return
+    emit(w2)
+    if peek(DKIND) == S_ARRW then emit(w2 / 256)
+    if is_op(44) == 0 then break
+    adv()
+  end
+  w2 = pc_now() - sa - 2
+  patch16(sa, w2)
+  poke16 DOFF, peek16(DOFF) + w2
+end
+
+# read name [, name ...]: the next data byte into each (a byte or word variable)
+sub stmt_read()
+  adv()
+  loop
+    if ct != T_ID then
+      error(M_EXP_NAME)
+      return
+    end
+    load_id(tp)
+    s = sym_find()
+    if s == 255 then
+      error_name(M_UNDEF)
+      return
+    end
+    k = sk(s)
+    if k != S_BYTE and k != S_WORD then
+      error_name(M_KIND)
+      return
+    end
+    adv()
+    jsr(RT_S_READ)
+    store_var(s)
+    if is_op(44) == 0 then break
+    adv()
+  end
+end
+
+# after the last line: the data bytes after the code, their address into rt_data
+sub data_flush()
+  if peek16(NDATA) == 0 then return
+  patch16(RT_DATA, pc_now())
+  w = 0
+  while w < peek16(NDATA)
+    reu fetch DBYTE, 2, $C000 + w, 1
+    emit(peek(DBYTE))
+    inc w
+  wend
+end
+
+# ------------------------------------------------------------------ arrays of more than one dimension
+# t(2, 3) / array(3, 4): row-major like ub; t[i, j] is element i * 4 + j. An MDTAB entry: the symbol,
+# the number of dimensions, the sizes of dimensions 2-4 (words). The index is computed at run time:
+# ((i1 * d2 + i2) * d3 + i3) ... with the evaluation stack's operators; one index is the flat one.
+
+# at the first size: the sizes (+ add each: dim's bounds) -> MDT, MDR; MDP = their product
+sub md_dims(add)
+  n = 0
+  sa = 1
+  loop
+    w2 = const_expr() + add
+    if err != 0 then return
+    poke16 MDT + n * 2, w2
+    sa = sa * w2
+    inc n
+    if is_op(44) == 0 then break
+    if n == 4 then
+      error_name(M_NOTSUP)
+      return
+    end
+    adv()
+  end
+  poke MDR, n
+  poke16 MDP, sa
+end
+
+# after decl_array (s2): the entry, with more than one dimension
+sub md_add()
+  if err != 0 or peek(MDR) < 2 then return
+  if peek(MD_N) >= 64 then
+    error_name(M_NOTSUP)
+    return
+  end
+  poke MDS, s2
+  asm {
+    LDX MD_N
+    LDA MDS
+    STA MDTAB,X
+    LDA MDR
+    STA MDTAB+1,X
+    LDY #0
+ma_1:
+    LDA MDT+2,Y
+    STA MDTAB+2,X
+    INX
+    INY
+    CPY #6
+    BNE ma_1
+    INX
+    INX
+    STX MD_N
+  }
+end
+
+# MDE = the entry of symbol MDS, its high byte 0 when there is none
+sub md_find()
+  asm {
+    LDX #0
+mf_loop:
+    CPX MD_N
+    BCS mf_none
+    LDA MDTAB,X
+    CMP MDS
+    BEQ mf_found
+    TXA
+    CLC
+    ADC #8
+    TAX
+    BNE mf_loop
+mf_none:
+    LDA #0
+    STA MDE+1
+    BEQ mf_end
+mf_found:
+    TXA
+    CLC
+    ADC #$80
+    STA MDE
+    LDA #$CB
+    STA MDE+1
+mf_end:
+  }
+end
+
+# ------------------------------------------------------------------ asm
+# asm { starts a block: its lines go to the line assembler (inasm.asm), fetched over the compiler's code
+# at ASM_W (see build.py) until the }, which fetches the code back from UB64C in REU bank 5.
+# asm $EA, $EA: the bytes.
+sub stmt_asm()
+  adv()
+  if is_op(123) then
+    adv()
+    if ct != T_EOL then
+      error(M_SYNTAX)
+      return
+    end
+    reu fetch ASM_W, 5, HELPREU + CHI_HOFF + $1D10, ASM_LEN
+    sys ASM_W
+    poke ASMON, 1
+    return
+  end
+  loop
+    w2 = const_expr()
+    if err != 0 then return
+    emit(w2)
+    if is_op(44) == 0 then break
+    adv()
+  end
+end
+
+# line P0/P1 -> LBUF (80 characters and a 0). Its slot S comes from the IDE's line table in the
+# snapshot (REU bank 3 $A800 / $AC00: in memory the fourth part is there now), the line from REU bank
+# S / 512 at (S and 511) * 128, like the core's get_lbuf.
+sub get_line()
+  asm {
+    LDA #$D0
+    STA $DF02
+    LDA #$A7
+    STA $DF03
+    LDA P0
+    STA $DF04
+    CLC
+    LDA P1
+    ADC #$A8
+    STA $DF05
+    LDA #3
+    STA $DF06
+    LDA #1
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$91
+    STA $DF01
+    LDA #$D1
+    STA $DF02
+    LDA #$A7
+    STA $DF03
+    LDA P0
+    STA $DF04
+    CLC
+    LDA P1
+    ADC #$AC
+    STA $DF05
+    LDA #3
+    STA $DF06
+    LDA #1
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$91
+    STA $DF01
+    LDA #$80
+    STA $DF02
+    LDA #$A7
+    STA $DF03
+    LDA $A7D1
+    LSR A
+    STA $DF06
+    LDA $A7D0
+    ROR A
+    STA $DF05
+    LDA #0
+    ROR A
+    STA $DF04
+    LDA #80
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$91
+    STA $DF01
+    LDA #0
+    STA $A7D0
+  }
 end
 
 # ================================================================== the compiler's second part
@@ -2625,9 +3376,12 @@ sub stmt_table()
     stmt_sprdef()
     return
   end
+  if is_kw(K_INPUT) then
+    stmt_input()
+    return
+  end
   if tab_find(0) == 0 then
-    load_id(tp)
-    error_name(M_NOTSUP)
+    stmt_more()
     return
   end
   tst = te
@@ -2645,4 +3399,102 @@ sub stmt_table()
     end
   end
   tab_call(tst, ta)
+end
+
+# the regions of the called routines (and what they need) after the code; addresses fixed up
+# rt.bin bytes w .. w + w2 - 1 (kept in UB64HELP, REU bank 5) to the program at OUTPC, through
+# RT_BUF (256 bytes)
+const RT_BUF = $BF00
+sub rt_copy()
+  while w2 > 0
+    ra = w2
+    if ra > 256 then ra = 256
+    reu fetch RT_BUF, 5, HELPREU + RT_HOFF + w, ra
+    reu stash RT_BUF, 2, pc_now(), ra
+    poke16 OUTPC, pc_now() + ra
+    w = w + ra
+    w2 = w2 - ra
+  wend
+end
+
+# ------------------------------------------------------------------ strings (the rest)
+# at the number of str$(: SBYT = 1 when it has only byte variables, constants below 256 and operators,
+# which ub calls a byte (its text has 3 digits then: "007")
+sub str_isbyte()
+  poke SBYT, 1
+  poke SV_A, 0                # ( depth
+  poke SV_B, tp
+  while peek(SBYT) == 1 and peek(SV_B) < ntok
+    poke SV_C, peek(TT + peek(SV_B))
+    poke SQ, peek(TL + peek(SV_B))
+    if peek(SV_C) == T_OP then
+      if peek(SQ) == 40 then poke SV_A, peek(SV_A) + 1
+      if peek(SQ) == 41 then
+        if peek(SV_A) == 0 then return
+        poke SV_A, peek(SV_A) - 1
+      end
+      if peek(SQ) == 91 then poke SBYT, 0      # [ : an array element
+    elseif peek(SV_C) == T_NUM then
+      if peek(TH + peek(SV_B)) != 0 then poke SBYT, 0
+    elseif peek(SV_C) == T_ID then
+      load_id(peek(SV_B))
+      poke SQ, sym_find()
+      if peek(SQ) == 255 then
+        poke SBYT, 0
+      elseif sk(peek(SQ)) != S_BYTE then
+        poke SBYT, 0
+      end
+    elseif peek(SV_C) == T_KW then
+      if peek(SQ) < K_AND or peek(SQ) > K_SHR or peek(SQ) == K_NOT then poke SBYT, 0
+    else
+      poke SBYT, 0
+    end
+    poke SV_B, peek(SV_B) + 1
+  wend
+end
+
+# var / dim of a string: 80 characters and a 0 in the array memory; at the = or after the name
+sub str_decl()
+  str_mem()
+  load_id(ntp)
+  decl_array(S_STR, 81)
+  if err != 0 then return
+  if is_op(61) then
+    ts = s2
+    tk = 61
+    str_assign()
+  end
+end
+
+# input ["prompt" (, or ;)] name: a line from the keyboard into a string or a number variable
+sub stmt_input()
+  adv()
+  if ct == T_STR then
+    w2 = RT_PRSTR
+    emit_lit()
+    if is_op(44) or is_op(59) then adv()
+  end
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then s = decl_var(S_BYTE)
+  if err != 0 then return
+  adv()
+  str_begin()
+  jsr(RT_S_INLINE)
+  k = sk(s)
+  if k == S_STR then
+    poke SQ, s
+    str_addr()
+    jsr(RT_S_STORE)
+  elseif k == S_BYTE or k == S_WORD then
+    jsr(RT_S_VAL)
+    jsr(RT_POP)
+    store_var(s)
+  else
+    error_name(M_KIND)
+  end
 end

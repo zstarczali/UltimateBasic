@@ -602,8 +602,10 @@ pub(crate) fn assemble_inline_checked(src: &str, base_addr: u16) -> (Vec<u8>, Ve
                 }
                 (Rel, dist as i8 as u8 as u16)
             } else {
-                // Keep indexed / indirect modes for label operands (`label,X`, `label,Y`, `JMP (label)`).
-                (if matches!(item.mode, Abx | Aby | Ind) { item.mode } else { Abs }, target)
+                // Keep indexed / indirect modes for label operands (`label,X`, `label,Y`, `JMP (label)`,
+                // `(label),Y`, `(label,X)`: these two were emitted absolute, a byte longer than pass 1
+                // counted, which moved every later label of the block).
+                (if matches!(item.mode, Abx | Aby | Ind | Izx | Izy) { item.mode } else { Abs }, target)
             }
         } else if item.mode == Rel {
             // Numeric branch operand is an absolute target address
@@ -3755,6 +3757,156 @@ impl Codegen {
 
     /// A divisor the 16÷8 division cannot take: 16-bit, signed or a negative
     /// constant.
+    /// lo/hi = `x op constant` in 16 bits with the constant as an immediate (no scratch pair, no
+    /// multiply or divide loop): `+ - and or xor` of any constant, `*` by a power of two (shifts),
+    /// unsigned `/` and `mod` by a power of two (shifts / a mask; `w / 256` is the high byte). False
+    /// (and nothing emitted) for anything else, Q8.8 and real operands included.
+    fn word_const_op(&mut self, expr: &Expr, lo: u8, hi: u8) -> bool {
+        let Expr::BinOp(l, op, r) = expr else { return false };
+        if self.is_float_like(l) || self.is_float_like(r) || self.is_real_number(l) || self.is_real_number(r) {
+            return false;
+        }
+        if self.is_string_expr(l) || self.is_string_expr(r) {
+            return false;
+        }
+        let num = |e: &Expr| match e {
+            Expr::Number(n) => Some(*n),
+            _ => None,
+        };
+        let (x, n) = match (num(r), num(l), op) {
+            (Some(n), _, _) => (l.as_ref().clone(), n),
+            (None, Some(n), BinOp::Add | BinOp::And | BinOp::Or | BinOp::Xor | BinOp::Mul) => {
+                (r.as_ref().clone(), n)
+            }
+            _ => return false,
+        };
+        if num(&x).is_some() {
+            return false; // constant op constant: folded elsewhere
+        }
+        let c = n as u16;
+        let shift = c.is_power_of_two().then(|| c.trailing_zeros() as u8);
+        match op {
+            BinOp::Add | BinOp::Sub | BinOp::And | BinOp::Or | BinOp::Xor => {
+                let ins = match op {
+                    BinOp::Add => 0x69, // ADC #
+                    BinOp::Sub => 0xE9, // SBC #
+                    BinOp::And => 0x29, // AND #
+                    BinOp::Or => 0x09,  // ORA #
+                    _ => 0x49,          // EOR #
+                };
+                self.eval_expr_word(&x, lo, hi);
+                match op {
+                    BinOp::Add => self.emit(0x18), // CLC
+                    BinOp::Sub => self.emit(0x38), // SEC
+                    _ => {}
+                }
+                self.emit(0xA5);
+                self.emit(lo); // LDA lo
+                self.emit(ins);
+                self.emit(c as u8);
+                self.emit(0x85);
+                self.emit(lo); // STA lo
+                let carry = matches!(op, BinOp::Add | BinOp::Sub);
+                let hi_kept = (c >> 8) as u8 == if matches!(op, BinOp::And) { 0xFF } else { 0 };
+                if carry && (c >> 8) == 0 {
+                    // the high byte only takes the carry / borrow
+                    if matches!(op, BinOp::Add) {
+                        self.emit(0x90);
+                        self.emit(0x02); // BCC +2
+                        self.emit(0xE6);
+                        self.emit(hi); // INC hi
+                    } else {
+                        self.emit(0xB0);
+                        self.emit(0x02); // BCS +2
+                        self.emit(0xC6);
+                        self.emit(hi); // DEC hi
+                    }
+                } else if !(hi_kept && !carry) {
+                    self.emit(0xA5);
+                    self.emit(hi); // LDA hi
+                    self.emit(ins);
+                    self.emit((c >> 8) as u8);
+                    self.emit(0x85);
+                    self.emit(hi); // STA hi
+                }
+                true
+            }
+            BinOp::Mul if shift.is_some() => {
+                let k = shift.unwrap();
+                self.eval_expr_word(&x, lo, hi);
+                if k >= 8 {
+                    self.emit(0xA5);
+                    self.emit(lo); // LDA lo
+                    for _ in 8..k {
+                        self.emit(0x0A); // ASL A
+                    }
+                    self.emit(0x85);
+                    self.emit(hi); // STA hi
+                    self.emit(0xA9);
+                    self.emit(0x00);
+                    self.emit(0x85);
+                    self.emit(lo); // lo = 0
+                } else {
+                    for _ in 0..k {
+                        self.emit(0x06);
+                        self.emit(lo); // ASL lo
+                        self.emit(0x26);
+                        self.emit(hi); // ROL hi
+                    }
+                }
+                true
+            }
+            BinOp::Div | BinOp::Mod if shift.is_some() && n > 0 && !self.is_signed_expr(&x) => {
+                let k = shift.unwrap();
+                self.eval_expr_word(&x, lo, hi);
+                if matches!(op, BinOp::Div) {
+                    if k >= 8 {
+                        self.emit(0xA5);
+                        self.emit(hi); // LDA hi
+                        for _ in 8..k {
+                            self.emit(0x4A); // LSR A
+                        }
+                        self.emit(0x85);
+                        self.emit(lo); // STA lo
+                        self.emit(0xA9);
+                        self.emit(0x00);
+                        self.emit(0x85);
+                        self.emit(hi); // hi = 0
+                    } else {
+                        for _ in 0..k {
+                            self.emit(0x46);
+                            self.emit(hi); // LSR hi
+                            self.emit(0x66);
+                            self.emit(lo); // ROR lo
+                        }
+                    }
+                } else if k <= 8 {
+                    if k < 8 {
+                        self.emit(0xA5);
+                        self.emit(lo);
+                        self.emit(0x29);
+                        self.emit(((1u16 << k) - 1) as u8);
+                        self.emit(0x85);
+                        self.emit(lo); // lo &= c - 1
+                    }
+                    self.emit(0xA9);
+                    self.emit(0x00);
+                    self.emit(0x85);
+                    self.emit(hi); // hi = 0
+                } else {
+                    self.emit(0xA5);
+                    self.emit(hi);
+                    self.emit(0x29);
+                    self.emit(((c >> 8) - 1) as u8);
+                    self.emit(0x85);
+                    self.emit(hi); // hi &= (c >> 8) - 1
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn div_needs_16(&self, r: &Expr) -> bool {
         match r {
             Expr::Number(n) => *n < 0 || *n > 255,
@@ -3783,6 +3935,10 @@ impl Codegen {
     /// negative when exactly one operand is, the remainder has the sign of the
     /// dividend (QBasic). `x mod 0` = x, `x / 0` = $FFFF.
     fn emit_word_divmod(&mut self, l: &Expr, r: &Expr, lo: u8, hi: u8, quotient: bool) {
+        let op = if quotient { BinOp::Div } else { BinOp::Mod };
+        if self.word_const_op(&Expr::BinOp(Box::new(l.clone()), op, Box::new(r.clone())), lo, hi) {
+            return;
+        }
         let t = self.tmp_zp;
         self.tmp_zp += 6;
         let (nlo, nhi, dlo, dhi, rlo, rhi) = (t, t + 1, t + 2, t + 3, t + 4, t + 5);
@@ -3962,6 +4118,9 @@ impl Codegen {
         }
         if let (Expr::BinOp(..), Some(n)) = (expr, crate::compiler::ast::fold_int(expr)) {
             return self.eval_expr_word(&Expr::Number(n), lo, hi);
+        }
+        if self.word_const_op(expr, lo, hi) {
+            return;
         }
         match expr {
             Expr::Val(inner) => {

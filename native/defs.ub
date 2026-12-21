@@ -93,6 +93,7 @@ const S_ARR = 4
 const S_ARRW = 5
 const S_LABEL = 6
 const S_ROUT = 7
+const S_STR = 8             # a string variable: its 81-byte buffer in the array memory
 
 # blocks
 const B_IF = 1

@@ -29,7 +29,8 @@ KEYWORDS = [
     "select", "case", "is", "abs", "data", "read", "restore", "gosub", "true", "false",
     "graphics", "gcls", "plot", "erase", "line", "rect", "circle", "display", "on", "off",
     "sprite", "multicolor", "multi", "expand", "priority", "sprite_frame", "sprite_hit", "sprite_bg_hit", "box_hit", "sound",
-    "sfx", "sid", "volume", "stop", "sprdef", "sprhit", "sprbghit",
+    "sfx", "sid", "volume", "stop", "sprdef", "sprhit", "sprbghit", "left$", "right$", "mid$",
+    "str$", "len", "val", "asc", "string", "input", "asm",
 ]
 
 # Statements and functions the compiler takes from a table (CTAB, see stmt_table in compiler.ub): the
@@ -56,9 +57,29 @@ TABLE = [
 ]
 CTAB_SIZE = 256             # the table at $C100, the compiler's second part from $C200
 CHI_MID = 0x8300            # the compiler's third part: $8300-$87FF
+CHI_LNK = 0xA0F0            # the compiler's linker: an overlay over the IDE's font ($A0F0-$A6FF)
+CHI_P4 = 0xA800             # the compiler's fourth part: over the IDE's line table ($A800-$AFFF)
 
 
 LOGO_SIZE = 5 * 160
+
+HELPLN = 512 + 48 * 20 + 16 * 80   # the help lines in UB64HELP (ide.ub HELPLN)
+
+
+def help_lines_bytes(hl):
+    """The help lines from HELPLN: a table of n + 1 offsets (words, from HELPLN) and the lines without their
+    trailing spaces; line i is offset[i] .. offset[i + 1]."""
+    tab = bytearray()
+    txt = bytearray()
+    base = 2 * (len(hl) + 1)
+    for line in hl:
+        if len(line) > 80:
+            sys.exit("help.txt: a line over 80 characters: " + line)
+        tab += (base + len(txt)).to_bytes(2, "little")
+        txt += line.rstrip().encode("ascii")
+    tab += (base + len(txt)).to_bytes(2, "little")
+    return bytes(tab + txt)
+
 
 def logo_bytes():
     """logo.txt (40 rows of 160 pixels) -> 5 bitmap strips of 20 cells: the 160 bytes of one text
@@ -151,12 +172,15 @@ MESSAGES = [
     ("RETURN", "return without gosub"),
     ("NOTSUP", "not supported by ub64: "),
     ("NOCOMP", "the compiler (ub64c) was not found on the start disk"),
+    ("BRANCH", "branch too far"),
+    ("ASMOPEN", "asm { without }"),
 ]
 
 TABLES_ROWS = 25
-TYPE_WORDS = {"word", "int", "byte", "integer", "array", "array_word", "as"}
+TYPE_WORDS = {"word", "int", "byte", "integer", "array", "array_word", "as", "string"}
 FUNC_WORDS = {"peek", "peek16", "rnd", "inkey", "getch", "joy", "chr$", "abs", "spc", "true", "false", "on", "off",
-              "sprite_hit", "sprite_bg_hit", "box_hit", "sprhit", "sprbghit"}
+              "sprite_hit", "sprite_bg_hit", "box_hit", "sprhit", "sprbghit",
+              "left$", "right$", "mid$", "str$", "len", "val", "asc"}
 
 
 def write(path, text):
@@ -368,7 +392,9 @@ def rt_link_data(vma_exe, rt, rsyms):
     n = len(regions)
     deps = [{r} for r in range(n)]
     for sr, _, _, tr in relocs:
-        if tr != 255:
+        # region 0 (BASIC line, jump table, rt_data) is always in the program, and its jumps are not
+        # dependencies: the compiler adds the regions of the entries a program calls
+        if tr != 255 and sr != 0:
             deps[sr].add(tr)
     for r, (a, b) in enumerate(regions[:-1]):
         body = rt[a - base:b - base]
@@ -416,6 +442,7 @@ def main():
 
     _, rt = vma(vma_exe, "rt")
     _, stub = vma(vma_exe, "stub")
+    asm_w, inasm = vma(vma_exe, "inasm")          # the line assembler of asm { } (see inasm.asm)
     if len(rt) > 0x2000:
         sys.exit("rt.bin too large: %d" % len(rt))
     if len(stub) > 0x400:
@@ -444,6 +471,10 @@ def main():
     g.append("const CTAB = $C100")
     g.append("const CHI_ORG = $%04X" % (0xC100 + CTAB_SIZE))
     g.append("const CHI_MID = $%04X" % CHI_MID)
+    g.append("const CHI_LNK = $%04X" % CHI_LNK)
+    g.append("const CHI_P4 = $%04X" % CHI_P4)
+    g.append("const ASM_W = $%04X       # the line assembler (inasm.asm), over the compiler's code" % asm_w)
+    g.append("const ASM_LEN = %d" % len(inasm))
     g.extend(rt_link_data(vma_exe, rt, rsyms))
     g.append("")
     g.append("# IDE core (core.asm) entries")
@@ -466,11 +497,11 @@ def main():
     # $FFFC-$FFFF of the bank says that they are there and of this build
     import zlib
     bid = 0
-    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm")):
+    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm"),
+              os.path.join("asm", "inasm.asm")):
         bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
-    nhelp = len(open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines())
-    hl_end = 5632 + 80 * nhelp
     hlines = open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines()
+    hl_end = HELPLN + len(help_lines_bytes(hlines))
     lang = next((i for i, l in enumerate(hlines) if l.startswith("# The Ultimate Basic language")), None)
     if lang is None:
         sys.exit("help.txt: no '# The Ultimate Basic language' section")
@@ -495,7 +526,7 @@ def main():
 
     # splash.txt + help.txt -> ub64help.prg ($0801 like every file loadc loads; the IDE keeps it in
     # REU bank 5 at $8801, above the compiler): 11 rows of 40 characters of the opening screen, the number of help lines (word)
-    # at 440, the texts of texts.txt from 512, the help lines from 5632, 80 characters each
+    # at 440, the texts of texts.txt from 512, the help lines from HELPLN
     sp = open(os.path.join(HERE, "splash.txt"), encoding="utf-8").read().splitlines()
     if len(sp) > 11 or any(len(l) > 40 for l in sp):
         sys.exit("splash.txt: at most 11 lines of 40 characters")
@@ -504,24 +535,24 @@ def main():
         hb[i * 40:i * 40 + len(line)] = line.encode("ascii")
     hl = open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines()
     hb += len(hl).to_bytes(2, "little") + bytes(70)
-    # 512: 64 texts of 80 characters, byte 79 = the length: menu items 1-47, messages 200-215 at 48-63
-    tx = bytearray(b" " * (64 * 80))
+    # 512: 48 menu items (0-47) of 20 characters, then 16 messages (200-215) of 80, byte 79 = the length
+    tx = bytearray(b" " * (48 * 20 + 16 * 80))
     for line in open(os.path.join(HERE, "texts.txt"), encoding="utf-8").read().splitlines():
         if not line or line.startswith("#"):
             continue
         num, text = line.split(" ", 1)
         num = int(num)
-        k = num if num < 48 else num - 152
-        if not 0 <= k < 64 or len(text) > 79:
+        if 0 <= num < 48 and len(text) <= 20:
+            tx[num * 20:num * 20 + len(text)] = text.encode("ascii")
+        elif 200 <= num < 216 and len(text) <= 79:
+            o = 960 + (num - 200) * 80
+            tx[o:o + len(text)] = text.encode("ascii")
+            tx[o + 79] = len(text)
+        else:
             sys.exit("texts.txt: bad line: " + line)
-        tx[k * 80:k * 80 + len(text)] = text.encode("ascii")
-        tx[k * 80 + 79] = len(text)
     hb += tx
-    for line in hl:
-        if len(line) > 80:
-            sys.exit("help.txt: a line over 80 characters: " + line)
-        hb += line.encode("ascii").ljust(80, b" ")
-    assert len(hb) == 5632 + 80 * len(hl)
+    assert len(hb) == HELPLN
+    hb += help_lines_bytes(hl)
     hb += logo_bytes()                           # the logo of the opening screen (LOGO_HOFF)
     # then the compiler's run-time linking data (rtlink.bin, RL_HOFF in gen.ub)
     hb += open(os.path.join(ASM, "rtlink.bin"), "rb").read()
@@ -548,21 +579,44 @@ def main():
     if 0x0801 + len(full) <= org:
         sys.exit("compiler.ub: no second part at CHI_ORG")
     lo_end = max(a + n for a, n in ins if a < CHI_MID)
-    mid_end = max([a + n for a, n in ins if CHI_MID <= a < org] or [CHI_MID])
+    mid_end = max([a + n for a, n in ins if CHI_MID <= a < CHI_LNK] or [CHI_MID])
+    lnk_end = max([a + n for a, n in ins if CHI_LNK <= a < CHI_P4] or [CHI_LNK])
+    p4_end = max([a + n for a, n in ins if CHI_P4 <= a < org] or [CHI_P4])
     hi = full[org - 0x0801:]
     mid = full[CHI_MID - 0x0801:mid_end - 0x0801]
-    print("ub64c.prg $0801-$%04X, third part $%04X-$%04X, second part $%04X-$%04X" %
-          (lo_end - 1, CHI_MID, mid_end - 1, org, org + len(hi) - 1))
+    lnk = full[CHI_LNK - 0x0801:lnk_end - 0x0801]
+    p4 = full[CHI_P4 - 0x0801:p4_end - 0x0801]
+    print("ub64c.prg $0801-$%04X, third part $%04X-$%04X, linker $%04X-$%04X, fourth part $%04X-$%04X, "
+          "second part $%04X-$%04X" % (lo_end - 1, CHI_MID, mid_end - 1, CHI_LNK, lnk_end - 1, CHI_P4,
+                                       p4_end - 1, org, org + len(hi) - 1))
+    if lo_end > CHI_MID:
+        sys.exit("the compiler's first part reaches its third part at $%04X" % CHI_MID)
     if mid_end > 0x8800:
         sys.exit("the compiler's third part reaches the core at $8800")
+    if lnk_end > 0xA700:
+        sys.exit("the compiler's linker reaches the core's variables at $A700")
+    if p4_end > 0xB000:
+        sys.exit("the compiler's fourth part reaches the symbols at $B000")
     if len(hi) > 0x0A00 - CTAB_SIZE:
         sys.exit("the compiler's second part reaches $CB00")
     open(comp, "wb").write(prg[:2] + full[:lo_end - 0x0801])
-    hb += (table_bytes(rt_entries) + hi).ljust(0x0A00, b"\0") + mid
+    if len(lnk) > 0x0610:
+        sys.exit("the compiler's linker is too long")
+    # the line assembler replaces the compiler's code at asm_w while a block is compiled: the code that
+    # runs then must not be there
+    labels = {m.group(1): int(m.group(2), 16) for m in
+              re.finditer(r"^([a-z_][a-z_0-9]*):\n(?:\s*;.*\n)*\s+[a-z]{3}\b.*; \$([0-9A-F]{4}):", lst, re.M)}
+    for name in ("compile", "compile_line", "error", "error_name", "get_line", "asm_line"):
+        if asm_w <= labels[name] < asm_w + len(inasm):
+            sys.exit("%s is where the line assembler goes ($%04X-$%04X)" % (name, asm_w, asm_w + len(inasm) - 1))
+    if asm_w + len(inasm) > lo_end:
+        sys.exit("the line assembler goes past the compiler's first part")
+    hb += (table_bytes(rt_entries) + hi).ljust(0x0A00, b"\0") + mid.ljust(0x0500, b"\0") + p4.ljust(0x0800, b"\0")
+    hb += lnk.ljust(0x0610, b"\0") + inasm       # (ASM_HOFF = CHI_HOFF + $1D10)
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
     if len(hb) > 0x77F0:   # REU bank 5 from $8801 to below the build id at $FFF8
-        sys.exit("ub64help.prg is too long")
+        sys.exit("ub64help.prg is too long: $%X bytes over" % (len(hb) - 0x77F0))
 
     # the sample programs (samples/*.ub) go on the disk as SEQ files "NAME.UB", the way the IDE
     # saves a source (ub --add takes a file named *.seq as SEQ)

@@ -28,8 +28,8 @@ const TAILB = $C100         # 80 bytes: the rest of a line
 const CHUNK = $C180         # 128 bytes: clipboard transfers
 const FINDB = $C200         # 32: what Find looks for
 const REPLB = $C220         # 32: what Replace puts in
-const TEXTS = 512           # ... its texts: 64 of 80 characters (byte 79: the length)
-const HELPLN = 5632         # ... its help lines, 80 characters each
+const TEXTS = 512           # ... its texts: 48 menu items of 20 characters, 16 messages of 80 (byte 79: the length)
+const HELPLN = 2752         # ... its help lines (build.py HELPLN)
 const BITMAP = $E000        # the hires bitmap (80 columns), under the KERNAL
 const BOXBUF = $C240        # menu box text, 20 characters per row (row 100 + n for put_str)
 # ($C000-$C0FF: variables moved out of the zero page; $C100-$C3F7: these buffers; $C400: the shadow)
@@ -327,13 +327,13 @@ sub draw_bar()
 end
 
 # messages of the IDE itself (msg >= 200)
-# status message m (200..) from column c: text 48 + m - 200 of UB64HELP; pcol = the column after it
+# status message m (200..) from column c: message m - 200 of UB64HELP; pcol = the column after it
 sub ui_msg(m, c)
   # before UB64HELP is loaded (or without it) the REU holds anything: only these two
   if m == 213 then put_str(c, 24, "Loading the compiler and the help...")
   if m == 212 then put_str(c, 24, "UB64HELP is not on the start disk")
   if txok == 0 then return
-  reu fetch TAILB, 5, HELPREU + TEXTS + (m - 152) * 80, 80
+  reu fetch TAILB, 5, HELPREU + TEXTS + 960 + (m - 200) * 80, 80
   pn = peek(TAILB + 79)
   if pn > 80 - c then pn = 80 - c
   memcopy TAILB, SHADOW + 24 * 80 + c, pn
@@ -1629,7 +1629,8 @@ end
 
 # ------------------------------------------------------------------ help
 # UB64HELP (REU bank 5 from $8801): the opening screen (11 x 40) at 0, the number of help lines at 440, the
-# help lines from 512, 80 characters each: a line goes onto the screen with one REU fetch
+# texts from 512, the help lines from 2752 (HELPLN): n + 1 word offsets, then the lines without their
+# trailing spaces; a line goes onto a cleared row with one REU fetch
 var htop: word = 0
 var hstart: word = 0         # the help line help() opens at
 var hcount: word = 0
@@ -1638,11 +1639,11 @@ sub help_draw()
   i = 0
   while i < TROWS
     w = htop + i
+    sys C_FILL_ROW, i
     if w < hcount then
-      w = w * 80 + HELPREU + HELPLN
-      reu fetch row_addr(i), 5, w, 80
-    else
-      sys C_FILL_ROW, i
+      reu fetch TAILB, 5, HELPREU + HELPLN + w * 2, 4
+      w = peek16(TAILB + 2) - peek16(TAILB)
+      if w > 0 then reu fetch row_addr(i), 5, HELPREU + HELPLN + peek16(TAILB), w
     end
     draw(i)
     inc i
@@ -1797,7 +1798,7 @@ end
 # menu item c: its 20 characters from the texts in UB64HELP (built by build.py from texts.txt)
 sub cmd_text(c, r)
   if txok == 0 then return
-  reu fetch BOXBUF + r * 20, 5, HELPREU + TEXTS + c * 80, 20
+  reu fetch BOXBUF + r * 20, 5, HELPREU + TEXTS + c * 20, 20
 end
 
 # draw the open menu: a box of rows mby .. mby + bn - 1 at screen column mbx (text column mbx - 6 + hs)

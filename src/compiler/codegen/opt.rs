@@ -159,6 +159,33 @@ impl Codegen {
     }
 
     /// True when both sides of a comparison are 8-bit.
+    /// `l = r` with a 16-bit (word / INTEGER / Q8.8) variable in zero page on one side and a constant
+    /// or another such variable on the other: (its zero page, Ok(constant) / Err(the other's zp)).
+    fn word_eq_operands(&self, l: &Expr, r: &Expr) -> Option<(u8, Result<u16, u8>)> {
+        let wvar = |e: &Expr| match e {
+            Expr::Var(n) if matches!(self.var_types.get(n), Some(VarType::Word) | Some(VarType::Float)) => {
+                self.var_addr(n)
+            }
+            _ => None,
+        };
+        let num = |e: &Expr| match e {
+            Expr::Number(n) => Some(*n as u16),
+            _ => None,
+        };
+        if let Some(z) = wvar(l) {
+            if let Some(v) = num(r) {
+                return Some((z, Ok(v)));
+            }
+            if let Some(z2) = wvar(r) {
+                return Some((z, Err(z2)));
+            }
+        }
+        if let (Some(v), Some(z)) = (num(l), wvar(r)) {
+            return Some((z, Ok(v)));
+        }
+        None
+    }
+
     fn is_byte_compare(&self, l: &Expr, r: &Expr) -> bool {
         !self.can_be_word_result(l)
             && !self.can_be_word_result(r)
@@ -1169,6 +1196,32 @@ impl Codegen {
             }
             // Logical and/or of 0/1 values; the right side is skipped only if
             // it has no side effects.
+            // a 16-bit variable = / <> a constant or another 16-bit variable: both bytes compared
+            // in place (it went through the boolean value: about 40 bytes, now 10)
+            Expr::BinOp(l, op @ (BinOp::Eq | BinOp::NotEq), r) if self.word_eq_operands(l, r).is_some() => {
+                let (zp, rhs) = self.word_eq_operands(l, r).unwrap();
+                let cmp = |cg: &mut Self, hi: bool| match rhs {
+                    Ok(v) => {
+                        cg.emit(0xC9);
+                        cg.emit(if hi { (v >> 8) as u8 } else { v as u8 }); // CMP #
+                    }
+                    Err(z2) => {
+                        cg.emit(0xC5);
+                        cg.emit(z2 + hi as u8); // CMP zp
+                    }
+                };
+                self.emit(0xA5);
+                self.emit(zp); // LDA lo
+                cmp(self, false);
+                self.emit(0xD0);
+                self.emit(0x04); // BNE (Z = 0: not equal)
+                self.emit(0xA5);
+                self.emit(zp + 1); // LDA hi
+                cmp(self, true);
+                let pred = if matches!(op, BinOp::Eq) { Pred::Eq } else { Pred::Ne };
+                let pred = if jump_when { pred } else { pred.negate() };
+                self.emit_jump_on(pred, target)
+            }
             Expr::BinOp(l, op @ (BinOp::And | BinOp::Or), r)
                 if Self::is_bool(l) && Self::is_bool(r) && Self::is_pure(r) =>
             {

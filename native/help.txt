@@ -63,7 +63,7 @@ Help / Language in the menu opens this help at the description of the language.
   dim p as word = $0400   with a starting value
   const LIMIT = 40        a constant
   const AREA = LIMIT * 25 + 2    + - * / of numbers and constants
-  Types: byte / int (8 bit), word (16 bit), integer (signed 16 bit).
+  Types: byte / int (8 bit), word (16 bit), integer (signed 16 bit), string.
   Literals: 123  $C000 (hex)  %1010 (binary)
 
 # Arrays
@@ -72,7 +72,25 @@ Help / Language in the menu opens this help at the description of the language.
   dim m(9) as byte         bound = the highest index (10 elements)
   dim s(3) as integer      signed elements
   t[i] = 5 : x = t[i] + 1  (index with [ ] or, after dim, with ( ))
-  One dimension; all arrays together 2304 bytes; they start as 0.
+  var g = array(4, 5)      4 x 5 bytes, g[r, c] (row-major, up to 4 sizes)
+  dim k(2, 3) as integer   bounds: 3 x 4 elements, k(i, j)
+  data t: 1, 2, 3          starting values (when the line runs)
+  All arrays together 2304 bytes; they start as 0.
+
+# Data
+  data 1, 2, $FF           bytes for read (all data lines, in order)
+  read a                   the next byte into a variable
+
+# Strings
+  var s: string = "HELLO"   a string variable: up to 80 characters
+  dim t as string           starts as ""
+  t = s + " " + x + "!"     + joins text; a number becomes its text
+  s += "?"                  append
+  left$(s, 3)  right$(s, 2)  mid$(s, 2, 3)  mid$(s, 2)
+  str$(n)  chr$(65)         text of a number (a byte: 3 digits), a character
+  len(s)  val("12")  asc(s) numbers from text
+  if s = "AB" or s < t then  = <> < > <= >= compare text (PETSCII order)
+  input "NAME"; s           a line from the keyboard (or into a number)
 
 # Operators (high to low)
   -x                       sign
@@ -157,12 +175,22 @@ Help / Language in the menu opens this help at the description of the language.
   x = abs(n)
   Program $0801-$BFFF, variables $C000, arrays $C200-$CAFF.
 
+# Machine code: asm
+  asm $A9, 65, $20, $D2, $FF       bytes (constants)
+  asm {                            a block of 6502 code, up to the }
+    lda #<msg  ldy #2  lda (zp),y  sta CELL+1  bne loop  jmp *
+  loop:   msg: $48 $49 0           labels; a line of $, % or numbers: bytes
+  }
+  ; or // comments. Labels belong to the block (12 a block, 8
+  characters count); const values of the program can be used.
+  $FB is zero page, $00FB absolute. { and } are shift + and shift -.
+
 # Limits
   1024 lines, 192 names, about 250 variables, 2304 bytes of arrays,
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  strings in variables, input, floating point, paint, multicolour and
-  double-buffered bitmaps, charsets, music, disk commands, data / read,
-  types, arrays of more than one dimension, asm.
+  string arrays, floating point, paint, multicolour and
+  double-buffered bitmaps, charsets, music, disk commands,
+  types, irq.
   The same source compiles with ub on the PC (ub build prog.ub).

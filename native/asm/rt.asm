@@ -43,6 +43,9 @@ T5    = $27
 SEED  = $28
 SAVSP = $2A
 PTR   = $FB
+SACC  = $CA00           ; strings: the work string (256 bytes, see s_mark)
+SL    = $FD             ; its length
+SOUT  = $FE             ; bit 7: prnum appends to the work string instead of printing
 STLO  = $CAFF
 STHI  = $CB7F
 CHROUT = $FFD2
@@ -135,6 +138,29 @@ GETIN  = $FFE4
     JMP s_rectx         ; $0902
     JMP s_circle        ; $0905
     JMP s_wait          ; $0908
+    JMP s_mark          ; strings (see s_mark)
+    JMP s_lit
+    JMP s_var
+    JMP s_num
+    JMP s_snum
+    JMP s_num3
+    JMP s_chr
+    JMP s_left
+    JMP s_right
+    JMP s_mid
+    JMP s_print
+    JMP s_store
+    JMP s_len
+    JMP s_val
+    JMP s_asc
+    JMP s_cmp
+    JMP s_inline
+    JMP s_read          ; data / read
+    JMP s_ainit
+rt_data:
+    .word 0             ; the program's data bytes (the compiler writes their address here)
+rt_dptr:
+    .word 0             ; the next byte read reads
 
 rt_init:
     TSX
@@ -153,6 +179,12 @@ ri_byte:
     INX
     CPX #$CB
     BNE ri_page
+    STA SL
+    STA SOUT
+    LDA rt_data
+    STA rt_dptr
+    LDA rt_data+1
+    STA rt_dptr+1
     LDA $D012
     ORA #1
     STA SEED
@@ -651,7 +683,7 @@ prsnum:
     BCC prnum
     STA T0
     LDA #$2D
-    JSR CHROUT
+    JSR pnout
     SEC
     LDA #0
     SBC T0
@@ -691,13 +723,28 @@ pn_out:
     STA T4
     TYA
     ORA #$30
-    JSR CHROUT
+    JSR pnout
 pn_skip:
     DEX
     BPL pn_digit
     LDA T0
     ORA #$30
+pnout:
+    BIT SOUT
+    BMI sapp
     JMP CHROUT
+; append A to the work string (cut at 255 characters); keeps X and Y
+s_chr:
+sapp:
+    STX T5
+    LDX SL
+    CPX #$FF
+    BEQ sa_full
+    STA SACC,X
+    INC SL
+sa_full:
+    LDX T5
+    RTS
 pow_lo:
     .byte $0A, $64, $E8, $10
 pow_hi:
@@ -1707,5 +1754,438 @@ ci_two:
     SBC #0
     STA GYH
     JMP gpix
+
+; ---------------------------------------------------------------- strings
+; A string expression is built in the work string SACC (SL characters). Its code starts with s_mark,
+; which pushes SL; the pieces are appended after it; the routine that uses the value pops the mark,
+; works on SACC[mark..SL) and sets SL back to the mark. left$ / right$ / mid$ mark again and cut
+; their piece in place. A comparison marks before both strings.
+s_mark:
+    LDA SL
+    LDY #0
+    JMP push
+
+; the 0-terminated text after the JSR
+s_lit:
+    PLA
+    STA PTR
+    PLA
+    STA PTR+1
+sl_next:
+    INC PTR
+    BNE sl_get
+    INC PTR+1
+sl_get:
+    LDY #0
+    LDA (PTR),Y
+    BEQ sl_end
+    JSR sapp
+    JMP sl_next
+sl_end:
+    LDA PTR+1
+    PHA
+    LDA PTR
+    PHA
+    RTS
+
+; the string variable at A/Y (0-terminated)
+s_var:
+    STA PTR
+    STY PTR+1
+    LDY #0
+sv_loop:
+    LDA (PTR),Y
+    BEQ sv_end
+    JSR sapp
+    INY
+    BNE sv_loop
+sv_end:
+    RTS
+
+; a number as text: A/Y unsigned, signed, or a byte with 3 digits (str$ of a byte)
+s_num:
+    LDX #$80
+    STX SOUT
+    JSR prnum
+    JMP sn_off
+s_snum:
+    LDX #$80
+    STX SOUT
+    JSR prsnum
+    JMP sn_off
+s_num3:
+    LDX #$80
+    STX SOUT
+    STA T0
+    STY T1
+    LDA #$30
+    STA T4
+    LDX #1
+    JSR pn_digit
+sn_off:
+    LDA #0
+    STA SOUT
+    RTS
+
+; T2 bytes from SACC+X to SACC+Y, then SL = the end
+smove:
+    LDA T2
+    BEQ sm_end
+sm_loop:
+    LDA SACC,X
+    STA SACC,Y
+    INX
+    INY
+    DEC T2
+    BNE sm_loop
+sm_end:
+    STY SL
+    RTS
+
+; the length of the piece from the mark (popped) in A, the mark in T0
+spiece:
+    JSR pop
+    STA T0
+    LDA SL
+    SEC
+    SBC T0
+    RTS
+
+; left$: A/Y = n
+s_left:
+    STA T2
+    STY T3
+    JSR spiece
+    LDX T3
+    BNE lf_done
+    CMP T2
+    BCC lf_done
+    LDA T0
+    CLC
+    ADC T2
+    STA SL
+lf_done:
+    RTS
+
+; right$: A/Y = n
+s_right:
+    STA T2
+    STY T3
+    JSR spiece
+    LDX T3
+    BNE lf_done
+    CMP T2
+    BCC lf_done
+    LDA SL
+    SEC
+    SBC T2
+    TAX
+    LDY T0
+    JMP smove
+
+; mid$: A/Y = count ($FFFF: the rest), the start (from 1) popped, then the mark
+s_mid:
+    STA T2
+    TYA
+    BEQ md_m
+    LDA #$FF
+    STA T2
+md_m:
+    JSR pop
+    STA T1
+    TYA
+    BEQ md_p
+    LDA #$FF
+    STA T1
+md_p:
+    LDA T1
+    BEQ md_s0
+    DEC T1
+md_s0:
+    JSR spiece
+    SEC
+    SBC T1
+    BCC md_empty
+    BEQ md_empty
+    CMP T2
+    BCS md_cnt
+    STA T2
+md_cnt:
+    LDA T0
+    CLC
+    ADC T1
+    TAX
+    LDY T0
+    JMP smove
+md_empty:
+    LDA T0
+    STA SL
+    RTS
+
+; print the piece
+s_print:
+    JSR pop
+    STA T0
+    TAX
+pr_l:
+    CPX SL
+    BEQ ps_back
+    LDA SACC,X
+    JSR CHROUT
+    INX
+    BNE pr_l
+ps_back:
+    LDA T0
+    STA SL
+    RTS
+
+; the piece (at most 80 characters) to the string variable at A/Y
+s_store:
+    STA PTR
+    STY PTR+1
+    JSR pop
+    STA T0
+    TAX
+    LDY #0
+st_l:
+    CPX SL
+    BEQ st_e
+    CPY #80
+    BEQ st_e
+    LDA SACC,X
+    STA (PTR),Y
+    INX
+    INY
+    BNE st_l
+st_e:
+    LDA #0
+    STA (PTR),Y
+    JMP ps_back
+
+; len: the length of the piece (pushed)
+s_len:
+    JSR spiece
+    LDX T0
+    STX SL
+    LDY #0
+    JMP push
+
+; asc: its first character, 0 when it is empty (pushed)
+s_asc:
+    JSR pop
+    TAX
+    LDA #0
+    CPX SL
+    BEQ as_e
+    LDA SACC,X
+as_e:
+    STX SL
+    LDY #0
+    JMP push
+
+; val: the number at its start: spaces, a sign, digits (pushed)
+s_val:
+    JSR pop
+    STA T0
+    TAX
+    LDA #0
+    STA T1
+    STA T2
+    STA T3
+vl_sp:
+    CPX SL
+    BEQ vl_end
+    LDA SACC,X
+    CMP #$20
+    BNE vl_sign
+    INX
+    BNE vl_sp
+vl_sign:
+    CMP #$2D
+    BNE vl_dig
+    STA T3
+    INX
+vl_dig:
+    CPX SL
+    BEQ vl_end
+    LDA SACC,X
+    SEC
+    SBC #$30
+    CMP #10
+    BCS vl_end
+    PHA
+    ASL T1
+    ROL T2
+    LDA T1
+    STA T4
+    LDA T2
+    STA T5
+    ASL T1
+    ROL T2
+    ASL T1
+    ROL T2
+    LDA T1
+    CLC
+    ADC T4
+    STA T1
+    LDA T2
+    ADC T5
+    STA T2
+    PLA
+    CLC
+    ADC T1
+    STA T1
+    BCC vl_nc
+    INC T2
+vl_nc:
+    INX
+    BNE vl_dig
+vl_end:
+    LDA T0
+    STA SL
+    LDA T3
+    BEQ vl_pos
+    SEC
+    LDA #0
+    SBC T1
+    STA T1
+    LDA #0
+    SBC T2
+    STA T2
+vl_pos:
+    LDA T1
+    LDY T2
+    JMP push
+
+; compare two pieces (marks popped: the second, then the first); X = 1 = 2 <> 3 < 4 > 5 <= 6 >=;
+; 1 or 0 pushed
+s_cmp:
+    STX T4
+    JSR pop
+    STA T1
+    JSR pop
+    STA T0
+    TAX
+    LDY T1
+cm_l:
+    CPX T1
+    BEQ cm_aend
+    CPY SL
+    BEQ cm_gt
+    LDA SACC,X
+    CMP SACC,Y
+    BCC cm_lt
+    BNE cm_gt
+    INX
+    INY
+    BNE cm_l
+cm_aend:
+    CPY SL
+    BEQ cm_eq
+cm_lt:
+    LDA #1
+    BNE cm_res
+cm_gt:
+    LDA #2
+    BNE cm_res
+cm_eq:
+    LDA #4
+cm_res:
+    LDX T4
+    AND cm_mask-1,X
+    BEQ cm_f
+    LDA #1
+cm_f:
+    LDX T0
+    STX SL
+    LDY #0
+    JMP push
+cm_mask:
+    .byte 4, 3, 1, 2, 5, 6
+
+; input: the characters of a line (BASIN) appended, without the RETURN (at most 80)
+s_inline:
+    LDX #80
+il_loop:
+    STX T3
+    JSR $FFCF
+    LDX T3
+    CMP #13
+    BEQ il_end
+    CPX #0
+    BEQ il_loop
+    JSR sapp
+    DEX
+    JMP il_loop
+il_end:
+    RTS
+
+; read: A = the next byte of the program's data, Y = 0
+s_read:
+    LDA rt_dptr
+    STA PTR
+    LDA rt_dptr+1
+    STA PTR+1
+    LDY #0
+    LDA (PTR),Y
+    INC rt_dptr
+    BNE sd_done
+    INC rt_dptr+1
+sd_done:
+    RTS
+
+; data name: JSR s_ainit, .word the array, .word the number of bytes, the bytes: copies them into the
+; array and returns after them
+s_ainit:
+    PLA
+    STA PTR
+    PLA
+    STA PTR+1
+    LDY #1
+    LDA (PTR),Y
+    STA ai_st+1
+    INY
+    LDA (PTR),Y
+    STA ai_st+2
+    INY
+    LDA (PTR),Y
+    STA T0
+    INY
+    LDA (PTR),Y
+    STA T1
+    CLC
+    LDA PTR
+    ADC #4
+    STA PTR
+    BCC ai_loop
+    INC PTR+1
+ai_loop:
+    LDA T0
+    ORA T1
+    BEQ ai_done
+    LDY #1
+    LDA (PTR),Y
+ai_st:
+    STA $FFFF
+    INC ai_st+1
+    BNE ai_1
+    INC ai_st+2
+ai_1:
+    INC PTR
+    BNE ai_2
+    INC PTR+1
+ai_2:
+    LDA T0
+    BNE ai_3
+    DEC T1
+ai_3:
+    DEC T0
+    JMP ai_loop
+ai_done:
+    LDA PTR+1
+    PHA
+    LDA PTR
+    PHA
+    RTS
 
 rt_end:

@@ -62,6 +62,8 @@ fn keys_for(text: &str) -> Vec<u8> {
             b'a'..=b'z' => c - 32,
             b'A'..=b'Z' => c + 128,
             b'\n' => 13,
+            b'{' => 219,
+            b'}' => 221,
             _ => c,
         })
         .collect()
@@ -131,9 +133,175 @@ fn type_and_run(src: &str) -> Session {
     Session::run(keys)
 }
 
+/// `same_as_pc` with `input` for the program's INPUT (BASIN); the IDE itself reads GETIN only.
+fn same_as_pc_input(src: &str, input: &str) {
+    let r = ultimate_basic::compiler::compile(src, &CompileOptions::default());
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut pc = Cpu::new(&r.prg);
+    pc.input.extend(input.bytes());
+    pc.run(50_000_000);
+    let mut cpu = machine();
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(src));
+    cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+    cpu.input.extend(input.bytes());
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert_eq!(s.output(), String::from_utf8_lossy(&pc.output), "status: {}", s.status());
+}
+
 fn same_as_pc(src: &str) {
     let s = type_and_run(src);
     assert_eq!(s.output(), pc_output(src), "status: {}", s.status());
+}
+
+#[test]
+fn strings_same_as_pc() {
+    same_as_pc(r#"var b = 7
+var w: word = 1234
+dim n as integer = -42
+var s = "AB"
+var t = ""
+t = s + b + "/" + w + "/" + n
+print t
+print str$(b); str$(w); str$(n)
+print len(t), val("123") + 1, asc("A")
+print left$(t, 3); right$(t, 2); mid$(t, 2, 3); mid$(t, 3)
+print s + "C"
+if s = "AB" then print "EQ"
+if s < "B" then print "LT"
+print chr$(65) + "X"
+t = chr$(66)
+print t
+"#);
+}
+
+#[test]
+fn strings_in_expressions_same_as_pc() {
+    same_as_pc(r#"var b = 7
+var s: string = "HELLO"
+var t: string = "WORLD"
+var x = len(s) * 2 + 1
+print x
+print len(left$(t, b - 4)) + 1
+if s <> t and b > 3 then print "NE"
+if s = "HELLO" or b = 0 then print "OK"
+print "A" + str$(b + 1)
+print left$(right$(s + t, 7), 3)
+s += "!"
+print s, t
+print s; " "; t
+var i = 0
+for i = 1 to 3
+  t = t + str$(i)
+next
+print t
+print mid$(t, len(s) - 3, 2)
+var k = asc(s) - 64
+print k
+if left$(s, 1) >= "H" then print "GE"
+if "ABC" < "ABD" then print "LT2"
+print val("42") * 2
+"#);
+}
+
+#[test]
+fn input_same_as_pc() {
+    same_as_pc_input(
+        "var n: string = \"\"\ninput \"NAME\"; n\nvar a = 0\ninput a\nvar w: word = 0\ninput w\nprint \"HI \" + n + \"!\", a + 1, w + 1\n",
+        "ZSOLT\r42\r1234\r",
+    );
+}
+
+#[test]
+fn ub64_md_string_example() {
+    // the example of "Strings" in native/UB64.md
+    same_as_pc_input(
+        r#"var s: string = "HELLO"
+dim t as string
+var b = 7
+var w: word = 1234
+t = s + " " + b + "/" + w
+s += "!"
+print t; " "; len(t); " "; s
+print left$(s, 3); right$(s, 2); mid$(s, 2, 3); mid$(s, 2)
+print str$(b); " "; str$(w); " "; chr$(65); " "; val("42") + 1; " "; asc(s)
+if s = "HELLO!" or s < t then print "COMPARED"
+input "NAME"; t
+print "HI " + t
+"#,
+        "C64\r",
+    );
+}
+
+#[test]
+fn data_read_same_as_pc() {
+    same_as_pc(r#"const N = 4
+var sinus = array(8)
+data sinus: 128, 218, 255, 218
+data sinus: 128, 37, 0, 37
+var g = array_word(3)
+data g: 1000, 2, 400
+var a = 0
+var b = 0
+var w: word = 0
+var i = 0
+data 1, 2, 3, 255
+data 4, 5, $41, 200, 1
+for i = 0 to 5
+  read a
+  print a; " ";
+next
+read b
+print b
+read w
+print w
+for i = 0 to 7
+  print sinus[i]; " ";
+next
+print
+print g[0]; " "; g[1]; " "; g[2]
+"#);
+}
+
+#[test]
+fn multi_dimensional_arrays_same_as_pc() {
+    same_as_pc(r#"var grid = array(4, 5)
+var wm = array_word(3, 4)
+dim t(2, 3) as integer
+dim k(1, 2, 3) as byte
+var r = 0
+var c = 0
+for r = 0 to 3
+  for c = 0 to 4
+    grid[r, c] = r * 10 + c
+  next
+next
+print grid[2, 3]; " "; grid[3, 4]; " "; grid[7]
+wm[1, 2] = 1000
+wm[2, 3] = wm[1, 2] + 1
+print wm[1, 2]; " "; wm[2, 3]; " "; wm[6]
+t(2, 3) = -5
+t(1, 0) = 77
+print t(2, 3); " "; t(1, 0); " "; t[11]
+k(1, 2, 3) = 9
+k(0, 1, 2) = 8
+print k(1, 2, 3); " "; k[23]; " "; k(0, 1, 2); " "; k[6]
+var s = 0
+for r = 0 to 3
+  s = s + grid[r, r]
+next
+print s
+print grid[grid[0, 1], 2 + 1]
+"#);
+}
+
+#[test]
+fn wrong_number_of_indices_is_an_error() {
+    let mut keys = keys_for("var g = array(2, 3)\ng[1, 1, 1] = 5\n");
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    assert!(!s.status().starts_with("ok"), "status: {}", s.status());
 }
 
 #[test]
@@ -165,8 +333,8 @@ fn compiled_program_runs_alone() {
     cpu.run(1_000_000);
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
-    // the BASIC line and the jump table alone are ~270)
-    assert!(s.program().len() < 520, "{} bytes", s.program().len());
+    // the BASIC line and the jump table alone are ~320, with the string routines' entries)
+    assert!(s.program().len() < 600, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -177,6 +345,19 @@ fn linked_routines_arithmetic_and_compare() {
 #[test]
 fn linked_routines_arrays_and_memory() {
     same_as_pc("var t = array(5)\nvar i = 0\nfor i = 0 to 4\nt[i] = i * 3\nnext\nfor i = 0 to 4\nprint t[i]\nnext\npoke 49152, 7\nprint peek(49152)\n");
+}
+
+#[test]
+#[ignore]
+fn debug_link() {
+    let mut keys = keys_for("print 1 + 2\n");
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    // the compiler's memory is in the snapshot? print what is left in RAM
+    println!("RL_USEDE {:02x?}", &s.cpu.mem[0xCB00..0xCB70]);
+    println!("RL_USED  {:02x?}", &s.cpu.mem[0xBE00..0xBE10]);
+    let reu = s.cpu.reu.as_ref().unwrap();
+    println!("snapshot? bank3 CB00 {:02x?}", &reu.mem[3 * 0x10000 + 0xCB00..3 * 0x10000 + 0xCB10]);
 }
 
 #[test]
@@ -861,4 +1042,99 @@ fn compile_after_run_and_typing() {
     keys.extend([F3_RUN, b'x', b'x', b'x', F4_COMPILE]);
     let s = Session::run(keys);
     println!("status: {}", s.status());
+}
+
+/// SRCFILE=path: the output of `ub` and of UB64C for the program in the file (and the status).
+#[test]
+#[ignore]
+fn debug_compare() {
+    let src = std::fs::read_to_string(std::env::var("SRCFILE").unwrap()).unwrap().replace("\r\n", "\n");
+    println!("PC:\n{}", pc_output(&src).replace('\r', "\n"));
+    let s = type_and_run(&src);
+    println!("UB64C ({}):\n{}", s.status(), s.output().replace('\r', "\n"));
+}
+
+#[test]
+fn asm_blocks_same_as_pc() {
+    same_as_pc(
+        r#"const CELL = $033C
+var i = 0
+asm {
+  LDA #0
+  STA CELL        ; a constant of the program
+  LDX #5
+loop:
+  INC CELL
+  DEX
+  BNE loop        // backward
+  LDA #<table
+  STA $FB
+  LDA #>table
+  STA $FC
+  LDY #2
+  LDA ($FB),Y
+  STA CELL+1
+  LDA table,X
+  STA CELL+2
+  JMP over
+table:
+  $11 $22 $33, %00000100
+over:
+  LDA #$41
+  CMP #$41
+  BEQ same
+  LDA #0
+same: STA CELL+3
+  ASL
+  STA CELL+4
+}
+for i = 0 to 4
+  print peek(CELL + i); " ";
+next
+asm $A9, 7, $8D, $41, $03
+print peek($0341)
+asm {
+  ldy #0
+lp: lda text,y
+  beq done
+  jsr $ffd2
+  iny
+  bne lp
+done: jmp end
+text: $48 $49 0
+end:
+}
+"#,
+    );
+}
+
+/// the status after compiling `src` (F4)
+fn compile_status(src: &str) -> String {
+    let mut keys = keys_for(src);
+    keys.push(F4_COMPILE);
+    Session::stop(keys).status()
+}
+
+#[test]
+fn asm_errors() {
+    let s = compile_status("asm {\n  bne nowhere\n}\n");
+    assert!(s.contains("nowhere"), "status: {s}");
+    let s = compile_status("asm {\n  lda #1\n");
+    assert!(s.contains("asm {"), "status: {s}");
+    let s = compile_status("asm {\n  ldq #1\n}\n");
+    assert!(s.contains("syntax"), "status: {s}");
+    let mut far = String::from("asm {\nl: nop\n");
+    for _ in 0..130 {
+        far.push_str("nop\n");
+    }
+    far.push_str("bne l\n}\n");
+    let s = compile_status(&far);
+    assert!(s.contains("branch"), "status: {s}");
+}
+
+#[test]
+#[ignore]
+fn debug_src_status() {
+    let src = std::fs::read_to_string(std::env::var("SRCFILE").unwrap()).unwrap().replace("\r\n", "\n");
+    println!("STATUS: {}", compile_status(&src));
 }

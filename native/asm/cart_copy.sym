@@ -1,14 +1,13 @@
 .label C_BANK=$0001
 .label H_BANK=$0005
 .label I_BANK=$0009
-.label H_PAGES=$0070
-.label C_PAGES=$007a
-.label I_PAGES=$00b7
-.label H_LEN=$6f74
-.label C_LEN=$7976
-.label BUILD_ID=$7b57
-.label BUILD_ID2=$ba57
-.label I_END=$be28
+.label H_PAGES=$006e
+.label C_PAGES=$0078
+.label I_PAGES=$00b6
+.label BUILD_ID=$0d77
+.label H_LEN=$6db6
+.label C_LEN=$7719
+.label I_END=$bdf6
 .label copy=$c08e
 .label cp_page=$c09c
 .label cp_byte=$c09e
@@ -30,3 +29,4 @@
 .label bid=$c14f
 .label msg=$c157
 .label REU_CMD=$df01
+.label BUILD_ID2=$dfed
