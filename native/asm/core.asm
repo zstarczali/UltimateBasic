@@ -141,6 +141,7 @@ in_keep:
     JMP vic_on
 
 vic_on:
+    JSR key_on
     LDA $DD02
     ORA #$03
     STA $DD02
@@ -178,6 +179,7 @@ vo_mx:
     RTS
 
 vic_off:
+    JSR key_off
     LDA $DD00
     ORA #$03
     STA $DD00
@@ -193,6 +195,43 @@ vic_off:
     LDA #6
     STA $D021
     JMP $E544
+
+; ---------------------------------------------------------------- key repeat
+; In the IDE only the cursor keys repeat (none in a menu: ui_norpt = 1): the KERNAL's keyboard scan
+; goes through key_log (KEYLOG $028F), which sets the repeat flag $028A for the key held (SFDX $CB,
+; the keyboard matrix: 2 cursor right / left, 7 cursor down / up). vic_off (a program runs, the IDE
+; ends) puts the KERNAL's back.
+key_on:
+    LDA #<key_log
+    LDX #>key_log
+    BNE ko_set
+key_off:
+    LDA #0
+    STA $028A
+    LDA #$48
+    LDX #$EB
+ko_set:
+    PHP
+    SEI
+    STA $028F
+    STX $0290
+    PLP
+    RTS
+key_log:
+    LDA ui_norpt
+    BNE kl_none
+    LDA $CB
+    CMP #2
+    BEQ kl_rep
+    CMP #7
+    BEQ kl_rep
+kl_none:
+    LDA #$40             ; no repeat
+    .byte $2C
+kl_rep:
+    LDA #0               ; the KERNAL's: the cursor keys repeat
+    STA $028A
+    JMP $EB48
 
 ; ---------------------------------------------------------------- screen
 ; row_setup: X = row -> rs_s (shadow row address) set into the SMC operands of the caller
@@ -707,6 +746,8 @@ ui_box_y1:
     .byte 0
 ui_box_sel:
     .byte $FF
+ui_norpt:
+    .byte 0              ; 1: no key repeats (a menu)
 ui_gutoff:
     .byte 0
 ui_box_w:                ; box text: characters per row, and where the rows are

@@ -11,45 +11,76 @@ REU_CMD = $DF01
     LDX #<msg            ; "LOADING..."
     LDY #>msg
     JSR print
-    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:H_PAGE*256+1, UB64RT -> REU 3:R_PAGE*256+1 and the IDE
-    ; -> REU 4:$0000 (then to $0801), straight from the cartridge's banks, where they follow each other
-    LDA #5
+    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:$8301, UB64RT -> REU 3:$D001, UB64X -> REU 7:$1001 and
+    ; the IDE -> REU 4:$0000 (then to $0801), straight from the cartridge's banks
+    ; the parts in pieces (cart_segs.asm): rbank, destination, cartridge bank ($FF: zeros), offset
+    ; in it, length; 0 ends the table
+    LDA #<segs
+    STA $FB
+    LDA #>segs
+    STA $FC
+sg_loop:
+    LDY #0
+    LDA ($FB),Y
+    BEQ sg_end
     STA rbank
-    LDA #$01
+    INY
+    LDA ($FB),Y
     STA dstl
-    LDA #$08
+    INY
+    LDA ($FB),Y
     STA dsth
-    LDX #0
-    JSR part
-    LDA #$01
-    STA dstl
-    LDA #H_PAGE
-    STA dsth
-    LDX #5
-    JSR part
-    LDA #3
-    STA rbank
-    LDA #$01
-    STA dstl
-    LDA #R_PAGE
-    STA dsth
-    LDX #10
-    JSR part
-    LDA #7
-    STA rbank
-    LDA #$01
-    STA dstl
-    LDA #X_PAGE
-    STA dsth
-    LDX #20
-    JSR part
-    LDA #4
-    STA rbank
+    INY
+    LDA ($FB),Y
+    STA bank
+    INY
+    LDA ($FB),Y
+    STA srcl
+    INY
+    LDA ($FB),Y
+    STA srch
+    INY
+    LDA ($FB),Y
+    STA reml
+    INY
+    LDA ($FB),Y
+    STA remh
+    LDA bank
+    CMP #$FF
+    BEQ sg_zero
+    JSR bs_loop
+    JMP sg_next
+sg_zero:                ; zeros: from one zero byte, the C64 address fixed ($DF0A bit 7)
+    LDA #<zero
+    STA $DF02
+    LDA #>zero
+    STA $DF03
+    LDA dstl
+    STA $DF04
+    LDA dsth
+    STA $DF05
+    LDA rbank
+    STA $DF06
+    LDA reml
+    STA $DF07
+    LDA remh
+    STA $DF08
+    LDA #$80
+    STA $DF0A
+    LDA #$90
+    STA REU_CMD
     LDA #0
-    STA dstl
-    STA dsth
-    LDX #15
-    JSR part
+    STA $DF0A
+sg_next:
+    CLC
+    LDA $FB
+    ADC #8
+    STA $FB
+    BCC sg_jmp
+    INC $FC
+sg_jmp:
+    JMP sg_loop
+sg_end:
     ; the build id: REU 5:$FFF8
     LDA #<bid
     STA $DF02
@@ -103,18 +134,8 @@ REU_CMD = $DF01
     JSR $A659            ; CLR
     JMP $A7AE            ; RUN
 
-; part X/4 of the table (bank, offset in it, length) to REU bank rbank at dstl/dsth
-part:
-    LDA ptab,X
-    STA bank
-    LDA ptab+1,X
-    STA srcl
-    LDA ptab+2,X
-    STA srch
-    LDA ptab+3,X
-    STA reml
-    LDA ptab+4,X
-    STA remh
+; reml/remh bytes from cartridge bank `bank` at srcl/srch (on into the next banks) to REU bank rbank
+; at dstl/dsth
 bs_loop:
     LDA reml
     ORA remh
@@ -210,12 +231,10 @@ nl:
     .byte 0
 nh:
     .byte 0
-ptab:                   ; UB64C, UB64HELP, UB64RT, IDE, UB64X: bank, offset in it, length
-    .byte C_BANK, <C_OFF, >C_OFF, <C_LEN, >C_LEN
-    .byte H_BANK, <H_OFF, >H_OFF, <H_LEN, >H_LEN
-    .byte R_BANK, <R_OFF, >R_OFF, <R_LEN, >R_LEN
-    .byte I_BANK, <I_OFF, >I_OFF, <I_LEN, >I_LEN
-    .byte X_BANK, <X_OFF, >X_OFF, <X_LEN, >X_LEN
+zero:
+    .byte 0
+segs:
+    .include "cart_segs.asm"
 bid:
     .word C_LEN, H_LEN, BUILD_ID, BUILD_ID2
 msg:

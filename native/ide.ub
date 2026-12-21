@@ -1896,7 +1896,7 @@ sub menu(m)
   end
   menu_place(m)
   mcmd = 0
-  poke $028A, $40                 # no key repeat in a menu (the KERNAL's: cursor keys, space, DEL)
+  poke UI_NORPT, 1                # no key repeat in a menu (core.asm: key_log)
   loop
     menu_draw()
     event()
@@ -1938,7 +1938,7 @@ sub menu(m)
     end
   end
   menu_close_box()
-  poke $028A, 0                   # (the editor: the KERNAL's repeat again)
+  poke UI_NORPT, 0                # (the editor: the cursor keys repeat)
   mopen = 255
   draw_bar()
   redraw_from(0)

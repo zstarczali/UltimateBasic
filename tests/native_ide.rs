@@ -1365,11 +1365,11 @@ fn cartridge_fills_the_reu() {
     }
     let mut cpu = Cpu::new(&[0x01, 0x08, 0x20, 0x00, 0xC0, 0x60]); // JSR $C000 (the emulator counts calls)
     cpu.reu = Some(Reu::new(512 * 1024));
-    cpu.mem[0xC000..0xC200].copy_from_slice(&banks[0][0x100..0x300]); // (cart.asm copies the copier there)
+    cpu.mem[0xC000..0xC400].copy_from_slice(&banks[0][0x100..0x500]); // (cart.asm copies the copier there)
     cpu.cart = Some(banks);
     // until it leaves the copier (KERNAL calls are trapped; it leaves at JSR $E3BF, after the IDE's copy)
     cpu.step(); // the JSR
-    while (0xC000..0xC200).contains(&cpu.pc) {
+    while (0xC000..0xC400).contains(&cpu.pc) {
         assert!(cpu.steps < 20_000_000, "the copier did not finish");
         cpu.step();
     }
@@ -1616,7 +1616,7 @@ fn maps_like_pc() {
     };
     assert_eq!(compile("print 1\nmap load \"none\"\n", &[]), "cannot read the file - line 2");
     assert_eq!(compile("map load \"x\"\n", &[("X", b"hello".to_vec())]), "not a map file - line 1");
-    assert_eq!(compile("map view 1, 2\n", &[]), "not supported by ub64: view - line 1");
+    assert_eq!(compile("map draw 1, 2\nmap view 1, 2\n", &[]), "map view needs a map of at least 40 x 25 - line 2");
 }
 
 /// incbin "NAME" [, address [, skip [, length]]]: the file's bytes in the program, at the address (the
@@ -1717,4 +1717,53 @@ fn string_array_elements_as_parameters_and_input() {
                 hi(n(1) + \"!\")\n");
     same_as_pc_input("dim n(2) as string\nvar i = 0\nfor i = 0 to 1\n  input n(i)\nnext\nprint n(1); n(0)\n",
                      "AB\rCD\r");
+}
+
+/// map view: after the same calls (scrolling right and down, then back, past cells and screens) both
+/// screens, the colour RAM and the scroll registers are the ones ub's helper leaves
+#[test]
+fn map_view_like_pc() {
+    let (w, h) = (90usize, 60usize);
+    let mut ubmp = b"UBMP".to_vec();
+    ubmp.extend([1, 1, w as u8, 0, h as u8, 0, 0, 0, 0]);
+    for y in 0..h {
+        for x in 0..w {
+            ubmp.push(((x * 5 + y * 3) & 255) as u8);
+        }
+    }
+    for y in 0..h {
+        for x in 0..w {
+            ubmp.push(((x + y) & 15) as u8);
+        }
+    }
+    let dir = std::env::temp_dir().join("ub64_map_view_test");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("v.ubmap"), &ubmp).unwrap();
+    let src = "map load \"v.ubmap\", $4000\nvar i: word = 0\nfor i = 0 to 60\n  map view i * 3, i * 2\nnext\n\
+               for i = 0 to 20\n  map view 180 - i * 7, 120 - i * 5\nnext\nmap view 400, 400\nmap view 400, 400\n\
+               map view 400, 400\n";
+    let path = dir.join("v.ub");
+    let r = ultimate_basic::compiler::compile_with_path(src, &CompileOptions::default(), Some(&path));
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut cpu = machine();
+    cpu.disk.insert(b"V.UBMAP".to_vec(), ubmp.clone());
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(src));
+    cpu.keys.push_back(F4_COMPILE);
+    cpu.halt_when_idle = true;
+    cpu.run(600_000_000);
+    let s = Session { cpu };
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    let run = |prg: &[u8]| {
+        let mut c = Cpu::new(prg);
+        c.run(400_000_000);
+        c
+    };
+    let (a, b) = (run(&r.prg), run(&s.program()));
+    assert_ne!(a.mem[0x0400..0x07E8], a.mem[0x3C00..0x3FE8], "the two screens");
+    for (lo, hi, what) in [(0x0400, 0x07E8, "screen $0400"), (0x3C00, 0x3FE8, "screen $3C00"),
+                           (0xD800, 0xDBE8, "colours"), (0xD016, 0xD017, "$D016"), (0xD018, 0xD019, "$D018")] {
+        assert_eq!(a.mem[lo..hi], b.mem[lo..hi], "{what}");
+    }
+    assert_eq!(a.mem[0xD011] & 0x7F, b.mem[0xD011] & 0x7F, "$D011");
 }

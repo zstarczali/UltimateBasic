@@ -1,0 +1,6 @@
+link 1354
+stmt 907
+data 1203
+fin 886
+map 1458
+type 748

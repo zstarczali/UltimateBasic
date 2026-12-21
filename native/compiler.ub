@@ -34,6 +34,7 @@ const S_TYPE = 9            # a type: its element size (value)
 const S_STRU = 10           # an array of a type: its address (value), the type's symbol (info)
 const S_STRA = 12           # a string array: its address (32 bytes an element: 31 characters and a 0)
 const SAS = $CBDE           # sa_elem: ts over the index
+const MVIEW = $CBDF         # 1: map view (its second screen at $3C00-$3FFF: the program must end below)
 const S_FIELD = 11          # a field (its name: the type's symbol + 1, then its own): its offset
                             # (value), S_BYTE / S_WORD (info; an integer one is unsigned, as in ub)
 const TYS = $CBB0           # type: the type being defined (its fields follow while ASMON is 2)
@@ -2391,6 +2392,7 @@ sub compile()
   poke LCASE, 0
   poke16 SIDEND, 0
   poke16 DHI, 0
+  poke MVIEW, 0
   poke DARR, 255
   nfix = 0
   bsp = 0
@@ -3607,6 +3609,9 @@ sub compile_fin()
       if peek16(DHI) > pc_now() then poke16 OUTPC, peek16(DHI)
     end
     if pc_now() > CODEEND then error(M_TOOBIG)
+    if peek(MVIEW) != 0 and w2 > $3C00 then
+      error(M_MVIEW)
+    end
     return
   end
   poke INCF, 3
@@ -3666,6 +3671,14 @@ sub map_ovl()
       poke MARGS, 2
     elseif ct == T_ID and ch == 115 and i == 3 then    # set
       poke16 MDST, RT_S_MAPSET
+    elseif ct == T_ID and ch == 118 and i == 4 then    # view
+      if peek(MINFO + 4) < 40 or peek(MINFO + 5) < 25 then
+        error(M_SMALLMAP)
+        return
+      end
+      poke16 MDST, RT_S_MAPVIEW
+      poke MARGS, 2
+      poke MVIEW, 1
     else
       load_id(tp)
       error_name(M_NOTSUP)

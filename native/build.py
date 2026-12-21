@@ -72,7 +72,7 @@ HELPREU = 0x8301            # UB64HELP in REU bank 5 (defs.ub HELPREU)
 RTREU = 0xD001              # UB64RT (rtlink.bin + rt.bin) in REU bank 3
 XREU = 0x1001               # UB64X (the compiler's modules: inmap.bin) in REU bank 7 (above the recovery data)
 ASM_HOFF = 0x1700           # inasm.bin in UB64HELP after the compiler's parts (compiler.ub: ASM_HOFF) ...
-ASM_ROOM = 0x0C00           # ... in this much room, then the overlays (OVL_HOFF)
+ASM_ROOM = 0x0B00           # ... in this much room, then the overlays (OVL_HOFF)
 OVL_HOFF = ASM_HOFF + ASM_ROOM
 OVL_LEN = 0x0610            # an overlay: CHI_LNK-$A6FF (compiler.ub: OVL_LEN)
 OVL_RE = re.compile(r"^# overlay (\w+)\n(.*?)^# end overlay\n", re.M | re.S)
@@ -229,6 +229,8 @@ MESSAGES = [
     ("NOINC", "cannot read the include file"),
     ("NOMAP", "cannot read the file"),
     ("SKIP", "skip is past the end of the file"),
+    ("SMALLMAP", "map view needs a map of at least 40 x 25"),
+    ("MVIEW", "map view: the program reaches $3C00 (its second screen)"),
     ("BADMAP", "not a map file"),
     ("BIGMAP", "the map is too large"),
     ("SIDPLACE", "sid / map / incbin overlaps the program"),
@@ -288,6 +290,28 @@ def gen_asm():
         k += byte_lines([len(kw)] + list(kw.encode("ascii")) + [KEYWORDS.index(ALIASES.get(kw, kw)) + 1])
     k.append("    .byte 0")
     write(os.path.join(ASM, "keywords.asm"), "\n".join(k) + "\n")
+
+
+OVL_SIZES = os.path.join(ASM, "ovl_sizes.txt")
+
+
+def ovl_slots(ovl_names):
+    """the room of each overlay in UB64HELP: its size in the last build (asm/ovl_sizes.txt) and a
+    little more, in steps of 32 bytes (OVL_LEN when it is not known)"""
+    known = {}
+    if os.path.exists(OVL_SIZES):
+        for line in open(OVL_SIZES):
+            nm, n = line.split()
+            known[nm] = int(n)
+    return [(known[nm] + 64) // 32 * 32 if nm in known else OVL_LEN for nm, _ in ovl_names]
+
+
+def ovl_offsets(ovl_names):
+    out, off = [], OVL_HOFF
+    for n in ovl_slots(ovl_names):
+        out.append(off)
+        off += n
+    return out
 
 
 def find_vma():
@@ -564,8 +588,8 @@ def main():
     g.append("const ASM_W = $%04X       # the line assembler (inasm.asm), over the compiler's code" % asm_w)
     g.append("const ASM_LEN = %d" % len(inasm))
     ovl_names = OVL_RE.findall(open(os.path.join(HERE, "compiler.ub"), encoding="utf-8").read())
-    for i, (name, _) in enumerate(ovl_names):
-        g.append("const OVL_%s = $%04X      # an overlay in UB64HELP (after CHI_HOFF)" % (name.upper(), OVL_HOFF + i * OVL_LEN))
+    for (name, _), off in zip(ovl_names, ovl_offsets(ovl_names)):
+        g.append("const OVL_%s = $%04X      # an overlay in UB64HELP (after CHI_HOFF)" % (name.upper(), off))
     g.extend(rt_link_data(vma_exe, rt, rsyms))
     g.append("")
     g.append("# IDE core (core.asm) entries")
@@ -766,8 +790,16 @@ def main():
         sys.exit("the line assembler goes past the compiler's first part")
     hb += (table_bytes(rt_entries) + hi).ljust(0x0A00, b"\0") + mid.ljust(0x0500, b"\0") + p4.ljust(0x0800, b"\0")
     hb += inasm.ljust(ASM_ROOM, b"\0")           # (compiler.ub: ASM_HOFF)
-    for o in ovls[:-1]:                          # (gen.ub: OVL_<name>)
-        hb += o.ljust(OVL_LEN, b"\0")
+    # the overlays one after the other, each in its slot (ovl_offsets: from the sizes of the last build,
+    # asm/ovl_sizes.txt); one that has grown past its slot: new sizes, and the build again
+    slots = ovl_slots(ovl_names)
+    if any(len(o) > n or n - len(o) > 128 for o, n in zip(ovls, slots)):
+        open(OVL_SIZES, "w").write("".join("%s %d\n" % (nm, len(o)) for (nm, _), o in zip(ovl_names, ovls)))
+        print("the overlays changed size: building again")
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    for o, n in zip(ovls[:-1], slots):           # (gen.ub: OVL_<name>)
+        hb += o.ljust(n, b"\0")
     hb += ovls[-1]                               # (the last one is not padded: overlay() reads past it)
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
@@ -831,8 +863,9 @@ def build_id():
     import zlib
     bid = 0
     for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm"),
-              os.path.join("asm", "inasm.asm"), os.path.join("asm", "inmap.asm")):
-        bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
+              os.path.join("asm", "inasm.asm"), os.path.join("asm", "inmap.asm"), os.path.join("asm", "ovl_sizes.txt")):
+        if os.path.exists(os.path.join(HERE, f)):
+            bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
     return bid
 
 
@@ -841,24 +874,45 @@ def build_crt(vma_exe, comp, helpprg, rtprg, ide, xprg):
     the build id (so the IDE does not load them from the disk) and starts the IDE: no disk load at all."""
     bid = build_id()
     parts = [open(f, "rb").read()[2:] for f in (comp, helpprg, ide, rtprg, xprg)]
-    # bank 0: the start code and the copier; then the four files one after the other (not each from the
-    # start of a bank: 16 banks, 128 KB, is what a Magic Desk cartridge holds everywhere)
-    rom = b"".join(parts)
+    # where each goes in the REU (REU bank, address); the IDE to bank 4 first, then to $0801
+    dest = [(5, 0x0801), (5, HELPREU), (4, 0x0000), (3, RTREU), (7, XREU)]
+    # bank 0: the start code and the copier; then the parts one after the other, without their runs of
+    # 32 zeros or more (the copier fills those in the REU: cart_segs.asm, 8 bytes a piece)
+    rom = bytearray()
+    segs = []
+    for (rb, d), p in zip(dest, parts):
+        pos = 0
+        for m in list(re.finditer(rb"\x00{32,}", p)) + [None]:
+            a, b = (m.start(), m.end()) if m else (len(p), len(p))
+            if a > pos:
+                at0 = 0x2000 + len(rom)
+                segs.append((rb, d + pos, at0 >> 13, at0 & 0x1FFF, a - pos))
+                rom += p[pos:a]
+            if b > a:
+                segs.append((rb, d + a, 0xFF, 0, b - a))
+            pos = b
+    seg_src = ["; generated by native/build.py (build_crt): REU bank, address, cartridge bank ($FF: zeros), "
+               "offset, length"]
+    for rb, d, bk, off, n in segs:
+        seg_src.append("    .byte %d, $%02X, $%02X, $%02X, $%02X, $%02X, $%02X, $%02X" %
+                       (rb, d & 255, d >> 8, bk, off & 255, off >> 8, n & 255, n >> 8))
+    seg_src.append("    .byte 0")
+    write(os.path.join(ASM, "cart_segs.asm"), "\n".join(seg_src) + "\n")
     at = [0x2000 + sum(len(p) for p in parts[:i]) for i in range(len(parts))]
-    banks = [None] + [rom[i:i + 0x2000].ljust(0x2000, b"\0") for i in range(0, len(rom), 0x2000)]
-    first = [a >> 13 for a in at]
+    banks = [None] + [bytes(rom[i:i + 0x2000]).ljust(0x2000, b"\0") for i in range(0, len(rom), 0x2000)]
+    first = [next(s[2] for s in segs if (s[0], s[1]) == (rb, d) and s[2] != 0xFF) for rb, d in dest]
     if 0x0801 + len(parts[2]) > 0xC000:
         sys.exit("ide.prg is too long for the cartridge copier at $C000")
     tab = ["; generated by native/build.py (build_crt)"]
     for k, n in (("C", 0), ("H", 1), ("I", 2), ("R", 3), ("X", 4)):
-        tab += ["%s_BANK = %d" % (k, at[n] >> 13), "%s_OFF = $%04X" % (k, at[n] & 0x1FFF), "%s_LEN = $%04X" % (k, len(parts[n]))]
+        tab += ["%s_LEN = $%04X" % (k, len(parts[n]))]
     tab += ["I_END = $%04X" % (0x0801 + len(parts[2])),
             "H_PAGE = $%02X" % (HELPREU >> 8), "R_PAGE = $%02X" % (RTREU >> 8), "X_PAGE = $%02X" % (XREU >> 8),
             "BUILD_ID = $%04X" % (bid & 0xFFFF), "BUILD_ID2 = $%04X" % (bid >> 16)]
     write(os.path.join(ASM, "cart_tab.asm"), "\n".join(tab) + "\n")
     _, boot = vma(vma_exe, "cart")
     _, copier = vma(vma_exe, "cart_copy")
-    if len(boot) > 0x100 or len(copier) > 0x200:
+    if len(boot) > 0x100 or len(copier) > 0x400:
         sys.exit("the cartridge start code is too long")
     banks[0] = (boot.ljust(0x100, b"\0") + copier).ljust(0x2000, b"\0")
     if len(banks) > 16:
@@ -878,7 +932,8 @@ def build_crt(vma_exe, comp, helpprg, rtprg, ide, xprg):
         out += b"CHIP" + (0x2010).to_bytes(4, "big") + (0).to_bytes(2, "big") + n.to_bytes(2, "big") \
             + (0x8000).to_bytes(2, "big") + (0x2000).to_bytes(2, "big") + b
     open(os.path.join(HERE, "ide.crt"), "wb").write(out)
-    print("ide.crt: %d banks (UB64C bank %d, UB64HELP bank %d, IDE bank %d, UB64RT bank %d, UB64X bank %d)" % (len(banks), *first))
+    print("ide.crt: %d banks, %d pieces (UB64C bank %d, UB64HELP bank %d, IDE bank %d, UB64RT bank %d, UB64X bank %d)" %
+          (len(banks), len(segs), *first))
 
 
 if __name__ == "__main__":

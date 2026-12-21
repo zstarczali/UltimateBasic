@@ -396,8 +396,12 @@ impl Cpu {
                 2 => std::mem::swap(&mut self.mem[c64 as usize], &mut reu.mem[ra]),
                 _ => {}
             }
-            c64 = c64.wrapping_add(1);
-            ra = (ra + 1) % size;
+            if r[0x0A] & 0x80 == 0 {
+                c64 = c64.wrapping_add(1); // ($DF0A bit 7: the C64 address fixed, bit 6: the REU's)
+            }
+            if r[0x0A] & 0x40 == 0 {
+                ra = (ra + 1) % size;
+            }
         }
         self.cycles += len as u64;
         if cmd & 0x20 == 0 {

@@ -98,6 +98,8 @@ Help / Language in the menu opens this help at the description of the language.
   len(s)  val("12")  asc(s) numbers from text
   if s = "AB" or s < t then  = <> < > <= >= compare text (PETSCII order)
   input "NAME"; s           a line from the keyboard (or into a number)
+  dim n(9) as string        10 strings of up to 31 characters, all ""
+  n(i) = "ANN" + i          print n(i); len(n(2)); input n(i); g(1, 2)
 
 # Operators (high to low)
   -x                       sign
@@ -223,6 +225,9 @@ Help / Language in the menu opens this help at the description of the language.
   map draw x, y                    40 x 25 of it from x, y to the screen
   t = map_tile(x, y)               map set x, y, t      a character
   c = map_color(x, y)              map color x, y, c    its colour
+  map view x, y                    smooth scrolling to pixel x, y (call it
+                                   every frame; screens $0400 and $3C00: the
+                                   code must end below $3C00)
   At most 255 x 255. map load sets multicolor and the background colours.
 
 # Machine code: asm
@@ -240,6 +245,6 @@ Help / Language in the menu opens this help at the description of the language.
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  string arrays, floating point, charsets,
-  chain, irq, map view, print using, float fields.
+  floating point, charsets, chain, irq,
+  print using, float fields.
   The same source compiles with ub on the PC (ub build prog.ub).

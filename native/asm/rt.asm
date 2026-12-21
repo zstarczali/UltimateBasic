@@ -200,6 +200,7 @@ GETIN  = $FFE4
     JMP f_mapcolor
     JMP s_vara          ; an element of a string array (A/Y the array, the index on the stack)
     JMP s_stoa
+    JMP s_mapview       ; map view x, y
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -3234,6 +3235,531 @@ md_n:
     DEC T0
     BNE md_row
     RTS
+
+; ---------------------------------------------------------------- map view x, y
+; Pixel-smooth, tear-free scrolling of the map (rt_map), as ub's helper (src/compiler/map_view.rs)
+; but for any map: two screens in VIC bank 0, $0400 and $3C00, XSCROLL / YSCROLL with 38 columns /
+; 24 rows. Each call waits for the frame boundary (raster line 250), applies what the last call
+; decided (fine scroll or the swap of the screens), then takes the new position, two frames ahead:
+; the hidden screen is built for the next character cell in two halves (13 + 12 rows, one a call).
+; The colour RAM rows 0-12 are copied behind the beam (from line 70), rows 13-24 right after the
+; swap. The sprite pointers $07F8-$07FF are copied to $3FF8-$3FFF every call.
+; its variables at $02A7 (unused by the KERNAL and BASIC; not relocated)
+mv_cam   = $02A7 ; the position shown (x, y)
+mv_req   = $02AB ; asked for
+mv_w     = $02AF ; worked on
+mv_max   = $02B3
+mv_nc    = $02B7 ; its cells (x at +0, y at +2)
+mv_vx    = $02BB
+mv_vy    = $02BC
+mv_shx   = $02BD ; the cell shown
+mv_shy   = $02BE
+mv_tx    = $02BF ; the cell of the hidden screen
+mv_ty    = $02C0
+mv_bst   = $02C1 ; the hidden screen: 0 nothing, 1 its first half, 2 ready
+mv_dosw  = $02C2
+mv_swd   = $02C3
+mv_tv    = $02C4
+mv_nxy   = $02C5
+mv_vwx   = $02C6
+mv_brow  = $02C7
+mv_bend  = $02C8
+mv_bhi   = $02C9
+mv_bd18  = $02CA
+mv_ccr   = $02CB
+mv_cce   = $02CC
+mv_dl    = $02CD
+mv_dh    = $02CE
+mv_init  = $02CF
+mv_cs    = $02D0
+s_mapview:
+    LDX #2
+    JSR getargs
+    SEC                 ; the largest positions: (width - 40) * 8, (height - 25) * 8
+    LDA rt_map+4
+    SBC #40
+    LDX #0
+    JSR mv_mset
+    SEC
+    LDA rt_map+5
+    SBC #25
+    LDX #2
+    JSR mv_mset
+    LDA ARGL            ; the position asked for, clamped
+    STA mv_req
+    LDA ARGH
+    STA mv_req+1
+    LDA ARGL+1
+    STA mv_req+2
+    LDA ARGH+1
+    STA mv_req+3
+    LDX #0
+    JSR mv_clamp
+    LDX #2
+    JSR mv_clamp
+    LDA mv_init
+    BNE mv_run
+    JMP mv_first
+mv_run:
+    LDA mv_dosw
+    BEQ mv_wout
+mv_w70:                 ; colour rows 0-12 behind the beam: start between lines 70 and 89
+    LDA $D011
+    BMI mv_w70
+    LDA $D012
+    CMP #70
+    BCC mv_w70
+    CMP #90
+    BCS mv_w70
+    PHP
+    SEI
+    LDA #0
+    STA mv_ccr
+    LDA #13
+    STA mv_cce
+    JSR mv_cols
+    PLP
+mv_wout:
+    JSR mv_inwin
+    BCS mv_wout
+mv_win:
+    JSR mv_inwin
+    BCC mv_win
+    LDA mv_dosw
+    STA mv_swd
+    LDA #0
+    STA mv_dosw
+    LDA mv_swd
+    BEQ mv_fine
+    PHP
+    SEI
+    LDA mv_bd18
+    STA $D018
+    JSR mv_setf
+    LDA #13
+    STA mv_ccr
+    LDA #25
+    STA mv_cce
+    JSR mv_cols
+    PLP
+    LDA mv_bhi
+    EOR #$38            ; $04 <-> $3C
+    STA mv_bhi
+    LDA mv_bd18
+    EOR #$E0            ; $10 <-> $F0
+    STA mv_bd18
+    LDA mv_tx
+    STA mv_shx
+    LDA mv_ty
+    STA mv_shy
+    LDA #0
+    STA mv_bst
+    JMP mv_spr
+mv_fine:
+    JSR mv_setf
+mv_spr:
+    JSR mv_sprites
+    SEC                 ; the speed: asked for - now (the low bytes)
+    LDA mv_req
+    SBC mv_cam
+    STA mv_vx
+    SEC
+    LDA mv_req+2
+    SBC mv_cam+2
+    STA mv_vy
+    JSR mv_rtow
+    LDA mv_nc
+    CMP mv_shx
+    BNE mv_cross
+    LDA mv_nc+2
+    CMP mv_shy
+    BNE mv_cross
+    JSR mv_scam         ; the same cell: move, and get the next cell ready
+    LDA mv_swd
+    BNE mv_done
+    JSR mv_step
+    JSR mv_same
+    BNE mv_prep
+    JSR mv_step
+    JSR mv_same
+    BEQ mv_done
+mv_prep:
+    JMP mv_want
+mv_cross:               ; a new cell: swap at the next boundary when it is ready, else build it
+    LDA mv_bst
+    CMP #2
+    BNE mv_cb
+    LDA mv_tx
+    CMP mv_nc
+    BNE mv_cb
+    LDA mv_ty
+    CMP mv_nc+2
+    BNE mv_cb
+    JSR mv_scam
+    LDA #1
+    STA mv_dosw
+    RTS
+mv_cb:
+    LDA mv_swd
+    BNE mv_done
+    JMP mv_want
+mv_done:
+    RTS
+
+; Z = 1 when the cell of w is the one shown
+mv_same:
+    LDA mv_nc
+    CMP mv_shx
+    BNE ms_r
+    LDA mv_nc+2
+    CMP mv_shy
+ms_r:
+    RTS
+
+; the first call: the view into $0400
+mv_first:
+    LDA #1
+    STA mv_init
+    LDA $D018
+    AND #$0F
+    STA mv_cs
+    ORA #$F0
+    STA mv_bd18
+    JSR mv_rtow
+    JSR mv_scam
+    LDA mv_nc
+    STA mv_shx
+    STA mv_tx
+    STA mv_vwx
+    LDA mv_nc+2
+    STA mv_shy
+    STA mv_ty
+    STA mv_nxy
+    LDA #$04
+    STA mv_bhi
+    LDA #0
+    STA mv_brow
+    STA mv_ccr
+    STA mv_bst
+    STA mv_dosw
+    STA mv_swd
+    LDA #25
+    STA mv_bend
+    STA mv_cce
+    JSR mv_build
+    JSR mv_cols
+    LDA mv_cs
+    ORA #$10
+    STA $D018
+    JSR mv_setf
+    LDA #$3C
+    STA mv_bhi
+    JMP mv_sprites
+
+; mv_max,X = A (borrow: 0) * 8
+mv_mset:
+    BCS mm_pos
+    LDA #0
+mm_pos:
+    STA mv_max,X
+    LDA #0
+    STA mv_max+1,X
+    ASL mv_max,X
+    ROL mv_max+1,X
+    ASL mv_max,X
+    ROL mv_max+1,X
+    ASL mv_max,X
+    ROL mv_max+1,X
+    RTS
+
+; mv_req,X: below 0 -> 0, above mv_max,X -> it
+mv_clamp:
+    LDA mv_req+1,X
+    BMI mc_zero
+    CMP mv_max+1,X
+    BCC mc_ok
+    BNE mc_set
+    LDA mv_req,X
+    CMP mv_max,X
+    BCC mc_ok
+mc_set:
+    LDA mv_max,X
+    STA mv_req,X
+    LDA mv_max+1,X
+    STA mv_req+1,X
+    RTS
+mc_zero:
+    LDA #0
+    STA mv_req,X
+    STA mv_req+1,X
+mc_ok:
+    RTS
+
+; C = 1 while the raster is at line 250 or past 255
+mv_inwin:
+    LDA $D011
+    BMI iw_y
+    LDA $D012
+    CMP #250
+    RTS
+iw_y:
+    SEC
+    RTS
+
+mv_sprites:
+    LDX #7
+mp_s:
+    LDA $07F8,X
+    STA $3FF8,X
+    DEX
+    BPL mp_s
+    RTS
+
+mv_scam:
+    LDX #3
+sc_l:
+    LDA mv_w,X
+    STA mv_cam,X
+    DEX
+    BPL sc_l
+    RTS
+
+; w = the position asked for, then its cells
+mv_rtow:
+    LDX #3
+rw_l:
+    LDA mv_req,X
+    STA mv_w,X
+    DEX
+    BPL rw_l
+    BMI mv_cells
+
+; w += the speed (signed), clamped; then its cells
+mv_step:
+    LDX #0
+    LDA mv_vx
+    JSR mv_addc
+    LDX #2
+    LDA mv_vy
+    JSR mv_addc
+mv_cells:
+    LDX #2
+ce_l:
+    LDA mv_w+1,X
+    STA mv_tv
+    LDA mv_w,X
+    LSR mv_tv
+    ROR A
+    LSR mv_tv
+    ROR A
+    LSR mv_tv
+    ROR A
+    STA mv_nc,X
+    DEX
+    DEX
+    BPL ce_l
+    RTS
+
+; mv_w,X += A (signed), between 0 and mv_max,X
+mv_addc:
+    STA mv_tv
+    TAY
+    BEQ ad_r
+    BPL ad_pos
+    CLC
+    LDA mv_w,X
+    ADC mv_tv
+    STA mv_w,X
+    LDA mv_w+1,X
+    ADC #$FF
+    STA mv_w+1,X
+    BPL ad_r
+    LDA #0
+    STA mv_w,X
+    STA mv_w+1,X
+    RTS
+ad_pos:
+    CLC
+    LDA mv_w,X
+    ADC mv_tv
+    STA mv_w,X
+    LDA mv_w+1,X
+    ADC #0
+    STA mv_w+1,X
+    CMP mv_max+1,X
+    BCC ad_r
+    BNE ad_set
+    LDA mv_w,X
+    CMP mv_max,X
+    BCC ad_r
+ad_set:
+    LDA mv_max,X
+    STA mv_w,X
+    LDA mv_max+1,X
+    STA mv_w+1,X
+ad_r:
+    RTS
+
+; XSCROLL / YSCROLL = 7 - (position and 7), 38 columns / 24 rows
+mv_setf:
+    LDA mv_cam
+    AND #7
+    EOR #7
+    STA mv_tv
+    LDA $D016
+    AND #$F0
+    ORA mv_tv
+    STA $D016
+    LDA mv_cam+2
+    AND #7
+    EOR #7
+    STA mv_tv
+    LDA $D011
+    AND #$70
+    ORA mv_tv
+    STA $D011
+    RTS
+
+; the hidden screen for the cell of w, one half a call
+mv_want:
+    LDA mv_bst
+    BEQ wc_new
+    LDA mv_tx
+    CMP mv_nc
+    BNE wc_new
+    LDA mv_ty
+    CMP mv_nc+2
+    BNE wc_new
+    LDA mv_bst
+    CMP #2
+    BEQ wc_r
+    LDA #13
+    STA mv_brow
+    LDA #25
+    STA mv_bend
+    JSR mv_build
+    LDA #2
+    STA mv_bst
+    RTS
+wc_new:
+    LDA mv_nc
+    STA mv_tx
+    STA mv_vwx
+    LDA mv_nc+2
+    STA mv_ty
+    STA mv_nxy
+    LDA #0
+    STA mv_brow
+    LDA #13
+    STA mv_bend
+    JSR mv_build
+    LDA #1
+    STA mv_bst
+wc_r:
+    RTS
+
+; rows mv_brow .. mv_bend - 1 of the hidden screen
+mv_build:
+    LDA mv_brow
+    CMP mv_bend
+    BEQ bd_r
+    TAY
+    LDA mv_m40l,Y
+    STA mv_dl
+    CLC
+    LDA mv_m40h,Y
+    ADC mv_bhi
+    STA mv_dh
+    TYA
+    CLC
+    ADC mv_nxy
+    TAX
+    LDY #0
+    JSR mv_row
+    INC mv_brow
+    JMP mv_build
+bd_r:
+    RTS
+
+; colour RAM rows mv_ccr .. mv_cce - 1 (none without colours)
+mv_cols:
+    LDA rt_map+3
+    BEQ co_r
+co_l:
+    LDY mv_ccr
+    LDA mv_m40l,Y
+    STA mv_dl
+    CLC
+    LDA mv_m40h,Y
+    ADC #$D8
+    STA mv_dh
+    TYA
+    CLC
+    ADC mv_nxy
+    TAX
+    LDY #2
+    JSR mv_row
+    INC mv_ccr
+    LDA mv_ccr
+    CMP mv_cce
+    BNE co_l
+co_r:
+    RTS
+
+; 40 bytes of map row X from column mv_vwx (Y = 0 the characters, 2 the colours) to mv_dl / mv_dh
+mv_row:
+    LDA rt_map,Y
+    STA mr_src+1
+    LDA rt_map+1,Y
+    STA mr_src+2
+    STX T0              ; + X * width
+    LDA rt_map+4
+    STA T1
+    LDA #0
+    LDX #8
+    LSR T0
+mr_m:
+    BCC mr_n
+    CLC
+    ADC T1
+mr_n:
+    ROR A
+    ROR T0
+    DEX
+    BNE mr_m
+    TAX
+    CLC
+    LDA T0
+    ADC mr_src+1
+    STA mr_src+1
+    TXA
+    ADC mr_src+2
+    STA mr_src+2
+    CLC
+    LDA mr_src+1
+    ADC mv_vwx
+    STA mr_src+1
+    BCC mr_d
+    INC mr_src+2
+mr_d:
+    LDA mv_dl
+    STA mr_dst+1
+    LDA mv_dh
+    STA mr_dst+2
+    LDY #39
+mr_src:
+    LDA $FFFF,Y
+mr_dst:
+    STA $FFFF,Y
+    DEY
+    BPL mr_src
+    RTS
+
+mv_m40l:
+    .byte 0, 40, 80, 120, 160, 200, 240, 24, 64, 104, 144, 184, 224, 8, 48, 88, 128, 168, 208, 248
+    .byte 32, 72, 112, 152, 192
+mv_m40h:
+    .byte 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3
 
 ; reu stash / fetch / swap c64, bank, offset, length. The IDE keeps its things in REU banks 0-5
 ; and 7, so the program's banks 0-7 are banks 8-15 on a REU of 1 MB or more, and bank 6 (the one
