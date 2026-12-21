@@ -134,6 +134,7 @@ GETIN  = $FFE4
     JMP s_recte         ; $08FF
     JMP s_rectx         ; $0902
     JMP s_circle        ; $0905
+    JMP s_wait          ; $0908
 
 rt_init:
     TSX
@@ -937,6 +938,21 @@ ga_loop:
     BPL ga_loop
     RTS
 
+; wait n: n changes of the raster line
+s_wait:
+    JSR pop
+    TAX
+    BEQ wt_done
+wt_line:
+    LDA $D012
+wt_same:
+    CMP $D012
+    BEQ wt_same
+    DEX
+    BNE wt_line
+wt_done:
+    RTS
+
 ; ---------------------------------------------------------------- sound
 ; voice ARGL (0-2) -> Y = its register offset (0, 7, 14)
 voice:
@@ -1041,8 +1057,10 @@ spr_n:
     LDA ARGL
     AND #7
     TAX
-    LDA bits_hi,X
+    LDA bits_lo,X
     RTS
+bits_lo:
+    .byte $01, $02, $04, $08, $10, $20, $40, $80
 
 ; sprite n, x, y [, address]
 s_sprite:
@@ -1466,12 +1484,15 @@ gl_go:
     LDA ERRH
     ROL A
     STA E2H
-    SEC
+    SEC                 ; x steps when e2 + |dy| > 0 (like ub's line)
     LDA E2L
     SBC DYL
+    STA T0
     LDA E2H
     SBC DYH
     BMI gl_nox
+    ORA T0
+    BEQ gl_nox
     CLC
     LDA ERRL
     ADC DYL
@@ -1492,12 +1513,15 @@ gl_xdec:
 gl_xd:
     DEC GXL
 gl_nox:
-    SEC
+    SEC                 ; y steps when e2 < dx
     LDA DXL
     SBC E2L
+    STA T0
     LDA DXH
     SBC E2H
-    BMI gl_loop
+    BMI gl_back
+    ORA T0
+    BEQ gl_back
     CLC
     LDA ERRL
     ADC DXL
@@ -1509,6 +1533,7 @@ gl_nox:
     LDA GY
     ADC SY
     STA GY
+gl_back:
     JMP gl_loop
 
 ; rect [erase | xor] x1, y1, x2, y2: the four edges, every pixel once

@@ -1746,3 +1746,18 @@ fn word_assign_reads_its_target_on_the_right() {
     let src = "var w: word = 2\nvar k: word = 7\nw = 0 - w\nprint w\nw = 5 * k - w\nprint w\nw = w - k * 2\nprint w\n";
     assert_eq!(run_src(src).output(), "65534\r37\r23\r");
 }
+
+/// rect, circle and paint call the plot helper: it is there without a `plot` in the program
+/// (they called $0000 before).
+#[test]
+fn rect_circle_paint_without_plot() {
+    use ultimate_basic::compiler::{compile, CompileOptions};
+    for src in ["graphics on\ngcls\nrect 10, 10, 30, 20\n", "graphics on\ngcls\ncircle 50, 50, 10\n",
+                "graphics on\ngcls\nrect 0, 0, 20, 20\npaint 5, 5\n"] {
+        let r = compile(src, &CompileOptions::default());
+        assert!(r.errors.is_empty(), "{:?}", r.errors);
+        let mut cpu = Cpu::new(&r.prg);
+        cpu.run(50_000_000);
+        assert!(cpu.mem[0x2000..0x3F40].iter().any(|&b| b != 0), "{src}: nothing drawn");
+    }
+}

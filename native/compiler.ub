@@ -7,7 +7,8 @@ include "gen.ub"
 include "defs.ub"
 
 # Memory of the compiler (the swapper saves $0002-$CFFF before it runs and restores it after):
-#   $0801-$87FF  the compiler's first part (UB64C)    $C000-$C0FF its variables
+#   $0801-$82FF  the compiler's first part (UB64C)    $C000-$C0FF its variables
+#   $8300-$87FF  its third part (the subs after "org CHI_MID"), fetched from UB64HELP at the start
 #   $C100-$CAFF  its second part (the subs after "org $C100"), fetched from UB64HELP at the start
 #   $CB00-$CBEF  RL_USEDE, $CBF0 CE_*
 #   $B000-$BFFF  symbols, tokens, fix-ups, blocks while compiling; then, for linking, rtlink.bin
@@ -686,6 +687,10 @@ sub open_marker(m, a8)
 end
 
 sub builtin(f, cnt)
+  if tab_find(f) != 0 then
+    tab_call(te, cnt)
+    return
+  end
   if f == K_RND then
     if cnt == 0 then
       emit($A9)
@@ -852,8 +857,8 @@ sub expr()
       id_operand()
     elseif ct == T_KW then
       k = cv
-      if k == K_TRUE or k == K_FALSE then
-        if k == K_TRUE then
+      if k == K_TRUE or k == K_FALSE or k == K_ON or k == K_OFF then
+        if k == K_TRUE or k == K_ON then
           operand(1, 1)
         else
           operand(1, 0)
@@ -867,6 +872,13 @@ sub expr()
           if expect == 0 then error(M_SYNTAX)
           builtin(k, 0)
           expect = 0
+        else
+          error(M_SYNTAX)
+        end
+      elseif tab_find(k) != 0 then
+        adv()
+        if is_op(40) then
+          open_marker(31, k)
         else
           error(M_SYNTAX)
         end
@@ -1181,6 +1193,8 @@ sub close_block()
     close_for()
   elseif k == B_SUB then
     close_sub()
+  elseif k == B_SPRDEF then
+    sprdef_end()
   elseif k == B_DO then
     error(M_LOOP)
   elseif k == B_REPEAT then
@@ -2117,7 +2131,7 @@ sub stmt()
     return
   end
   if ct != T_KW then
-    error(M_SYNTAX)
+    stmt_other()
     return
   end
   k = cv
@@ -2242,8 +2256,9 @@ sub stmt()
       expr_ay()
       jsr(RT_S_RASTER)
     else
-      load_id(tp - 1)
-      error_name(M_NOTSUP)
+      dec tp
+      at_tok()
+      stmt_table()
     end
   elseif k == K_SYS then
     stmt_sys()
@@ -2252,8 +2267,7 @@ sub stmt()
   elseif k == K_CASE then
     stmt_case()
   else
-    load_id(tp)
-    error_name(M_NOTSUP)
+    stmt_table()
   end
 end
 
@@ -2414,6 +2428,7 @@ end
 # the core are where the IDE keeps them. The result goes into the block at RS_BLOCK.
 poke 1, $36
 reu fetch $C100, 5, HELPREU + CHI_HOFF, $0A00   # the compiler's second part (see the memory above)
+reu fetch CHI_MID, 5, HELPREU + CHI_HOFF + $0A00, $8800 - CHI_MID   # and its third part
 speed max
 compile()
 poke RS_ERR, err
@@ -2421,3 +2436,213 @@ poke16 RS_LINE, err_line
 poke RS_NAME, errnm
 poke16 RS_PC, pc_now()
 memcopy ERRNAME, RS_ENAME, 24
+
+
+# ================================================================== the compiler's third part
+# $8300-$87FF (CHI_MID): free while the compiler runs (the IDE's messages are there; the swapper
+# restores them). Fetched from UB64HELP like the second part.
+org CHI_MID
+
+# ------------------------------------------------------------------ sprdef n ... end: a sprite's 63 bytes
+# JMP over them, the bytes at the next 64-byte boundary, then the sprite pointer $07F8 + n. The block
+# keeps the JMP's operand (BAL), the number of bytes (BBL) and n (BX).
+sub stmt_sprdef()
+  adv()
+  w2 = const_expr()
+  if err != 0 then return
+  push_block(B_SPRDEF)
+  if err != 0 then return
+  poke BX + bsp - 1, w2
+  emit($4C)
+  bset(BAL, bsp - 1, pc_now())
+  emit2(0)
+  while (pc_now() and 63) != 0
+    emit(0)
+  wend
+end
+
+# a line that does not start with a keyword or a name: the bytes of a sprdef
+sub stmt_other()
+  if top_block() != B_SPRDEF then
+    error(M_SYNTAX)
+    return
+  end
+  loop
+    w2 = const_val()
+    if err != 0 then return
+    if peek(BBL + bsp - 1) >= 63 then
+      error(M_DATA)
+      return
+    end
+    emit(w2)
+    poke BBL + bsp - 1, peek(BBL + bsp - 1) + 1
+    if is_op(44) == 0 then break
+    adv()
+  end
+end
+
+sub sprdef_end()
+  dec bsp
+  while peek(BBL + bsp) < 64
+    emit(0)
+    poke BBL + bsp, peek(BBL + bsp) + 1
+  wend
+  w = bget(BAL, bsp)
+  patch16(w, pc_now())
+  emit($A9)
+  emit((w + 65) / 64)
+  emit($8D)
+  emit2($07F8 + peek(BX + bsp))
+end
+
+# ================================================================== the compiler's second part
+# From here on the subs are at $C200 (CHI_ORG): build.py puts them at the end of UB64HELP, and the
+# start of the program fetches them (with the table at CTAB) from the REU.
+org CHI_ORG
+
+# ------------------------------------------------------------------ statements and functions of the table
+# CTAB (build.py: TABLE): 7 bytes an entry: three words (keywords; 250 / 251 = the names x / y; 0 =
+# none), the fewest arguments (+ $80: a function), the most, the run-time routine; 0 ends it.
+var te: word = 0            # tab_find's entry
+var tst: word = 0           # the statement's entry (te changes with a function in its arguments)
+var ta = 0
+
+# the entry of the statement at tp (f = 0) or of the function keyword f: its address in te, or 0
+# (assembly: in UB this was 600 bytes)
+const TB_E = $CBF4            # the entry found (word)
+const TB_F = $CBF6            # f
+const TB_P = $CBF7           # tp
+const TB_W = $CBF8            # the word being matched
+const TB_S = $CBF9           # Y saved
+fn tab_find(f): word
+  poke TB_F, f
+  poke TB_P, tp
+  asm {
+    LDX #0
+  tf_loop:
+    LDA CTAB,X
+    BEQ tf_none
+    LDA TB_F
+    BEQ tf_stmt
+    CMP CTAB,X            ; a function: its keyword, and the function flag
+    BNE tf_next
+    LDA CTAB+3,X
+    BMI tf_found
+    BPL tf_next
+  tf_stmt:
+    LDA CTAB+3,X
+    BMI tf_next
+    LDY TB_P
+    LDA CTAB,X
+    JSR tf_tok
+    BNE tf_next
+    INY
+    LDA CTAB+1,X
+    JSR tf_tok
+    BNE tf_next
+    INY
+    LDA CTAB+2,X
+    JSR tf_tok
+    BNE tf_next
+  tf_found:
+    TXA
+    CLC
+    ADC #<CTAB
+    STA TB_E
+    LDA #>CTAB
+    ADC #0
+    STA TB_E+1
+    JMP tf_end
+  tf_next:
+    TXA
+    CLC
+    ADC #7
+    TAX
+    JMP tf_loop
+  tf_none:
+    LDA #0
+    STA TB_E
+    STA TB_E+1
+    JMP tf_end
+  ; token Y against table word A (0: any; 250 / 251: the name x / y; else a keyword): Z = 1 if it matches
+  tf_tok:
+    CMP #0
+    BEQ tt_rts
+    STA TB_W
+    CMP #250
+    BCS tt_xy
+    LDA TT,Y
+    CMP #T_KW
+    BNE tt_no
+    LDA TL,Y
+    CMP TB_W
+  tt_rts:
+    RTS
+  tt_xy:
+    LDA TT,Y
+    CMP #T_ID
+    BNE tt_no
+    LDA TLEN,Y
+    CMP #1
+    BNE tt_no
+    STY TB_S
+    LDA TPOS,Y
+    TAY
+    LDA LBUF,Y
+    LDY TB_S
+    ORA #32
+    CLC
+    ADC #130
+    CMP TB_W
+    RTS
+  tt_no:
+    LDA #1
+    RTS
+  tf_end:
+  }
+  te = peek16(TB_E)
+  return te
+end
+
+# n arguments are on the stack: check them, add the missing optional ones ($FFFF), call the routine
+sub tab_call(e: word, n)
+  if n < (peek(e + 3) and $7F) or n > peek(e + 4) then
+    error(M_ARGS)
+    return
+  end
+  while n < peek(e + 4)
+    emit($A9)
+    emit($FF)
+    emit($A8)
+    jsr(RT_PUSH)
+    inc n
+  wend
+  jsr(peek16(e + 5))
+end
+
+sub stmt_table()
+  if is_kw(K_SPRDEF) then
+    stmt_sprdef()
+    return
+  end
+  if tab_find(0) == 0 then
+    load_id(tp)
+    error_name(M_NOTSUP)
+    return
+  end
+  tst = te
+  adv()
+  if peek(tst + 1) != 0 then adv()
+  if peek(tst + 2) != 0 then adv()
+  ta = 0
+  if at_end() == 0 then
+    loop
+      expr_push()
+      if err != 0 then return
+      inc ta
+      if is_op(44) == 0 then break
+      adv()
+    end
+  end
+  tab_call(tst, ta)
+end

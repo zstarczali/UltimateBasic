@@ -83,18 +83,22 @@ const RT_S_RECT = $08FC
 const RT_S_RECTE = $08FF
 const RT_S_RECTX = $0902
 const RT_S_CIRCLE = $0905
+const RT_S_WAIT = $0908
+const CTAB = $C100
+const CHI_ORG = $C200
+const CHI_MID = $8300
 const RL_NREG = 76
 const RL_REG = $B001
 const RL_ENT = $B429
-const RL_REL = $B47B
-const RL_NREL = 184
+const RL_REL = $B47C
+const RL_NREL = 186
 const RL_INIT = 1
-const RT_NENT = 82
+const RT_NENT = 83
 const RL_MB = 10
 const RL_RSZ = 14
-const RT_CODE = $0908
-const RL_LEN = 2251
-const RL_R0LEN = 263
+const RT_CODE = $090B
+const RL_LEN = 2264
+const RL_R0LEN = 266
 
 # IDE core (core.asm) entries
 const C_INIT = $8800
@@ -162,10 +166,10 @@ const S_NMI_IGNORE = $CC12
 const S_XHI = $CC24
 
 const RL_HOFF = 18112       # rtlink.bin in UB64HELP: after the help lines
-const RT_HOFF = 20363       # rt.bin in UB64HELP: after rtlink.bin
-const CHI_HOFF = 23182      # the compiler's second part in UB64HELP: after rt.bin
-const BUILD_ID = $3FB8
-const BUILD_ID2 = $B9C7
+const RT_HOFF = 20376       # rt.bin in UB64HELP: after rtlink.bin
+const CHI_HOFF = 23236      # the compiler's second part in UB64HELP: after rt.bin
+const BUILD_ID = $972D
+const BUILD_ID2 = $A0A9
 
 # keywords
 const K_VAR = 1
@@ -248,6 +252,33 @@ const K_RESTORE = 77
 const K_GOSUB = 78
 const K_TRUE = 79
 const K_FALSE = 80
+const K_GRAPHICS = 81
+const K_GCLS = 82
+const K_PLOT = 83
+const K_ERASE = 84
+const K_LINE = 85
+const K_RECT = 86
+const K_CIRCLE = 87
+const K_DISPLAY = 88
+const K_ON = 89
+const K_OFF = 90
+const K_SPRITE = 91
+const K_MULTICOLOR = 92
+const K_MULTI = 93
+const K_EXPAND = 94
+const K_PRIORITY = 95
+const K_SPRITE_FRAME = 96
+const K_SPRITE_HIT = 97
+const K_SPRITE_BG_HIT = 98
+const K_BOX_HIT = 99
+const K_SOUND = 100
+const K_SFX = 101
+const K_SID = 102
+const K_VOLUME = 103
+const K_STOP = 104
+const K_SPRDEF = 105
+const K_SPRHIT = 106
+const K_SPRBGHIT = 107
 
 # messages
 const M_SYNTAX = 1

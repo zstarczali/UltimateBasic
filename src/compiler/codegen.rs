@@ -478,6 +478,18 @@ pub(crate) fn assemble_inline_checked(src: &str, base_addr: u16) -> (Vec<u8>, Ve
             continue;
         }
 
+        // "name = value": an equate (the parser puts the program's constants that the block
+        // names in front of it this way)
+        if let Some(eq) = line.find('=') {
+            let name = line[..eq].trim();
+            if !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                if let Some((v, _)) = asm_parse_num(line[eq + 1..].trim()) {
+                    labels.insert(name.to_uppercase(), v);
+                    continue;
+                }
+            }
+        }
+
         // Detect "label:" possibly followed by an instruction on the same line
         let rest = if let Some(cp) = line.find(':') {
             let candidate = line[..cp].trim();
@@ -551,10 +563,21 @@ pub(crate) fn assemble_inline_checked(src: &str, base_addr: u16) -> (Vec<u8>, Ve
             let _is_lo = lab.starts_with('<');
             let is_hi = lab.starts_with('>');
             let key = lab.trim_start_matches(|c| c == '<' || c == '>').trim();
+            // `label+n` / `label-n`
+            let (key, add) = match key.rfind(|c| c == '+' || c == '-') {
+                Some(p) if p > 0 => match asm_parse_num(key[p + 1..].trim()) {
+                    Some((n, _)) => {
+                        let n = n as i32;
+                        (key[..p].trim(), if key.as_bytes()[p] == b'+' { n } else { -n })
+                    }
+                    None => (key, 0),
+                },
+                _ => (key, 0),
+            };
             let target = if key == "*" {
-                base_addr + item.offset
+                (base_addr + item.offset).wrapping_add(add as u16)
             } else if let Some(addr) = labels.get(key) {
-                *addr
+                addr.wrapping_add(add as u16)
             } else {
                 errors.push(format!("asm: undefined label '{key}' ({})", item.mnem.to_uppercase()));
                 0
@@ -16481,9 +16504,15 @@ impl Codegen {
             }
         }
 
-        // Emit plot helper subroutine (once) — needed for direct plot AND for line command
+        // Emit plot helper subroutine (once) — needed for direct plot and for line, circle, rect and
+        // paint, which call it (without a `plot` in the program they used to call $0000)
         let mut plot_helper_addr: Option<u16> = None;
-        if !self.plot_patches.is_empty() || !self.line_patches.is_empty() {
+        if !self.plot_patches.is_empty()
+            || !self.line_patches.is_empty()
+            || !self.circle_patches.is_empty()
+            || !self.rect_patches.is_empty()
+            || !self.paint_patches.is_empty()
+        {
             let addr = self.current_addr();
             plot_helper_addr = Some(addr);
             self.listing_symbol("ub_helper_plot");

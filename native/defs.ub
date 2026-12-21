@@ -104,6 +104,7 @@ const B_REPEAT = 6
 const B_FOR = 7
 const B_SUB = 8
 const B_SELECT = 9
+const B_SPRDEF = 10
 
 const VARBASE = $C000
 const ARRBASE = $C200

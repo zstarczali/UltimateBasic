@@ -1,0 +1,16 @@
+' lines, circles and a frame on the 320 x 200 screen
+var x: word = 0
+var r = 0
+graphics on
+gcls
+display on
+for x = 0 to 319 step 8
+  line 160, 100, x, 0
+  line 160, 100, x, 199
+next
+for r = 10 to 90 step 20
+  circle 160, 100, r
+next
+rect 0, 0, 319, 199
+r = getch()
+graphics off

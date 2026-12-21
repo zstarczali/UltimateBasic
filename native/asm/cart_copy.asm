@@ -10,30 +10,22 @@ REU_CMD = $DF01
     LDX #<msg            ; "LOADING..."
     LDY #>msg
     JSR print
-    ; UB64C -> $0801 -> REU 5:$0801
-    LDA #$01
-    STA st+1
-    LDA #$08
-    STA st+2
-    LDA #C_BANK
-    LDX #C_PAGES
-    JSR copy
+    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:$8801, straight from the cartridge's banks (through
+    ; the RAM they would not fit: UB64C reaches the cartridge's window at $8000)
     LDA #<C_LEN
-    LDX #>C_LEN
+    STA reml
+    LDA #>C_LEN
+    STA remh
+    LDA #C_BANK
     LDY #$08
-    JSR stash
-    ; UB64HELP -> $0801 -> REU 5:$8801
-    LDA #$01
-    STA st+1
-    LDA #$08
-    STA st+2
-    LDA #H_BANK
-    LDX #H_PAGES
-    JSR copy
+    JSR bstash
     LDA #<H_LEN
-    LDX #>H_LEN
+    STA reml
+    LDA #>H_LEN
+    STA remh
+    LDA #H_BANK
     LDY #$88
-    JSR stash
+    JSR bstash
     ; the build id: REU 5:$FFF8
     LDA #<bid
     STA $DF02
@@ -110,20 +102,55 @@ cp_next:
     BNE cp_page
     RTS
 
-; $0801 (A/X = length) to REU bank 5 at Y * 256 + 1
-stash:
-    STA $DF07
-    STX $DF08
-    STY $DF05
-    LDA #$01
+; reml/remh bytes from the cartridge (bank A on, at $8000, 8 KB a bank) to REU bank 5 at Y * 256 + 1
+bstash:
+    STA bank
+    STY dsth
+bs_loop:
+    LDA bank
+    STA $DE00
+    LDA #$00
     STA $DF02
-    STA $DF04
-    LDA #$08
+    LDA #$80
     STA $DF03
+    LDA #$01
+    STA $DF04
+    LDA dsth
+    STA $DF05
     LDA #5
     STA $DF06
+    LDA remh
+    CMP #$20
+    BCC bs_last
+    LDA #$00
+    STA $DF07
+    LDA #$20
+    STA $DF08
     LDA #$90
     STA REU_CMD
+    LDA remh
+    SEC
+    SBC #$20
+    STA remh
+    LDA dsth
+    CLC
+    ADC #$20
+    STA dsth
+    INC bank
+    LDA reml
+    ORA remh
+    BNE bs_loop
+    RTS
+bs_last:
+    LDA reml
+    STA $DF07
+    LDA remh
+    STA $DF08
+    ORA reml
+    BEQ bs_done
+    LDA #$90
+    STA REU_CMD
+bs_done:
     RTS
 
 print:
@@ -140,6 +167,12 @@ pr_done:
     RTS
 
 bank:
+    .byte 0
+reml:
+    .byte 0
+remh:
+    .byte 0
+dsth:
     .byte 0
 npg:
     .byte 0

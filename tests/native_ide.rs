@@ -23,7 +23,11 @@ fn build(file: &str) -> Vec<u8> {
 /// The IDE with a REU and the start disk (the compiler UB64C on it).
 fn machine() -> Cpu {
     static PRGS: std::sync::OnceLock<(Vec<u8>, Vec<u8>)> = std::sync::OnceLock::new();
-    let (ide, comp) = PRGS.get_or_init(|| (build("ide.ub"), build("compiler.ub")));
+    // UB64C: only its first part, as native/build.py writes it (the second part is in UB64HELP)
+    let (ide, comp) = PRGS.get_or_init(|| {
+        let comp = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64c.prg");
+        (build("ide.ub"), std::fs::read(comp).expect("run python native/build.py"))
+    });
     let mut cpu = Cpu::new(ide);
     // RAM the program does not load holds the power-on pattern of a real C64 (VICE: $FF $FF 0 0 0 0 $FF $FF ...),
     // so a byte read before it is written is caught as on the real machine
@@ -160,9 +164,9 @@ fn compiled_program_runs_alone() {
     let mut cpu = Cpu::new(&s.program());
     cpu.run(1_000_000);
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
-    // only the run-time routines the program calls are in it (the whole library is ~1400 bytes;
-    // the BASIC line and the jump table alone are ~170)
-    assert!(s.program().len() < 430, "{} bytes", s.program().len());
+    // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
+    // the BASIC line and the jump table alone are ~270)
+    assert!(s.program().len() < 520, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -566,17 +570,9 @@ function sq(v as word) as word\n  sq = v * v\nend function\n");
 #[ignore]
 fn debug_snippets() {
     for src in [
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\nnext\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\nnext\ng[2] = 1000 : s(1) = -5\n",
-        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\nnext\ng[2] = 1000 : s(1) = -5\nprint t[3]; \" \"; m(2); \" \"; g[2] + 1; \" \"; s(1)\n",
+        "var h = sprite_hit()\nprint h\n",
+        "print sprite_hit()\n",
+        "var h = 0\nh = sprhit()\nprint h\n",
     ] {
         let mut keys = keys_for(src);
         keys.push(F4_COMPILE);
@@ -739,4 +735,114 @@ fn help_pages_show_help_txt() {
             assert_eq!(s.row(r).trim_end(), want, "page {pages}, row {r}");
         }
     }
+}
+
+/// UB64C's program for `src` (compiled with F4 in the IDE).
+fn native_program(src: &str) -> Vec<u8> {
+    let mut keys = keys_for(src);
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    s.program()
+}
+
+/// Runs UB64C's and ub's program for `src`; returns their memories.
+fn both_memories(src: &str) -> (Vec<u8>, Vec<u8>) {
+    let mut n = Cpu::new(&native_program(src));
+    n.run(200_000_000);
+    let r = ultimate_basic::compiler::compile(src, &CompileOptions::default());
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut p = Cpu::new(&r.prg);
+    p.run(200_000_000);
+    (n.mem.to_vec(), p.mem.to_vec())
+}
+
+/// The bitmap UB64C draws ($E000) is the one ub draws ($2000).
+fn same_bitmap_as_pc(src: &str) {
+    let (n, p) = both_memories(src);
+    let nb = &n[0xE000..0xE000 + 8000];
+    let pb = &p[0x2000..0x2000 + 8000];
+    let diff: Vec<usize> = (0..8000).filter(|&i| nb[i] != pb[i]).collect();
+    assert!(diff.is_empty(), "{} bytes differ, first at +{:#x}: {:02x} vs {:02x}; set: {} vs {}", diff.len(), diff[0],
+        nb[diff[0]], pb[diff[0]], nb.iter().map(|b| b.count_ones()).sum::<u32>(), pb.iter().map(|b| b.count_ones()).sum::<u32>());
+    assert!(nb.iter().any(|&b| b != 0), "nothing drawn");
+}
+
+#[test]
+fn ub64_graphics_like_pc() {
+    same_bitmap_as_pc("graphics on\ngcls\nplot 0, 0\nplot 319, 199\nplot 160, 100\nplot erase 160, 100\nplot xor 5, 5\n");
+    same_bitmap_as_pc("graphics on\ngcls\nrect 10, 10, 300, 190\nrect 20, 20, 20, 30\ncircle 160, 100, 50\ncircle 10, 10, 30\n");
+    same_bitmap_as_pc("graphics on\ngcls\nline 0, 0, 319, 199\nline 319, 0, 0, 199\nline 5, 100, 300, 101\nline 100, 3, 101, 190\n");
+    same_bitmap_as_pc("graphics on\ngcls\nvar x: word = 0\nfor x = 0 to 319 step 7\nline 160, 100, x, 0\nnext\nline xor 0, 50, 319, 50\nrect erase 150, 90, 170, 110\n");
+}
+
+#[test]
+fn ub64_sprites_and_sound_like_pc() {
+    let src = "sprite 0, 300, 50, $2000\nsprite 3, 24, 229\nsprite on 0\nsprite on 3\nsprite off 3\n\
+               sprite color 0, 7\nsprite multicolor 0, on\nsprite expand x 0, on\nsprite expand y 3, on\n\
+               sprite priority 0, on\nsprite expand y 3, off\nsprite_frame 1, $2040\nsprite_frame 2, $2000, 3\n\
+               print box_hit(0, 0, 10, 10, 5, 5, 20, 20); box_hit(0, 0, 10, 10, 11, 0, 20, 20)\n\
+               sound 0, $1CAD, 2\nsfx 1, $2000, 25\nsfx 2, 500, 3, 128\nsid volume 9\n";
+    let (n, p) = both_memories(src);
+    assert_eq!(&n[0xD000..0xD02F], &p[0xD000..0xD02F], "VIC");
+    assert_eq!(&n[0x07F8..0x0800], &p[0x07F8..0x0800], "sprite pointers");
+    for r in [0x00, 0x01, 0x04, 0x05, 0x06, 0x07, 0x08, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x12, 0x13, 0x14, 0x18] {
+        assert_eq!(n[0xD400 + r], p[0xD400 + r], "SID register $D4{:02X}", r);
+    }
+    same_as_pc("var h = sprite_hit()\nprint box_hit(0, 0, 10, 10, 5, 5, 20, 20); box_hit(0, 0, 10, 10, 11, 0, 20, 20)\nh = sprbghit()\n");
+}
+
+#[test]
+#[ignore]
+fn debug_graphics() {
+    for src in std::env::var("SRC").unwrap().split("|") {
+        let src = src.replace("\\n", "\n");
+        let prg = if std::env::var("PC").is_ok() {
+            ultimate_basic::compiler::compile(&src, &CompileOptions::default()).prg
+        } else {
+            native_program(&src)
+        };
+        let mut n = Cpu::new(&prg);
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| n.run(200_000_000)));
+        println!("{:?} => {}", src, if r.is_ok() { "ok" } else { "CRASH" });
+    }
+}
+
+#[test]
+#[ignore]
+fn debug_bitmap() {
+    for src in std::env::var("SRC").unwrap().split("|") {
+        let src = src.replace("\\n", "\n");
+        let (n, p) = both_memories(&src);
+        let nb = &n[0xE000..0xE000 + 8000];
+        let pb = &p[0x2000..0x2000 + 8000];
+        let px = |b: &[u8], x: usize, y: usize| b[(y / 8) * 320 + (x & !7) + (y & 7)] & (0x80 >> (x & 7)) != 0;
+        let mut d = vec![];
+        for y in 0..200 { for x in 0..320 { if px(nb, x, y) != px(pb, x, y) { d.push((x, y, px(nb, x, y))); } } }
+        println!("{:?} => {} differ: {:?}", src, d.len(), &d[..d.len().min(16)]);
+    }
+}
+
+#[test]
+fn ub64_sprdef_like_pc() {
+    let src = "sprdef 2\n%11110000, $0F, 255\n1, 2\nend\nsprdef 5\nend\nsprite 2, 100, 100\nprint 7\n";
+    let (n, p) = both_memories(src);
+    for (spr, want) in [(2usize, vec![0xF0u8, 0x0F, 0xFF, 1, 2]), (5, vec![])] {
+        let na = n[0x07F8 + spr] as usize * 64;
+        let pa = p[0x07F8 + spr] as usize * 64;
+        assert_eq!(&n[na..na + 63], &p[pa..pa + 63], "sprite {spr}");
+        let mut full = want.clone();
+        full.resize(63, 0);
+        assert_eq!(&n[na..na + 63], &full[..], "sprite {spr}");
+    }
+    same_as_pc(src);
+}
+
+/// A program that draws with `graphics on` / `gcls` and ends: the IDE comes back and works.
+#[test]
+fn ide_comes_back_after_graphics() {
+    let mut keys = keys_for("graphics on\ngcls\nline 0, 0, 319, 199\nvar k = getch()\ngraphics off\nprint 42\n");
+    keys.extend([F3_RUN, b' ', b' ', F3_RUN, b' ', b' ']);
+    let s = Session::run(keys);
+    assert_eq!(s.output(), "42\r42\r", "status: {}", s.status());
 }

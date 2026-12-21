@@ -752,8 +752,8 @@ impl Lexer {
             "open" => Token::Open,
             "close" => Token::Close,
             "sprite" => Token::Sprite,
-            "sprhit" => Token::SpriteHit,
-            "sprbghit" => Token::SpriteBgHit,
+            "sprhit" | "sprite_hit" => Token::SpriteHit, // (the manual's names, too)
+            "sprbghit" | "sprite_bg_hit" => Token::SpriteBgHit,
             "sprite_x" => Token::SpriteX,
             "sprite_y" => Token::SpriteY,
             "box_hit" => Token::BoxHit,

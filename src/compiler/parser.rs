@@ -3484,8 +3484,21 @@ impl Parser {
                 Some(Stmt::AsmBytes(bytes))
             }
             Token::AsmSource(src, _) => {
-                // asm { ... } block: raw source captured by the lexer, assembled at codegen time
-                let src = src.clone();
+                // asm { ... } block: raw source captured by the lexer, assembled at codegen time.
+                // The constants it names (`const` so far) go in front of it as equates.
+                let lower = src.to_lowercase();
+                let words: std::collections::HashSet<&str> = lower
+                    .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                    .filter(|w| !w.is_empty())
+                    .collect();
+                let mut head: Vec<String> = self
+                    .consts
+                    .iter()
+                    .filter(|(name, _)| words.contains(name.as_str()))
+                    .map(|(name, v)| format!("{} = ${:04X}", name, *v as u16))
+                    .collect();
+                head.sort();
+                let src = if head.is_empty() { src.clone() } else { head.join("\n") + "\n" + src.as_str() };
                 self.advance();
                 Some(Stmt::AsmSource(src))
             }
