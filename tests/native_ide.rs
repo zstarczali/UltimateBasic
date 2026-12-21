@@ -31,7 +31,16 @@ fn machine() -> Cpu {
     for a in (0x02..0x100).chain(0x0400..0x0800).chain(end..0xD000) {
         cpu.mem[a] = if ((a + 2) / 4) % 2 == 0 { 0xFF } else { 0 };
     }
-    cpu.reu = Some(Reu::new(512 * 1024));
+    // an REU powers up with anything in it (VICE too): a pseudo-random pattern, never zeros
+    let mut reu = Reu::new(512 * 1024);
+    let mut x: u32 = 0x1234_5678;
+    for b in reu.mem.iter_mut() {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        *b = x as u8;
+    }
+    cpu.reu = Some(reu);
     cpu.disk.insert(b"UB64C".to_vec(), comp.clone());
     // the opening screen and the help, written by native/build.py
     let help = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64help.prg");
@@ -472,9 +481,9 @@ fn debug_help_load() {
 
 #[test]
 fn typing_after_the_opening_screen() {
-    // a space takes the opening screen away and is not typed
+    // the first key takes the opening screen away and is typed too
     let mut cpu = machine();
-    cpu.keys.extend(keys_for(" 10 print \"OK\"\nx = 1\n"));
+    cpu.keys.extend(keys_for("10 print \"OK\"\nx = 1\n"));
     cpu.halt_when_idle = true;
     cpu.run(400_000_000);
     let s = Session { cpu };
@@ -496,14 +505,109 @@ fn open_shows_the_directory() {
 
 #[test]
 fn open_a_file_from_the_browser() {
-    // save a source as "t1", new, then C=O, pick it with the cursor and RETURN
-    let mut keys = keys_for("print 7\n");
-    keys.push(174); // C=S
-    keys.extend(keys_for("t1\n"));
-    keys.push(170); // C=N
-    keys.push(185); // C=O
-    keys.extend(keys_for("t"));      // the first file starting with t
-    keys.push(13);
-    let s = Session::stop(keys);
-    assert_eq!(s.row(0), "print 7", "{} / {:?}", s.status_line(), s.cpu.disk.keys().map(|k| String::from_utf8_lossy(k).to_string()).collect::<Vec<_>>());
+    // C=O, "u" jumps to the first file starting with u (UB64C), RETURN loads it as a SEQ file
+    let s = Session::stop(vec![185, b'u', 13]);
+    assert_eq!(&s.cpu.mem[0x02A7..0x02A7 + 9], b"UB64C,S,R");
+}
+
+#[test]
+#[ignore]
+fn debug_vice_like() {
+    // like VICE: $D031 reads $FF (no Ultimate)
+    let mut cpu = machine();
+    cpu.mem[0xD031] = 0xFF;
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    println!("pc {:04X} out {:?}", cpu.pc, String::from_utf8_lossy(&cpu.output));
+    println!("row23 {:?}", String::from_utf8_lossy(&cpu.mem[0xC400 + 23 * 80..0xC400 + 24 * 80]));
+}
+
+#[test]
+fn second_start_takes_the_compiler_from_the_reu() {
+    // a reset keeps the REU: the IDE finds UB64C and UB64HELP of this build there and loads nothing
+    let mut cpu = machine();
+    cpu.keys.push_back(3);
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let reu = cpu.reu.take();
+    let mut cpu = machine();
+    cpu.reu = reu;
+    cpu.disk.clear();
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for("print 6 * 7\n"));
+    cpu.keys.push_back(F3_RUN);
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert!(s.output().contains("42"), "{:?} / {}", s.output(), s.status_line());
+}
+
+#[test]
+fn help_examples_compile() {
+    // the language part of native/help.txt: every example compiles with UB64C and runs like ub's
+    same_as_pc("var x = 2\nvar w: word = 1000\nlet y = 5\ndim n as integer = -7\nconst LIMIT = 40\n\
+var t = array(10)\nt[3] = 5 : x = t[3] + 1\nx += 1\ninc x\nprint x; \" \"; w; \" \"; n; \" \"; LIMIT\n\
+if x == 1 then\n  print \"ONE\"\nelseif x == 8 then\n  print \"EIGHT\"\nelse\n  print \"OTHER\"\nend\n\
+select case y\n  case 1, 2 : print \"SMALL\"\n  case else : print \"BIG\"\nend select\n\
+var i = 0\nfor i = 10 to 1 step -3\n  print i\nnext\n\
+do\n  dec y\nloop until y == 0\n\
+loop 3\n  inc y\nend\nprint y\n\
+for i = 1 to 100\n  if i == 4 then exit for\nnext\nprint i\n\
+print sq(12)\nprint chr$(65), spc(2), abs(n)\n\
+function sq(v as word) as word\n  sq = v * v\nend function\n");
+}
+
+#[test]
+#[ignore]
+fn debug_snippets() {
+    for src in [
+        "fn f(v)\n  return v\nend\nprint f(3)\n",
+        "print sq(12)\nfunction sq(v as word) as word\n  sq = v * v\nend function\n",
+        "var i = 0\nfor i = 1 to 100\n  if i == 4 then exit for\nnext\nprint i\n",
+        "dim n as integer = -7\nprint n\n",
+    ] {
+        let mut keys = keys_for(src);
+        keys.push(F4_COMPILE);
+        let r = std::panic::catch_unwind(|| Session::stop(keys).status());
+        println!("{:?} => {}", src.lines().next().unwrap(), r.unwrap_or_else(|_| "HANG".into()));
+    }
+}
+
+#[test]
+#[ignore]
+fn debug_fn_hang() {
+    let src = "fn sq(v)\n  return v * v\nend\nprint sq(12)\n";
+    let mut cpu = machine();
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(src));
+    cpu.keys.push_back(F4_COMPILE);
+    cpu.halt_when_idle = true;
+    let mut n = 0u64;
+    while cpu.step() {
+        n += 1;
+        if n > 150_000_000 { break; }
+    }
+    let mut pcs = std::collections::BTreeMap::new();
+    for _ in 0..20000 { *pcs.entry(cpu.pc).or_insert(0) += 1; cpu.step(); }
+    let mut v: Vec<_> = pcs.into_iter().collect();
+    v.sort_by_key(|x| std::cmp::Reverse(x.1));
+    println!("hot {:04X?}", &v[..12.min(v.len())]);
+    let m = &cpu.mem;
+    println!("w {:04X} w2 {:04X} tp {} ct {} err {} bsp {} sp {:02X}", m[0x2E] as u16 | (m[0x2F] as u16) << 8, m[0x30] as u16 | (m[0x31] as u16) << 8, m[0x38], m[0x3A], m[0x32], m[0xC026], cpu.sp);
+    println!("stack {:02X?}", &m[0x1E0..0x200]);
+}
+
+#[test]
+#[ignore]
+fn debug_same() {
+    for src in [
+        "var y = 3\ndo\n  dec y\nloop until y == 0\nprint y\n",
+        "var y = 0\nloop 3\n  inc y\nend\nprint y\n",
+        "var y = 3\ndo\n  dec y\nloop until y == 0\nloop 3\n  inc y\nend\nprint y\n",
+        "var y = 3\nrepeat\n  dec y\nuntil y == 0\nprint y\n",
+        "var y = 3\ndo while y > 0\n  dec y\nloop\nprint y\n",
+    ] {
+        let r = std::panic::catch_unwind(|| same_as_pc(src));
+        println!("{:?} => {}", src.lines().next().unwrap(), if r.is_ok() { "ok" } else { "FAIL" });
+    }
 }

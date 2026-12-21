@@ -1727,3 +1727,13 @@ fn word_var_from_peek16_of_itself() {
     assert_eq!((r.mem(0xC010), r.mem(0xC011)), (0x34, 0x12));
     assert_eq!((r.mem(0xC012), r.mem(0xC013)), (0x34, 0x92));
 }
+
+#[test]
+fn const_plus_byte_product_address_is_16_bit() {
+    // `$C240 + r * 20` with r = 13 is $C344: the product must not wrap to 8 bits in an address
+    let r = run_src("var r = 13\npoke $C240 + r * 20, 7\nfill $C100 + r * 20, 2, 9\nvar v = peek($C240 + r * 20)\n");
+    assert_eq!(r.mem(0xC344), 7);
+    assert_eq!((r.mem(0xC204), r.mem(0xC205)), (9, 9));
+    assert_eq!(r.mem(0xC244), 0);
+    assert_eq!(r.byte("v"), 7);
+}

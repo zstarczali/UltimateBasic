@@ -6,7 +6,7 @@
 ;   $0801-$7FFF the editor (ide.ub) or the compiler (compiler.ub, swapped in from REU bank 5)
 ;   $8000 swapper image  $8260 run-time image  $8800-$A0EF this code  $A0F0-$A6FF font
 ;   $A700 cells / LBUF         $A800-$AFFF line table $B000-$BBFF symbols          $BC00 tokens, operators
-;   $BD00-$BEFF fix-ups        $BF00-$BFFF block stack
+;   $BD00-$BEFF fix-ups        $BF00-$BFFF block stack (the compiler's; while the IDE runs: its code)
 ;   $C000-$C0FF spilled variables, $C100-$C3F7 IDE buffers   $C400-$CBCF shadow text (80 x 25)   $CC00-$CFFF swapper (image at $8000)
 ;   $D000 colours (RAM under the I/O, written with the I/O banked out)   $E000 bitmap (VIC bank 3)
 ; REU: banks 0-1 source lines (1024 slots of 128 bytes), 2 program, 3 IDE snapshot, 4 file buffer, 7 recovery.
@@ -1931,7 +1931,7 @@ load_meta:
     STA RADR+1
     STA RLEN
     STA R0
-    LDA #$BE
+    LDA #$C1             ; the IDE buffers at $C100 (free at the start)
     STA RC64+1
     LDA #7
     STA RBANK
@@ -1941,18 +1941,18 @@ load_meta:
     JSR reu_go
     LDX #3
 lm_sig:
-    LDA $BE00+SIG-$A700,X
+    LDA $C100+SIG-$A700,X
     CMP sig_text,X
     BNE lm_none
     DEX
     BPL lm_sig
-    LDA $BE00+LCOUNT-$A700
+    LDA $C100+LCOUNT-$A700
     STA LCOUNT
-    LDA $BE00+LCOUNT-$A700+1
+    LDA $C100+LCOUNT-$A700+1
     STA LCOUNT+1
     LDX #18
 lm_fn:
-    LDA $BE00+FNLEN-$A700,X
+    LDA $C100+FNLEN-$A700,X
     STA FNLEN,X
     DEX
     BPL lm_fn

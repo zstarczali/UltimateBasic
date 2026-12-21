@@ -3883,8 +3883,9 @@ impl Codegen {
     fn split_const_plus_byte(&self, expr: &Expr) -> Option<(u16, Expr)> {
         match expr {
             Expr::BinOp(l, BinOp::Add, r) => match (l.as_ref(), r.as_ref()) {
+                // a product / shift can pass 255 (`BOXBUF + r * 20`): that goes to the 16-bit path
                 (Expr::Number(n), e) | (e, Expr::Number(n))
-                    if !self.can_be_word_result(e) && !self.is_real_expr(e) =>
+                    if !self.can_be_word_result(e) && !self.is_real_expr(e) && !Self::has_mul_or_shl(e) =>
                 {
                     Some((*n as u16, e.clone()))
                 }

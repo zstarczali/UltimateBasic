@@ -227,7 +227,7 @@ for _op in range(256):
             OPLEN[_op] = 1
 
 
-RTLINK = 0x7800      # rtlink.bin in the compiler (ub64c), see rt_link in compiler.ub
+RTLINK = 0x7A00      # rtlink.bin in the compiler (ub64c), see rt_link in compiler.ub
 
 
 def rt_link_data(vma_exe, rt, rsyms):
@@ -392,6 +392,15 @@ def main():
         sys.exit("stub.asm: xfer's REU address code not found")
     g.append("const S_XHI = $%04X" % (0xCC00 + xi + 6))
     g.append("")
+    # the IDE keeps UB64C and UB64HELP in REU bank 5 across a reset: this id (from their sources) at
+    # $FFFC-$FFFF of the bank says that they are there and of this build
+    import zlib
+    bid = 0
+    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", os.path.join("asm", "rt.asm")):
+        bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
+    g.append("const BUILD_ID = $%04X" % (bid & 0xFFFF))
+    g.append("const BUILD_ID2 = $%04X" % (bid >> 16))
+    g.append("")
     g.append("# keywords")
     for i, kw in enumerate(KEYWORDS):
         g.append("const K_%s = %d" % (kw.replace("$", "S").upper(), i + 1))
@@ -403,7 +412,7 @@ def main():
 
     # splash.txt + help.txt -> ub64help.prg ($0801 like every file loadc loads; the IDE keeps it in
     # REU bank 5 at $8801, above the compiler): 11 rows of 40 characters of the opening screen, the number of help lines (word)
-    # at 440, the help lines from 512, 80 characters each
+    # at 440, the texts of texts.txt from 512, the help lines from 5632, 80 characters each
     sp = open(os.path.join(HERE, "splash.txt"), encoding="utf-8").read().splitlines()
     if len(sp) > 11 or any(len(l) > 40 for l in sp):
         sys.exit("splash.txt: at most 11 lines of 40 characters")
@@ -412,13 +421,26 @@ def main():
         hb[i * 40:i * 40 + len(line)] = line.encode("ascii")
     hl = open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines()
     hb += len(hl).to_bytes(2, "little") + bytes(70)
+    # 512: 64 texts of 80 characters, byte 79 = the length: menu items 1-47, messages 200-215 at 48-63
+    tx = bytearray(b" " * (64 * 80))
+    for line in open(os.path.join(HERE, "texts.txt"), encoding="utf-8").read().splitlines():
+        if not line or line.startswith("#"):
+            continue
+        num, text = line.split(" ", 1)
+        num = int(num)
+        k = num if num < 48 else num - 152
+        if not 0 <= k < 64 or len(text) > 79:
+            sys.exit("texts.txt: bad line: " + line)
+        tx[k * 80:k * 80 + len(text)] = text.encode("ascii")
+        tx[k * 80 + 79] = len(text)
+    hb += tx
     for line in hl:
         if len(line) > 80:
             sys.exit("help.txt: a line over 80 characters: " + line)
         hb += line.encode("ascii").ljust(80, b" ")
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
-    if len(hb) > 0x77FE:   # REU bank 5 from $8801
+    if len(hb) > 0x77F0:   # REU bank 5 from $8801 to below the build id at $FFF8
         sys.exit("ub64help.prg is too long")
 
     ub = find_ub()
@@ -440,8 +462,8 @@ def main():
             code_end = max(a for a in code if a < 0x8000)
             high = [a for a in code if a >= 0xB000]
             print("editor code ends $%04X, $B000-$%04X" % (code_end, max(high) if high else 0xB000))
-            if high and max(high) >= 0xBDF0:
-                sys.exit("the editor's code at $B000 reaches load_meta's page at $BE00")
+            if high and max(high) >= 0xBFF0:
+                sys.exit("the editor's code at $B000 reaches $C000")
             if code_end >= 0x7FF0:
                 sys.exit("the editor's code reaches the stub at $8000")
             spill = [int(a, 16) for a in re.findall(r"RAM:\$([0-9A-F]{4})", r.stdout)]

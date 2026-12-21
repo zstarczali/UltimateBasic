@@ -5,7 +5,7 @@
 
 include "gen.ub"
 include "defs.ub"
-incbin "asm/rtlink.bin", $7800
+incbin "asm/rtlink.bin", $7A00
 
 const RL_USEDE = $7F00      # 1 per jump-table entry the program calls
 const RL_BASE = $7F40       # new address of every region (word)
@@ -1105,16 +1105,18 @@ sub close_for()
 end
 
 sub close_sub()
-  n = bsp - 1
-  if peek(BX + n) == 1 then
-    emit($A9)
-    emit(0)
-    emit($A8)
-    jsr(RT_PUSH)
-  end
+  if peek(BX + bsp - 1) == 1 then fn_result()
+  n = bsp - 1                  # (fn_result changes n)
   emit($60)
   chain_patch(bget(BAL, n), pc_now())
   dec bsp
+  fsym = 255
+end
+
+# a function's value without return: what was assigned to its name (FUNCTION f ... f = x)
+sub fn_result()
+  load_var(fvar)
+  jsr(RT_PUSH)
 end
 
 sub close_select()
@@ -1211,6 +1213,9 @@ sub set_signed(x, kind)
   if kind >= 16 then set_si(x, 1)
 end
 
+var dk = 0                  # stmt_var: the type and name over the initial value
+var dn = 0
+
 sub stmt_var(isdim)
   adv()
   while err == 0
@@ -1258,11 +1263,13 @@ sub stmt_var(isdim)
             k = S_BYTE
             if big_number() then k = S_WORD
           end
+          dk = k                     # (the expression changes k)
+          dn = ntp
           expr_ay()
           if err != 0 then return
-          load_id(ntp)
-          s = decl_var(k and 15)
-          set_signed(s, k)
+          load_id(dn)
+          s = decl_var(dk and 15)
+          set_signed(s, dk)
           store_var(s)
         end
       else
@@ -1301,6 +1308,8 @@ end
 
 var pnl = 0
 
+var pk = 0                  # stmt_print: chr$ or spc
+
 sub stmt_print()
   adv()
   pnl = 1
@@ -1326,12 +1335,12 @@ sub stmt_print()
       emit(0)
       adv()
     elseif is_kw(K_CHRS) or is_kw(K_SPC) then
-      k = cv
+      pk = cv                    # (the expression changes k)
       adv()
       need_op(40)
       expr_ay()
       need_op(41)
-      if k == K_CHRS then
+      if pk == K_CHRS then
         jsr($FFD2)
       else
         jsr(RT_S_SPC)
@@ -1371,6 +1380,7 @@ sub stmt_if()
     push_block(B_IF)
   else
     push_block(B_IF1)
+    if1 = 1                    # the statement after THEN follows on this line
   end
   bset(BAL, bsp - 1, w2)
 end
@@ -1397,18 +1407,18 @@ sub stmt_else(withcond)
 end
 
 sub stmt_while()
-  w2 = pc_now()
+  fsl = pc_now()               # (the expression may change w2)
   adv()
   expr()
   if err != 0 then return
   sa = cond_false()
   push_block(B_WHILE)
-  bset(BAL, bsp - 1, w2)
+  bset(BAL, bsp - 1, fsl)
   bset(BBL, bsp - 1, sa)
 end
 
 sub stmt_do()
-  w2 = pc_now()
+  fsl = pc_now()               # (the expression may change w2)
   adv()
   sa = 0
   if is_kw(K_WHILE) then
@@ -1421,9 +1431,14 @@ sub stmt_do()
     sa = cond_true()
   end
   push_block(B_DO)
-  bset(BAL, bsp - 1, w2)
+  bset(BAL, bsp - 1, fsl)
   bset(BBL, bsp - 1, sa)
 end
+
+var fs = 0                  # stmt_for: the variable, its limit slot, step, down
+var fsl: word = 0
+var fst: word = 0
+var fdn = 0
 
 sub stmt_for(closer)
   adv()
@@ -1444,11 +1459,12 @@ sub stmt_for(closer)
       return
     end
   end
+  fs = s                       # (the expressions below change s, w2, i and sa)
   adv()
   need_op(61)
   expr_ay()
   if err != 0 then return
-  store_var(s)
+  store_var(fs)
   if is_kw(K_TO) == 0 then
     error(M_EXP_TO)
     return
@@ -1456,27 +1472,27 @@ sub stmt_for(closer)
   adv()
   expr_ay()
   if err != 0 then return
-  w2 = new_slot()
-  store_slot(w2)
-  sa = 1
-  i = 0
+  fsl = new_slot()
+  store_slot(fsl)
+  fst = 1
+  fdn = 0
   if is_kw(K_STEP) then
     adv()
     if is_op(45) then
-      i = 1
+      fdn = 1
       adv()
     end
-    sa = const_val()
-    if sa >= 32768 then
-      sa = 0 - sa
-      i = 1 - i
+    fst = const_val()
+    if fst >= 32768 then
+      fst = 0 - fst
+      fdn = 1 - fdn
     end
   end
   # entry: up: var > limit -> skip; down: var < limit -> skip
-  load_var(s)
+  load_var(fs)
   jsr(RT_PUSH)
-  load_slot(w2)
-  if i == 0 then
+  load_slot(fsl)
+  if fdn == 0 then
     jsr(RT_OP_GT)
   else
     jsr(RT_OP_LT)
@@ -1485,31 +1501,31 @@ sub stmt_for(closer)
   w = cond_true()
   push_block(closer)
   n = bsp - 1
-  poke BV + n, s
-  poke BX + n, i
-  bset(BLL, n, w2)
-  bset(BSL, n, sa)
+  poke BV + n, fs
+  poke BX + n, fdn
+  bset(BLL, n, fsl)
+  bset(BSL, n, fst)
   bset(BBL, n, w)
   bset(BAL, n, pc_now())
 end
 
 sub stmt_loop()
   if top_block() == B_DO then
-    n = bsp - 1
+    lb = bsp - 1               # (the expression changes n)
     adv()
-    chain_patch(bget(BCL, n), pc_now())
+    chain_patch(bget(BCL, lb), pc_now())
     if is_kw(K_WHILE) then
       adv()
       expr()
-      jump_if(1, bget(BAL, n))
+      jump_if(1, bget(BAL, lb))
     elseif is_kw(K_UNTIL) then
       adv()
       expr()
-      jump_if(0, bget(BAL, n))
+      jump_if(0, bget(BAL, lb))
     else
-      jmp(bget(BAL, n))
+      jmp(bget(BAL, lb))
     end
-    chain_patch(bget(BBL, n), pc_now())
+    chain_patch(bget(BBL, lb), pc_now())
     dec bsp
     return
   end
@@ -1545,18 +1561,20 @@ sub stmt_loop()
   emit2(w2)
 end
 
+var lb = 0                  # stmt_until / stmt_loop: the block
+
 sub stmt_until()
   if top_block() != B_REPEAT then
     error(M_UNTIL)
     return
   end
-  n = bsp - 1
-  chain_patch(bget(BCL, n), pc_now())
+  lb = bsp - 1                 # (the expression changes n)
+  chain_patch(bget(BCL, lb), pc_now())
   adv()
   expr()
   if err != 0 then return
-  jump_if(0, bget(BAL, n))
-  chain_patch(bget(BBL, n), pc_now())
+  jump_if(0, bget(BAL, lb))
+  chain_patch(bget(BBL, lb), pc_now())
   dec bsp
 end
 
@@ -1578,16 +1596,18 @@ sub stmt_return()
   adv()
   if in_routine() and peek(BX) == 1 then
     if at_end() then
-      emit($A9)
-      emit(0)
-      emit($A8)
-      jsr(RT_PUSH)
+      fn_result()
     else
       expr_push()
     end
   end
   emit($60)
 end
+
+var fsym = 255              # the function being compiled (its symbol), 255: none
+var fvar = 0                # ... the variable of its value
+var fntp = 0
+var fw2: word = 0
 
 sub stmt_sub(isfn)
   if bsp != 0 then
@@ -1600,8 +1620,9 @@ sub stmt_sub(isfn)
     return
   end
   load_id(tp)
+  fntp = tp
   adv()
-  w2 = jmp_chain(0)
+  fw2 = jmp_chain(0)           # (the parameters below change w2)
   s = sym_find()
   if s == 255 then
     s = sym_add(S_ROUT, 0, 0)
@@ -1651,10 +1672,24 @@ sub stmt_sub(isfn)
     jsr(RT_POP)
     store_var(peek(PLIST + argc))
   wend
+  if isfn == 1 then
+    # the value assigned to the function's name: a word variable "name~", 0 at the start
+    fsym = s
+    load_id(fntp)
+    if peek(IDLEN) > 14 then poke IDLEN, 14
+    poke IDBUF + peek(IDLEN), 126
+    poke IDLEN, peek(IDLEN) + 1
+    fvar = decl_var(S_WORD)
+    emit($A9)
+    emit(0)
+    emit($A8)
+    store_var(fvar)
+    s = fsym
+  end
   push_block(B_SUB)
   poke BV, s
   poke BX, isfn
-  bset(BAL, 0, w2)
+  bset(BAL, 0, fw2)
 end
 
 # call of routine s: (args) or bare args
@@ -1950,6 +1985,7 @@ sub stmt_name()
       store_var(s)
       return
     end
+    if s == fsym then s = fvar   # f = x inside FUNCTION f: the function's value
     k = sk(s)
     if k != S_BYTE and k != S_WORD then
       error_name(M_KIND)
@@ -2087,9 +2123,7 @@ sub stmt()
   elseif k == K_EXIT then
     adv()
     if is_kw(K_FOR) or is_kw(K_DO) or is_kw(K_WHILE) or is_kw(K_LOOP) then
-      tp = tp - 1
-      at_tok()
-      stmt_break(0)
+      stmt_break(0)                # (its adv() takes the for / do / while / loop)
     elseif is_kw(K_SUB) or is_kw(K_FN) or is_kw(K_FUNCTION) then
       stmt_return()
     else
@@ -2165,15 +2199,18 @@ sub stmt()
   end
 end
 
+var if1 = 0                 # 1: the statement was IF c THEN with a statement after it
+
 sub compile_line()
   sys C_GET_LBUF
   lex()
   while err == 0 and ct != T_EOL
+    if1 = 0
     stmt()
     if err != 0 then break
     if is_op(58) then
       adv()
-    elseif ct != T_EOL and is_kw(K_ELSE) == 0 then
+    elseif ct != T_EOL and is_kw(K_ELSE) == 0 and if1 == 0 then
       error(M_SYNTAX)
     end
   wend

@@ -30,6 +30,8 @@ const CHUNK = $C180         # 128 bytes: clipboard transfers
 const FINDB = $C200         # 32: what Find looks for
 const REPLB = $C220         # 32: what Replace puts in
 const HELPREU = $8801       # UB64HELP in REU bank 5, above the compiler
+const TEXTS = 512           # ... its texts: 64 of 80 characters (byte 79: the length)
+const HELPLN = 5632         # ... its help lines, 80 characters each
 const BOXBUF = $C240        # menu box text, 20 characters per row (row 100 + n for put_str)
 # ($C000-$C0FF: variables moved out of the zero page; $C100-$C3F7: these buffers; $C400: the shadow)
 const UREC = $A77C          # undo record: type, line (2), group flag, then LBUF (80)
@@ -107,6 +109,7 @@ var mi = 0
 var fres = 0
 var quit = 0
 var lbk = 5                 # load_bank: the REU bank
+var txok = 0                # 1: UB64HELP (texts, help) is in the REU
 var dp: word = 0
 var ds = 0
 var mr = 0
@@ -325,26 +328,18 @@ sub draw_bar()
 end
 
 # messages of the IDE itself (msg >= 200)
+# status message m (200..) from column c: text 48 + m - 200 of UB64HELP; pcol = the column after it
 sub ui_msg(m, c)
-  if m == 200 then put_str(c, 24, "Not found")
-  if m == 201 then put_str(c, 24, "Nothing to undo")
-  if m == 202 then put_str(c, 24, "Copied")
-  if m == 203 then put_str(c, 24, "The clipboard is empty")
-  if m == 204 then put_str(c, 24, "Replace? Y yes  N no (next)  A all  STOP stop")
-  if m == 205 then put_str(c, 24, "Replaced: ")
-  if m == 206 then put_str(c, 24, "Save the changes? Y yes  N no  STOP cancel")
-  if m == 207 then put_str(c, 24, "No definition found")
-  if m == 208 then put_str(c, 24, "Ultimate Basic 64 IDE 1.0 - F1 menus, F2 help, F3 compile and run")
-  if m == 209 then put_str(c, 24, "Help: cursor keys and F5 / F6 scroll, STOP or F2 returns")
-  if m == 210 then put_str(c, 24, "Ultimate Basic 64 IDE 1.0 - Ultimate Basic 1.7.0 for the C64 and the REU")
-  if m == 211 then put_str(c, 24, "Undone")
-  if m == 212 then put_str(c, 24, "The help (UB64HELP) was not on the start disk")
-  if m == 214 then put_str(c, 24, "Only on an Ultimate 64 (turbo registers on)")
-  if m == 215 then
-    put_str(c, 24, "CPU speed (cursor/RETURN, STOP):      MHz")
-    pcol = c + 33
-  end
+  # before UB64HELP is loaded (or without it) the REU holds anything: only these two
   if m == 213 then put_str(c, 24, "Loading the compiler and the help...")
+  if m == 212 then put_str(c, 24, "UB64HELP is not on the start disk")
+  if txok == 0 then return
+  reu fetch TAILB, 5, HELPREU + TEXTS + (m - 152) * 80, 80
+  pn = peek(TAILB + 79)
+  if pn > 80 - c then pn = 80 - c
+  memcopy TAILB, SHADOW + 24 * 80 + c, pn
+  pcol = c + pn
+  if m == 215 then put_str(c + 37, 24, "MHz")
 end
 
 sub status()
@@ -1420,176 +1415,6 @@ sub do_goto()
   end
 end
 
-# ------------------------------------------------------------------ file browser
-# The disk directory: LOAD "$" into REU bank 4 at $0801 (S_LOADC), then one 20-character entry per
-# file ("NAME             SEQ", ASCII) into bank 4 from DIRREU. Entry 0 is "(type a name)".
-const DIRREU = $8000
-const DROWS = 16            # entries shown at a time
-var dn = 0                  # entries
-var dtop = 0                # first entry shown
-var dsel = 0                # selected entry
-
-# PETSCII of a file name -> the ASCII the editor shows (and name_char turns back)
-fn dir_char(c)
-  if c >= 65 and c <= 90 then return c + 32
-  if c >= 193 and c <= 218 then return c - 128
-  if c < 32 or c > 126 then return 63
-  return c
-end
-
-sub read_dir()
-  dn = 1
-  fill BOXBUF, 20, 32
-  put_str(0, 100, " (type a name)")
-  reu stash BOXBUF, 4, DIRREU, 20
-  poke NAMEBUF, 36                    # "$"
-  n = 1
-  lbk = 4
-  load_bank($08)
-  lbk = 5
-  if w < 32 then return
-  dp = $0801
-  reu fetch TAILB, 4, dp, 4
-  dp = peek16(TAILB)                  # the first line is the disk name
-  while dp != 0 and dn < 140
-    reu fetch TAILB, 4, dp, 40
-    if peek16(TAILB) == 0 then return
-    i = 4
-    while i < 40 and peek(TAILB + i) != 34 and peek(TAILB + i) != 0
-      inc i
-    wend
-    if i >= 40 or peek(TAILB + i) != 34 then return   # "blocks free"
-    inc i
-    fill CHUNK, 20, 32
-    j = 0
-    while i < 40 and peek(TAILB + i) != 34 and j < 16
-      poke CHUNK + j, dir_char(peek(TAILB + i))
-      inc i
-      inc j
-    wend
-    inc i
-    while i < 36 and peek(TAILB + i) == 32
-      inc i
-    wend
-    if i < 37 then
-      poke CHUNK + 17, dir_char(peek(TAILB + i))
-      poke CHUNK + 18, dir_char(peek(TAILB + i + 1))
-      poke CHUNK + 19, dir_char(peek(TAILB + i + 2))
-    end
-    reu stash CHUNK, 4, DIRREU + dn * 20, 20
-    inc dn
-    dp = peek16(TAILB)
-  wend
-end
-
-# one box row: 0 is the title, 1.. the entries from dtop
-sub dir_row(r)
-  if r == 0 then
-    fill BOXBUF, 20, 32
-    put_str(0, 100, " Open: RETURN/STOP")
-  else
-    if dtop + r - 1 < dn then
-      reu fetch BOXBUF + r * 20, 4, DIRREU + (dtop + r - 1) * 20, 20
-    else
-      fill BOXBUF + r * 20, 20, 32
-    end
-  end
-  draw(mby + r)
-end
-
-sub dir_draw()
-  poke UI_BOX_SEL, mby + 1 + dsel - dtop
-  i = 0
-  while i <= DROWS
-    dir_row(i)
-    inc i
-  wend
-end
-
-# the file browser: n > 0 and PBUF = the chosen name, n = 255 to type the name, 0 to cancel
-sub browse()
-  say(M_LOADING)
-  status()
-  read_dir()
-  say(0)
-  status()
-  mbx = 30
-  mby = 2
-  bn = DROWS + 1
-  poke UI_BOX_X0, 15
-  poke UI_BOX_X1, 24
-  poke UI_BOX_Y0, mby
-  poke UI_BOX_Y1, mby + DROWS
-  poke CUR_ROW, 255
-  dsel = 0
-  dtop = 0
-  if dn > 1 then dsel = 1
-  dir_draw()
-  n = 0
-  loop
-    event()
-    ds = dsel
-    if kk == 3 or kk == EV_RCLICK then break
-    if kk == 13 then
-      n = 1
-      break
-    end
-    if kk == EV_CLICK then
-      ch = peek(UI_MY) - 1
-      if peek(UI_MX) < mbx or peek(UI_MX) >= mbx + 20 or ch <= mby or ch > mby + DROWS then break
-      if dtop + ch - mby - 1 < dn then
-        dsel = dtop + ch - mby - 1
-        n = 1
-        break
-      end
-    end
-    if kk == 17 and dsel + 1 < dn then inc dsel
-    if kk == 145 and dsel > 0 then dec dsel
-    if kk == 139 then
-      dsel = dsel + DROWS
-      if dsel >= dn then dsel = dn - 1
-    end
-    if kk == 135 then
-      if dsel > DROWS then
-        dsel = dsel - DROWS
-      else
-        dsel = 0
-      end
-    end
-    ch = key_char(kk)
-    if ch >= 97 and ch <= 122 then
-      # the next file that starts with this letter
-      j = dsel + 1
-      while j != dsel
-        if j >= dn then j = 0
-        reu fetch TAILB, 4, DIRREU + j * 20, 1
-        if peek(TAILB) == ch and j > 0 then
-          dsel = j
-          j = dsel - 1
-        end
-        inc j
-      wend
-    end
-    if dsel != ds then
-      if dsel < dtop then dtop = dsel
-      if dsel >= dtop + DROWS then dtop = dsel - DROWS + 1
-      dir_draw()
-    end
-  end
-  menu_close_box()
-  if n == 1 then
-    if dsel == 0 then
-      n = 255
-    else
-      reu fetch PBUF, 4, DIRREU + dsel * 20, 16
-      n = 16
-      while n > 0 and peek(PBUF + n - 1) == 32
-        dec n
-      wend
-    end
-  end
-end
-
 # ------------------------------------------------------------------ find / replace
 fn lower(c)
   if c >= 65 and c <= 90 then return c + 32
@@ -1811,7 +1636,7 @@ sub help_draw()
   while i < TROWS
     w = htop + i
     if w < hcount then
-      w = w * 80 + HELPREU + 512
+      w = w * 80 + HELPREU + HELPLN
       reu fetch row_addr(i), 5, w, 80
     else
       sys C_FILL_ROW, i
@@ -1887,10 +1712,13 @@ sub splash()
     draw(mby + i)
     inc i
   wend
+  status()
   event()
   if kk >= EV_CLICK then mdown = 1
   menu_close_box()
   poke UI_BOX_W, 20
+  # the key that took the box away also does its job (typing starts with it); not STOP / RETURN
+  if kk != 3 and kk != 13 and kk < EV_CLICK then key(kk)
 end
 
 # ------------------------------------------------------------------ menus
@@ -1919,34 +1747,10 @@ fn menu_cmd(m, it)
 end
 
 # the text of command c at column x of shadow row r (20 characters)
-sub cmd_text(c, x, r)
-  if c == 1 then put_str(x, r, " New          C=N")
-  if c == 2 then put_str(x, r, " Open...      C=O")
-  if c == 3 then put_str(x, r, " Save         C=S")
-  if c == 4 then put_str(x, r, " Save as...")
-  if c == 5 then put_str(x, r, " Save PRG...  C=W")
-  if c == 6 then put_str(x, r, " Quit         C=Q")
-  if c == 11 then put_str(x, r, " Undo         C=Z")
-  if c == 12 then put_str(x, r, " Cut          C=X")
-  if c == 13 then put_str(x, r, " Copy         C=C")
-  if c == 14 then put_str(x, r, " Paste        C=V")
-  if c == 15 then put_str(x, r, " Select all   C=A")
-  if c == 16 then put_str(x, r, " Mark         C=M")
-  if c == 17 then put_str(x, r, " Delete line  C=K")
-  if c == 18 then put_str(x, r, " Indent       C=T")
-  if c == 19 then put_str(x, r, " Unindent     C=U")
-  if c == 21 then put_str(x, r, " Find...      C=F")
-  if c == 22 then put_str(x, r, " Find next    F7")
-  if c == 23 then put_str(x, r, " Find prev.   C=P")
-  if c == 24 then put_str(x, r, " Replace...   C=E")
-  if c == 25 then put_str(x, r, " Go to line   C=G")
-  if c == 26 then put_str(x, r, " Definition   C=D")
-  if c == 31 then put_str(x, r, " Compile      F4")
-  if c == 32 then put_str(x, r, " Compile+run  F3")
-  if c == 33 then put_str(x, r, " Save PRG...  C=W")
-  if c == 34 then put_str(x, r, " CPU speed...")
-  if c == 41 then put_str(x, r, " Help         F2")
-  if c == 42 then put_str(x, r, " About")
+# menu item c: its 20 characters from the texts in UB64HELP (built by build.py from texts.txt)
+sub cmd_text(c, r)
+  if txok == 0 then return
+  reu fetch BOXBUF + r * 20, 5, HELPREU + TEXTS + c * 80, 20
 end
 
 # draw the open menu: a box of rows mby .. mby + bn - 1 at screen column mbx (text column mbx - 6 + hs)
@@ -1955,7 +1759,7 @@ sub menu_draw()
   i = 0
   while i < bn
     fill BOXBUF + i * 20, 20, 32
-    cmd_text(menu_cmd(mopen, i), 0, 100 + i)
+    cmd_text(menu_cmd(mopen, i), i)
     inc i
   wend
   poke UI_BOX_X0, mbx / 2
@@ -2063,8 +1867,178 @@ sub menu_close_box()
   wend
 end
 
-# the routines below go to $B000-$BDFF: the compiler's symbol and token tables, free while the
-# IDE runs (the snapshot in REU bank 3 brings them back after a compile; $BE00 is load_meta's page)
+# ------------------------------------------------------------------ file browser
+# The disk directory: LOAD "$" into REU bank 4 at $0801 (S_LOADC), then one 20-character entry per
+# file ("NAME             SEQ", ASCII) into bank 4 from DIRREU. Entry 0 is "(type a name)".
+const DIRREU = $8000
+const DROWS = 16            # entries shown at a time
+var dn = 0                  # entries
+var dtop = 0                # first entry shown
+var dsel = 0                # selected entry
+
+# PETSCII of a file name -> the ASCII the editor shows (and name_char turns back)
+fn dir_char(c)
+  if c >= 65 and c <= 90 then return c + 32
+  if c >= 193 and c <= 218 then return c - 128
+  if c < 32 or c > 126 then return 63
+  return c
+end
+
+sub read_dir()
+  dn = 1
+  fill BOXBUF, 20, 32
+  put_str(0, 100, " (type a name)")
+  reu stash BOXBUF, 4, DIRREU, 20
+  poke NAMEBUF, 36                    # "$"
+  n = 1
+  lbk = 4
+  load_bank($08)
+  lbk = 5
+  if w < 32 then return
+  dp = $0801
+  reu fetch TAILB, 4, dp, 4
+  dp = peek16(TAILB)                  # the first line is the disk name
+  while dp != 0 and dn < 140
+    reu fetch TAILB, 4, dp, 40
+    if peek16(TAILB) == 0 then return
+    i = 4
+    while i < 40 and peek(TAILB + i) != 34 and peek(TAILB + i) != 0
+      inc i
+    wend
+    if i >= 40 or peek(TAILB + i) != 34 then return   # "blocks free"
+    inc i
+    fill CHUNK, 20, 32
+    j = 0
+    while i < 40 and peek(TAILB + i) != 34 and j < 16
+      poke CHUNK + j, dir_char(peek(TAILB + i))
+      inc i
+      inc j
+    wend
+    inc i
+    while i < 36 and peek(TAILB + i) == 32
+      inc i
+    wend
+    if i < 37 then
+      poke CHUNK + 17, dir_char(peek(TAILB + i))
+      poke CHUNK + 18, dir_char(peek(TAILB + i + 1))
+      poke CHUNK + 19, dir_char(peek(TAILB + i + 2))
+    end
+    reu stash CHUNK, 4, DIRREU + dn * 20, 20
+    inc dn
+    dp = peek16(TAILB)
+  wend
+end
+
+# one box row: 0 is the title, 1.. the entries from dtop
+sub dir_row(r)
+  if r == 0 then
+    fill BOXBUF, 20, 32
+    put_str(0, 100, " Open: RETURN/STOP")
+  else
+    if dtop + r - 1 < dn then
+      reu fetch BOXBUF + r * 20, 4, DIRREU + (dtop + r - 1) * 20, 20
+    else
+      fill BOXBUF + r * 20, 20, 32
+    end
+  end
+  draw(mby + r)
+end
+
+sub dir_draw()
+  poke UI_BOX_SEL, mby + 1 + dsel - dtop
+  i = 0
+  while i <= DROWS
+    dir_row(i)
+    inc i
+  wend
+end
+
+# the file browser: n > 0 and PBUF = the chosen name, n = 255 to type the name, 0 to cancel
+sub browse()
+  say(M_LOADING)
+  status()
+  read_dir()
+  say(0)
+  status()
+  mbx = 30
+  mby = 2
+  bn = DROWS + 1
+  poke UI_BOX_X0, 15
+  poke UI_BOX_X1, 24
+  poke UI_BOX_Y0, mby
+  poke UI_BOX_Y1, mby + DROWS
+  poke CUR_ROW, 255
+  dsel = 0
+  dtop = 0
+  if dn > 1 then dsel = 1
+  dir_draw()
+  n = 0
+  loop
+    event()
+    ds = dsel
+    if kk == 3 or kk == EV_RCLICK then break
+    if kk == 13 then
+      n = 1
+      break
+    end
+    if kk == EV_CLICK then
+      ch = peek(UI_MY) - 1
+      if peek(UI_MX) < mbx or peek(UI_MX) >= mbx + 20 or ch <= mby or ch > mby + DROWS then break
+      if dtop + ch - mby - 1 < dn then
+        dsel = dtop + ch - mby - 1
+        n = 1
+        break
+      end
+    end
+    if kk == 17 and dsel + 1 < dn then inc dsel
+    if kk == 145 and dsel > 0 then dec dsel
+    if kk == 139 then
+      dsel = dsel + DROWS
+      if dsel >= dn then dsel = dn - 1
+    end
+    if kk == 135 then
+      if dsel > DROWS then
+        dsel = dsel - DROWS
+      else
+        dsel = 0
+      end
+    end
+    ch = key_char(kk)
+    if ch >= 97 and ch <= 122 then
+      # the next file that starts with this letter
+      j = dsel + 1
+      while j != dsel
+        if j >= dn then j = 0
+        reu fetch TAILB, 4, DIRREU + j * 20, 1
+        if peek(TAILB) == ch and j > 0 then
+          dsel = j
+          j = dsel - 1
+        end
+        inc j
+      wend
+    end
+    if dsel != ds then
+      if dsel < dtop then dtop = dsel
+      if dsel >= dtop + DROWS then dtop = dsel - DROWS + 1
+      dir_draw()
+    end
+  end
+  menu_close_box()
+  if n == 1 then
+    if dsel == 0 then
+      n = 255
+    else
+      reu fetch PBUF, 4, DIRREU + dsel * 20, 16
+      n = 16
+      while n > 0 and peek(PBUF + n - 1) == 32
+        dec n
+      wend
+    end
+  end
+end
+
+# the routines below go to $B000-$BFFF: the compiler's symbol and token tables, free while the
+# IDE runs (the snapshot in REU bank 3 brings them back after a compile)
 org $B000
 
 # ------------------------------------------------------------------ commands
@@ -2335,6 +2309,14 @@ end
 
 # the compiler (UB64C) into bank 5, the opening screen and the help (UB64HELP) above it
 sub load_compiler()
+  # still in the REU from the last start (bank 5 $FFFC: the build id, $FFF8: the two lengths)?
+  reu fetch TAILB, 5, $FFF8, 8
+  if peek16(TAILB + 4) == BUILD_ID and peek16(TAILB + 6) == BUILD_ID2 and peek16(TAILB) != 0 then
+    poke16 CLEN, peek16(TAILB)
+    w = peek16(TAILB + 2)
+    help_ready()
+    return
+  end
   poke NAMEBUF, 85                # "UB64C"
   poke NAMEBUF + 1, 66
   poke NAMEBUF + 2, 54
@@ -2349,7 +2331,21 @@ sub load_compiler()
   poke NAMEBUF + 7, 80
   n = 8
   load_bank($88)
+  help_ready()
+  if peek16(CLEN) != 0 then
+    poke16 TAILB, peek16(CLEN)
+    poke16 TAILB + 2, w
+    poke16 TAILB + 4, BUILD_ID
+    poke16 TAILB + 6, BUILD_ID2
+    reu stash TAILB, 5, $FFF8, 8
+  end
+end
+
+# w = the length of UB64HELP in the REU (0: none)
+sub help_ready()
   hcount = 0
+  txok = 0
+  if w > HELPLN then txok = 1
   if w > 512 then
     reu fetch TAILB, 5, HELPREU + 440, 2
     hcount = peek16(TAILB)

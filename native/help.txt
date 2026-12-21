@@ -44,3 +44,90 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
 # Memory
   The source lives in the REU (up to 1024 lines of 80 characters).
   The compiler, UB64C, is loaded from the disk at start.
+
+# The Ultimate Basic language (what UB64C compiles)
+  Keywords and names are case-insensitive. A line can hold several
+  statements separated by ":". Comments: # ... , ' ... or rem ...
+
+# Variables and constants
+  var x = 10              byte, 0-255 (the default type)
+  var w: word = 1000      16-bit, 0-65535
+  let y = 5               let is the same as var
+  dim n as integer        signed 16-bit, -32768..32767
+  dim a, b as byte        several names, one type
+  dim p as word = $0400   with a starting value
+  const LIMIT = 40        a compile-time constant
+  Types: byte / int (8 bit), word (16 bit), integer (signed 16 bit).
+  Literals: 123  $C000 (hex)  %1010 (binary)
+
+# Arrays
+  var t = array(10)        10 bytes:  t[0] .. t[9]
+  var g = array_word(8)    8 words
+  dim m(9) as byte         bound = the highest index (10 elements)
+  t[i] = 5 : x = t[i] + 1  (index with [ ] or, after dim, with ( ))
+
+# Operators
+  + - * /  mod             arithmetic (byte or 16-bit by the operands)
+  and or xor not           and/or/xor bitwise, not logical
+  shl shr                  shift left / right
+  == != < > <= >=          comparison (= and <> in conditions too)
+  x += 1  x -= 2  x *= 3  x /= 4    compound assignment
+  inc x   dec x            add / subtract 1
+
+# Output
+  print "TEXT", x          items one after another
+  print a; b;              ; joins, a trailing ; keeps the line
+  print at 10, 5, "HI"     at column 10, row 5
+  print chr$(65), spc(3)   a character by code, spaces
+  cursor 0, 24             move the cursor (column, row)
+  cls                      clear the screen
+  color border 0 : color bg 6 : color text 1
+
+# Decisions
+  if x == 1 then
+    print "ONE"
+  elseif x == 2 then
+    print "TWO"
+  else
+    print "OTHER"
+  end                      (end if / endif work too)
+  select case x
+    case 1, 2   : print "SMALL"
+    case else   : print "BIG"
+  end select
+
+# Loops
+  for i = 1 to 10 step 2 ... next
+  for i = 10 to 1 step -1 ... next
+  while x < 10 ... wend
+  do ... loop until x == 0   (do while / do until / loop while)
+  repeat ... until x == 0
+  loop 5 ... end           5 times;  loop ... end  forever
+  break / exit for         leave the loop;  continue  next round
+
+# Subroutines and functions
+  sub greet(n)
+    print "HELLO ", n
+  end sub
+  greet(3)                 or: greet 3  /  call greet(3)
+  function sq(v as word) as word
+    sq = v * v             (or: return v * v)
+  end function
+  print sq(12)
+  label top : goto top     jumps; gosub name / return
+  No recursion: parameters have fixed places.
+
+# Memory and machine
+  poke $D020, 2   x = peek($D012)    poke16 a, w   w = peek16(a)
+  sys $FFD2, 65            JSR with A = 65
+  wait 50                  50 raster lines;  delay 25   25 frames (1/2 s)
+  x = rnd(10)              0..9;  rnd() 0..255
+  k = inkey()              key or 0;  k = getch()  waits for a key
+  j = joy(2)               joystick: 1 up 2 down 4 left 8 right 16 fire
+  x = abs(n)
+  bye                      back to the IDE
+
+# Not in UB64C (the PC compiler, ub, has them)
+  strings in variables, floating point, graphics, sprites, sound,
+  music, disk commands, types, data / read, input, asm.
+  The same source compiles with ub on the PC (ub build prog.ub).

@@ -1,0 +1,45 @@
+# The IDE's menu items (1-47, 20 characters) and status messages (200-215), ASCII.
+# build.py puts them into UB64HELP; "n text" per line.
+1  New          C=N
+2  Open...      C=O
+3  Save         C=S
+4  Save as...
+5  Save PRG...  C=W
+6  Quit         C=Q
+11  Undo         C=Z
+12  Cut          C=X
+13  Copy         C=C
+14  Paste        C=V
+15  Select all   C=A
+16  Mark         C=M
+17  Delete line  C=K
+18  Indent       C=T
+19  Unindent     C=U
+21  Find...      C=F
+22  Find next    F7
+23  Find prev.   C=P
+24  Replace...   C=E
+25  Go to line   C=G
+26  Definition   C=D
+31  Compile      F4
+32  Compile+run  F3
+33  Save PRG...  C=W
+34  CPU speed...
+41  Help         F2
+42  About
+200 Not found
+201 Nothing to undo
+202 Copied
+203 The clipboard is empty
+204 Replace? Y yes  N no (next)  A all  STOP stop
+205 Replaced: 
+206 Save the changes? Y yes  N no  STOP cancel
+207 No definition found
+208 Ultimate Basic 64 IDE 1.0 - F1 menus, F2 help, F3 compile and run
+209 Help: cursor keys and F5 / F6 scroll, STOP or F2 returns
+210 Ultimate Basic 64 IDE 1.0 - Ultimate Basic 1.7.0 for the C64 and the REU
+211 Undone
+212 The help (UB64HELP) was not on the start disk
+213 Loading the compiler and the help...
+214 Only on an Ultimate 64 (turbo registers on)
+215 CPU speed (cursor/RETURN, STOP):
