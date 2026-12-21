@@ -2037,6 +2037,12 @@ impl Codegen {
         }
     }
 
+    fn emit_bytes(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.emit(b);
+        }
+    }
+
     fn emit(&mut self, byte: u8) {
         self.code.push(byte);
     }
@@ -7664,422 +7670,61 @@ impl Codegen {
     /// Stack: 512 bytes at paint_stack_addr; each entry = 3 bytes (x_lo, x_hi, y)
     ///        = up to 170 pending pixels. Overflows silently wrap (known limitation).
     fn emit_paint_helper(&mut self, plot_addr: u16) {
-        let zp = match self.plot_zp {
-            Some(z) => z,
-            None => return,
+        let (Some(zp), Some(pz), Some(stk), Some(db)) =
+            (self.plot_zp, self.paint_zp, self.paint_stack_addr, self.db_base_zp)
+        else {
+            return;
         };
-        let paint_zp = match self.paint_zp {
-            Some(z) => z,
-            None => return,
-        };
-        let stack_base = match self.paint_stack_addr {
-            Some(a) => a,
-            None => return,
-        };
-
-        // ── paint_main ───────────────────────────────────────────────────────
-
-        // 1. Initialise stack pointer
-        self.emit(0xA9);
-        self.emit(stack_base as u8); // LDA #<stack_base
-        self.emit(0x85);
-        self.emit(paint_zp); // STA stk_head_lo
-        self.emit(0xA9);
-        self.emit((stack_base >> 8) as u8); // LDA #>stack_base
-        self.emit(0x85);
-        self.emit(paint_zp + 1); // STA stk_head_hi
-
-        // 2. If initial pixel is already set, return immediately.
-        let check_pixel_jsr_1 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR check_pixel (patched later)
-        self.emit(0xD0); // BNE → done
-        let bne_to_done_1 = self.code.len();
-        self.emit(0x00);
-
-        // 3. Push initial point
-        let push_triplet_jsr_1 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_triplet (patched later)
-
-        // ── fill_loop ────────────────────────────────────────────────────────
-        let fill_loop_addr = self.current_addr();
-
-        // 4. Empty check: stk_head == stack_base?
-        self.emit(0xA5);
-        self.emit(paint_zp); // LDA stk_head_lo
-        self.emit(0xC9);
-        self.emit(stack_base as u8); // CMP #<stack_base
-        self.emit(0xD0); // BNE → not_empty
-        let bne_not_empty = self.code.len();
-        self.emit(0x00);
-        self.emit(0xA5);
-        self.emit(paint_zp + 1); // LDA stk_head_hi
-        self.emit(0xC9);
-        self.emit((stack_base >> 8) as u8); // CMP #>stack_base
-        self.emit(0xF0); // BEQ → done (stack empty)
-        let beq_done = self.code.len();
-        self.emit(0x00);
-        self.patch_bxx(bne_not_empty, self.current_addr()); // not_empty:
-
-        // 5. Pop (x_lo, x_hi, y) → plot_zp+0,+1,+2
-        let pop_triplet_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR pop_triplet (patched later)
-
-        // 6. Test pixel: if already set, skip fill and loop
-        let check_pixel_jsr_2 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR check_pixel (patched later)
-        self.emit(0xD0); // BNE → skip_fill (pixel set)
-        let bne_skip_fill = self.code.len();
-        self.emit(0x00);
-
-        // 7. Set the pixel
-        self.emit(0x20);
-        self.emit(plot_addr as u8);
-        self.emit((plot_addr >> 8) as u8); // JSR plot_helper
-
-        // 8. Push up: y-1  (if y > 0)
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA y
-        self.emit(0xF0); // BEQ → skip_up
-        let beq_skip_up = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(zp + 2); // DEC y
-        let pic_up_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        self.emit(0xE6);
-        self.emit(zp + 2); // INC y  (restore)
-        self.patch_bxx(beq_skip_up, self.current_addr()); // skip_up:
-
-        // 9. Push down: y+1  (if y < 199)
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA y
-        self.emit(0xC9);
-        self.emit(199u8); // CMP #199
-        self.emit(0xB0); // BCS → skip_down
-        let bcs_skip_down = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 2); // INC y
-        let pic_down_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        self.emit(0xC6);
-        self.emit(zp + 2); // DEC y  (restore)
-        self.patch_bxx(bcs_skip_down, self.current_addr()); // skip_down:
-
-        // 10. Push left: x-1  (if x > 0)
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x05);
-        self.emit(zp + 1); // ORA x_hi  → non-zero means x != 0
-        self.emit(0xF0); // BEQ → skip_left
-        let beq_skip_left = self.code.len();
-        self.emit(0x00);
-        // Decrement 16-bit x
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0xD0); // BNE → dec_lo_left
-        let bne_dec_lo = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(zp + 1); // DEC x_hi  (borrow)
-        self.patch_bxx(bne_dec_lo, self.current_addr()); // dec_lo_left:
-        self.emit(0xC6);
-        self.emit(zp + 0); // DEC x_lo
-        let pic_left_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        // Restore: increment 16-bit x
-        self.emit(0xE6);
-        self.emit(zp + 0); // INC x_lo
-        self.emit(0xD0); // BNE → no_inc_hi
-        let bne_no_inc_hi = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 1); // INC x_hi  (carry)
-        self.patch_bxx(bne_no_inc_hi, self.current_addr()); // no_inc_hi:
-        self.patch_bxx(beq_skip_left, self.current_addr()); // skip_left:
-
-        // 11. Push right: x+1  (if x <= 318, i.e., incremented x <= 319)
-        self.emit(0xE6);
-        self.emit(zp + 0); // INC x_lo
-        self.emit(0xD0); // BNE → no_carry_right
-        let bne_no_carry_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 1); // INC x_hi  (carry)
-        self.patch_bxx(bne_no_carry_right, self.current_addr()); // no_carry_right:
-        // Check x <= 319: x_hi==0 → always ok; x_hi==1 and x_lo < 64 → ok; else skip
-        self.emit(0xA5);
-        self.emit(zp + 1); // LDA x_hi
-        self.emit(0xF0); // BEQ → in_range_right (x_hi==0, x<256)
-        let beq_in_range_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC9);
-        self.emit(0x01); // CMP #1
-        self.emit(0xD0); // BNE → skip_right (x_hi >= 2)
-        let bne_skip_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0xC9);
-        self.emit(0x40); // CMP #$40 (64)  x >= 320 if hi==1 && lo>=64
-        self.emit(0xB0); // BCS → skip_right
-        let bcs_skip_right = self.code.len();
-        self.emit(0x00);
-        self.patch_bxx(beq_in_range_right, self.current_addr()); // in_range_right:
-        let pic_right_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        self.patch_bxx(bne_skip_right, self.current_addr()); // skip_right:
-        self.patch_bxx(bcs_skip_right, self.current_addr());
-        // Restore: decrement 16-bit x
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0xD0); // BNE → no_dec_hi_right
-        let bne_no_dec_hi_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(zp + 1); // DEC x_hi
-        self.patch_bxx(bne_no_dec_hi_right, self.current_addr()); // no_dec_hi_right:
-        self.emit(0xC6);
-        self.emit(zp + 0); // DEC x_lo
-
-        // skip_fill / end of fill body: JMP fill_loop  (both the normal path and skip-pixel path converge here)
-        self.patch_bxx(bne_skip_fill, self.current_addr()); // BNE skip_fill lands here
-        self.emit(0x4C);
-        self.emit(fill_loop_addr as u8);
-        self.emit((fill_loop_addr >> 8) as u8); // JMP fill_loop
-
-        // done:
-        let done_addr = self.current_addr();
-        self.patch_bxx(bne_to_done_1, done_addr); // initial pixel-set branch
-        self.patch_bxx(beq_done, done_addr); // empty-stack branch
-        self.emit(0x60); // RTS
-
-        // ── check_pixel ──────────────────────────────────────────────────────
-        // Same address computation as emit_plot_helper, but final step is
-        //   LDA (ptr),Y / AND mask  →  returns A non-zero if pixel set, zero if clear.
-        let check_pixel_addr = self.current_addr();
-
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA Y
-        self.emit(0x4A);
-        self.emit(0x4A);
-        self.emit(0x4A); // LSR×3 → b = Y>>3
-        self.emit(0x85);
-        self.emit(zp + 3); // STA b
-
-        self.emit(0x0A);
-        self.emit(0x0A);
-        self.emit(0x0A); // ASL×6 → b*64 (lo byte)
-        self.emit(0x0A);
-        self.emit(0x0A);
-        self.emit(0x0A);
-        self.emit(0x85);
-        self.emit(zp + 4); // STA ptr_lo
-
-        self.emit(0xA5);
-        self.emit(zp + 3); // LDA b
-        self.emit(0x4A);
-        self.emit(0x4A); // LSR×2 → b>>2
-        self.emit(0x18); // CLC
-        self.emit(0x65);
-        self.emit(zp + 3); // ADC b
-        self.emit_adc_bmp_base(); // ADC db_base (or #$20)
-        self.emit(0x85);
-        self.emit(zp + 5); // STA ptr_hi
-
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x29);
-        self.emit(0xF8); // AND #$F8
-        self.emit(0x18); // CLC
-        self.emit(0x65);
-        self.emit(zp + 4); // ADC ptr_lo
-        self.emit(0x85);
-        self.emit(zp + 4); // STA ptr_lo
-        self.emit(0x90); // BCC skip_inc1
-        let bcc1 = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 5); // INC ptr_hi
-        self.patch_bxx(bcc1, self.current_addr()); // skip_inc1:
-
-        self.emit(0xA5);
-        self.emit(zp + 1); // LDA x_hi
-        self.emit(0xF0); // BEQ skip_xhi
-        let beq_xhi = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 5); // INC ptr_hi
-        self.patch_bxx(beq_xhi, self.current_addr()); // skip_xhi:
-
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA Y
-        self.emit(0x29);
-        self.emit(0x07); // AND #$07
-        self.emit(0x18); // CLC
-        self.emit(0x65);
-        self.emit(zp + 4); // ADC ptr_lo
-        self.emit(0x85);
-        self.emit(zp + 4); // STA ptr_lo
-        self.emit(0x90); // BCC skip_inc2
-        let bcc2 = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 5); // INC ptr_hi
-        self.patch_bxx(bcc2, self.current_addr()); // skip_inc2:
-
-        // bit mask = $80 >> (x_lo & 7)
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x29);
-        self.emit(0x07); // AND #$07
-        self.emit(0xAA); // TAX  (shift count)
-        self.emit(0xA9);
-        self.emit(0x80); // LDA #$80
-        self.emit(0xE0);
-        self.emit(0x00); // CPX #0
-        self.emit(0xF0); // BEQ done_mask
-        let beq_mask = self.code.len();
-        self.emit(0x00);
-        let shift_top = self.current_addr();
-        self.emit(0x4A); // LSR
-        self.emit(0xCA); // DEX
-        self.emit(0xD0); // BNE shift_top
-        let bne_shift = self.code.len();
-        self.emit(0x00);
-        self.patch_bxx(bne_shift, shift_top);
-        self.patch_bxx(beq_mask, self.current_addr()); // done_mask:
-
-        self.emit(0x85);
-        self.emit(zp + 3); // STA mask  (reuse b slot)
-        self.emit(0xA0);
-        self.emit(0x00); // LDY #0
-        self.emit(0xB1);
-        self.emit(zp + 4); // LDA (ptr_lo),Y
-        self.emit(0x25);
-        self.emit(zp + 3); // AND mask  → non-zero if pixel set
-        self.emit(0x60); // RTS
-
-        // ── push_if_clear ─────────────────────────────────────────────────────
-        let push_if_clear_addr = self.current_addr();
-        let check_pixel_jsr_3 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR check_pixel (patched later)
-        self.emit(0xD0); // BNE → skip_push (pixel set)
-        let bne_skip_push = self.code.len();
-        self.emit(0x00);
-        let push_triplet_jsr_2 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_triplet (patched later)
-        self.patch_bxx(bne_skip_push, self.current_addr()); // skip_push:
-        self.emit(0x60); // RTS
-
-        // ── push_triplet ──────────────────────────────────────────────────────
-        // Store (x_lo, x_hi, y) at (paint_zp),Y=0..2, then advance paint_zp by 3.
-        let push_triplet_addr = self.current_addr();
-        self.emit(0xA0);
-        self.emit(0x00); // LDY #0
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x91);
-        self.emit(paint_zp); // STA (stk_head),Y
-        self.emit(0xC8); // INY
-        self.emit(0xA5);
-        self.emit(zp + 1); // LDA x_hi
-        self.emit(0x91);
-        self.emit(paint_zp); // STA (stk_head),Y
-        self.emit(0xC8); // INY
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA y
-        self.emit(0x91);
-        self.emit(paint_zp); // STA (stk_head),Y
-        // stk_head += 3
-        self.emit(0x18); // CLC
-        self.emit(0xA5);
-        self.emit(paint_zp); // LDA stk_head_lo
-        self.emit(0x69);
-        self.emit(0x03); // ADC #3
-        self.emit(0x85);
-        self.emit(paint_zp); // STA stk_head_lo
-        self.emit(0x90); // BCC no_carry_push
-        let bcc_push = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(paint_zp + 1); // INC stk_head_hi
-        self.patch_bxx(bcc_push, self.current_addr()); // no_carry_push:
-        self.emit(0x60); // RTS
-
-        // ── pop_triplet ───────────────────────────────────────────────────────
-        // stk_head -= 3, then load (x_lo, x_hi, y) from (paint_zp),Y=0..2.
-        let pop_triplet_addr = self.current_addr();
-        self.emit(0x38); // SEC
-        self.emit(0xA5);
-        self.emit(paint_zp); // LDA stk_head_lo
-        self.emit(0xE9);
-        self.emit(0x03); // SBC #3
-        self.emit(0x85);
-        self.emit(paint_zp); // STA stk_head_lo
-        self.emit(0xB0); // BCS no_borrow_pop
-        let bcs_pop = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(paint_zp + 1); // DEC stk_head_hi
-        self.patch_bxx(bcs_pop, self.current_addr()); // no_borrow_pop:
-        self.emit(0xA0);
-        self.emit(0x00); // LDY #0
-        self.emit(0xB1);
-        self.emit(paint_zp); // LDA (stk_head),Y
-        self.emit(0x85);
-        self.emit(zp + 0); // STA x_lo
-        self.emit(0xC8); // INY
-        self.emit(0xB1);
-        self.emit(paint_zp); // LDA (stk_head),Y
-        self.emit(0x85);
-        self.emit(zp + 1); // STA x_hi
-        self.emit(0xC8); // INY
-        self.emit(0xB1);
-        self.emit(paint_zp); // LDA (stk_head),Y
-        self.emit(0x85);
-        self.emit(zp + 2); // STA y
-        self.emit(0x60); // RTS
-
-        // ── Patch all internal JSR addresses ──────────────────────────────────
-        // JSR check_pixel (occurrences 1, 2, 3)
-        for &pos in &[check_pixel_jsr_1, check_pixel_jsr_2, check_pixel_jsr_3] {
-            self.code[pos + 1] = check_pixel_addr as u8;
-            self.code[pos + 2] = (check_pixel_addr >> 8) as u8;
-        }
-        // JSR push_triplet (occurrences 1, 2)
-        for &pos in &[push_triplet_jsr_1, push_triplet_jsr_2] {
-            self.code[pos + 1] = push_triplet_addr as u8;
-            self.code[pos + 2] = (push_triplet_addr >> 8) as u8;
-        }
-        // JSR pop_triplet
-        self.code[pop_triplet_jsr + 1] = pop_triplet_addr as u8;
-        self.code[pop_triplet_jsr + 2] = (pop_triplet_addr >> 8) as u8;
-        // JSR push_if_clear (up, down, left, right)
-        for &pos in &[pic_up_jsr, pic_down_jsr, pic_left_jsr, pic_right_jsr] {
-            self.code[pos + 1] = push_if_clear_addr as u8;
-            self.code[pos + 2] = (push_if_clear_addr >> 8) as u8;
-        }
+        // A run of a row at a time (the same fill as UB64C's paint): the runs to do wait on the
+        // 512-byte stack (x lo, x hi, y); when it is full a run is left out rather than written
+        // past it (the pixel-at-a-time fill before 1.7.1 wrote over the rest of memory).
+        let src = format!(
+            "XL = ${xl:02X}\nXH = ${xh:02X}\nYY = ${yy:02X}\nMK = ${mk:02X}\nPT = ${pt:02X}\nDB = ${db:02X}\n\
+SP = ${sp:02X}\nSTK = ${stk:04X}\nLIM = ${lim:04X}\nPLOT = ${plot:04X}\n\
+paint:\n LDA #<STK\n STA SP\n LDA #>STK\n STA SP+1\n JSR push\n\
+next:\n LDA SP\n CMP #<STK\n BNE pop1\n LDA SP+1\n CMP #>STK\n BNE pop1\n RTS\n\
+pop1:\n SEC\n LDA SP\n SBC #3\n STA SP\n BCS pop2\n DEC SP+1\n\
+pop2:\n LDY #0\n LDA (SP),Y\n STA XL\n INY\n LDA (SP),Y\n STA XH\n INY\n LDA (SP),Y\n STA YY\n\
+ JSR test\n BNE next\n\
+left:\n LDA XL\n ORA XH\n BEQ span\n JSR xdec\n JSR test\n BEQ left\n JSR xinc\n\
+span:\n LDA #0\n STA fa\n STA fb\n\
+run:\n JSR test\n BNE next\n JSR PLOT\n LDA YY\n BEQ below\n DEC YY\n JSR test\n BNE a0\n\
+ LDA fa\n BNE a1\n JSR push\n LDA #1\n STA fa\n BNE a1\n\
+a0:\n LDA #0\n STA fa\n\
+a1:\n INC YY\n\
+below:\n LDA YY\n CMP #199\n BCS inc\n INC YY\n JSR test\n BNE b0\n\
+ LDA fb\n BNE b1\n JSR push\n LDA #1\n STA fb\n BNE b1\n\
+b0:\n LDA #0\n STA fb\n\
+b1:\n DEC YY\n\
+inc:\n JSR xinc\n JMP run\n\
+test:\n LDA YY\n CMP #200\n BCS out\n LDA XL\n CMP #$40\n LDA XH\n SBC #1\n BCS out\n\
+ LDA YY\n LSR A\n LSR A\n LSR A\n STA MK\n ASL A\n ASL A\n ASL A\n ASL A\n ASL A\n ASL A\n STA PT\n\
+ LDA MK\n LSR A\n LSR A\n CLC\n ADC MK\n ADC DB\n STA PT+1\n\
+ LDA XL\n AND #$F8\n CLC\n ADC PT\n STA PT\n BCC t1\n INC PT+1\n\
+t1:\n LDA XH\n BEQ t2\n INC PT+1\n\
+t2:\n LDA YY\n AND #7\n CLC\n ADC PT\n STA PT\n BCC t3\n INC PT+1\n\
+t3:\n LDA XL\n AND #7\n TAX\n LDA #$80\n CPX #0\n BEQ t5\n\
+t4:\n LSR A\n DEX\n BNE t4\n\
+t5:\n STA MK\n LDY #0\n LDA (PT),Y\n AND MK\n RTS\n\
+out:\n LDA #1\n RTS\n\
+push:\n LDA SP\n CMP #<LIM\n LDA SP+1\n SBC #>LIM\n BCS full\n\
+ LDY #0\n LDA XL\n STA (SP),Y\n INY\n LDA XH\n STA (SP),Y\n INY\n LDA YY\n STA (SP),Y\n\
+ CLC\n LDA SP\n ADC #3\n STA SP\n BCC full\n INC SP+1\n\
+full:\n RTS\n\
+xdec:\n LDA XL\n BNE xd1\n DEC XH\n\
+xd1:\n DEC XL\n RTS\n\
+xinc:\n INC XL\n BNE xi1\n INC XH\n\
+xi1:\n RTS\n\
+fa: .res 1\nfb: .res 1\n",
+            xl = zp, xh = zp + 1, yy = zp + 2, mk = zp + 3, pt = zp + 4, db = db, sp = pz,
+            stk = stk, lim = stk + 510, plot = plot_addr
+        );
+        let at = self.current_addr();
+        let a = rtasm::assemble(&src, at, &std::collections::HashMap::new())
+            .unwrap_or_else(|e| panic!("paint helper does not assemble: {e}"));
+        let cstart = self.code.len();
+        self.code.extend_from_slice(&a.code);
+        self.listing_data(cstart, "ub_helper_paint");
     }
 
     // Emit helper function for 4×4 block pixel SET.
@@ -14551,51 +14196,44 @@ impl Codegen {
                 self.music_wrap_patches.push((lo_pos, hi_pos));
             }
 
-            Stmt::MusicStop => {
-                // Disable CIA1 timer A IRQ
+            // stop / pause give the timer interrupt back to the KERNAL ($EA31): the keyboard is read
+            // again (they used to switch the CIA interrupt off, and getch then waited for ever)
+            Stmt::MusicStop | Stmt::MusicPause => {
+                let stop = matches!(stmt, Stmt::MusicStop);
                 self.emit(0x78); // SEI
-                self.emit(0xA9);
-                self.emit(0x7F);
-                self.emit(0x8D);
-                self.emit(0x0D);
-                self.emit(0xDC); // STA $DC0D — disable CIA1 IRQs
+                self.emit_bytes(&[0xA9, 0x31, 0x8D, 0x14, 0x03, 0xA9, 0xEA, 0x8D, 0x15, 0x03]); // $0314 = $EA31
                 self.emit(0x58); // CLI
-                // Zero all 25 SID registers ($D400–$D418)
-                self.emit(0xA2);
-                self.emit(0x18); // LDX #24
-                self.emit(0xA9);
-                self.emit(0x00); // LDA #0
-                let loop_top = self.current_addr();
-                self.emit(0x9D);
-                self.emit(0x00);
-                self.emit(0xD4); // STA $D400,X
-                self.emit(0xCA); // DEX
-                self.emit(0x10); // BPL opcode
-                let bpl_off = self.code.len();
-                self.emit(0x00); // BPL offset (placeholder)
-                self.patch_bxx(bpl_off, loop_top);
-            }
-
-            Stmt::MusicPause => {
-                // Disable CIA1 timer A IRQ without resetting SID
-                self.emit(0x78); // SEI
-                self.emit(0xA9);
-                self.emit(0x7F);
-                self.emit(0x8D);
-                self.emit(0x0D);
-                self.emit(0xDC); // STA $DC0D — disable CIA1 IRQs
-                self.emit(0x58); // CLI
+                if stop {
+                    // Zero all 25 SID registers ($D400–$D418)
+                    self.emit(0xA2);
+                    self.emit(0x18); // LDX #24
+                    self.emit(0xA9);
+                    self.emit(0x00); // LDA #0
+                    let loop_top = self.current_addr();
+                    self.emit(0x9D);
+                    self.emit(0x00);
+                    self.emit(0xD4); // STA $D400,X
+                    self.emit(0xCA); // DEX
+                    self.emit(0x10); // BPL opcode
+                    let bpl_off = self.code.len();
+                    self.emit(0x00); // BPL offset (placeholder)
+                    self.patch_bxx(bpl_off, loop_top);
+                }
             }
 
             Stmt::MusicResume => {
-                // Re-enable CIA1 timer A IRQ
+                // the player's interrupt routine again (the wrapper, patched like music play's)
                 self.emit(0x78); // SEI
                 self.emit(0xA9);
-                self.emit(0x81);
-                self.emit(0x8D);
-                self.emit(0x0D);
-                self.emit(0xDC); // STA $DC0D — re-enable CIA1 timer A
+                let lo_pos = self.code.len();
+                self.emit(0x00);
+                self.emit_bytes(&[0x8D, 0x14, 0x03, 0xA9]);
+                let hi_pos = self.code.len();
+                self.emit(0x00);
+                self.emit_bytes(&[0x8D, 0x15, 0x03]);
+                self.emit_bytes(&[0xA9, 0x81, 0x8D, 0x0D, 0xDC]); // timer A interrupt on
                 self.emit(0x58); // CLI
+                self.music_wrap_patches.push((lo_pos, hi_pos));
             }
 
             // ── onerr goto label ──────────────────────────────────────────────────
@@ -16999,9 +16637,11 @@ impl Codegen {
             self.emit(0x20);
             self.emit(play_addr as u8);
             self.emit((play_addr >> 8) as u8); // JSR sid_play
+            // JMP $EA31: the KERNAL's interrupt goes on (keyboard, clock), so getch / inkey /
+            // input work while the music plays (JMP $EA81 skipped the keyboard scan)
             self.emit(0x4C);
-            self.emit(0x81);
-            self.emit(0xEA); // JMP $EA81 — irq_exit
+            self.emit(0x31);
+            self.emit(0xEA);
             for (lo_pos, hi_pos) in &self.music_wrap_patches.clone() {
                 self.code[*lo_pos] = wrap_addr as u8;
                 self.code[*hi_pos] = (wrap_addr >> 8) as u8;

@@ -16,14 +16,18 @@ include "defs.ub"
 #   $C100-$CAFF  its second part (the subs after "org $C100"), fetched from UB64HELP at the start
 #   $CB00-$CBEF  RL_USEDE, $CBF0 CE_*
 #   $B000-$BFFF  symbols, tokens, fix-ups, blocks while compiling; then, for linking, rtlink.bin
-#                (from $B000), RL_BASE $BD60, RL_USED $BE60 and RT_BUF $BF00
+#                (from $B000), RL_BASE $BDF0, RL_USED $BEE0 and RT_BUF $BF00 (build.py checks it)
 const RL_USEDE = $CB00      # 1 per jump-table entry the program calls
-const RL_BASE = $BD60       # new address of every region (word)
-const RL_USED = $BE60       # regions in the program (bit mask, RL_MB bytes)
+const RL_BASE = $BDF0       # new address of every region (word)
+const RL_USED = $BEE0       # regions in the program (bit mask, RL_MB bytes)
 const NDATA = $CBFA         # the data bytes so far (word)
 const DBYTE = $CBFC
 const DLEN = $CBFD          # data name: where the number of bytes goes (word)
 const DKIND = $CBFF
+const LNK_LEN = $0560        # the linker's room in UB64HELP (build.py: LNK_LEN) ...
+const ASM_HOFF = $1C60       # ... and the line assembler's place after it ($1700 + LNK_LEN)
+const SBYT = $BEFA          # str_isbyte: 1 when the number of str$( is a byte
+const LCASE = $CBE2         # 1 after lowercase: the letters of string literals swap case (like ub)
 const SIDAT = $CBD2         # load sid: where its data starts (word) ...
 const SIDEND = $CBD4        # ... and ends (word; 0: no load sid)
 const ASMON = $CBD1         # 1 inside an asm { } block (its lines go to the line assembler)
@@ -214,17 +218,30 @@ end
 
 # token x's identifier -> IDBUF / IDLEN (lower case)
 # (own counters: called from the lexer, which keeps its position in i / j)
+
+# the name of token x -> IDBUF / IDLEN, lower case. A name over 11 characters (the symbol table's
+# room) keeps its first 8, then 3 letters made from its first 15 and its length (a keyword stays whole)
+const LH = $CBE3            # load_id: the name's hash
 sub load_id(x)
   li = peek(TLEN + x)
   if li > 15 then li = 15
   poke IDLEN, li
+  poke LH, 0
   lj = 0
   while lj < li
     lc = peek(LBUF + peek(TPOS + x) + lj)
     if lc >= 65 and lc <= 90 then lc = lc + 32
     poke IDBUF + lj, lc
+    poke LH, (peek(LH) shl 1) + peek(LH) + lc
     inc lj
   wend
+  if li > 11 then sys C_KW_LOOKUP        # (a keyword keeps its whole name)
+  if li > 11 and peek(R0) == 0 then
+    poke IDLEN, 11
+    poke IDBUF + 8, 97 + (peek(LH) and 15)
+    poke IDBUF + 9, 97 + peek(LH) shr 4
+    poke IDBUF + 10, 85 + li
+  end
 end
 
 fn new_slot(): word
@@ -296,6 +313,7 @@ fn at_end()
   if ct == T_EOL then return 1
   if ct == T_OP and cv == 58 then return 1
   if ct == T_KW and cv == K_ELSE then return 1
+  if ct == T_KW and cv == K_END and top_block() == B_IF1 then return 1   # IF c THEN x END
   return 0
 end
 
@@ -397,8 +415,6 @@ sub lex()
       if k != 0 then
         poke TT + ntok - 1, T_KW
         poke TL + ntok - 1, k
-      elseif i - j > 11 then
-        error(M_LONGNAME)
       end
     elseif ch == 34 then
       inc i
@@ -745,6 +761,7 @@ sub builtin(f, cnt)
   if f == K_PEEK16 then jsr(RT_F_PEEK16)
   if f == K_JOY then jsr(RT_F_JOY)
   if f == K_ABS then jsr(RT_F_ABS)
+  if f == 249 then jsr(RT_F_ABS8)
 end
 
 sub fn_call(x, cnt)
@@ -904,6 +921,12 @@ sub expr()
       elseif k == K_PEEK or k == K_PEEK16 or k == K_RND or k == K_INKEY or k == K_GETCH or k == K_JOY or k == K_ABS then
         adv()
         if is_op(40) then
+          if k == K_ABS then         # abs of a byte: 8 bits, signed (216 -> 40), as with ub
+            inc tp
+            str_isbyte()
+            dec tp
+            if peek(SBYT) == 1 then k = 249
+          end
           open_marker(31, k)
         elseif k == K_RND or k == K_INKEY or k == K_GETCH then
           if expect == 0 then error(M_SYNTAX)
@@ -1311,9 +1334,6 @@ fn big_number()
   return 0
 end
 
-sub set_signed(x, kind)
-  if kind >= 16 then set_si(x, 1)
-end
 
 var dk = 0                  # stmt_var: the type and name over the initial value
 var dn = 0
@@ -1442,7 +1462,7 @@ sub stmt_print()
       jsr(RT_PRSTR)
       i = 0
       while i < peek(TLEN + tp)
-        emit(peek(LBUF + peek(TPOS + tp) + i))
+        emit(lit_ch(peek(LBUF + peek(TPOS + tp) + i)))
         inc i
       wend
       emit(0)
@@ -2288,9 +2308,6 @@ sub stmt()
     stmt_poke(0)
   elseif k == K_POKE16 then
     stmt_poke(1)
-  elseif k == K_CLS then
-    adv()
-    jsr($E544)
   elseif k == K_COLOR then
     stmt_color()
   elseif k == K_INC then
@@ -2342,10 +2359,11 @@ sub compile_line()
     if1 = 0
     stmt()
     if err != 0 then break
-    if is_op(58) then
+    if is_op(58) or is_op(59) then   # : or ; between statements
       adv()
     elseif ct != T_EOL and is_kw(K_ELSE) == 0 and if1 == 0 then
-      error(M_SYNTAX)
+      # IF c THEN x END: the end of a single-line IF may close it on the line (as with ub)
+      if is_kw(K_END) == 0 or top_block() != B_IF1 then error(M_SYNTAX)
     end
   wend
   while err == 0 and top_block() == B_IF1
@@ -2364,6 +2382,7 @@ sub compile()
   poke16 NDATA, 0
   poke MD_N, 0
   poke ASMON, 0
+  poke LCASE, 0
   poke16 SIDEND, 0
   poke DARR, 255
   nfix = 0
@@ -2413,7 +2432,7 @@ sub compile()
   wend
   if err == 0 then
     data_flush()
-    reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + $1700, $A700 - CHI_LNK   # the linker, over the font
+    reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + $1700, LNK_LEN   # the linker, over the font
     rt_link()
   end
   if err == 0 and peek16(SIDEND) != 0 then
@@ -2439,7 +2458,6 @@ const STKP = $BEC8
 const STKF = $BEE0
 const SQ = $BEF8            # the strings' scratch byte
 const SSGN = $BEF9          # str_num: 1 when the number was signed
-const SBYT = $BEFA          # str_isbyte: 1 when the number of str$( is a byte
 const SV_A = $BCFD          # osp, depth, psigned in and out of str_num
 const SV_B = $BCFE
 const SV_C = $BCFF
@@ -2500,13 +2518,6 @@ sub str_begin()
   jsr(RT_S_MARK)
 end
 
-sub str_more()
-  loop
-    str_piece()
-    if err != 0 or is_op(43) == 0 then break
-    adv()
-  end
-end
 
 # a numeric expression inside a string one, which may itself be inside a numeric expression: expr()
 # with the operators above the outer ones; SSGN = 1 when it is signed (the value stays pending)
@@ -2641,7 +2652,7 @@ sub emit_lit()
   jsr(w2)
   poke SQ, 0
   while peek(SQ) < peek(TLEN + tp)
-    emit(peek(LBUF + peek(TPOS + tp) + peek(SQ)))
+    emit(lit_ch(peek(LBUF + peek(TPOS + tp) + peek(SQ))))
     poke SQ, peek(SQ) + 1
   wend
   emit(0)
@@ -2786,6 +2797,66 @@ sub md_index()
   end
 end
 
+
+# ------------------------------------------------------------------ load sid / music
+# load sid "name" [, address]: the PSID / RSID file is read from the disk while the program compiles, by
+# ia_sid of the line assembler's overlay (inasm.asm, fetched over the compiler's code like for asm {):
+# its data to REU bank 2 at its address (above the program, below $C000), init and play into rt_sid
+# (rt.asm) and into the constants sid_init / sid_play
+# (SIDAT, SIDEND: at the top)
+const SIDN = $CBD6          # the name's length; at the end: 0 ok, 1 not a sid, 2 out of place, 3 a name used
+const SIDR = $CBD8          # rt_sid in the program
+const RT_SID = RT_DATA + 4
+const ASM_SID = ASM_W + 6
+
+
+
+# ------------------------------------------------------------------ start
+# Run by the IDE through the swapper (S_COMP): the source lines are in the REU, the line table and
+# the core are where the IDE keeps them. The result goes into the block at RS_BLOCK.
+poke 1, $36
+reu fetch $C100, 5, HELPREU + CHI_HOFF, $0A00   # the compiler's second part (see the memory above)
+reu fetch CHI_MID, 5, HELPREU + CHI_HOFF + $0A00, $8800 - CHI_MID   # and its third part
+reu fetch CHI_P4, 5, HELPREU + CHI_HOFF + $0F00, $B000 - CHI_P4     # and its fourth part
+speed max
+compile()
+poke RS_ERR, err
+poke16 RS_LINE, err_line
+poke RS_NAME, errnm
+poke16 RS_PC, pc_now()
+memcopy ERRNAME, RS_ENAME, 24
+
+
+# ================================================================== the compiler's third part
+# $8300-$87FF (CHI_MID): free while the compiler runs (the IDE's messages are there; the swapper
+# restores them). Fetched from UB64HELP like the second part.
+sub stmt_loadsid()
+  adv()
+  adv()
+  if ct != T_STR then
+    error(M_SYNTAX)
+    return
+  end
+  poke SIDN, peek(TLEN + tp)
+  poke16 SIDAT, LBUF + peek(TPOS + tp)
+  adv()
+  w2 = 0
+  if is_op(44) then
+    adv()
+    w2 = const_expr()
+  end
+  if err != 0 then return
+  poke16 SIDEND, w2
+  poke16 SIDR, RT_SID
+  reu fetch ASM_W, 5, HELPREU + CHI_HOFF + ASM_HOFF, ASM_LEN
+  sys ASM_SID
+  reu fetch ASM_W, 5, ASM_W, ASM_LEN
+  k = peek(SIDN)
+  if k == 1 then error(M_NOSID)
+  if k == 2 then error(M_SIDPLACE)
+  if k == 3 then error_name(M_DUP)
+end
+
 # a line of an asm { } block
 const ASM_LN = ASM_W + 3    # inasm.asm: ia_line
 sub asm_line()
@@ -2805,43 +2876,21 @@ sub asm_line()
   end
 end
 
-# ------------------------------------------------------------------ load sid / music
-# load sid "name" [, address]: the PSID / RSID file is read from the disk while the program compiles, by
-# ia_sid of the line assembler's overlay (inasm.asm, fetched over the compiler's code like for asm {):
-# its data to REU bank 2 at its address (above the program, below $C000), init and play into rt_sid
-# (rt.asm) and into the constants sid_init / sid_play
-# (SIDAT, SIDEND: at the top)
-const SIDN = $CBD6          # the name's length; at the end: 0 ok, 1 not a sid, 2 out of place, 3 a name used
-const SIDR = $CBD8          # rt_sid in the program
-const RT_SID = RT_DATA + 4
-const ASM_SID = ASM_W + 6
+org CHI_MID
 
-sub stmt_loadsid()
-  adv()
-  adv()
-  if ct != T_STR then
-    error(M_SYNTAX)
-    return
-  end
-  poke SIDN, peek(TLEN + tp)
-  poke16 SIDAT, LBUF + peek(TPOS + tp)
-  adv()
-  w2 = 0
-  if is_op(44) then
-    adv()
-    w2 = const_expr()
-  end
-  if err != 0 then return
-  poke16 SIDEND, w2
-  poke16 SIDR, RT_SID
-  reu fetch ASM_W, 5, HELPREU + CHI_HOFF + $1D10, ASM_LEN
-  sys ASM_SID
-  reu fetch ASM_W, 5, ASM_W, ASM_LEN
-  k = peek(SIDN)
-  if k == 1 then error(M_NOSID)
-  if k == 2 then error(M_SIDPLACE)
-  if k == 3 then error_name(M_DUP)
+sub set_signed(x, kind)
+  if kind >= 16 then set_si(x, 1)
 end
+
+sub str_more()
+  loop
+    str_piece()
+    if err != 0 or is_op(43) == 0 then break
+    adv()
+  end
+end
+
+
 
 # music play [n] / stop / pause / resume
 sub stmt_music()
@@ -2867,26 +2916,29 @@ sub stmt_music()
   end
 end
 
-# ------------------------------------------------------------------ start
-# Run by the IDE through the swapper (S_COMP): the source lines are in the REU, the line table and
-# the core are where the IDE keeps them. The result goes into the block at RS_BLOCK.
-poke 1, $36
-reu fetch $C100, 5, HELPREU + CHI_HOFF, $0A00   # the compiler's second part (see the memory above)
-reu fetch CHI_MID, 5, HELPREU + CHI_HOFF + $0A00, $8800 - CHI_MID   # and its third part
-reu fetch CHI_P4, 5, HELPREU + CHI_HOFF + $0F00, $B000 - CHI_P4     # and its fourth part
-speed max
-compile()
-poke RS_ERR, err
-poke16 RS_LINE, err_line
-poke RS_NAME, errnm
-poke16 RS_PC, pc_now()
-memcopy ERRNAME, RS_ENAME, 24
+# ------------------------------------------------------------------ lowercase / uppercase
+# the character set (CHR$(14) / CHR$(142)); after lowercase the letters of the string literals swap
+# case, so "Hello" shows as Hello in the lower case set (as with ub)
+sub stmt_case()
+  poke LCASE, 0
+  emit($A9)
+  if is_kw(K_LOWERCASE) then
+    poke LCASE, 1
+    emit(14)
+  else
+    emit(142)
+  end
+  jsr($FFD2)
+  adv()
+end
 
-
-# ================================================================== the compiler's third part
-# $8300-$87FF (CHI_MID): free while the compiler runs (the IDE's messages are there; the swapper
-# restores them). Fetched from UB64HELP like the second part.
-org CHI_MID
+fn lit_ch(c)
+  if peek(LCASE) == 1 then
+    if c >= 65 and c <= 90 then return c + 32
+    if c >= 97 and c <= 122 then return c - 32
+  end
+  return c
+end
 
 
 
@@ -2925,6 +2977,7 @@ sub stmt_other()
     poke BBL + bsp - 1, peek(BBL + bsp - 1) + 1
     if is_op(44) == 0 then break
     adv()
+    if at_end() then break       # a comma at the end of the line: more bytes on the next one
   end
 end
 
@@ -2964,8 +3017,8 @@ sub rt_use(r)
 end
 
 sub rt_link()
-  # the linking data (rtlink.bin): kept at the end of UB64HELP in REU bank 5
-  reu fetch RL_REG - 1, 5, HELPREU + RL_HOFF, RL_LEN
+  # the linking data (rtlink.bin): at the start of UB64RT in REU bank 3
+  reu fetch RL_REG - 1, 3, RTREU, RL_LEN
   fill RL_USED, RL_MB, 0
   poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
   rt_use(RL_INIT)
@@ -2986,20 +3039,25 @@ sub rt_link()
     end
     inc rr
   wend
+  # the addresses inside the copied regions (rtlink.bin: 5 bytes each, in the order of their offsets:
+  # rr, the region they are in, follows them)
   ra = RL_REL
   w2 = 0
+  rr = 0
   while w2 < RL_NREL
-    rr = peek(ra)
-    rk = peek(ra + 5)
+    while rr + 1 < RL_NREG and peek16(ra) >= peek16(rt_reg(rr + 1))
+      inc rr
+    wend
+    rk = peek(ra + 4)
     if rt_used(rr) != 0 and rt_used(rk) != 0 then
       if rk == 255 then
         w = RT_CODE
       else
-        w = peek16(RL_BASE + rk * 2) + peek16(ra + 3) - peek16(rt_reg(rk))
+        w = peek16(RL_BASE + rk * 2) + peek16(ra + 2) - peek16(rt_reg(rk))
       end
-      patch16(peek16(RL_BASE + rr * 2) + peek16(ra + 1) - peek16(rt_reg(rr)), w)
+      patch16(peek16(RL_BASE + rr * 2) + peek16(ra) - peek16(rt_reg(rr)), w)
     end
-    ra = ra + 6
+    ra = ra + 5
     inc w2
   wend
 end
@@ -3026,6 +3084,8 @@ sub stmt_more()
     stmt_read()
   elseif is_kw(K_ASM) then
     stmt_asm()
+  elseif is_kw(K_LOWERCASE) or is_kw(K_UPPERCASE) then
+    stmt_case()
   else
     load_id(tp)
     error_name(M_NOTSUP)
@@ -3251,7 +3311,7 @@ sub stmt_asm()
       error(M_SYNTAX)
       return
     end
-    reu fetch ASM_W, 5, HELPREU + CHI_HOFF + $1D10, ASM_LEN
+    reu fetch ASM_W, 5, HELPREU + CHI_HOFF + ASM_HOFF, ASM_LEN
     sys ASM_W
     poke ASMON, 1
     return
@@ -3335,9 +3395,12 @@ end
 # start of the program fetches them (with the table at CTAB) from the REU.
 org CHI_ORG
 
+
+
 # ------------------------------------------------------------------ statements and functions of the table
-# CTAB (build.py: TABLE): 7 bytes an entry: three words (keywords; 250 / 251 = the names x / y; 0 =
-# none), the fewest arguments (+ $80: a function), the most, the run-time routine; 0 ends it.
+# CTAB (build.py: TABLE): 5 bytes an entry: three words (keywords; 250 / 251 = the names x / y; 0 =
+# none), the arguments ($80: a function, bits 4-6: how many are optional, bits 0-3: the most), the
+# run-time routine (its number in rt's jump table); 0 ends it.
 var te: word = 0            # tab_find's entry
 var tst: word = 0           # the statement's entry (te changes with a function in its arguments)
 var ta = 0
@@ -3391,7 +3454,7 @@ fn tab_find(f): word
   tf_next:
     TXA
     CLC
-    ADC #7
+    ADC #5
     TAX
     JMP tf_loop
   tf_none:
@@ -3441,18 +3504,18 @@ end
 
 # n arguments are on the stack: check them, add the missing optional ones ($FFFF), call the routine
 sub tab_call(e: word, n)
-  if n < (peek(e + 3) and $7F) or n > peek(e + 4) then
+  if n > (peek(e + 3) and 15) or n + ((peek(e + 3) shr 4) and 7) < (peek(e + 3) and 15) then
     error(M_ARGS)
     return
   end
-  while n < peek(e + 4)
+  while n < (peek(e + 3) and 15)
     emit($A9)
     emit($FF)
     emit($A8)
     jsr(RT_PUSH)
     inc n
   wend
-  jsr(peek16(e + 5))
+  jsr($0812 + peek(e + 4) * 3)
 end
 
 sub stmt_table()
@@ -3477,18 +3540,15 @@ sub stmt_table()
       stmt_more()
       return
     end
-    # load / save / open / close (not in CTAB, which is full): an entry at $BCF1 (bytes 3-6 at
-    # $BCF4-$BCF7, free cells); the keywords and the routines (rt.asm) are in the same order
+    # load / save / open / close (not in CTAB): an entry at $BCF1 (bytes 3-4 at $BCF4-$BCF5, free
+    # cells); the keywords and the routines (rt.asm) are in the same order. Arguments: 1-2, 3, 3-4, 1
     k = cv - K_LOAD
     tst = $BCF1
-    poke $BCF4, 3
-    poke $BCF5, k + 2
-    if k == 0 then poke $BCF4, 1
-    if k == 3 then
-      poke $BCF4, 1
-      poke $BCF5, 1
-    end
-    poke16 $BCF6, RT_S_LOAD + k * 3
+    poke $BCF4, $14
+    if k == 0 then poke $BCF4, $12
+    if k == 1 then poke $BCF4, 3
+    if k == 3 then poke $BCF4, 1
+    poke $BCF5, (RT_S_LOAD - $0812) / 3 + k
     adv()
   else
     tst = te
@@ -3514,14 +3574,14 @@ sub stmt_table()
 end
 
 # the regions of the called routines (and what they need) after the code; addresses fixed up
-# rt.bin bytes w .. w + w2 - 1 (kept in UB64HELP, REU bank 5) to the program at OUTPC, through
+# rt.bin bytes w .. w + w2 - 1 (kept in UB64RT, REU bank 3) to the program at OUTPC, through
 # RT_BUF (256 bytes)
 const RT_BUF = $BF00
 sub rt_copy()
   while w2 > 0
     ra = w2
     if ra > 256 then ra = 256
-    reu fetch RT_BUF, 5, HELPREU + RT_HOFF + w, ra
+    reu fetch RT_BUF, 3, RTREU + RT_ROFF + w, ra
     reu stash RT_BUF, 2, pc_now(), ra
     poke16 OUTPC, pc_now() + ra
     w = w + ra

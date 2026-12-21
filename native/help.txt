@@ -48,8 +48,8 @@ Help / Language in the menu opens this help at the description of the language.
   time, from the disk; the REU keeps it across a reset.
 
 # The Ultimate Basic language (what UB64C compiles)
-  Keywords and names are case-insensitive; names have at most 11
-  characters. A line can hold several statements separated by ":".
+  Keywords and names are case-insensitive. A line can hold several
+  statements separated by ":" (or ";"); a line keeps 80 characters.
   Comments: ' ... , # ... or rem ...
   Write text in capitals: "Hello" prints graphics for the small letters.
   The full description: UB64.md (native/ in the Ultimate Basic sources).
@@ -111,8 +111,11 @@ Help / Language in the menu opens this help at the description of the language.
   print at 10, 5, "HI"     at column 10, row 5 (no line break)
   print chr$(65), spc(3)   a character by code, spaces
   cursor 0, 24             move the cursor (column, row)
-  cls                      clear the screen
+  cls                      clear the screen;  cls fast: quicker, white text
+  scroll x 3   scroll y 2  fine scroll (0-7) of the text screen
   color border 0 : color bg 6 : color text 1
+  lowercase                the lower / upper case set; "Hello" then shows
+  uppercase                as Hello. uppercase: back to the graphics set
 
 # Decisions
   if x == 1 then
@@ -123,6 +126,7 @@ Help / Language in the menu opens this help at the description of the language.
     print "OTHER"
   end                      (end if / endif work too)
   if x > 5 then print "BIG" else print "SMALL"     on one line
+  if x > 5 then goto big end                       (end optional)
   select case x
     case 1, 2   : print "SMALL"
     case 3 to 7 : print "MIDDLE"
@@ -157,6 +161,9 @@ Help / Language in the menu opens this help at the description of the language.
   graphics on / off        bitmap 320 x 200 at $E000; then gcls, display on
   plot x, y   line x1, y1, x2, y2   rect x1, y1, x2, y2   circle x, y, r
   plot erase x, y          erase clears, xor flips (plot, line, rect)
+  paint x, y               fills the clear pixels around x, y
+  graphics on multicolor   160 x 200, 4 colours: mplot x, y, c (c 0-3)
+  graphics on double       draw unseen, flip shows it (program below $8C00)
   sprdef n ... end         63 bytes of sprite n (21 rows of 3)
   sprite n, x, y [, addr]  sprite on n / off n / color n, c / multicolor n, on
   sprite expand x n, on    expand y, priority;  sprite_frame n, base, f
@@ -176,7 +183,8 @@ Help / Language in the menu opens this help at the description of the language.
   x = rnd(10)              0..9;  rnd() 0..255
   k = inkey()              key or 0;  k = getch()  waits for a key
   j = joy(2)               joystick: 1 up 2 down 4 left 8 right 16 fire
-  x = abs(n)
+  x = abs(n)               sin(a), cos(a): a 0-255 the circle, 128 +- 127
+  fill a, n, v             n bytes from a get v;  memcopy from, to, n
   Program $0801-$BFFF, variables $C000, arrays $C200-$CAFF.
 
 # Disk (drive 8)
@@ -202,7 +210,6 @@ Help / Language in the menu opens this help at the description of the language.
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  string arrays, floating point, paint, multicolour and
-  double-buffered bitmaps, charsets, chain,
-  types, irq.
+  string arrays, floating point, include, charsets,
+  chain, types, irq, reu, map, mouse.
   The same source compiles with ub on the PC (ub build prog.ub).

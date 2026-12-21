@@ -28,7 +28,7 @@
 </p>
 <!-- badges:end -->
 
-Current version: **1.7.0**
+Current version: **1.7.1**
 
 A modern BASIC-like language that compiles directly to 6502 machine code for the
 **Commodore 64** and **Commodore 64 Ultimate**. It produces `.prg` files that run in
@@ -113,6 +113,21 @@ bytes. Compiler-generated helper routines are included in the same listing.
 The output uses KickAssembler syntax and can be assembled again. Known data regions—such
 as `data`, maps, sprite/character definitions, lookup tables, SID/Koala payloads, and
 `incbin` content—are emitted as `.byte` blocks instead of being mistaken for instructions.
+
+## What's new in 1.7.1
+
+- **Ultimate Basic 64** (`native/`): an 80-column IDE and compiler that run on the C64 itself, with a
+  REU; see `native/UB64.md`.
+- **`option recursion`** allows routines that call themselves.
+- **`asm { }`** can use the program's constants and `label+n`.
+- **Faster 16-bit code** for operations with constants and word comparisons, and fixes (see
+  `whatnews.txt`).
+- **Music and the keyboard:** `getch()`, `inkey()` and `input` work while `music play` plays and
+  after `music stop` / `music pause` (the keyboard was not read before).
+- **`asm { }`:** an operand `(label),y` / `(label,x)` no longer shifts every later label of the
+  block by one byte.
+- **File names:** `load`, `save`, `open` and `chain` send a lower case name in upper case, so
+  `load "level1"` finds `LEVEL1`.
 
 ## What's new in 1.7.0
 

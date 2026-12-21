@@ -167,6 +167,20 @@ GETIN  = $FFE4
     JMP s_mstop
     JMP s_mpause
     JMP s_mres
+    JMP s_gonm          ; graphics on multicolor, mplot, paint
+    JMP s_mplot
+    JMP s_paint
+    JMP f_sin           ; sin(a), cos(a)
+    JMP f_cos
+    JMP s_fill          ; fill addr, len, value / memcopy from, to, len
+    JMP s_mcopy
+    JMP s_cls           ; cls, cls fast, scroll x / y
+    JMP s_clsf
+    JMP s_scrx
+    JMP s_scry
+    JMP s_gond          ; graphics on double, flip
+    JMP s_flip
+    JMP f_abs8          ; abs of a byte
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -480,6 +494,20 @@ f_abs:
     LDX ESP
     LDA STHI,X
     BMI op_neg
+    RTS
+
+; abs of a byte: bit 7 is the sign (216 -> 40)
+f_abs8:
+    LDX ESP
+    LDA STLO,X
+    BPL ab8_ok
+    EOR #$FF
+    CLC
+    ADC #1
+    STA STLO,X
+ab8_ok:
+    LDA #0
+    STA STHI,X
     RTS
 
 f_peek:
@@ -1271,6 +1299,9 @@ box_no:
 ; 320 x 200 hires: the bitmap at $E000 (RAM under the KERNAL), its colours at $D000 (RAM under the
 ; I/O), VIC bank 3. The program's own memory ($0801-$CFFF) stays whole.
 s_gon:
+    LDA #$E0            ; drawing into the one bitmap (after graphics on double too)
+    LDX #$D0
+    JSR gd_set
     LDA $D011
     AND #$EF
     STA $D011
@@ -1312,10 +1343,14 @@ s_gcls:
     PHA
     LDA #$34
     STA $01
+    LDA gbase           ; the bitmap being drawn: 31 pages and 64 bytes
+    CLC
+    ADC #$1F
+    STA T0
     LDA #0
     STA PTR
     TAY
-    LDX #$E0
+    LDX gbase
 gc_bm:
     STX PTR+1
 gc_bmb:
@@ -1323,16 +1358,21 @@ gc_bmb:
     INY
     BNE gc_bmb
     INX
-    CPX #$FF
+    CPX T0
     BNE gc_bm
+    STX PTR+1
 gc_last:
-    STA $FF00,Y         ; (only to $FF3F: the CPU's vectors are above)
+    STA (PTR),Y         ; (only to $xF3F: at $FF40 the CPU's vectors are above)
     INY
     CPY #$40
     BNE gc_last
+    LDA gmtx            ; its colours: 4 pages
+    CLC
+    ADC #4
+    STA T0
     LDY #0
     LDA #$10
-    LDX #$D0
+    LDX gmtx
 gc_mx:
     STX PTR+1
 gc_mxb:
@@ -1340,7 +1380,7 @@ gc_mxb:
     INY
     BNE gc_mxb
     INX
-    CPX #$D4
+    CPX T0
     BNE gc_mx
     PLA
     STA $01
@@ -1358,18 +1398,19 @@ s_dispoff:
     STA $D011
     RTS
 
-; gpix: the pixel at GXL/GXH, GY/GYH by GMODE; nothing outside 0-319 x 0-199
-gpix:
+; gaddr: the pixel at GXL/GXH, GY/GYH -> its byte at (PTR),Y and its bit (bits_hi,X); C set when
+; it is outside 0-319 x 0-199
+gaddr:
     LDA GYH
-    BNE gp_out
+    BNE ga_out
     LDA GY
     CMP #200
-    BCS gp_out
+    BCS ga_out
     LDA GXL
     CMP #$40
     LDA GXH
     SBC #$01
-    BCS gp_out
+    BCS ga_out
     LDA GY
     LSR A
     LSR A
@@ -1396,7 +1437,7 @@ gpix:
     TXA
     ADC T1
     ADC GXH
-    ADC #$E0
+    ADC gbase
     STA PTR+1
     LDA GY
     AND #7
@@ -1404,6 +1445,26 @@ gpix:
     LDA GXL
     AND #7
     TAX
+    CLC
+    RTS
+ga_out:
+    SEC
+    RTS
+
+; the bitmap the program draws into (hi byte) and its colours: graphics on double changes them
+gbase:
+    .byte $E0
+gmtx:
+    .byte $D0
+gd_set:
+    STA gbase
+    STX gmtx
+    RTS
+
+; gpix: the pixel at GXL/GXH, GY/GYH by GMODE; nothing outside 0-319 x 0-199
+gpix:
+    JSR gaddr
+    BCS gp_out
     PHP
     SEI
     LDA $01
@@ -2309,21 +2370,16 @@ s_clrch:
     JMP $FFCC
 
 ; ---------------------------------------------------------------- music (load sid): like ub
-; music play n: init(n), then play 50 times a second from CIA 1 timer A
+; music play n: init(n), then play 50 times a second from CIA 1 timer A; the player goes on into the
+; KERNAL's interrupt ($EA31: keyboard, clock); stop / pause give the interrupt back to the KERNAL
 s_mplay:
     JSR pop
     JSR mp_init
     SEI
-    LDA #$7F
-    STA $DC0D
     LDA #$C8            ; 19656 cycles
     STA $DC04
     LDA #$4C
     STA $DC05
-    LDA mp_vec
-    STA $0314
-    LDA mp_vec+1
-    STA $0315
     LDA #$01
     STA $DC0E
     JMP s_mres
@@ -2332,9 +2388,8 @@ mp_init:
 mp_vec:
     .word mp_irq
 mp_irq:
-    LDA $DC0D
     JSR mp_play
-    JMP $EA81
+    JMP $EA31
 mp_play:
     JMP (rt_sid+2)
 
@@ -2350,16 +2405,421 @@ ms_sid:
 
 s_mpause:
     SEI
-    LDA #$7F
-    STA $DC0D
+    LDA #$31
+    STA $0314
+    LDA #$EA
+    STA $0315
     CLI
     RTS
 
 s_mres:
     SEI
+    LDA mp_vec
+    STA $0314
+    LDA mp_vec+1
+    STA $0315
     LDA #$81
     STA $DC0D
     CLI
     RTS
+
+; ---------------------------------------------------------------- multicolour bitmap, paint
+; graphics on multicolor: the bitmap of graphics on, 160 x 200 with 4 colours (2 bits a pixel)
+s_gonm:
+    JSR s_gon
+    LDA $D016
+    ORA #$10
+    STA $D016
+    RTS
+
+; mplot x, y, c: x 0-159, y 0-199, colour 0-3 (0 background, 1 / 2 the matrix's high / low
+; nybble, 3 the colour RAM)
+s_mplot:
+    LDX #3
+    JSR getargs
+    LDA ARGL
+    ASL A
+    STA GXL
+    LDA ARGH
+    ROL A
+    STA GXH
+    LDA ARGL+1
+    STA GY
+    LDA ARGH+1
+    STA GYH
+    JSR gaddr
+    BCS mq_ret
+    LDA ARGL+2
+    AND #3
+    STA T0              ; the colour, moved to its pair
+    LDA #3
+    STA T1              ; its mask
+    LDA ARGL
+    AND #3
+    TAX
+mq_sh:
+    CPX #3
+    BEQ mq_go
+    ASL T0
+    ASL T0
+    ASL T1
+    ASL T1
+    INX
+    BNE mq_sh
+mq_go:
+    PHP
+    SEI
+    LDA $01
+    PHA
+    LDA #$35
+    STA $01
+    LDA T1
+    EOR #$FF
+    AND (PTR),Y
+    ORA T0
+    STA (PTR),Y
+    PLA
+    STA $01
+    PLP
+mq_ret:
+    RTS
+
+; paint x, y: fills the clear pixels around x, y up to the set ones (4 directions), a run of a
+; row at a time. The runs to do wait on the 6502 stack (x, y: 3 bytes); when it is nearly full
+; one is left out (that part stays unfilled) rather than the stack overflowing.
+PT_SP = $07             ; the stack at the start (DXL: line work, free here)
+PT_RL = $08             ; ppush: its return address
+PT_RH = $09
+s_paint:
+    LDX #2
+    JSR getargs
+    PHP
+    SEI
+    LDA $01
+    PHA
+    LDA #$35
+    STA $01
+    TSX
+    STX PT_SP
+    LDA ARGL
+    PHA
+    LDA ARGH
+    PHA
+    LDA ARGL+1
+    PHA
+    LDA ARGH+1          ; y over 255: nothing
+    BNE pt_drop
+pt_next:
+    TSX
+    CPX PT_SP
+    BEQ pt_done
+    PLA
+    STA GY
+    PLA
+    STA GXH
+    PLA
+    STA GXL
+    LDA #0
+    STA GYH
+    JSR ptest
+    BNE pt_next
+pt_left:
+    LDA GXL
+    ORA GXH
+    BEQ pt_span
+    JSR xdec
+    JSR ptest
+    BEQ pt_left
+    JSR xinc
+pt_span:
+    LDA #0
+    STA SX              ; 1: the row above / below has a clear run that is already waiting
+    STA SY
+pt_run:
+    JSR ptest
+    BNE pt_next
+    LDA (PTR),Y
+    ORA bits_hi,X
+    STA (PTR),Y
+    LDA GY
+    BEQ pt_below
+    DEC GY
+    JSR ptest
+    BNE pt_ab0
+    LDA SX
+    BNE pt_ab1
+    JSR ppush
+    LDA #1
+    STA SX
+    BNE pt_ab1
+pt_ab0:
+    LDA #0
+    STA SX
+pt_ab1:
+    INC GY
+pt_below:
+    LDA GY
+    CMP #199
+    BCS pt_inc
+    INC GY
+    JSR ptest
+    BNE pt_be0
+    LDA SY
+    BNE pt_be1
+    JSR ppush
+    LDA #1
+    STA SY
+    BNE pt_be1
+pt_be0:
+    LDA #0
+    STA SY
+pt_be1:
+    DEC GY
+pt_inc:
+    JSR xinc
+    JMP pt_run
+pt_drop:
+    PLA
+    PLA
+    PLA
+pt_done:
+    PLA
+    STA $01
+    PLP
+    RTS
+
+; Z set when the pixel GXL/GXH, GY is clear (outside: set); PTR / Y / X as gaddr
+ptest:
+    JSR gaddr
+    BCS pe_out
+    LDA (PTR),Y
+    AND bits_hi,X
+    RTS
+pe_out:
+    LDA #1
+    RTS
+
+; the pixel GXL/GXH, GY waits on the stack (under ppush's return address)
+ppush:
+    TSX
+    CPX #$40
+    BCC pp_full
+    PLA
+    STA PT_RL
+    PLA
+    STA PT_RH
+    LDA GXL
+    PHA
+    LDA GXH
+    PHA
+    LDA GY
+    PHA
+    LDA PT_RH
+    PHA
+    LDA PT_RL
+    PHA
+pp_full:
+    RTS
+
+xdec:
+    LDA GXL
+    BNE xd_lo
+    DEC GXH
+xd_lo:
+    DEC GXL
+    RTS
+xinc:
+    INC GXL
+    BNE xi_ret
+    INC GXH
+xi_ret:
+    RTS
+
+; ---------------------------------------------------------------- sin, cos
+; a 0-255 is the whole circle; the value is 128 + 127 * sin (the table ub uses)
+f_cos:
+    JSR pop
+    CLC
+    ADC #64
+    JMP sn_go
+f_sin:
+    JSR pop
+sn_go:
+    TAY                 ; the table holds a quarter: the rest mirrors it
+    AND #63
+    STA T0
+    TYA
+    AND #64
+    BEQ sn_q
+    LDA #64
+    SEC
+    SBC T0
+    STA T0
+sn_q:
+    LDX T0
+    LDA sintab,X
+    CPY #128
+    BCC sn_p
+    EOR #$FF            ; the lower half: 256 - value
+    CLC
+    ADC #1
+sn_p:
+    JMP push0
+
+; fill addr, len, value
+s_fill:
+    LDX #3
+    JSR getargs
+    LDA ARGL
+    STA PTR
+    LDA ARGH
+    STA PTR+1
+    LDA ARGL+2
+    LDY #0
+    LDX ARGH+1
+    BEQ fl_part
+fl_page:
+    STA (PTR),Y
+    INY
+    BNE fl_page
+    INC PTR+1
+    DEX
+    BNE fl_page
+fl_part:
+    LDX ARGL+1
+    BEQ fl_ret
+fl_b:
+    STA (PTR),Y
+    INY
+    DEX
+    BNE fl_b
+fl_ret:
+    RTS
+
+; memcopy from, to, len (from the first byte up)
+s_mcopy:
+    LDX #3
+    JSR getargs
+    LDA ARGL
+    STA PTR
+    LDA ARGH
+    STA PTR+1
+    LDA ARGL+1
+    STA T0
+    LDA ARGH+1
+    STA T1
+    LDY #0
+    LDX ARGH+2
+    BEQ mc_part
+mc_page:
+    LDA (PTR),Y
+    STA (T0),Y
+    INY
+    BNE mc_page
+    INC PTR+1
+    INC T1
+    DEX
+    BNE mc_page
+mc_part:
+    LDX ARGL+2
+    BEQ mc_ret
+mc_b:
+    LDA (PTR),Y
+    STA (T0),Y
+    INY
+    DEX
+    BNE mc_b
+mc_ret:
+    RTS
+
+s_cls:
+    JMP $E544
+
+; cls fast: spaces in $0400-$07FF, white in the colour RAM, the cursor home (as ub)
+s_clsf:
+    LDX #0
+cf_loop:
+    LDA #32
+    STA $0400,X
+    STA $0500,X
+    STA $0600,X
+    STA $0700,X
+    LDA #1
+    STA $D800,X
+    STA $D900,X
+    STA $DA00,X
+    STA $DB00,X
+    INX
+    BNE cf_loop
+    JMP $E566
+
+; scroll x n / scroll y n: the fine scroll (n and 7) of $D016 / $D011
+s_scrx:
+    LDY #$16
+    BNE sc_go
+s_scry:
+    LDY #$11
+sc_go:
+    STY T1
+    JSR pop             ; (pop uses X)
+    AND #7
+    STA T0
+    LDX T1
+    LDA $D000,X
+    AND #$F8
+    ORA T0
+    STA $D000,X
+    RTS
+
+; graphics on double: two bitmaps; the program draws into the hidden one and flip shows it.
+; A: bitmap $E000, colours $D000 (VIC bank 3); B: bitmap $A000, colours $8C00 (bank 2), so the
+; program must end below $8C00
+s_gond:
+    JSR s_gon
+    LDA #$A0
+    LDX #$8C
+    JSR gd_set
+    JSR s_gcls
+    LDA #$E0
+    LDX #$D0
+    JSR gd_set
+    JSR s_gcls
+    LDA #$A0
+    LDX #$8C
+    JMP gd_set
+
+; flip: in the lower border, show the bitmap just drawn and draw into the other one
+s_flip:
+    LDA $D012
+    CMP #251
+    BCC s_flip
+    LDA gbase
+    CMP #$A0
+    BEQ fp_b
+    LDA $DD00           ; drew A: show A, draw into B
+    AND #$FC
+    STA $DD00
+    LDA #$48
+    STA $D018
+    LDA #$A0
+    LDX #$8C
+    JMP gd_set
+fp_b:
+    LDA $DD00           ; drew B: show B, draw into A
+    AND #$FC
+    ORA #$01
+    STA $DD00
+    LDA #$38
+    STA $D018
+    LDA #$E0
+    LDX #$D0
+    JMP gd_set
+
+sintab:
+    .byte $80, $83, $86, $89, $8C, $90, $93, $96, $99, $9C, $9F, $A2, $A5, $A8, $AB, $AE
+    .byte $B1, $B3, $B6, $B9, $BC, $BF, $C1, $C4, $C7, $C9, $CC, $CE, $D1, $D3, $D5, $D8
+    .byte $DA, $DC, $DE, $E0, $E2, $E4, $E6, $E8, $EA, $EB, $ED, $EF, $F0, $F1, $F3, $F4
+    .byte $F5, $F6, $F8, $F9, $FA, $FA, $FB, $FC, $FD, $FD, $FE, $FE, $FE, $FF, $FF, $FF
+    .byte $FF
 
 rt_end:

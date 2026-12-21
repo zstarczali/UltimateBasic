@@ -128,4 +128,4 @@ const THUMB_T = $A7D4       # scroll bar thumb: first and last row
 const THUMB_B = $A7D5
 const STATCOL = $A7D6       # status line colour
 const HSCROLL = $A7D7       # first text column on the screen (even)
-const HELPREU = $8801       # UB64HELP in REU bank 5, above the compiler (+ RL_HOFF: rtlink.bin)
+const HELPREU = $8301       # UB64HELP in REU bank 5, right above the compiler (which ends below $8300) (+ RL_HOFF: rtlink.bin)

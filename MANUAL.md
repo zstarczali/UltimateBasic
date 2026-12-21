@@ -1,4 +1,4 @@
-# Ultimate Basic v1.7.0 — Language Manual
+# Ultimate Basic v1.7.1 — Language Manual
 
 Complete language and CLI reference for Ultimate Basic, a BASIC-like language that
 compiles directly to 6502 machine code for the Commodore 64. Output: `.prg` files
@@ -1280,18 +1280,21 @@ load sid "tune.sid"         # embed SID file (defines sid_init / sid_play)
 music play                  # initialise sub-tune 0 + start CIA1 50 Hz IRQ
 music play 1                # start from sub-tune 1 (song number 0-based)
 music stop                  # stop playback + zero all 25 SID registers ($D400-$D418)
-music pause                 # disable CIA1 timer A IRQ (music freezes, SID unchanged)
-music resume                # re-enable CIA1 timer A IRQ (continues from pause point)
+music pause                 # stop playing (SID unchanged); the KERNAL's interrupt goes on
+music resume                # play again (continues from the pause point)
 ```
 
 | Statement | Effect |
 |---|---|
 | `music play [n]` | call `sid_init(n)`, configure CIA1 timer A at 19 656 cycles (~50 Hz PAL), install IRQ wrapper |
-| `music stop` | disable CIA1 IRQ + zero all 25 SID registers |
-| `music pause` | disable CIA1 IRQ (SID output remains frozen) |
-| `music resume` | re-enable CIA1 IRQ (continues from pause point) |
+| `music stop` | the IRQ vector back to the KERNAL (`$EA31`) + zero all 25 SID registers |
+| `music pause` | the IRQ vector back to the KERNAL (SID output remains frozen) |
+| `music resume` | the IRQ vector to the player again (continues from pause point) |
 
-The IRQ wrapper (emitted once at the end of the program) does: ACK CIA1 timer A → `JSR sid_play` → `JMP $EA81`.
+The IRQ wrapper (emitted once at the end of the program) does: ACK CIA1 timer A → `JSR sid_play` →
+`JMP $EA31`, so the KERNAL still scans the keyboard: `getch()`, `inkey()` and `input` work while the
+music plays and after it stops. (Before 1.7.1 the wrapper ended with `JMP $EA81` and stop / pause
+switched the CIA interrupt off, so the keyboard was dead.)
 
 ### Sprites
 

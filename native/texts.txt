@@ -38,7 +38,7 @@
 207 No definition found
 208 Ultimate Basic 64 IDE 1.0 - F1 menus, F2 help, F3 compile and run
 209 Help: cursor keys and F5 / F6 scroll, STOP or F2 returns
-210 Ultimate Basic 64 IDE 1.0 - Ultimate Basic 1.7.0 for the C64 and the REU
+210 Ultimate Basic 64 IDE 1.0 - Ultimate Basic 1.7.1 for the C64 and the REU
 211 Undone
 212 The help (UB64HELP) was not on the start disk
 213 Loading the compiler and the help...

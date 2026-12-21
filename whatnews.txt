@@ -1,5 +1,41 @@
-Ultimate Basic v1.7.0 – Release Notes
+Ultimate Basic v1.7.1 – Release Notes
 ======================================
+
+2026-12-21 – Release 1.7.1: music and the keyboard, fixes
+------------------------------------------------------------------
+  New
+  - native/: Ultimate Basic 64, an 80-column IDE and compiler that run on
+    the C64 itself (with a REU); see native/UB64.md.
+  - option recursion: a line of its own that allows routines calling
+    themselves (the program keeps its own state; no compile error).
+  - asm { }: the program's constants can be used (LDA #MAXX, STA SCREEN+40),
+    and label+n / label-n.
+  - sprite_hit() / sprite_bg_hit() work under these names too (the manual's;
+    only sprhit / sprbghit did).
+  - --add file.seq puts a SEQ file on the --d64 disk.
+  Faster
+  - 16-bit + - and or xor with a constant, * / mod by a power of two, and
+    word = / <> a constant or a word variable: shorter code.
+  Fixed
+  - w = 0 - w, w = 5 * k - w: a right side that reads the 16-bit target
+    variable saw a half-built value.
+  - 16-bit / mod shr in a byte context, poke16 a, peek16(b), arithmetic
+    with peek16.
+  - A call in a later argument overwrote the parameters of a call that
+    shares its parameter slots; routine parameters stayed visible after
+    the routine's body.
+  - rect / circle / paint without a plot in the program: the plot helper
+    was missing.
+  - paint: a large area no longer crashes the program. It filled a pixel
+    at a time and its 512-byte list ran over the rest of memory; now it
+    fills a row at a time (a full list leaves a part unfilled).
+  - music: getch(), inkey() and input work while the music plays and
+    after music stop / pause (the player's interrupt skipped the KERNAL's
+    keyboard scan, and stop / pause switched the interrupt off).
+  - asm { }: an operand (label),y or (label,x) took one byte more than
+    counted, so every later label of the block was one byte off.
+  - load / save / open / chain: a lower case file name is sent in upper
+    case ("level1" finds LEVEL1); save sent it unconverted.
 
 2026-12-19 – Release 1.7.0: UPIC pictures
 ------------------------------------------------------------------

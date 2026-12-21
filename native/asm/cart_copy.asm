@@ -1,4 +1,5 @@
-; The cartridge copier, at $C000 (copied there by cart.asm): UB64C and UB64HELP into REU bank 5
+; The cartridge copier, at $C000 (copied there by cart.asm): UB64C and UB64HELP into REU bank 5, UB64RT
+; into bank 3
 ; with the IDE's build id (bank 5 $FFF8: compiler length, help length, BUILD_ID, BUILD_ID2 - the
 ; same as load_compiler in ide.ub leaves there), so the IDE does not load them from the disk; then
 ; the IDE to $0801, the cartridge off, and RUN.
@@ -10,8 +11,10 @@ REU_CMD = $DF01
     LDX #<msg            ; "LOADING..."
     LDY #>msg
     JSR print
-    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:$8801, straight from the cartridge's banks (through
-    ; the RAM they would not fit: UB64C reaches the cartridge's window at $8000)
+    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:H_PAGE*256+1, UB64RT -> REU 3:R_PAGE*256+1, straight
+    ; from the cartridge's banks (through the RAM they would not fit: UB64C reaches the window at $8000)
+    LDA #5
+    STA rbank
     LDA #<C_LEN
     STA reml
     LDA #>C_LEN
@@ -24,7 +27,16 @@ REU_CMD = $DF01
     LDA #>H_LEN
     STA remh
     LDA #H_BANK
-    LDY #$88
+    LDY #H_PAGE
+    JSR bstash
+    LDA #<R_LEN
+    STA reml
+    LDA #>R_LEN
+    STA remh
+    LDA #3
+    STA rbank
+    LDA #R_BANK
+    LDY #R_PAGE
     JSR bstash
     ; the build id: REU 5:$FFF8
     LDA #<bid
@@ -102,7 +114,7 @@ cp_next:
     BNE cp_page
     RTS
 
-; reml/remh bytes from the cartridge (bank A on, at $8000, 8 KB a bank) to REU bank 5 at Y * 256 + 1
+; reml/remh bytes from the cartridge (bank A on, at $8000, 8 KB a bank) to REU bank rbank at Y * 256 + 1
 bstash:
     STA bank
     STY dsth
@@ -117,7 +129,7 @@ bs_loop:
     STA $DF04
     LDA dsth
     STA $DF05
-    LDA #5
+    LDA rbank
     STA $DF06
     LDA remh
     CMP #$20
@@ -173,6 +185,8 @@ reml:
 remh:
     .byte 0
 dsth:
+    .byte 0
+rbank:
     .byte 0
 npg:
     .byte 0

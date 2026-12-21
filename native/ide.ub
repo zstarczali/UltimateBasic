@@ -33,6 +33,7 @@ const HELPLN = 2752         # ... its help lines (build.py HELPLN)
 const BITMAP = $E000        # the hires bitmap (80 columns), under the KERNAL
 const BOXBUF = $C240        # menu box text, 20 characters per row (row 100 + n for put_str)
 # ($C000-$C0FF: variables moved out of the zero page; $C100-$C3F7: these buffers; $C400: the shadow)
+const ATEND = $C3F8         # 1 right after a character went into the last column (RETURN then splits after it)
 const UREC = $A77C          # undo record: type, line (2), group flag, then LBUF (80)
 const SCR = 24              # shadow row used as a scratch line (the status row, redrawn after)
 const TROWS = 23            # text rows on the screen
@@ -900,6 +901,7 @@ sub type_char(c)
   poke P2, cx
   sys C_INS_CHAR, cy
   poke row_addr(cy) + cx, c
+  if cx == 79 then poke ATEND, 1
   if cx < 79 then inc cx
   fix_hscroll()
   if hch == 1 then
@@ -1628,9 +1630,10 @@ fn def_word(p, dl)
 end
 
 # ------------------------------------------------------------------ help
-# UB64HELP (REU bank 5 from $8801): the opening screen (11 x 40) at 0, the number of help lines at 440, the
-# texts from 512, the help lines from 2752 (HELPLN): n + 1 word offsets, then the lines without their
-# trailing spaces; a line goes onto a cleared row with one REU fetch
+# UB64HELP (REU bank 5 from $8301): the opening screen (11 x 40) at 0, the number of help lines at 440, the
+# texts from 512, the help lines from 2752 (HELPLN): n + 1 word offsets (+ $8000: the line starts with
+# 2 spaces, not stored), then the lines without their trailing spaces; a line goes onto a cleared row
+# with one REU fetch
 var htop: word = 0
 var hstart: word = 0         # the help line help() opens at
 var hcount: word = 0
@@ -1642,8 +1645,10 @@ sub help_draw()
     sys C_FILL_ROW, i
     if w < hcount then
       reu fetch TAILB, 5, HELPREU + HELPLN + w * 2, 4
-      w = peek16(TAILB + 2) - peek16(TAILB)
-      if w > 0 then reu fetch row_addr(i), 5, HELPREU + HELPLN + peek16(TAILB), w
+      w = (peek16(TAILB + 2) and $7FFF) - (peek16(TAILB) and $7FFF)
+      w2 = row_addr(i)
+      if peek(TAILB + 1) >= 128 then w2 = w2 + 2      # a line kept without its 2 leading spaces
+      if w > 0 then reu fetch w2, 5, HELPREU + HELPLN + (peek16(TAILB) and $7FFF), w
     end
     draw(i)
     inc i
@@ -2283,6 +2288,7 @@ end
 
 sub key(c)
   if msg != 0 then say(0)
+  if c != 13 then poke ATEND, 0
   if c == EV_CLICK then
     mouse_click(0)
     return
@@ -2308,6 +2314,8 @@ sub key(c)
   if c == 17 or c == 145 or c == 29 or c == 157 or c == 19 or c == 147 then
     move_key(c)
   elseif c == 13 then
+    if peek(ATEND) == 1 and cx == 79 then cx = 80   # the cursor stayed on the character typed in column 80
+    poke ATEND, 0
     key_return()
   elseif c == 141 then
     if cur + 1 >= peek16(LCOUNT) then
@@ -2403,8 +2411,17 @@ sub load_compiler()
   poke NAMEBUF + 6, 76
   poke NAMEBUF + 7, 80
   n = 8
-  load_bank($88)
+  load_bank($83)                  # (defs.ub: HELPREU)
   help_ready()
+  w2 = w                          # (load_bank changes w)
+  poke NAMEBUF + 4, 82            # "UB64RT": the run-time library, REU bank 3 above the swapper's copy
+  poke NAMEBUF + 5, 84
+  n = 6
+  lbk = 3
+  load_bank($D0)                  # (gen.ub: RTREU)
+  lbk = 5
+  if w == 0 then poke16 CLEN, 0   # without it nothing can be compiled
+  w = w2
   if peek16(CLEN) != 0 then
     poke16 TAILB, peek16(CLEN)
     poke16 TAILB + 2, w

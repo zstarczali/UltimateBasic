@@ -40,6 +40,9 @@ pub struct Cpu {
     pub uci: Option<Uci>,
     /// RAM Expansion Unit at $DF00-$DF0A (None: no REU).
     pub reu: Option<Reu>,
+    /// A Magic Desk cartridge: its 8 KB banks at $8000-$9FFF, chosen with $DE00 (bit 7: off).
+    pub cart: Option<Vec<Vec<u8>>>,
+    pub cart_bank: u8,
     /// Files for KERNAL LOAD (SETNAM name in PETSCII -> PRG bytes with the load address).
     pub disk: std::collections::HashMap<Vec<u8>, Vec<u8>>,
     file_name: Vec<u8>,
@@ -114,6 +117,8 @@ impl Cpu {
             in_irq: 0,
             uci: None,
             reu: None,
+            cart: None,
+            cart_bank: 0,
             halt_when_idle: false,
             disk: Default::default(),
             file_name: vec![],
@@ -325,6 +330,9 @@ impl Cpu {
             0xD012 => self.raster_line() as u8,
             0xD011 => (self.mem[0xD011] & 0x7F) | if self.raster_line() > 255 { 0x80 } else { 0 },
             0xD031 => 0xFF, // open bus: no turbo register on a C64
+            0x8000..=0x9FFF if self.cart.is_some() && self.cart_bank & 0x80 == 0 => {
+                self.cart.as_ref().unwrap()[self.cart_bank as usize][(addr - 0x8000) as usize]
+            }
             0xDF00..=0xDF0A if self.reu.is_some() => {
                 let reu = self.reu.as_ref().unwrap();
                 if addr == 0xDF00 { 0x10 } else { reu.regs[(addr - 0xDF00) as usize] }
@@ -335,6 +343,10 @@ impl Cpu {
         }
     }
     fn wr(&mut self, addr: u16, v: u8) {
+        if self.cart.is_some() && addr == 0xDE00 {
+            self.cart_bank = v;
+            return;
+        }
         if self.reu.is_some() && (0xDF00..=0xDF0A).contains(&addr) {
             self.reu.as_mut().unwrap().regs[(addr - 0xDF00) as usize] = v;
             if addr == 0xDF01 && v & 0x80 != 0 {
@@ -367,6 +379,8 @@ impl Cpu {
         };
         for _ in 0..len {
             match cmd & 3 {
+                // (the cartridge window through rd: the copier stashes straight from the ROM banks)
+                0 if self.cart.is_some() && (0x8000..0xA000).contains(&c64) => reu.mem[ra] = self.rd(c64),
                 0 => reu.mem[ra] = self.mem[c64 as usize],
                 1 => self.mem[c64 as usize] = reu.mem[ra],
                 2 => std::mem::swap(&mut self.mem[c64 as usize], &mut reu.mem[ra]),

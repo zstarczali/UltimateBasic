@@ -244,7 +244,6 @@ C_THUMB  = $C0           ; grey: the thumb
 C_MENU   = $16           ; white on blue
 C_MENUHI = $03           ; black on cyan: the open menu, the file's tab
 BOXBUF   = $C240         ; menu box text: 20 characters per row
-C_CURSOR = $10           ; white: the cursor's cell
 C_SEL    = $1C           ; white on grey: the selection
 C_BOX    = $16           ; white on blue: an open menu
 C_BOXHI  = $03           ; black on cyan: its chosen item
@@ -480,13 +479,7 @@ dt_nobox:
     BCC dt_ncc
     CMP #72
     BCS dt_ncc
-    ADC #6
-    PHA
-    LSR
-    TAX
-    LDA #C_CURSOR
-    STA colbuf,X
-    PLA
+    ADC #6              ; (only inverted: its colour cell holds the character beside it too)
     BNE dt_nc
 dt_ncc:
     LDA #$FF

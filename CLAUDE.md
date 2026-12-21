@@ -1,6 +1,6 @@
 # NUltimate Basic
 
-Current version: **1.7.0** (1.7.0 = `upic` pictures for the C64 Ultimate at 64 MHz (`compiler/upic.rs`), arrays behind code at `$C000` (`array_clash`); 1.6.9 = `let` as an alias of `var` (lexer `"let" => Token::Var`); 1.6.8 = `sprite multicolor` alias of `sprite multi`, compile errors (`check_errors`) for a non-constant / out-of-range sprite number (`sprite_const_id`, was a panic) and for an inline-asm branch out of range / undefined label (`assemble_inline_checked`); 1.6.7 = `palette` for the Ultimate 64 palette (`compiler/u64pal.rs`), struct defaults / nested types / struct parameters, `option strings`, byte-overflow warnings, 16-bit signed division, `$` literals over `$FFFF`; 1.6.6 = `PRINT USING` (`parse_using_format`, `f_using`), string `<` `>` (`Helper::Order`), float `RND` / `MOD`, floats in IRQ/NMI handlers (`emit_flt_handler_state`), on-demand float runtime (`float_lib::prune`), unsigned 32768-65535 literals in float statements (`stmt_is_real`), 16-bit / signed `mod` (`emit_word_mod`), arithmetic `shr`, opt-in `--basic-print`; 1.6.5 = 16-bit address expressions: `eval_addr16` / `split_const_plus_byte` in codegen.rs used by peek/poke/peek16/poke16/fill/memcopy/drawmem/save/reu, `const + byte` → `LDA/STA base,Y`; 1.6.4 = SINGLE/DOUBLE real 5-byte floating point (`codegen/float.rs` codegen, `codegen/float_lib.rs` runtime assembled by `codegen/rtasm.rs`), variables spilled to RAM when zero page runs out (`compiler/spill.rs`), 12 KB arrays at `$A000-$CFFF` with BASIC banked out, `%` binary literals, unary-minus precedence fix; 1.6.3 = QBasic-style syntax: `dim … as …` scalars and arrays of every type, `function`/`sub` with `as` types, return-by-name, `end sub`/`end if`, bare sub calls, `print a; b`, ELSEIF / DO-LOOP / WHILE-WEND / SELECT CASE, runtime strings (`codegen/strings.rs`), signed INTEGER, 16-bit for loops, recursion check; deferred work in `ROADMAP.md`; 1.6.2 = `tune` instrument modulation: `imod` / `ifilt` / `igate` / `itab`, frame-based player in `compiler/tune.rs`; 1.6.1 = `map view` smooth scrolling, `compiler/map_view.rs`, `map load` of Level Editor projects and to an address; 1.6.0 = optimised 6502 codegen, `codegen/opt.rs`; release notes in `whatnews.txt`, user docs in `README.md` / `MANUAL.md`).
+Current version: **1.7.1** (1.7.1 = music keeps the KERNAL interrupt (`JMP $EA31`, stop / pause restore `$0314`), inline-asm `(label),y` size fix, upper-case file names (`file_name_byte`), `save` names in PETSCII; 1.7.0 = `upic` pictures for the C64 Ultimate at 64 MHz (`compiler/upic.rs`), arrays behind code at `$C000` (`array_clash`); 1.6.9 = `let` as an alias of `var` (lexer `"let" => Token::Var`); 1.6.8 = `sprite multicolor` alias of `sprite multi`, compile errors (`check_errors`) for a non-constant / out-of-range sprite number (`sprite_const_id`, was a panic) and for an inline-asm branch out of range / undefined label (`assemble_inline_checked`); 1.6.7 = `palette` for the Ultimate 64 palette (`compiler/u64pal.rs`), struct defaults / nested types / struct parameters, `option strings`, byte-overflow warnings, 16-bit signed division, `$` literals over `$FFFF`; 1.6.6 = `PRINT USING` (`parse_using_format`, `f_using`), string `<` `>` (`Helper::Order`), float `RND` / `MOD`, floats in IRQ/NMI handlers (`emit_flt_handler_state`), on-demand float runtime (`float_lib::prune`), unsigned 32768-65535 literals in float statements (`stmt_is_real`), 16-bit / signed `mod` (`emit_word_mod`), arithmetic `shr`, opt-in `--basic-print`; 1.6.5 = 16-bit address expressions: `eval_addr16` / `split_const_plus_byte` in codegen.rs used by peek/poke/peek16/poke16/fill/memcopy/drawmem/save/reu, `const + byte` → `LDA/STA base,Y`; 1.6.4 = SINGLE/DOUBLE real 5-byte floating point (`codegen/float.rs` codegen, `codegen/float_lib.rs` runtime assembled by `codegen/rtasm.rs`), variables spilled to RAM when zero page runs out (`compiler/spill.rs`), 12 KB arrays at `$A000-$CFFF` with BASIC banked out, `%` binary literals, unary-minus precedence fix; 1.6.3 = QBasic-style syntax: `dim … as …` scalars and arrays of every type, `function`/`sub` with `as` types, return-by-name, `end sub`/`end if`, bare sub calls, `print a; b`, ELSEIF / DO-LOOP / WHILE-WEND / SELECT CASE, runtime strings (`codegen/strings.rs`), signed INTEGER, 16-bit for loops, recursion check; deferred work in `ROADMAP.md`; 1.6.2 = `tune` instrument modulation: `imod` / `ifilt` / `igate` / `itab`, frame-based player in `compiler/tune.rs`; 1.6.1 = `map view` smooth scrolling, `compiler/map_view.rs`, `map load` of Level Editor projects and to an address; 1.6.0 = optimised 6502 codegen, `codegen/opt.rs`; release notes in `whatnews.txt`, user docs in `README.md` / `MANUAL.md`).
 
 A custom BASIC-like language compiler targeting the Commodore 64 and Commodore 64 Ultimate. Produces `.prg` files runnable in VICE or on real hardware.
 
@@ -1097,17 +1097,20 @@ music resume                  # re-enable CIA1 timer A IRQ (resume from pause po
 | Statement | Code emitted |
 |---|---|
 | `music play [n]` | `LDA #n; JSR sid_init`; CIA1 timer A setup at 19 656 cycles; `$0314`/`$0315` → wrapper |
-| `music stop` | `SEI; LDA #$7F; STA $DC0D; CLI` + SID zero-fill loop (`$D400–$D418`) |
-| `music pause` | `SEI; LDA #$7F; STA $DC0D; CLI` |
-| `music resume` | `SEI; LDA #$81; STA $DC0D; CLI` |
+| `music stop` | `SEI`, `$0314/$0315` = `$EA31` (the KERNAL's interrupt), `CLI` + SID zero-fill loop (`$D400–$D418`) |
+| `music pause` | `SEI`, `$0314/$0315` = `$EA31`, `CLI` (SID output frozen) |
+| `music resume` | `SEI`, `$0314/$0315` = wrapper, `LDA #$81; STA $DC0D; CLI` |
 
 `music play` generates a shared IRQ **wrapper** (emitted once in post-code):
 ```asm
-  LDA #$01       ; ACK CIA1 timer A IRQ ($DC0D)
-  STA $DC0D
+  LDA $DC0D      ; ACK CIA1 timer A IRQ (read)
   JSR sid_play   ; advance one frame of music
-  JMP $EA81      ; irq_exit: restore A/X/Y + RTI
+  JMP $EA31      ; the KERNAL's interrupt: keyboard scan, clock, then $EA81
 ```
+
+Since 1.7.1 the wrapper ends with `JMP $EA31` (it was `$EA81`, so the keyboard was never scanned while
+the music played) and `music stop` / `pause` hand the interrupt back to the KERNAL instead of switching
+the CIA interrupt off (after them `getch()` waited for ever).
 
 Requires a prior `load sid` statement (to define `sid_init` / `sid_play`). Calling `music play` without `load sid` emits a JSR to address 0.
 
@@ -1665,7 +1668,7 @@ mode-switch glitches. Call `display on` after `gcls` and drawing to unblank.
 `gcls` in hires/multicolor mode clears bitmap $2000-$3FFF + fills video matrix.
 `plot` emits a compact helper subroutine once per program (all `plot` calls share it via `JSR`).
 `plot erase` and `plot xor` each emit their own helper (only if used); all three share the same ZP block.
-`paint` emits a ~200-byte flood-fill helper + allocates 512 bytes of stack at `$C000+` (same pool as arrays).
+`paint` emits a scanline flood-fill helper (assembled with `rtasm`, 1.7.1; it filled a pixel at a time and overran its stack) + 512 bytes of run stack at `$C000+` (170 runs, a full stack drops a run).
 `mplot` emits a shared ~115-byte helper (emitted once in post-code). The helper:
 1. Computes byte address: `$2000 + (y>>3)*320 + (x>>2)*8 + (y&7)` (same row formula as hires)
 2. Computes pair index `x&3` and shift count `(3-pair)*2` (6, 4, 2, or 0)

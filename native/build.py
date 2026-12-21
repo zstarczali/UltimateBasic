@@ -32,13 +32,14 @@ KEYWORDS = [
     "sfx", "sid", "volume", "stop", "sprdef", "sprhit", "sprbghit", "left$", "right$", "mid$",
     "str$", "len", "val", "asc", "string", "input", "asm",
     "load", "save", "open", "close", "music", "play", "pause", "resume",
+    "lowercase", "uppercase", "mplot", "paint", "sin", "cos", "fill", "memcopy", "fast", "scroll", "double", "flip",
 ]
 
 # Statements and functions the compiler takes from a table (CTAB, see stmt_table in compiler.ub): the
 # words (keywords; "x" / "y" are the names x and y), the fewest and most arguments (a missing optional
 # one is $FFFF), the run-time routine (it pops the arguments; a function pushes its value), function?
 TABLE = [
-    (["graphics", "on"], 0, 0, "s_gon"), (["graphics", "off"], 0, 0, "s_goff"), (["gcls"], 0, 0, "s_gcls"),
+    (["graphics", "on", "multicolor"], 0, 0, "s_gonm"), (["graphics", "on", "double"], 0, 0, "s_gond"), (["graphics", "on"], 0, 0, "s_gon"), (["graphics", "off"], 0, 0, "s_goff"), (["gcls"], 0, 0, "s_gcls"),
     (["display", "on"], 0, 0, "s_dispon"), (["display", "off"], 0, 0, "s_dispoff"),
     (["plot", "erase"], 2, 2, "s_plote"), (["plot", "xor"], 2, 2, "s_plotx"), (["plot"], 2, 2, "s_plot"),
     (["line", "erase"], 4, 4, "s_linee"), (["line", "xor"], 4, 4, "s_linex"), (["line"], 4, 4, "s_line"),
@@ -46,16 +47,22 @@ TABLE = [
     (["circle"], 3, 3, "s_circle"),
     (["sprite", "on"], 1, 1, "s_spron"), (["sprite", "off"], 1, 1, "s_sproff"),
     (["sprite", "color"], 2, 2, "s_sprcol"), (["sprite", "multicolor"], 2, 2, "s_sprmc"),
-    (["sprite", "multi"], 2, 2, "s_sprmc"), (["sprite", "expand", "x"], 2, 2, "s_sprxx"),
+    (["sprite", "expand", "x"], 2, 2, "s_sprxx"),
     (["sprite", "expand", "y"], 2, 2, "s_spryy"), (["sprite", "priority"], 2, 2, "s_sprpri"),
     (["sprite"], 3, 4, "s_sprite"), (["sprite_frame"], 2, 3, "s_sprframe"),
     (["sound"], 3, 3, "s_sound"), (["sfx"], 3, 4, "s_sfx"),
     (["sid", "volume"], 1, 1, "s_sidvol"), (["sid", "stop"], 0, 0, "s_sidstop"),
     (["wait"], 1, 1, "s_wait"),
     (["sprite_hit"], 0, 0, "f_sprhit", True), (["sprite_bg_hit"], 0, 0, "f_sprbg", True),
-    (["sprhit"], 0, 0, "f_sprhit", True), (["sprbghit"], 0, 0, "f_sprbg", True),
     (["box_hit"], 8, 8, "f_boxhit", True),
+    (["mplot"], 3, 3, "s_mplot"), (["paint"], 2, 2, "s_paint"),
+    (["sin"], 1, 1, "f_sin", True), (["cos"], 1, 1, "f_cos", True),
+    (["fill"], 3, 3, "s_fill"), (["memcopy"], 3, 3, "s_mcopy"),
+    (["flip"], 0, 0, "s_flip"), (["cls", "fast"], 0, 0, "s_clsf"), (["cls"], 0, 0, "s_cls"), (["scroll", "x"], 1, 1, "s_scrx"), (["scroll", "y"], 1, 1, "s_scry"),
 ]
+HELPREU = 0x8301            # UB64HELP in REU bank 5 (defs.ub HELPREU)
+RTREU = 0xD001              # UB64RT (rtlink.bin + rt.bin) in REU bank 3
+LNK_LEN = 0x560             # the linker's room in UB64HELP (compiler.ub: LNK_LEN; inasm.bin follows)
 CTAB_SIZE = 256             # the table at $C100, the compiler's second part from $C200
 CHI_MID = 0x8300            # the compiler's third part: $8300-$87FF
 CHI_LNK = 0xA0F0            # the compiler's linker: an overlay over the IDE's font ($A0F0-$A6FF)
@@ -69,15 +76,17 @@ HELPLN = 512 + 48 * 20 + 16 * 80   # the help lines in UB64HELP (ide.ub HELPLN)
 
 def help_lines_bytes(hl):
     """The help lines from HELPLN: a table of n + 1 offsets (words, from HELPLN) and the lines without their
-    trailing spaces; line i is offset[i] .. offset[i + 1]."""
+    trailing spaces; line i is offset[i] .. offset[i + 1] (bit 15: it starts with 2 spaces, not stored)."""
     tab = bytearray()
     txt = bytearray()
     base = 2 * (len(hl) + 1)
     for line in hl:
         if len(line) > 80:
             sys.exit("help.txt: a line over 80 characters: " + line)
-        tab += (base + len(txt)).to_bytes(2, "little")
-        txt += line.rstrip().encode("ascii")
+        line = line.rstrip()
+        ind = line.startswith("  ")         # the 2 leading spaces: bit 15 of the offset (ide.ub help_draw)
+        tab += (base + len(txt) + (0x8000 if ind else 0)).to_bytes(2, "little")
+        txt += (line[2:] if ind else line).encode("ascii")
     tab += (base + len(txt)).to_bytes(2, "little")
     return bytes(tab + txt)
 
@@ -103,8 +112,9 @@ def table_bytes(rt_entries):
         words, lo, hi, entry = t[:4]
         fn = len(t) > 4
         w = [250 if x == "x" else 251 if x == "y" else KEYWORDS.index(x) + 1 for x in words] + [0, 0]
-        a = rt_entries[entry]
-        out += bytes(w[:3] + [lo | (0x80 if fn else 0), hi, a & 255, a >> 8])
+        a = (rt_entries[entry] - 0x0812) // 3      # the routine's place in rt's jump table
+        assert 0 <= a < 256 and 0 <= hi - lo < 8 and hi < 16
+        out += bytes(w[:3] + [(0x80 if fn else 0) | (hi - lo) << 4 | hi, a])
     out.append(0)
     if len(out) > CTAB_SIZE:
         sys.exit("TABLE is too long")
@@ -119,7 +129,6 @@ MESSAGES = [
     ("UNDEF", "undefined name: "),
     ("KIND", "wrong kind of name: "),
     ("SYMFULL", "too many names"),
-    ("LONGNAME", "name too long (max 11)"),
     ("NEST", "blocks nested too deep"),
     ("NOBLOCK", "end without a block"),
     ("NEXT", "next without for"),
@@ -170,6 +179,9 @@ MESSAGES = [
     ("SIDPLACE", "sid overlaps the program"),
 ]
 
+# keywords that are another spelling of one before them (the same number: the compiler sees one word)
+ALIASES = {"multi": "multicolor", "sprhit": "sprite_hit", "sprbghit": "sprite_bg_hit"}
+
 TABLES_ROWS = 25
 TYPE_WORDS = {"word", "int", "byte", "integer", "array", "array_word", "as", "string"}
 FUNC_WORDS = {"peek", "peek16", "rnd", "inkey", "getch", "joy", "chr$", "abs", "spc", "true", "false", "on", "off",
@@ -217,7 +229,7 @@ def gen_asm():
 
     k = ["; generated by native/build.py: length, name, number", "kw_table:"]
     for i, kw in enumerate(KEYWORDS):
-        k += byte_lines([len(kw)] + list(kw.encode("ascii")) + [i + 1])
+        k += byte_lines([len(kw)] + list(kw.encode("ascii")) + [KEYWORDS.index(ALIASES.get(kw, kw)) + 1])
     k.append("    .byte 0")
     write(os.path.join(ASM, "keywords.asm"), "\n".join(k) + "\n")
 
@@ -311,7 +323,7 @@ RTLINK = 0xB000      # rtlink.bin while the compiler runs (see rt_link in compil
                      # restores after the compile
 
 
-RT_SHARED = {"s_save", "s_open", "s_close", "s_chkout", "s_clrch", "s_mstop", "s_mpause", "s_mres"}
+RT_SHARED = {"s_save", "s_open", "s_close", "s_chkout", "s_clrch", "s_mstop", "s_mpause", "s_mres", "s_mplot", "f_sin", "s_mcopy", "s_clsf", "s_scrx", "s_scry", "s_flip"}
 
 
 def rt_link_data(vma_exe, rt, rsyms):
@@ -420,12 +432,16 @@ def rt_link_data(vma_exe, rt, rsyms):
     for t in targets:
         out.append(region_of(t))
     rel = len(out)
+    # 5 bytes each: where (offset), what it points at (offset), that region; in the order of the
+    # offsets, so the linker follows the source region as it goes (it is not stored)
+    assert [r[1] for r in relocs] == sorted(r[1] for r in relocs)
     for sr, so, to, tr in relocs:
-        out += bytes([sr, so & 255, so >> 8, to & 255, to >> 8, tr])
+        out += bytes([so & 255, so >> 8, to & 255, to >> 8, tr])
     open(os.path.join(ASM, "rtlink.bin"), "wb").write(out)
     init = region_of(init_addr)
     print("rtlink.bin %d bytes: %d regions, %d addresses" % (len(out), n, len(relocs)))
-    if RTLINK + len(out) > 0xBD60 or n > 128 or nent > 240:
+    # compiler.ub: rtlink.bin up to RL_BASE $BDF0, 2 bytes a region to RL_USED $BEE0, its bit mask to $BF00
+    if RTLINK + len(out) > 0xBDF0 or 0xBDF0 + 2 * n > 0xBEE0 or (n + 7) // 8 > 0x20 or nent > 240:
         sys.exit("rtlink.bin is too long (or too many regions / entries)")
     return ["const RL_NREG = %d" % n, "const RL_REG = $%04X" % (RTLINK + 1),
             "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_REL = $%04X" % (RTLINK + rel),
@@ -496,11 +512,7 @@ def main():
     g.append("")
     # the IDE keeps UB64C and UB64HELP in REU bank 5 across a reset: this id (from their sources) at
     # $FFFC-$FFFF of the bank says that they are there and of this build
-    import zlib
-    bid = 0
-    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm"),
-              os.path.join("asm", "inasm.asm")):
-        bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
+    bid = build_id()
     hlines = open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines()
     hl_end = HELPLN + len(help_lines_bytes(hlines))
     lang = next((i for i, l in enumerate(hlines) if l.startswith("# The Ultimate Basic language")), None)
@@ -508,11 +520,9 @@ def main():
         sys.exit("help.txt: no '# The Ultimate Basic language' section")
     g.append("const HELP_LANG = %d     # the help line of the language section (Help / Language)" % lang)
     g.append("const LOGO_HOFF = %d     # the opening screen's logo in UB64HELP: after the help lines" % hl_end)
-    g.append("const RL_HOFF = %d       # rtlink.bin in UB64HELP: after the logo" % (hl_end + LOGO_SIZE))
-    g.append("const RT_HOFF = %d       # rt.bin in UB64HELP: after rtlink.bin" %
-             (hl_end + LOGO_SIZE + os.path.getsize(os.path.join(ASM, "rtlink.bin"))))
-    g.append("const CHI_HOFF = %d      # the compiler's second part in UB64HELP: after rt.bin" %
-             (hl_end + LOGO_SIZE + os.path.getsize(os.path.join(ASM, "rtlink.bin")) + len(rt)))
+    g.append("const RTREU = $%04X      # UB64RT in REU bank 3 (above the swapper's copy of $0002-$CFFF): rtlink.bin," % RTREU)
+    g.append("const RT_ROFF = %d       # ... then rt.bin" % os.path.getsize(os.path.join(ASM, "rtlink.bin")))
+    g.append("const CHI_HOFF = %d      # the compiler's second part in UB64HELP: after the logo" % (hl_end + LOGO_SIZE))
     g.append("const BUILD_ID = $%04X" % (bid & 0xFFFF))
     g.append("const BUILD_ID2 = $%04X" % (bid >> 16))
     g.append("")
@@ -526,7 +536,7 @@ def main():
     write(os.path.join(HERE, "gen.ub"), "\n".join(g) + "\n")
 
     # splash.txt + help.txt -> ub64help.prg ($0801 like every file loadc loads; the IDE keeps it in
-    # REU bank 5 at $8801, above the compiler): 11 rows of 40 characters of the opening screen, the number of help lines (word)
+    # REU bank 5 at $8301, above the compiler): 11 rows of 40 characters of the opening screen, the number of help lines (word)
     # at 440, the texts of texts.txt from 512, the help lines from HELPLN
     sp = open(os.path.join(HERE, "splash.txt"), encoding="utf-8").read().splitlines()
     if len(sp) > 11 or any(len(l) > 40 for l in sp):
@@ -555,9 +565,12 @@ def main():
     assert len(hb) == HELPLN
     hb += help_lines_bytes(hl)
     hb += logo_bytes()                           # the logo of the opening screen (LOGO_HOFF)
-    # then the compiler's run-time linking data (rtlink.bin, RL_HOFF in gen.ub)
-    hb += open(os.path.join(ASM, "rtlink.bin"), "rb").read()
-    hb += rt                                     # and the run-time library (RT_HOFF)
+    # the compiler's run-time linking data and the run-time library: UB64RT, REU bank 3 at RTREU
+    rtf = open(os.path.join(ASM, "rtlink.bin"), "rb").read() + rt
+    if RTREU + len(rtf) > 0x10000:
+        sys.exit("ub64rt.prg is too long: $%X bytes over" % (RTREU + len(rtf) - 0x10000))
+    rtprg = os.path.join(HERE, "ub64rt.prg")
+    open(rtprg, "wb").write(b"\x01\x08" + rtf)
 
     # the compiler: the subs before "org $C100" are UB64C ($0801-$87FF); the rest (from $C100) goes at
     # the end of UB64HELP (CHI_HOFF), and UB64C fetches it from the REU when it starts
@@ -601,7 +614,10 @@ def main():
     if len(hi) > 0x0A00 - CTAB_SIZE:
         sys.exit("the compiler's second part reaches $CB00")
     open(comp, "wb").write(prg[:2] + full[:lo_end - 0x0801])
-    if len(lnk) > 0x0610:
+    src = open(os.path.join(HERE, "compiler.ub"), encoding="utf-8").read()
+    if ("const LNK_LEN = $%04X" % LNK_LEN) not in src or ("const ASM_HOFF = $%04X" % (0x1700 + LNK_LEN)) not in src:
+        sys.exit("compiler.ub: LNK_LEN / ASM_HOFF do not match build.py")
+    if len(lnk) > LNK_LEN:
         sys.exit("the compiler's linker is too long")
     # the line assembler replaces the compiler's code at asm_w while a block is compiled: the code that
     # runs then must not be there
@@ -613,11 +629,15 @@ def main():
     if asm_w + len(inasm) > lo_end:
         sys.exit("the line assembler goes past the compiler's first part")
     hb += (table_bytes(rt_entries) + hi).ljust(0x0A00, b"\0") + mid.ljust(0x0500, b"\0") + p4.ljust(0x0800, b"\0")
-    hb += lnk.ljust(0x0610, b"\0") + inasm       # (ASM_HOFF = CHI_HOFF + $1D10)
+    hb += lnk.ljust(LNK_LEN, b"\0") + inasm      # (compiler.ub: LNK_LEN, ASM_HOFF)
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
-    if len(hb) > 0x77F0:   # REU bank 5 from $8801 to below the build id at $FFF8
-        sys.exit("ub64help.prg is too long: $%X bytes over" % (len(hb) - 0x77F0))
+    if len(hb) > 0xFFF8 - HELPREU:   # REU bank 5 from HELPREU to below the build id at $FFF8
+        sys.exit("ub64help.prg is too long: $%X bytes over" % (len(hb) - (0xFFF8 - HELPREU)))
+    if "const HELPREU = $%04X" % HELPREU not in open(os.path.join(HERE, "defs.ub"), encoding="utf-8").read():
+        sys.exit("defs.ub: HELPREU differs from build.py")
+    if lo_end > 0x8300:
+        sys.exit("UB64C reaches UB64HELP at $8301 in REU bank 5")
 
     # the sample programs (samples/*.ub) go on the disk as SEQ files "NAME.UB", the way the IDE
     # saves a source (ub --add takes a file named *.seq as SEQ)
@@ -633,7 +653,7 @@ def main():
                             # the disk: BOOT first (it says "loading" and chains IDE), then the rest
                             ("boot.ub", os.path.join(HERE, "boot.prg"),
                              ["--d64", os.path.join(HERE, "ide.d64"), "--add", os.path.join(HERE, "ide.prg"),
-                              "--add", comp, "--add", helpprg] + samples)):
+                              "--add", comp, "--add", helpprg, "--add", rtprg] + samples)):
         if src == "ide.ub":
             extra = ["--asm"]
         r = subprocess.run([ub, "build", src, "-o", out] + extra, capture_output=True, text=True, cwd=HERE)
@@ -659,16 +679,24 @@ def main():
             sys.exit("ub build %s failed" % src)
     end = 0x0801 + os.path.getsize(os.path.join(HERE, "ide.prg")) - 2
     print("ide.prg ends $%04X" % (end - 1))
-    build_crt(find_vma(), comp, helpprg, os.path.join(HERE, "ide.prg"))
+    build_crt(find_vma(), comp, helpprg, rtprg, os.path.join(HERE, "ide.prg"))
 
-def build_crt(vma_exe, comp, helpprg, ide):
-    """ide.crt: a Magic Desk cartridge (8 KB banks) that puts UB64C and UB64HELP into the REU with the
-    build id (so the IDE does not load them from the disk) and starts the IDE: no disk load at all."""
+def build_id():
+    """the id of UB64C / UB64HELP / UB64RT (from their sources): the IDE keeps them in the REU across a
+    reset when bank 5 $FFFC holds it; the cartridge writes the same"""
     import zlib
     bid = 0
-    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm")):
+    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm"),
+              os.path.join("asm", "inasm.asm")):
         bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
-    parts = [open(f, "rb").read()[2:] for f in (comp, helpprg, ide)]
+    return bid
+
+
+def build_crt(vma_exe, comp, helpprg, rtprg, ide):
+    """ide.crt: a Magic Desk cartridge (8 KB banks) that puts UB64C, UB64HELP and UB64RT into the REU with
+    the build id (so the IDE does not load them from the disk) and starts the IDE: no disk load at all."""
+    bid = build_id()
+    parts = [open(f, "rb").read()[2:] for f in (comp, helpprg, ide, rtprg)]
     banks = [None]                               # bank 0: the start code and the copier
     first = []
     for data in parts:
@@ -682,6 +710,8 @@ def build_crt(vma_exe, comp, helpprg, ide):
            "C_BANK = %d" % first[0], "C_PAGES = %d" % pages[0], "C_LEN = $%04X" % len(parts[0]),
            "H_BANK = %d" % first[1], "H_PAGES = %d" % pages[1], "H_LEN = $%04X" % len(parts[1]),
            "I_BANK = %d" % first[2], "I_PAGES = %d" % pages[2], "I_END = $%04X" % (0x0801 + len(parts[2])),
+           "R_BANK = %d" % first[3], "R_LEN = $%04X" % len(parts[3]),
+           "H_PAGE = $%02X" % (HELPREU >> 8), "R_PAGE = $%02X" % (RTREU >> 8),
            "BUILD_ID = $%04X" % (bid & 0xFFFF), "BUILD_ID2 = $%04X" % (bid >> 16)]
     write(os.path.join(ASM, "cart_tab.asm"), "\n".join(tab) + "\n")
     _, boot = vma(vma_exe, "cart")
@@ -704,7 +734,7 @@ def build_crt(vma_exe, comp, helpprg, ide):
         out += b"CHIP" + (0x2010).to_bytes(4, "big") + (0).to_bytes(2, "big") + n.to_bytes(2, "big") \
             + (0x8000).to_bytes(2, "big") + (0x2000).to_bytes(2, "big") + b
     open(os.path.join(HERE, "ide.crt"), "wb").write(out)
-    print("ide.crt: %d banks (UB64C bank %d, UB64HELP bank %d, IDE bank %d)" % (len(banks), *first))
+    print("ide.crt: %d banks (UB64C bank %d, UB64HELP bank %d, IDE bank %d, UB64RT bank %d)" % (len(banks), *first))
 
 
 if __name__ == "__main__":

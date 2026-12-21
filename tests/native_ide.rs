@@ -49,6 +49,9 @@ fn machine() -> Cpu {
     // the opening screen and the help, written by native/build.py
     let help = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64help.prg");
     cpu.disk.insert(b"UB64HELP".to_vec(), std::fs::read(help).expect("run python native/build.py"));
+    // the run-time library (rtlink.bin + rt.bin), which the IDE keeps in REU bank 3
+    let rt = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64rt.prg");
+    cpu.disk.insert(b"UB64RT".to_vec(), std::fs::read(rt).expect("run python native/build.py"));
     cpu
 }
 
@@ -56,7 +59,12 @@ fn machine() -> Cpu {
 fn keys_for(text: &str) -> Vec<u8> {
     // RETURN keeps the indentation of the line, so the leading spaces are not typed again
     // (typed, they would add up line after line)
-    let text: String = text.split('\n').map(|l| l.trim_start()).collect::<Vec<_>>().join("\n");
+    // As the IDE loads a file: a line keeps 80 characters, one it cannot show becomes '?'
+    let text: String = text
+        .split('\n')
+        .map(|l| l.trim_start().chars().take(80).map(|c| if c.is_ascii() { c } else { '?' }).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
     text.bytes()
         .map(|c| match c {
             b'a'..=b'z' => c - 32,
@@ -333,8 +341,8 @@ fn compiled_program_runs_alone() {
     cpu.run(1_000_000);
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
-    // the BASIC line and the jump table alone are ~340, with the string and disk routines' entries)
-    assert!(s.program().len() < 640, "{} bytes", s.program().len());
+    // the BASIC line and the jump table alone are ~350, with every routine's entry)
+    assert!(s.program().len() < 680, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -1199,4 +1207,146 @@ fn load_sid_and_music() {
 fn load_sid_errors() {
     let s = compile_status("load sid \"NONE.SID\"\n");
     assert!(s.contains("no sid"), "status: {s}");
+}
+
+#[test]
+fn lowercase_swaps_literals_like_pc() {
+    let src = "var s = \"\"\nprint \"Up A\"\nlowercase\nprint \"Hello World\"\ns = \"Ab\" + \"c\"\nprint s\nuppercase\nprint \"Hi\"\n";
+    let pc: String = pc_output(src).chars().filter(|&c| c != '\u{e}' && c != '\u{fffd}').collect();
+    let s = type_and_run(src);
+    assert_eq!(s.output(), pc, "status: {}", s.status());
+    assert!(s.cpu.output.contains(&14) && s.cpu.output.contains(&142));
+    assert!(s.output().contains("hELLO wORLD"));
+}
+
+#[test]
+fn ub64_paint_and_mplot_like_pc() {
+    // a frame with a wall that has a gap, a circle inside: paint fills around them
+    same_bitmap_as_pc("graphics on\ngcls\nrect 10, 10, 200, 150\nline 100, 10, 100, 120\ncircle 50, 80, 20\npaint 150, 50\n");
+    same_bitmap_as_pc("graphics on\ngcls\ncircle 160, 100, 60\npaint 160, 100\npaint 0, 0\n");
+    same_bitmap_as_pc("graphics on multi\ngcls\nmplot 0, 0, 1\nmplot 1, 0, 2\nmplot 2, 0, 3\nmplot 3, 0, 1\nmplot 159, 199, 3\nmplot 80, 100, 2\nmplot 80, 100, 0\nmplot 81, 100, 3\n");
+}
+
+#[test]
+fn paint_fills_every_clear_pixel() {
+    // inside and outside a circle: the whole bitmap ends up set (both compilers)
+    let (n, p) = both_memories("graphics on\ngcls\ncircle 160, 100, 60\nrect 0, 0, 319, 199\nline 0, 100, 319, 100\npaint 160, 50\npaint 160, 150\npaint 5, 5\npaint 5, 150\npaint 315, 5\npaint 315, 150\n");
+    assert!(n[0xE000..0xE000 + 8000].iter().all(|&b| b == 0xFF), "UB64C");
+    assert!(p[0x2000..0x2000 + 8000].iter().all(|&b| b == 0xFF), "ub");
+}
+
+#[test]
+fn sin_cos_fill_memcopy_like_pc() {
+    // every angle of sin and cos, the table of ub
+    same_as_pc("var a = 0\nvar s: word = 0\nfor a = 0 to 255\ns = s + sin(a) * 3 + cos(a)\nif a and 63 = 0 then print sin(a); \" \"; cos(a)\nnext\nprint s\n");
+    same_as_pc("fill $C000, 300, 7\nfill $C200, 3, 9\nmemcopy $C000, $C100, 260\nprint peek($C000); peek($C12B); peek($C201); peek($C203); peek($C104)\n");
+    same_as_pc("var a = 1 ; var b = 2\nif a = 1 then print \"x\" end\nif a = 2 then print \"y\" end\nprint a; b\n");
+}
+
+#[test]
+fn cls_fast_and_scroll_like_pc() {
+    let src = "print \"AB\"\ncls fast\nscroll x 5\nscroll y 2\nvar a = 9\nscroll x a\ncls\nprint peek($0400); peek($D800) and 15\n";
+    same_as_pc(src);
+    let (n, p) = both_memories(src);
+    assert_eq!(n[0xD016] & 7, p[0xD016] & 7);
+    assert_eq!(n[0xD011] & 7, p[0xD011] & 7);
+}
+
+/// graphics on double: the bitmap shown and the one drawn into hold what ub's do (UB64C keeps them at
+/// $E000 / $A000 in VIC banks 3 / 2, ub at $2000 / $6000 in banks 0 / 1)
+#[test]
+fn double_buffer_like_pc() {
+    let src = "graphics on double\ngcls\nline 0, 0, 319, 199\nflip\ngcls\ncircle 160, 100, 40\nflip\ngcls\nrect 10, 10, 50, 50\nflip\nplot 5, 5\n";
+    let (n, p) = both_memories(src);
+    let nshow = if n[0xDD00] & 3 == 0 { 0xE000 } else { 0xA000 };
+    let nhide = if nshow == 0xE000 { 0xA000 } else { 0xE000 };
+    let pshow = if p[0xDD00] & 3 == 3 { 0x2000 } else { 0x6000 };
+    let phide = if pshow == 0x2000 { 0x6000 } else { 0x2000 };
+    assert_eq!(&n[nshow..nshow + 8000], &p[pshow..pshow + 8000], "the bitmap shown");
+    assert_eq!(&n[nhide..nhide + 8000], &p[phide..phide + 8000], "the one drawn into");
+    assert!(n[nshow..nshow + 8000].iter().any(|&b| b != 0));
+    // the VIC shows what it should: bank 3 + $48, or bank 2 + $38
+    assert_eq!(n[0xD018], if nshow == 0xE000 { 0x48 } else { 0x38 });
+}
+
+#[test]
+fn return_after_the_last_column() {
+    // a line typed up to column 80: RETURN breaks it after the last character, not before it
+    let line = format!("# {}", "x".repeat(78));
+    assert_eq!(line.len(), 80);
+    assert!(compile_status(&format!("{line}\nprint 1\n")).starts_with("ok"));
+}
+
+/// examples/cube_demo.ub (3 frames instead of waiting for a key) draws what ub's program draws
+#[test]
+fn cube_demo_like_pc() {
+    let src = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/cube_demo.ub"))
+        .unwrap()
+        .replace("\r\n", "\n")
+        .replace("  k = inkey()", "  k = k + 1")
+        .replace("if k != 0 then goto done end", "if k == 3 then goto done end")
+        .replace("graphics off\ncls\nbye\n", "");
+    let (n, p) = both_memories(&src);
+    let nshow = if n[0xDD00] & 3 == 0 { 0xE000 } else { 0xA000 };
+    let nhide = if nshow == 0xE000 { 0xA000 } else { 0xE000 };
+    let pshow = if p[0xDD00] & 3 == 3 { 0x2000 } else { 0x6000 };
+    let phide = if pshow == 0x2000 { 0x6000 } else { 0x2000 };
+    let bits = |m: &[u8], a: usize| m[a..a + 8000].iter().map(|b| b.count_ones()).sum::<u32>();
+    let same = |a: usize, b: usize| (0..8000).filter(|&i| n[a + i] != p[b + i]).count();
+    assert!(
+        same(nshow, pshow) == 0 && same(nhide, phide) == 0,
+        "shown: {} vs {} pixels, {} bytes differ; behind: {} vs {}, {} differ; $DD00 {:02x} / {:02x}",
+        bits(&n, nshow), bits(&p, pshow), same(nshow, pshow), bits(&n, nhide), bits(&p, phide), same(nhide, phide),
+        n[0xDD00], p[0xDD00]
+    );
+    assert!(bits(&n, nshow) > 0, "nothing drawn");
+}
+
+#[test]
+fn abs_of_a_byte_like_pc() {
+    // a byte is signed for abs (216 -> 40), as with ub; a word / INTEGER by its 16 bits
+    same_as_pc("var c = 216\nvar w: word = abs(c)\nprint w; \" \"; abs(c); \" \"; abs(40); \" \"; abs(c + 1)\ndim n as integer = -300\nprint abs(n)\n");
+}
+
+/// ide.crt: its copier puts UB64C, UB64HELP and UB64RT into the REU where the IDE reads them, with the
+/// build id the IDE checks (so it loads nothing from the disk), and the IDE at $0801
+#[test]
+fn cartridge_fills_the_reu() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native");
+    let crt = std::fs::read(dir.join("ide.crt")).expect("run python native/build.py");
+    let mut banks = vec![];
+    let mut o = 0x40;
+    while o < crt.len() {
+        assert_eq!(&crt[o..o + 4], b"CHIP");
+        banks.push(crt[o + 16..o + 16 + 0x2000].to_vec());
+        o += 16 + 0x2000;
+    }
+    let mut cpu = Cpu::new(&[0x01, 0x08, 0x60]);
+    cpu.reu = Some(Reu::new(512 * 1024));
+    cpu.mem[0xC000..0xC200].copy_from_slice(&banks[0][0x100..0x300]); // (cart.asm copies the copier there)
+    cpu.cart = Some(banks);
+    cpu.pc = 0xC000;
+    // until it leaves the copier (JSR $E3BF: BASIC after the IDE's copy)
+    while (0xC000..0xC200).contains(&cpu.pc) || cpu.pc < 0x0400 || cpu.pc >= 0xFF00 {
+        assert!(cpu.steps < 20_000_000, "the copier did not finish");
+        cpu.step();
+    }
+    let reu = &cpu.reu.as_ref().unwrap().mem;
+    let file = |n: &str| std::fs::read(dir.join(n)).unwrap()[2..].to_vec();
+    let at = |bank: usize, a: usize, len: usize| reu[bank * 0x10000 + a..bank * 0x10000 + a + len].to_vec();
+    let (c, h, r) = (file("ub64c.prg"), file("ub64help.prg"), file("ub64rt.prg"));
+    assert_eq!(at(5, 0x0801, c.len()), c, "UB64C");
+    assert_eq!(at(5, 0x8301, h.len()), h, "UB64HELP");
+    assert_eq!(at(3, 0xD001, r.len()), r, "UB64RT");
+    let id = at(5, 0xFFF8, 8);
+    let gen = std::fs::read_to_string(dir.join("gen.ub")).unwrap();
+    let num = |name: &str| {
+        let l = gen.lines().find(|l| l.starts_with(&format!("const {name} = $"))).unwrap();
+        u16::from_str_radix(&l[name.len() + 10..name.len() + 14], 16).unwrap()
+    };
+    assert_eq!(u16::from_le_bytes([id[0], id[1]]) as usize, c.len());
+    assert_eq!(u16::from_le_bytes([id[4], id[5]]), num("BUILD_ID"), "the build id the IDE checks");
+    assert_eq!(u16::from_le_bytes([id[6], id[7]]), num("BUILD_ID2"));
+    let ide = std::fs::read(dir.join("ide.prg")).unwrap();
+    assert_eq!(&cpu.mem[0x0801..0x0801 + ide.len() - 2], &ide[2..], "the IDE");
 }
