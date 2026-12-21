@@ -30,6 +30,7 @@ const FINDB = $C200         # 32: what Find looks for
 const REPLB = $C220         # 32: what Replace puts in
 const TEXTS = 512           # ... its texts: 64 of 80 characters (byte 79: the length)
 const HELPLN = 5632         # ... its help lines, 80 characters each
+const BITMAP = $E000        # the hires bitmap (80 columns), under the KERNAL
 const BOXBUF = $C240        # menu box text, 20 characters per row (row 100 + n for put_str)
 # ($C000-$C0FF: variables moved out of the zero page; $C100-$C3F7: these buffers; $C400: the shadow)
 const UREC = $A77C          # undo record: type, line (2), group flag, then LBUF (80)
@@ -1630,6 +1631,7 @@ end
 # UB64HELP (REU bank 5 from $8801): the opening screen (11 x 40) at 0, the number of help lines at 440, the
 # help lines from 512, 80 characters each: a line goes onto the screen with one REU fetch
 var htop: word = 0
+var hstart: word = 0         # the help line help() opens at
 var hcount: word = 0
 
 sub help_draw()
@@ -1657,7 +1659,9 @@ sub help()
   poke UI_GUTOFF, 1
   poke CUR_ROW, 255
   poke16 GUTBASE, 0
-  htop = 0
+  htop = hstart
+  if htop + TROWS > hcount then htop = 0
+  hstart = 0
   hs = 0
   poke HSCROLL, 0
   poke THUMB_T, 255
@@ -1706,13 +1710,20 @@ sub splash()
   poke UI_BOX_X1, 29
   poke UI_BOX_Y0, mby
   poke UI_BOX_Y1, mby + bn - 1
-  poke UI_BOX_SEL, mby + 1
+  poke UI_BOX_SEL, mby + 7
   poke CUR_ROW, 255
   i = 0
   while i < bn
     draw(mby + i)
     inc i
   wend
+  # the logo: rows 1-5 of the box straight into the bitmap (cells 10-29), then its colours
+  i = 0
+  while i < 5
+    reu fetch BITMAP + (mby + 1 + i) * 320 + 80, 5, HELPREU + LOGO_HOFF + i * 160, 160
+    inc i
+  wend
+  logo_colours()
   status()
   event()
   if kk >= EV_CLICK then mdown = 1
@@ -1722,13 +1733,48 @@ sub splash()
   if kk != 3 and kk != 13 and kk < EV_CLICK then key(kk)
 end
 
+# the logo's colours on the blue of the box, one per text row (the matrix is under the I/O at $D000)
+sub logo_colours()
+  asm {
+    PHP
+    SEI
+    LDA #$34
+    STA $01
+    LDY #4
+lc_row:
+    LDA lc_lo,Y
+    STA lc_st+1
+    LDA lc_hi,Y
+    STA lc_st+2
+    LDA lc_col,Y
+    LDX #19
+lc_st:
+    STA $D000,X
+    DEX
+    BPL lc_st
+    DEY
+    BPL lc_row
+    LDA #$36
+    STA $01
+    PLP
+    JMP lc_end
+lc_lo:
+    $FA $22 $4A $72 $9A
+lc_hi:
+    $D0 $D1 $D1 $D1 $D1
+lc_col:
+    $A6 $76 $D6 $36 $E6
+lc_end:
+  }
+end
+
 # ------------------------------------------------------------------ menus
 fn menu_count(m)
   if m == 0 then return 6
   if m == 1 then return 9
   if m == 2 then return 6
   if m == 3 then return 4
-  if m == 4 then return 2
+  if m == 4 then return 3
   return 8
 end
 
@@ -2051,6 +2097,16 @@ end
 
 # the routines below go to $B000-$BFFF: the compiler's symbol and token tables, free while the
 # IDE runs (the snapshot in REU bank 3 brings them back after a compile)
+sub help_ready()
+  hcount = 0
+  txok = 0
+  if w > HELPLN then txok = 1
+  if w > 512 then
+    reu fetch TAILB, 5, HELPREU + 440, 2
+    hcount = peek16(TAILB)
+  end
+end
+
 org $B000
 
 # ------------------------------------------------------------------ commands
@@ -2092,7 +2148,11 @@ sub run_cmd(c)
   if c == 34 then speed_menu()
   if c == 32 then do_run()
   if c == 41 then help()
-  if c == 42 then say(210)
+  if c == 42 then
+    hstart = HELP_LANG
+    help()
+  end
+  if c == 43 then say(210)
   draw_bar()
 end
 
@@ -2354,15 +2414,6 @@ sub load_compiler()
 end
 
 # w = the length of UB64HELP in the REU (0: none)
-sub help_ready()
-  hcount = 0
-  txok = 0
-  if w > HELPLN then txok = 1
-  if w > 512 then
-    reu fetch TAILB, 5, HELPREU + 440, 2
-    hcount = peek16(TAILB)
-  end
-end
 
 # Ultimate 64 turbo: only on an Ultimate 64 (with its turbo registers $D031 reads the speed, on
 # other machines an unused VIC register: $FF). Disk transfers run at 1 MHz (the IEC timing loops).

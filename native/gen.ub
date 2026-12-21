@@ -165,11 +165,13 @@ const S_LOADC = $CC0F
 const S_NMI_IGNORE = $CC12
 const S_XHI = $CC24
 
-const RL_HOFF = 18112       # rtlink.bin in UB64HELP: after the help lines
-const RT_HOFF = 20376       # rt.bin in UB64HELP: after rtlink.bin
-const CHI_HOFF = 23236      # the compiler's second part in UB64HELP: after rt.bin
-const BUILD_ID = $972D
-const BUILD_ID2 = $A0A9
+const HELP_LANG = 49     # the help line of the language section (Help / Language)
+const LOGO_HOFF = 19072     # the opening screen's logo in UB64HELP: after the help lines
+const RL_HOFF = 19872       # rtlink.bin in UB64HELP: after the logo
+const RT_HOFF = 22136       # rt.bin in UB64HELP: after rtlink.bin
+const CHI_HOFF = 24996      # the compiler's second part in UB64HELP: after rt.bin
+const BUILD_ID = $7B57
+const BUILD_ID2 = $BA57
 
 # keywords
 const K_VAR = 1

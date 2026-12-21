@@ -26,7 +26,8 @@
 33  Save PRG...  C=W
 34  CPU speed...
 41  Help         F2
-42  About
+42  Language
+43  About
 200 Not found
 201 Nothing to undo
 202 Copied

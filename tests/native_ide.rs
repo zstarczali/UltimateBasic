@@ -473,7 +473,14 @@ fn opening_screen_until_a_key() {
     let s = Session { cpu };
     assert!(s.row(23).contains("File"));
     // the box is drawn from the help file: the rows under it are untouched in the shadow
-    assert_eq!(s.cpu.mem[0xC240 + 40 + 5], b'U');
+    let title = &s.cpu.mem[0xC240 + 7 * 40..0xC240 + 8 * 40];
+    assert!(String::from_utf8_lossy(title).contains("Ultimate Basic IDE"));
+    let by = &s.cpu.mem[0xC240 + 9 * 40..0xC240 + 10 * 40];
+    assert!(String::from_utf8_lossy(by).contains("By Retroboj 2026 (c)"));
+    // the logo: 5 text rows of the box straight into the bitmap ($E000, rows 6-10, cells 10-29)
+    let logo = &s.cpu.mem[0xE000 + 6 * 320 + 80..0xE000 + 6 * 320 + 240];
+    assert!(logo.iter().filter(|&&b| b != 0).count() > 20);
+    assert_eq!(s.cpu.mem[0xD000 + 6 * 40 + 10], 0xA6);
 }
 
 #[test]
@@ -845,4 +852,13 @@ fn ide_comes_back_after_graphics() {
     keys.extend([F3_RUN, b' ', b' ', F3_RUN, b' ', b' ']);
     let s = Session::run(keys);
     assert_eq!(s.output(), "42\r42\r", "status: {}", s.status());
+}
+
+/// Run, back with a key, type a character, compile again (froze in VICE).
+#[test]
+fn compile_after_run_and_typing() {
+    let mut keys = keys_for("var r = 0\nprint 5\nr = getch()\n");
+    keys.extend([F3_RUN, b'x', b'x', b'x', F4_COMPILE]);
+    let s = Session::run(keys);
+    println!("status: {}", s.status());
 }

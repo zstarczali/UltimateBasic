@@ -58,6 +58,23 @@ CTAB_SIZE = 256             # the table at $C100, the compiler's second part fro
 CHI_MID = 0x8300            # the compiler's third part: $8300-$87FF
 
 
+LOGO_SIZE = 5 * 160
+
+def logo_bytes():
+    """logo.txt (40 rows of 160 pixels) -> 5 bitmap strips of 20 cells: the 160 bytes of one text
+    row of the box, in the order of the bitmap (a cell's 8 bytes, then the next cell)"""
+    rows = open(os.path.join(HERE, "logo.txt"), encoding="utf-8").read().splitlines()
+    if len(rows) != 40 or any(len(r) != 160 for r in rows):
+        sys.exit("logo.txt: 40 rows of 160 characters")
+    out = bytearray()
+    for cr in range(5):
+        for c in range(20):
+            for y in range(8):
+                bits = rows[cr * 8 + y][c * 8:c * 8 + 8]
+                out.append(sum(0x80 >> i for i, ch in enumerate(bits) if ch == "#"))
+    assert len(out) == LOGO_SIZE
+    return bytes(out)
+
 def table_bytes(rt_entries):
     out = bytearray()
     for t in TABLE:
@@ -449,14 +466,21 @@ def main():
     # $FFFC-$FFFF of the bank says that they are there and of this build
     import zlib
     bid = 0
-    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", os.path.join("asm", "rt.asm")):
+    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm")):
         bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
     nhelp = len(open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines())
-    g.append("const RL_HOFF = %d       # rtlink.bin in UB64HELP: after the help lines" % (5632 + 80 * nhelp))
+    hl_end = 5632 + 80 * nhelp
+    hlines = open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines()
+    lang = next((i for i, l in enumerate(hlines) if l.startswith("# The Ultimate Basic language")), None)
+    if lang is None:
+        sys.exit("help.txt: no '# The Ultimate Basic language' section")
+    g.append("const HELP_LANG = %d     # the help line of the language section (Help / Language)" % lang)
+    g.append("const LOGO_HOFF = %d     # the opening screen's logo in UB64HELP: after the help lines" % hl_end)
+    g.append("const RL_HOFF = %d       # rtlink.bin in UB64HELP: after the logo" % (hl_end + LOGO_SIZE))
     g.append("const RT_HOFF = %d       # rt.bin in UB64HELP: after rtlink.bin" %
-             (5632 + 80 * nhelp + os.path.getsize(os.path.join(ASM, "rtlink.bin"))))
+             (hl_end + LOGO_SIZE + os.path.getsize(os.path.join(ASM, "rtlink.bin"))))
     g.append("const CHI_HOFF = %d      # the compiler's second part in UB64HELP: after rt.bin" %
-             (5632 + 80 * nhelp + os.path.getsize(os.path.join(ASM, "rtlink.bin")) + len(rt)))
+             (hl_end + LOGO_SIZE + os.path.getsize(os.path.join(ASM, "rtlink.bin")) + len(rt)))
     g.append("const BUILD_ID = $%04X" % (bid & 0xFFFF))
     g.append("const BUILD_ID2 = $%04X" % (bid >> 16))
     g.append("")
@@ -497,8 +521,9 @@ def main():
         if len(line) > 80:
             sys.exit("help.txt: a line over 80 characters: " + line)
         hb += line.encode("ascii").ljust(80, b" ")
-    # then the compiler's run-time linking data (rtlink.bin, RL_HOFF in gen.ub)
     assert len(hb) == 5632 + 80 * len(hl)
+    hb += logo_bytes()                           # the logo of the opening screen (LOGO_HOFF)
+    # then the compiler's run-time linking data (rtlink.bin, RL_HOFF in gen.ub)
     hb += open(os.path.join(ASM, "rtlink.bin"), "rb").read()
     hb += rt                                     # and the run-time library (RT_HOFF)
 
@@ -586,7 +611,7 @@ def build_crt(vma_exe, comp, helpprg, ide):
     build id (so the IDE does not load them from the disk) and starts the IDE: no disk load at all."""
     import zlib
     bid = 0
-    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", os.path.join("asm", "rt.asm")):
+    for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm")):
         bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
     parts = [open(f, "rb").read()[2:] for f in (comp, helpprg, ide)]
     banks = [None]                               # bank 0: the start code and the copier

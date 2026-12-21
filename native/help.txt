@@ -1,6 +1,7 @@
 # Ultimate Basic 64 IDE - help
 
 The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
+Help / Language in the menu opens this help at the description of the language.
 
 # Keys
   F1          the menus (cursor keys, RETURN, STOP)
@@ -134,6 +135,17 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
   No recursion: parameters have fixed places.
   end / bye                end the program
 
+# Graphics, sprites, sound (as ub on the PC)
+  graphics on / off        bitmap 320 x 200 at $E000; then gcls, display on
+  plot x, y   line x1, y1, x2, y2   rect x1, y1, x2, y2   circle x, y, r
+  plot erase x, y          erase clears, xor flips (plot, line, rect)
+  sprdef n ... end         63 bytes of sprite n (21 rows of 3)
+  sprite n, x, y [, addr]  sprite on n / off n / color n, c / multicolor n, on
+  sprite expand x n, on    expand y, priority;  sprite_frame n, base, f
+  h = sprite_hit()         sprite_bg_hit(), box_hit(l1,t1,r1,b1, l2,t2,r2,b2)
+  sound v, freq, frames    waits;  sfx v, freq, frames [, wave] does not wait
+  sid volume 15   sid stop
+
 # Memory and machine
   poke $D020, 2   x = peek($D012)    poke16 a, w   w = peek16(a)
   sys $FFD2, 65            JSR with A = 65
@@ -150,7 +162,7 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  strings in variables, input, floating point, graphics, sprites,
-  sound, music, disk commands, data / read, types, arrays of more
-  than one dimension, asm.
+  strings in variables, input, floating point, paint, multicolour and
+  double-buffered bitmaps, charsets, music, disk commands, data / read,
+  types, arrays of more than one dimension, asm.
   The same source compiles with ub on the PC (ub build prog.ub).
