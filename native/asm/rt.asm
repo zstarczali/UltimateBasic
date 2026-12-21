@@ -72,6 +72,13 @@ GETIN  = $FFE4
     JMP rt_exit         ; $088D
     JMP f_abs           ; $0890
     JMP prsnum          ; $0893
+    JMP op_sdiv         ; $0896  INTEGER (signed) versions
+    JMP op_smod         ; $0899
+    JMP op_sshr         ; $089C
+    JMP op_slt          ; $089F
+    JMP op_sgt          ; $08A2
+    JMP op_sle          ; $08A5
+    JMP op_sge          ; $08A8
 
 rt_init:
     TSX
@@ -720,5 +727,143 @@ sp_loop:
     BNE sp_loop
 sp_done:
     RTS
+
+; ---- INTEGER (signed 16-bit): division truncates toward zero, mod has the sign of the dividend,
+; shr is arithmetic, comparisons see -32768..32767
+sdiv_prep:
+    STA T0
+    STY T1
+    LDX ESP
+    LDA STLO,X
+    STA T2
+    LDA STHI,X
+    STA T3
+    STA sg_left
+    EOR T1
+    STA sg_res
+    LDA T3
+    BPL sp_left
+    SEC
+    LDA #0
+    SBC T2
+    STA T2
+    LDA #0
+    SBC T3
+    STA T3
+sp_left:
+    LDA T1
+    BPL sp_right
+    SEC
+    LDA #0
+    SBC T0
+    STA T0
+    LDA #0
+    SBC T1
+    STA T1
+sp_right:
+    JMP divmod
+
+op_sdiv:
+    JSR sdiv_prep
+    LDA sg_res
+    BPL sd_store
+    SEC
+    LDA #0
+    SBC T2
+    STA T2
+    LDA #0
+    SBC T3
+    STA T3
+sd_store:
+    LDX ESP
+    LDA T2
+    STA STLO,X
+    LDA T3
+    STA STHI,X
+    RTS
+
+op_smod:
+    JSR sdiv_prep
+    LDA sg_left
+    BPL sm_store
+    SEC
+    LDA #0
+    SBC T4
+    STA T4
+    LDA #0
+    SBC T5
+    STA T5
+sm_store:
+    LDX ESP
+    LDA T4
+    STA STLO,X
+    LDA T5
+    STA STHI,X
+    RTS
+
+op_sshr:
+    LDX ESP
+    TAY
+    BEQ ss_done
+ss_loop:
+    LDA STHI,X
+    CMP #$80
+    ROR STHI,X
+    ROR STLO,X
+    DEY
+    BNE ss_loop
+ss_done:
+    RTS
+
+; signed compare of the stack top (left) with A/Y (right): C = left >= right, Z = equal
+scmp_tos:
+    STA T0
+    TYA
+    EOR #$80
+    STA T1
+    LDX ESP
+    LDA STHI,X
+    EOR #$80
+    CMP T1
+    BNE sc_done
+    LDA STLO,X
+    CMP T0
+sc_done:
+    RTS
+
+op_slt:
+    JSR scmp_tos
+    BCS sl_false
+    JMP set_true
+sl_false:
+    JMP set_false
+
+op_sge:
+    JSR scmp_tos
+    BCC sg_false
+    JMP set_true
+sg_false:
+    JMP set_false
+
+op_sgt:
+    JSR scmp_tos
+    BEQ st_false
+    BCC st_false
+    JMP set_true
+st_false:
+    JMP set_false
+
+op_sle:
+    JSR scmp_tos
+    BEQ sle_true
+    BCC sle_true
+    JMP set_false
+sle_true:
+    JMP set_true
+
+sg_left:
+    .byte 0
+sg_res:
+    .byte 0
 
 rt_end:

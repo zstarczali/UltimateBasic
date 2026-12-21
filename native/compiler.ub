@@ -5,7 +5,7 @@
 
 include "gen.ub"
 include "defs.ub"
-incbin "asm/rtlink.bin", $7A00
+incbin "asm/rtlink.bin", $9000
 
 const RL_USEDE = $7F00      # 1 per jump-table entry the program calls
 const RL_BASE = $7F40       # new address of every region (word)
@@ -577,6 +577,16 @@ fn prec(o)
 end
 
 fn op_rt(o): word
+  if psigned == 1 then
+    # an INTEGER (signed) value in the expression
+    if o == 5 then return RT_OP_SSHR
+    if o == 9 then return RT_OP_SLT
+    if o == 10 then return RT_OP_SGT
+    if o == 11 then return RT_OP_SLE
+    if o == 12 then return RT_OP_SGE
+    if o == 16 then return RT_OP_SDIV
+    if o == 17 then return RT_OP_SMOD
+  end
   if o == 1 then return RT_OP_OR
   if o == 2 then return RT_OP_XOR
   if o == 3 then return RT_OP_AND
@@ -602,6 +612,7 @@ sub apply(o)
       jsr(RT_OP_NOT)
     else
       jsr(RT_OP_NEG)
+      psigned = 1                # a negative value: signed
     end
     return
   end
@@ -789,7 +800,7 @@ sub id_operand()
   end
   k = sk(s)
   if k == S_BYTE or k == S_WORD then
-    psigned = si(s) and 1
+    if (si(s) and 1) == 1 then psigned = 1   # (any INTEGER makes the expression signed)
     operand(k + 1, sv(s))        # S_BYTE -> 2 (byte variable), S_WORD -> 3
     adv()
   elseif k == S_CONST then
@@ -889,6 +900,7 @@ sub expr()
         adv()
         if ct == T_NUM then
           operand(1, 0 - cv)
+          psigned = 1            # a negative constant: signed
           adv()
         else
           push_op(18, 0)
@@ -950,6 +962,35 @@ sub expr_push()
 end
 
 # a constant: [-] number | constant name | true | false
+# a constant expression: numbers and constants with + - * / (* and / first, no parentheses).
+# (It borrows stmt_for's variables: fsl the sum, fst the product, fdn 1 after a minus, lb the
+# operator - more globals would push others out of the zero page and make the whole compiler longer.)
+fn const_expr(): word
+  fsl = 0
+  fdn = 0
+  fst = const_val()
+  while err == 0 and ct == T_OP and (cv == 42 or cv == 47 or cv == 43 or cv == 45)
+    lb = cv
+    adv()
+    if lb == 42 then
+      fst = fst * const_val()
+    elseif lb == 47 then
+      fst = fst / const_val()
+    else
+      if fdn == 1 then
+        fsl = fsl - fst
+      else
+        fsl = fsl + fst
+      end
+      fdn = 0
+      if lb == 45 then fdn = 1
+      fst = const_val()
+    end
+  wend
+  if fdn == 1 then return fsl - fst
+  return fsl + fst
+end
+
 fn const_val(): word
   i = 0
   if is_op(45) then
@@ -1227,7 +1268,11 @@ sub stmt_var(isdim)
     adv()
     if isdim == 1 and is_op(40) then
       adv()
-      w2 = const_val() + 1
+      w2 = const_expr() + 1
+      if is_op(44) then
+        error_name(M_NOTSUP)       # one dimension only
+        return
+      end
       need_op(41)
       k = opt_type()
       if err != 0 then return
@@ -1245,7 +1290,7 @@ sub stmt_var(isdim)
           s = cv
           adv()
           need_op(40)
-          w2 = const_val()
+          w2 = const_expr()
           if is_op(44) then
             error_name(M_NOTSUP)
             return
@@ -1296,7 +1341,7 @@ sub stmt_const()
   ntp = tp
   adv()
   need_op(61)
-  w2 = const_val()
+  w2 = const_expr()
   if err != 0 then return
   load_id(ntp)
   if sym_find() != 255 then
@@ -1405,6 +1450,7 @@ sub stmt_else(withcond)
     if is_kw(K_THEN) then adv()
   end
   if k == B_SELECT and is_op(58) then adv()
+  if k == B_IF1 then if1 = 1    # IF c THEN x ELSE y: the statement follows on this line
 end
 
 sub stmt_while()
@@ -1493,10 +1539,11 @@ sub stmt_for(closer)
   load_var(fs)
   jsr(RT_PUSH)
   load_slot(fsl)
+  psigned = si(fs) and 1       # an INTEGER counter: signed limits (for i = -3 to 3)
   if fdn == 0 then
-    jsr(RT_OP_GT)
+    jsr(op_rt(10))
   else
-    jsr(RT_OP_LT)
+    jsr(op_rt(9))
   end
   pend = 0
   w = cond_true()
@@ -2002,10 +2049,11 @@ sub stmt_name()
       jsr(RT_PUSH)
       tk = j                     # (the expression changes j)
       expr_ay()
+      if (si(ts) and 1) == 1 then psigned = 1
       if tk == O_ADDEQ then jsr(RT_OP_ADD)
       if tk == O_SUBEQ then jsr(RT_OP_SUB)
       if tk == O_MULEQ then jsr(RT_OP_MUL)
-      if tk == O_DIVEQ then jsr(RT_OP_DIV)
+      if tk == O_DIVEQ then jsr(op_rt(16))
       jsr(RT_POP)
     end
     if err == 0 then store_var(ts)

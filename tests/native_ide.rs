@@ -160,8 +160,9 @@ fn compiled_program_runs_alone() {
     let mut cpu = Cpu::new(&s.program());
     cpu.run(1_000_000);
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
-    // only the run-time routines the program calls are in it (the whole library is ~1200 bytes)
-    assert!(s.program().len() < 400, "{} bytes", s.program().len());
+    // only the run-time routines the program calls are in it (the whole library is ~1400 bytes;
+    // the BASIC line and the jump table alone are ~170)
+    assert!(s.program().len() < 430, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -564,10 +565,10 @@ function sq(v as word) as word\n  sq = v * v\nend function\n");
 #[ignore]
 fn debug_snippets() {
     for src in [
-        "fn f(v)\n  return v\nend\nprint f(3)\n",
-        "print sq(12)\nfunction sq(v as word) as word\n  sq = v * v\nend function\n",
-        "var i = 0\nfor i = 1 to 100\n  if i == 4 then exit for\nnext\nprint i\n",
-        "dim n as integer = -7\nprint n\n",
+        "var x = 0\nif x == 0 then x = 1 else x = 2\nprint x\n",
+        "var x = 0\nif x == 0 then print 1 else print 2\n",
+        "var x = 0\nif x == 0 then print \"Z\" else print \"N\"\n",
+        "var x = 0\nif x == 0 then\nprint 1\nelse\nprint 2\nend\n",
     ] {
         let mut keys = keys_for(src);
         keys.push(F4_COMPILE);
@@ -604,14 +605,12 @@ fn debug_fn_hang() {
 #[ignore]
 fn debug_same() {
     for src in [
-        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif (j and 1) or k == 73 then dx = 0 : dy = 255\nif (j and 2) or k == 75 then dx = 0 : dy = 1\nif (j and 4) or k == 74 then dx = 255 : dy = 0\nprint dx\n",
-        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 1 then dx = 0 : dy = 255\nif j == 2 then dx = 0 : dy = 1\nif j == 4 then dx = 255 : dy = 0\nprint dx\n",
-        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 1 then dx = 0 : dy = 255\nif j == 4 then dx = 255 : dy = 0\nprint dx\n",
-        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 2 then dx = 0 : dy = 1\nif j == 4 then dx = 255 : dy = 0\nprint dx\n",
-        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 2 then dx = 0 : dy = 1\nif j == 4 then dx = 3 : dy = 0\nprint dx\n",
+        "var x = 0\nif x == 0 then x = 1 else x = 2\nprint x\n",
+        "var x = 3\nif x == 0 then print \"Z\" else print \"N\"\n",
+        "const A = 3\nconst B = A * 4 + 2\nconst C = B - A * 2 / 3\nvar t = array(B)\nprint B; \" \"; C\n",
     ] {
         let r = std::panic::catch_unwind(|| same_as_pc(src));
-        println!("{:?} => {}", src.lines().next().unwrap(), if r.is_ok() { "ok" } else { "FAIL" });
+        println!("{:?} => {}", src.replace('\n', " | "), if r.is_ok() { "ok" } else { "FAIL" });
     }
 }
 

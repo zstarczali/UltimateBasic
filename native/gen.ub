@@ -45,14 +45,21 @@ const RT_S_SPC = $088A
 const RT_RT_EXIT = $088D
 const RT_F_ABS = $0890
 const RT_PRSNUM = $0893
-const RL_NREG = 38
-const RL_REG = $7A01
-const RL_ENT = $7BC9
-const RL_REL = $7BF5
-const RL_NREL = 68
+const RT_OP_SDIV = $0896
+const RT_OP_SMOD = $0899
+const RT_OP_SSHR = $089C
+const RT_OP_SLT = $089F
+const RT_OP_SGT = $08A2
+const RT_OP_SLE = $08A5
+const RT_OP_SGE = $08A8
+const RL_NREG = 45
+const RL_REG = $7A71
+const RL_ENT = $7C8D
+const RL_REL = $7CC0
+const RL_NREL = 94
 const RL_INIT = 1
-const RT_NENT = 44
-const RT_CODE = $0896
+const RT_NENT = 51
+const RT_CODE = $08AB
 
 # IDE core (core.asm) entries
 const C_INIT = $8800
@@ -119,8 +126,8 @@ const S_LOADC = $CC0F
 const S_NMI_IGNORE = $CC12
 const S_XHI = $CC24
 
-const BUILD_ID = $82FA
-const BUILD_ID2 = $6495
+const BUILD_ID = $D543
+const BUILD_ID2 = $94E5
 
 # keywords
 const K_VAR = 1

@@ -1,0 +1,2 @@
+.label cold=$8009
+.label cc_copy=$8026
