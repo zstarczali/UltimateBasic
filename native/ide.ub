@@ -1324,6 +1324,30 @@ sub load_flush()
   j = 0
 end
 
+# a UTF-8 letter (lead byte l, then c): its letter without the accent, like ub ("Ü" -> "U"), else "?"
+fn fold_utf8(l, c)
+  if l == $C5 then
+    if c == $90 then return 79      # Ő ő Ű ű
+    if c == $91 then return 111
+    if c == $B0 then return 85
+    if c == $B1 then return 117
+    return 63
+  end
+  if l != $C3 then return 63
+  if c == $9F then return 115       # ß
+  l = 0
+  if c >= $A0 then l = 32           # the small letters
+  c = c and $1F
+  if c < 6 then return 65 + l
+  if c == 7 then return 67 + l
+  if c >= 8 and c < 12 then return 69 + l
+  if c >= 12 and c < 16 then return 73 + l
+  if c == 17 then return 78 + l
+  if c >= 18 and c < 23 then return 79 + l
+  if c >= 25 and c < 29 then return 85 + l
+  return 63
+end
+
 var lnn = 0
 sub do_load()
   commit()
@@ -1356,11 +1380,21 @@ sub do_load()
   sys C_FILL_ROW, SCR
   poke16 FBPC, $0801
   w = 0
+  lnn = 0
   while w < sa
     kk = ch
     sys C_FB_GET
     ch = peek(R0)
     inc w
+    # UTF-8: the first byte of a letter (lnn) went in as a character, the next one replaces it with
+    # the letter (fold_utf8), the rest are skipped (lnn = 1)
+    if ch >= 128 and ch < 192 and lnn != 0 then
+      if lnn != 1 and j > 0 and j <= 80 then poke SHADOW + SCR * 80 + j - 1, fold_utf8(lnn, ch)
+      lnn = 1
+      continue
+    end
+    lnn = 0
+    if ch >= 194 and ch < 245 then lnn = ch
     if ch == 10 and kk == 13 then continue
     if ch == 13 or ch == 10 then
       if peek16(LCOUNT) >= 1024 then

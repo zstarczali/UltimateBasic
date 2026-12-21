@@ -181,6 +181,13 @@ GETIN  = $FFE4
     JMP s_gond          ; graphics on double, flip
     JMP s_flip
     JMP f_abs8          ; abs of a byte
+    JMP s_screen
+    JMP f_min
+    JMP f_max
+    JMP f_mousex
+    JMP f_mousey
+    JMP f_mousebtn
+    JMP f_mousexh
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -2814,6 +2821,209 @@ fp_b:
     LDA #$E0
     LDX #$D0
     JMP gd_set
+
+; screen col, row, ch [, color]: ch into the screen at $0400 + row * 40 + col (and color into $D800 + ...)
+s_screen:
+    LDX #4
+    JSR getargs
+    LDA ARGL+1          ; row * 8
+    STA T0
+    LDA #0
+    STA T1
+    ASL T0
+    ROL T1
+    ASL T0
+    ROL T1
+    ASL T0
+    ROL T1
+    LDA T0
+    STA PTR
+    LDA T1
+    STA PTR+1
+    ASL T0              ; row * 32
+    ROL T1
+    ASL T0
+    ROL T1
+    CLC
+    LDA PTR
+    ADC T0
+    STA PTR
+    LDA PTR+1
+    ADC T1
+    STA PTR+1
+    CLC                 ; + col + $0400
+    LDA PTR
+    ADC ARGL
+    STA PTR
+    LDA PTR+1
+    ADC #$04
+    STA PTR+1
+    LDY #0
+    LDA ARGL+2
+    STA (PTR),Y
+    LDA ARGH+3          ; no color: $FFFF
+    CMP #$FF
+    BEQ scr_done
+    LDA PTR+1           ; $0400 -> $D800
+    CLC
+    ADC #$D4
+    STA PTR+1
+    LDA ARGL+3
+    STA (PTR),Y
+scr_done:
+    RTS
+
+; min(a, b) / max(a, b): of the low bytes (like ub: 8-bit, unsigned)
+f_min:
+    LDX #2
+    JSR getargs
+    LDA ARGL
+    CMP ARGL+1
+    BCC mm_a
+    LDA ARGL+1
+mm_a:
+    JMP push0
+f_max:
+    LDX #2
+    JSR getargs
+    LDA ARGL
+    CMP ARGL+1
+    BCS mm_a
+    LDA ARGL+1
+    JMP push0
+
+; the 1351 mouse in port 1 (like ub's mouse helper): mouse_x() reads the POT lines twice and moves
+; ms_x / ms_xh / ms_y by the change (the first call puts the pointer at 152, 100); mouse_y(),
+; mouse_x_hi() give what the last mouse_x() found
+f_mousex:
+    LDA ms_init
+    BNE mx_go
+    JSR ms_charge
+    LDA #152
+    STA ms_x
+    LDA #0
+    STA ms_xh
+    LDA #100
+    STA ms_y
+    LDA $D419
+    STA ms_px
+    LDA $D41A
+    STA ms_py
+    INC ms_init
+    BNE mx_ret
+mx_go:
+    LDA #2
+    STA ms_n
+mx_pass:
+    JSR ms_charge
+    LDA $D419
+    STA ms_t
+    LDX $D41A
+    SEC
+    SBC ms_px
+    AND #$7F
+    CMP #$40
+    BCS mx_neg
+    LSR A
+    BEQ mx_xd
+    CLC
+    ADC ms_x
+    STA ms_x
+    BCC mx_xs
+    INC ms_xh
+    BCS mx_xs
+mx_neg:
+    ORA #$C0
+    CMP #$FF
+    BEQ mx_xd
+    SEC
+    ROR A
+    CLC
+    ADC ms_x
+    STA ms_x
+    BCS mx_xs
+    DEC ms_xh
+mx_xs:
+    LDA ms_t
+    STA ms_px
+mx_xd:
+    TXA
+    SEC
+    SBC ms_py
+    AND #$7F
+    CMP #$40
+    BCS my_neg
+    LSR A
+    BEQ my_d
+    BNE my_add
+my_neg:
+    ORA #$C0
+    CMP #$FF
+    BEQ my_d
+    SEC
+    ROR A
+my_add:
+    EOR #$FF            ; the Y axis is the other way round
+    SEC
+    ADC ms_y
+    STA ms_y
+    STX ms_py
+my_d:
+    DEC ms_n
+    BNE mx_pass
+mx_ret:
+    LDA ms_x
+    JMP push0
+f_mousey:
+    LDA ms_y
+    JMP push0
+f_mousexh:
+    LDA ms_xh
+    JMP push0
+; power the mouse (the POT line high) and wait for the SID to sample it
+ms_charge:
+    LDA $DC00
+    AND #$3F
+    ORA #$40
+    STA $DC00
+    LDX #$67
+msc_wait:
+    DEX
+    BNE msc_wait
+    RTS
+ms_init:
+    .byte 0
+ms_x:
+    .byte 0
+ms_xh:
+    .byte 0
+ms_y:
+    .byte 0
+ms_px:
+    .byte 0
+ms_py:
+    .byte 0
+ms_t:
+    .byte 0
+ms_n:
+    .byte 0
+
+; mouse_btn(): bit 0 the left button (port 1 fire), bit 1 the right one (port 1 up)
+f_mousebtn:
+    LDA $DC01
+    EOR #$FF
+    AND #$10
+    LSR A
+    LSR A
+    LSR A
+    LSR A
+    STA T0
+    LDA $DC01
+    EOR #$FF
+    AND #$01
+    ASL A
+    ORA T0
+    JMP push0
 
 sintab:
     .byte $80, $83, $86, $89, $8C, $90, $93, $96, $99, $9C, $9F, $A2, $A5, $A8, $AB, $AE

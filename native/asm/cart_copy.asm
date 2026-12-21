@@ -11,33 +11,37 @@ REU_CMD = $DF01
     LDX #<msg            ; "LOADING..."
     LDY #>msg
     JSR print
-    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:H_PAGE*256+1, UB64RT -> REU 3:R_PAGE*256+1, straight
-    ; from the cartridge's banks (through the RAM they would not fit: UB64C reaches the window at $8000)
+    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:H_PAGE*256+1, UB64RT -> REU 3:R_PAGE*256+1 and the IDE
+    ; -> REU 4:$0000 (then to $0801), straight from the cartridge's banks, where they follow each other
     LDA #5
     STA rbank
-    LDA #<C_LEN
-    STA reml
-    LDA #>C_LEN
-    STA remh
-    LDA #C_BANK
-    LDY #$08
-    JSR bstash
-    LDA #<H_LEN
-    STA reml
-    LDA #>H_LEN
-    STA remh
-    LDA #H_BANK
-    LDY #H_PAGE
-    JSR bstash
-    LDA #<R_LEN
-    STA reml
-    LDA #>R_LEN
-    STA remh
+    LDA #$01
+    STA dstl
+    LDA #$08
+    STA dsth
+    LDX #0
+    JSR part
+    LDA #$01
+    STA dstl
+    LDA #H_PAGE
+    STA dsth
+    LDX #5
+    JSR part
     LDA #3
     STA rbank
-    LDA #R_BANK
-    LDY #R_PAGE
-    JSR bstash
+    LDA #$01
+    STA dstl
+    LDA #R_PAGE
+    STA dsth
+    LDX #10
+    JSR part
+    LDA #4
+    STA rbank
+    LDA #0
+    STA dstl
+    STA dsth
+    LDX #15
+    JSR part
     ; the build id: REU 5:$FFF8
     LDA #<bid
     STA $DF02
@@ -55,14 +59,22 @@ REU_CMD = $DF01
     STA $DF08
     LDA #$90
     STA REU_CMD
-    ; the IDE -> $0801 (writes under the cartridge ROM and BASIC go to the RAM)
+    ; the IDE: REU 4:$0000 -> $0801 (the DMA writes under the cartridge ROM and BASIC go to the RAM)
     LDA #$01
-    STA st+1
+    STA $DF02
     LDA #$08
-    STA st+2
-    LDA #I_BANK
-    LDX #I_PAGES
-    JSR copy
+    STA $DF03
+    LDA #0
+    STA $DF04
+    STA $DF05
+    LDA #4
+    STA $DF06
+    LDA #<I_LEN
+    STA $DF07
+    LDA #>I_LEN
+    STA $DF08
+    LDA #$91
+    STA REU_CMD
     LDA #$80             ; cartridge off
     STA $DE00
     LDA #0               ; BASIC: memory top $A000 again (RAMTAS stopped at the cartridge)
@@ -83,87 +95,79 @@ REU_CMD = $DF01
     JSR $A659            ; CLR
     JMP $A7AE            ; RUN
 
-; X pages from the cartridge (bank A, from $8000) to the address in st+1/st+2
-copy:
+; part X/4 of the table (bank, offset in it, length) to REU bank rbank at dstl/dsth
+part:
+    LDA ptab,X
     STA bank
-    STA $DE00
-    STX npg
-    LDA #$80
-    STA ld+2
-cp_page:
-    LDY #0
-cp_byte:
-ld:
-    LDA $8000,Y
-st:
-    STA $0801,Y
-    INY
-    BNE cp_byte
-    INC st+2
-    INC ld+2
-    LDA ld+2
-    CMP #$A0
-    BNE cp_next
-    LDA #$80
-    STA ld+2
-    INC bank
-    LDA bank
-    STA $DE00
-cp_next:
-    DEC npg
-    BNE cp_page
-    RTS
-
-; reml/remh bytes from the cartridge (bank A on, at $8000, 8 KB a bank) to REU bank rbank at Y * 256 + 1
-bstash:
-    STA bank
-    STY dsth
+    LDA ptab+1,X
+    STA srcl
+    LDA ptab+2,X
+    STA srch
+    LDA ptab+3,X
+    STA reml
+    LDA ptab+4,X
+    STA remh
 bs_loop:
+    LDA reml
+    ORA remh
+    BNE bs_more
+    RTS
+bs_more:
     LDA bank
     STA $DE00
-    LDA #$00
+    SEC                 ; n = what is left of this bank ($2000 - offset), at most the rest
+    LDA #0
+    SBC srcl
+    STA nl
+    LDA #$20
+    SBC srch
+    STA nh
+    LDA reml
+    CMP nl
+    LDA remh
+    SBC nh
+    BCS bs_n
+    LDA reml
+    STA nl
+    LDA remh
+    STA nh
+bs_n:
+    LDA srcl
     STA $DF02
-    LDA #$80
+    LDA srch
+    ORA #$80
     STA $DF03
-    LDA #$01
+    LDA dstl
     STA $DF04
     LDA dsth
     STA $DF05
     LDA rbank
     STA $DF06
-    LDA remh
-    CMP #$20
-    BCC bs_last
-    LDA #$00
+    LDA nl
     STA $DF07
-    LDA #$20
+    LDA nh
     STA $DF08
     LDA #$90
     STA REU_CMD
-    LDA remh
-    SEC
-    SBC #$20
-    STA remh
-    LDA dsth
     CLC
-    ADC #$20
+    LDA dstl
+    ADC nl
+    STA dstl
+    LDA dsth
+    ADC nh
     STA dsth
-    INC bank
+    SEC
     LDA reml
-    ORA remh
-    BNE bs_loop
-    RTS
-bs_last:
-    LDA reml
-    STA $DF07
+    SBC nl
+    STA reml
     LDA remh
-    STA $DF08
-    ORA reml
-    BEQ bs_done
-    LDA #$90
-    STA REU_CMD
-bs_done:
-    RTS
+    SBC nh
+    STA remh
+    LDA #0
+    STA srcl
+    STA srch
+    INC bank
+    JMP bs_loop
 
 print:
     STX $FB
@@ -184,12 +188,25 @@ reml:
     .byte 0
 remh:
     .byte 0
+srcl:
+    .byte 0
+srch:
+    .byte 0
+dstl:
+    .byte 0
 dsth:
     .byte 0
 rbank:
     .byte 0
-npg:
+nl:
     .byte 0
+nh:
+    .byte 0
+ptab:                   ; UB64C, UB64HELP, UB64RT, IDE: bank, offset in it, length
+    .byte C_BANK, <C_OFF, >C_OFF, <C_LEN, >C_LEN
+    .byte H_BANK, <H_OFF, >H_OFF, <H_LEN, >H_LEN
+    .byte R_BANK, <R_OFF, >R_OFF, <R_LEN, >R_LEN
+    .byte I_BANK, <I_OFF, >I_OFF, <I_LEN, >I_LEN
 bid:
     .word C_LEN, H_LEN, BUILD_ID, BUILD_ID2
 msg:

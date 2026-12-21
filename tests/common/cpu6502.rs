@@ -761,6 +761,9 @@ impl Cpu {
                 if self.is_rom(t) {
                     // JMP into ROM behaves like a tail call: run the trap, then RTS.
                     self.rom_call(t);
+                    if (0xFFC0..=0xFFCF).contains(&t) {
+                        self.mem[0x90] = self.st; // the KERNAL's status byte, as LDA $90 reads it
+                    }
                     return self.do_rts();
                 }
                 self.pc = t;
@@ -777,6 +780,9 @@ impl Cpu {
                 self.cycles += 4;
                 if self.is_rom(t) {
                     self.rom_call(t);
+                    if (0xFFC0..=0xFFCF).contains(&t) {
+                        self.mem[0x90] = self.st; // the KERNAL's status byte, as LDA $90 reads it
+                    }
                 } else {
                     let ret = self.pc.wrapping_sub(1);
                     self.push((ret >> 8) as u8);

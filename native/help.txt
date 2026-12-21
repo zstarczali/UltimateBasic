@@ -111,6 +111,7 @@ Help / Language in the menu opens this help at the description of the language.
   print at 10, 5, "HI"     at column 10, row 5 (no line break)
   print chr$(65), spc(3)   a character by code, spaces
   cursor 0, 24             move the cursor (column, row)
+  screen 3, 2, 42 [, 7]    character 42 at column 3, row 2 (and colour 7)
   cls                      clear the screen;  cls fast: quicker, white text
   scroll x 3   scroll y 2  fine scroll (0-7) of the text screen
   color border 0 : color bg 6 : color text 1
@@ -130,7 +131,7 @@ Help / Language in the menu opens this help at the description of the language.
   select case x
     case 1, 2   : print "SMALL"
     case 3 to 7 : print "MIDDLE"
-    case is > 7 : print "LARGE"
+    case is > 7 : print "LARGE"   (an integer selector compares signed)
     case else   : print "?"
   end select
 
@@ -153,6 +154,8 @@ Help / Language in the menu opens this help at the description of the language.
   end function
   print sq(12)
   exit sub / exit function leave early; up to 14 parameters.
+  sub hi(name as string)   a string parameter: hi "ANN" / hi a$ + "!"
+  A parameter is a variable of its own, even with the name of a global.
   label top : goto top     jumps; gosub name / return
   No recursion: parameters have fixed places.
   end / bye                end the program
@@ -184,6 +187,9 @@ Help / Language in the menu opens this help at the description of the language.
   k = inkey()              key or 0;  k = getch()  waits for a key
   j = joy(2)               joystick: 1 up 2 down 4 left 8 right 16 fire
   x = abs(n)               sin(a), cos(a): a 0-255 the circle, 128 +- 127
+  x = min(a, b)            max(a, b): of bytes (0-255)
+  x = mouse_x()            the 1351 mouse in port 1: mouse_y(), mouse_x_hi(),
+                           mouse_btn() (1 left, 2 right); mouse_x() reads it
   fill a, n, v             n bytes from a get v;  memcopy from, to, n
   Program $0801-$BFFF, variables $C000, arrays $C200-$CAFF.
 
@@ -201,7 +207,7 @@ Help / Language in the menu opens this help at the description of the language.
     lda #<msg  ldy #2  lda (zp),y  sta CELL+1  bne loop  jmp *
   loop:   msg: $48 $49 0           labels; a line of $, % or numbers: bytes
   }
-  ; or // comments. Labels belong to the block (12 a block, 8
+  ; or // comments. Labels belong to the block (16 a block, 15
   characters count); const values of the program can be used.
   $FB is zero page, $00FB absolute. { and } are shift + and shift -.
 
@@ -211,5 +217,5 @@ Help / Language in the menu opens this help at the description of the language.
 
 # Not in UB64C (the PC compiler, ub, has them)
   string arrays, floating point, include, charsets,
-  chain, types, irq, reu, map, mouse.
+  chain, types, irq, reu, map, print using.
   The same source compiles with ub on the PC (ub build prog.ub).

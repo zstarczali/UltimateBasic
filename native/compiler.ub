@@ -24,8 +24,13 @@ const NDATA = $CBFA         # the data bytes so far (word)
 const DBYTE = $CBFC
 const DLEN = $CBFD          # data name: where the number of bytes goes (word)
 const DKIND = $CBFF
-const LNK_LEN = $0560        # the linker's room in UB64HELP (build.py: LNK_LEN) ...
-const ASM_HOFF = $1C60       # ... and the line assembler's place after it ($1700 + LNK_LEN)
+const ASM_HOFF = $1700       # the line assembler in UB64HELP, after the compiler's parts (build.py checks)
+const OVL_LEN = $0610        # an overlay: CHI_LNK-$A6FF (see "the overlays"); OVL_<name> in gen.ub
+const SYMCOUNT = $A720      # (core.asm)
+const PS0 = $CBE4           # stmt_sub: the parameters' first symbol ...
+const PS1 = $CBE5           # ... and the one after the last
+const CSK = $CBE6           # case_item: the operator of CASE IS
+const SQ = $BEF8            # the strings' scratch byte
 const SBYT = $BEFA          # str_isbyte: 1 when the number of str$( is a byte
 const LCASE = $CBE2         # 1 after lowercase: the letters of string literals swap case (like ub)
 const SIDAT = $CBD2         # load sid: where its data starts (word) ...
@@ -1230,6 +1235,7 @@ sub close_sub()
   chain_patch(bget(BAL, n), pc_now())
   dec bsp
   fsym = 255
+  par_close()
 end
 
 # a function's value without return: what was assigned to its name (FUNCTION f ... f = x)
@@ -1778,6 +1784,7 @@ sub stmt_sub(isfn)
   end
   set_sv(s, pc_now())
   argc = 0
+  poke PS0, peek(SYMCOUNT)
   if is_op(40) then
     adv()
     while err == 0 and is_op(41) == 0
@@ -1794,12 +1801,20 @@ sub stmt_sub(isfn)
         error(M_ARGS)
         return
       end
-      poke PLIST + argc, decl_var(k and 15)
+      par_hide()
+      if (k and 15) == S_STR then
+        str_mem()
+        decl_array(S_STR, 81)
+        poke PLIST + argc, s2
+      else
+        poke PLIST + argc, decl_var(k and 15)
+      end
       inc argc
       if is_op(44) then adv()
     wend
     need_op(41)
   end
+  poke PS1, peek(SYMCOUNT)
   k = opt_type()
   if err != 0 then return
   check_args(s, argc)
@@ -1810,8 +1825,14 @@ sub stmt_sub(isfn)
   # parameters come on the evaluation stack, the last one on top
   while argc > 0
     dec argc
-    jsr(RT_POP)
-    store_var(peek(PLIST + argc))
+    poke SQ, peek(PLIST + argc)
+    if sk(peek(SQ)) == S_STR then
+      str_addr()
+      jsr(RT_S_STORE)
+    else
+      jsr(RT_POP)
+      store_var(peek(SQ))
+    end
   wend
   if isfn == 1 then
     # the value assigned to the function's name: a word variable "name~", 0 at the start
@@ -1833,33 +1854,6 @@ sub stmt_sub(isfn)
   bset(BAL, 0, fw2)
 end
 
-# call of routine s: (args) or bare args
-sub stmt_call(x)
-  argc = 0
-  if is_op(40) then
-    adv()
-    while err == 0 and is_op(41) == 0
-      expr_push()
-      inc argc
-      if is_op(44) then adv()
-    wend
-    need_op(41)
-  else
-    while err == 0 and at_end() == 0
-      expr_push()
-      inc argc
-      if is_op(44) then
-        adv()
-      else
-        break
-      end
-    wend
-  end
-  if err != 0 then return
-  check_args(x, argc)
-  emit_to($20, x)
-  if (si(x) and $40) != 0 then jsr(RT_POP)
-end
 
 sub stmt_goto(op)
   adv()
@@ -2007,54 +2001,18 @@ sub stmt_sys()
   end
 end
 
-sub stmt_select()
-  adv()
-  if is_kw(K_CASE) then adv()
-  expr_ay()
-  if err != 0 then return
-  w2 = new_slot()
-  store_slot(w2)
-  push_block(B_SELECT)
-  bset(BLL, bsp - 1, w2)
-end
-
-# one case item: the selector compared with it, 0/1 on the stack
-sub case_item(sel: word)
-  if is_kw(K_IS) then
-    adv()
-    load_slot(sel)
-    jsr(RT_PUSH)
-    k = 0
-    if is_op(61) or is_op(O_EQ2) then k = 7
-    if is_op(O_NE) then k = 8
-    if is_op(60) then k = 9
-    if is_op(62) then k = 10
-    if is_op(O_LE) then k = 11
-    if is_op(O_GE) then k = 12
-    if k == 0 then
-      error(M_SYNTAX)
-      return
-    end
-    adv()
-    expr_ay()
-    jsr(op_rt(k))
-    return
-  end
-  load_slot(sel)
-  jsr(RT_PUSH)
-  expr_ay()
-  if is_kw(K_TO) then
-    jsr(RT_OP_GE)
-    adv()
-    load_slot(sel)
-    jsr(RT_PUSH)
-    expr_ay()
-    jsr(RT_OP_LE)
-    jsr(RT_POP)
-    jsr(RT_OP_AND)
+# lowercase / uppercase: the character set (CHR$ 14 / 142) and the case of string literals (LCASE)
+sub stmt_lcase()
+  poke LCASE, 0
+  emit($A9)
+  if is_kw(K_LOWERCASE) then
+    poke LCASE, 1
+    emit(14)
   else
-    jsr(RT_OP_EQ)
+    emit(142)
   end
+  jsr($FFD2)
+  adv()
 end
 
 sub stmt_case()
@@ -2432,8 +2390,7 @@ sub compile()
   wend
   if err == 0 then
     data_flush()
-    reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + $1700, LNK_LEN   # the linker, over the font
-    rt_link()
+    overlay(OVL_LINK)
   end
   if err == 0 and peek16(SIDEND) != 0 then
     if pc_now() > peek16(SIDAT) then
@@ -2456,7 +2413,6 @@ const STKO = $BE98          # expr()'s operator stack pointer, depth, psigned an
 const STKD = $BEB0
 const STKP = $BEC8
 const STKF = $BEE0
-const SQ = $BEF8            # the strings' scratch byte
 const SSGN = $BEF9          # str_num: 1 when the number was signed
 const SV_A = $BCFD          # osp, depth, psigned in and out of str_num
 const SV_B = $BCFE
@@ -2878,6 +2834,68 @@ end
 
 org CHI_MID
 
+# call of routine s: (args) or bare args
+sub stmt_call(x)
+  argc = 0
+  if is_op(40) then
+    adv()
+    while err == 0 and is_op(41) == 0
+      arg_push()
+      inc argc
+      if is_op(44) then adv()
+    wend
+    need_op(41)
+  else
+    while err == 0 and at_end() == 0
+      arg_push()
+      inc argc
+      if is_op(44) then
+        adv()
+      else
+        break
+      end
+    wend
+  end
+  if err != 0 then return
+  check_args(x, argc)
+  emit_to($20, x)
+  if (si(x) and $40) != 0 then jsr(RT_POP)
+end
+
+# an argument: a number, or a string (its s_mark stays on the stack and its text in SACC: the routine
+# stores its string parameters with s_store, the last one first, which takes them off in turn)
+sub arg_push()
+  if str_start(tp) == 1 then
+    str_val()
+  else
+    expr_push()
+  end
+end
+
+# ------------------------------------------------------------------ parameters: names of their own
+# A parameter is a new variable even when a global has its name (like ub): the global is hidden
+# in the routine (bit 6 of its name's length), the parameters after it (bit 7: never found again).
+sub par_hide()
+  s2 = sym_find()
+  if s2 != 255 then
+    symsel(s2)
+    poke sp, peek(sp) or $40
+  end
+end
+
+sub par_close()
+  s2 = 0
+  while s2 < peek(SYMCOUNT)
+    symsel(s2)
+    if s2 >= peek(PS0) and s2 < peek(PS1) then
+      poke sp, peek(sp) or $80
+    else
+      poke sp, peek(sp) and $BF
+    end
+    inc s2
+  wend
+end
+
 sub set_signed(x, kind)
   if kind >= 16 then set_si(x, 1)
 end
@@ -2892,45 +2910,10 @@ end
 
 
 
-# music play [n] / stop / pause / resume
-sub stmt_music()
-  adv()
-  k = cv
-  adv()
-  if k == K_PLAY then
-    if at_end() then
-      emit($A9)
-      emit(0)
-      emit($A8)
-      jsr(RT_PUSH)
-    else
-      expr_push()
-    end
-    jsr(RT_S_MPLAY)
-  elseif k == K_STOP then
-    jsr(RT_S_MSTOP)
-  elseif k == K_PAUSE or k == K_RESUME then
-    jsr(RT_S_MPAUSE + (k - K_PAUSE) * 3)   # (play, pause, resume: keywords in a row; rt.asm: s_mpause, s_mres)
-  else
-    error(M_SYNTAX)
-  end
-end
 
 # ------------------------------------------------------------------ lowercase / uppercase
 # the character set (CHR$(14) / CHR$(142)); after lowercase the letters of the string literals swap
 # case, so "Hello" shows as Hello in the lower case set (as with ub)
-sub stmt_case()
-  poke LCASE, 0
-  emit($A9)
-  if is_kw(K_LOWERCASE) then
-    poke LCASE, 1
-    emit(14)
-  else
-    emit(142)
-  end
-  jsr($FFD2)
-  adv()
-end
 
 fn lit_ch(c)
   if peek(LCASE) == 1 then
@@ -2942,24 +2925,7 @@ end
 
 
 
-# ------------------------------------------------------------------ sprdef n ... end: a sprite's 63 bytes
-# JMP over them, the bytes at the next 64-byte boundary, then the sprite pointer $07F8 + n. The block
-# keeps the JMP's operand (BAL), the number of bytes (BBL) and n (BX).
-sub stmt_sprdef()
-  adv()
-  w2 = const_expr()
-  if err != 0 then return
-  push_block(B_SPRDEF)
-  if err != 0 then return
-  poke BX + bsp - 1, w2
-  emit($4C)
-  bset(BAL, bsp - 1, pc_now())
-  emit2(0)
-  while (pc_now() and 63) != 0
-    emit(0)
-  wend
-end
-
+# ------------------------------------------------------------------ sprdef n ... end (stmt_sprdef: overlay stmt)
 # a line that does not start with a keyword or a name: the bytes of a sprdef
 sub stmt_other()
   if top_block() != B_SPRDEF then
@@ -2995,38 +2961,39 @@ sub sprdef_end()
   emit2($07F8 + peek(BX + bsp))
 end
 
-# ================================================================== the linker (an overlay)
-# $A0F0-$A6FF (CHI_LNK): the IDE's font, which the compiler does not use (it draws
-# nothing); compile() fetches these subs there from UB64HELP just before rt_link (the swapper
-# restores the font after the compile).
+# ================================================================== the overlays
+# $A0F0-$A6FF (CHI_LNK): the IDE's font, which the compiler does not use (it draws nothing; the
+# swapper restores the font after the compile). An overlay is a section between "# overlay NAME" and
+# "# end overlay": build.py compiles the compiler once with each one here (the others left out),
+# checks that nothing else changes, and keeps them in UB64HELP (OVL_NAME: where, in gen.ub).
+# overlay(OVL_NAME) fetches one and runs its first sub. Its subs: no parameters and no variables of
+# their own (those would move the rest of the compiler), and called only by each other.
 org CHI_LNK
 
-# ------------------------------------------------------------------ linking the run-time library
 var rr = 0
 var rk = 0
 var ra: word = 0
 
-# address of region rg's entry in rtlink.bin (RL_RSZ bytes each)
-sub rt_use(r)
-  ra = rt_reg(r) + 4
-  rk = 0
-  while rk < RL_MB
-    poke RL_USED + rk, peek(RL_USED + rk) or peek(ra + rk)
-    inc rk
-  wend
-end
-
+# overlay link
+# ------------------------------------------------------------------ linking the run-time library
 sub rt_link()
-  # the linking data (rtlink.bin): at the start of UB64RT in REU bank 3
-  reu fetch RL_REG - 1, 3, RTREU, RL_LEN
+  # the linking data (rtlink.bin, at the start of UB64RT in REU bank 3) in two parts: first what the
+  # regions need (RL_MB bytes each) and the entries' regions
+  reu fetch RL_MSK, 3, RTREU, RL_ALEN
   fill RL_USED, RL_MB, 0
   poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
-  rt_use(RL_INIT)
+  ra = RL_INIT * RL_MB + RL_MSK
+  rt_use()
   rr = 0
   while rr < RT_NENT
-    if peek(RL_USEDE + rr) == 1 then rt_use(peek(RL_ENT + rr))
+    if peek(RL_USEDE + rr) == 1 then
+      ra = peek(RL_ENT + rr) * RL_MB + RL_MSK
+      rt_use()
+    end
     inc rr
   wend
+  # then the regions (offset, length; rt_reg) and the addresses inside them, over the first part
+  reu fetch RL_REG, 3, RTREU + RL_BOFF, RL_BLEN
   poke16 RL_BASE, $0801
   rr = 1
   while rr < RL_NREG
@@ -3062,21 +3029,107 @@ sub rt_link()
   wend
 end
 
-# ================================================================== the compiler's fourth part
-# $A800-$AFFF (CHI_P4): the IDE's line table (see compile_line), fetched from UB64HELP at the start.
-org CHI_P4
+# the regions that a region needs (its bit mask at ra), into RL_USED
+sub rt_use()
+  rk = 0
+  while rk < RL_MB
+    poke RL_USED + rk, peek(RL_USED + rk) or peek(ra + rk)
+    inc rk
+  wend
+end
+# end overlay
 
-fn rt_reg(rg: word): word
-  return rg * RL_RSZ + RL_REG
+# overlay stmt
+# sprdef, input, music
+sub stmt_ovl()
+  if is_kw(K_SPRDEF) then
+    stmt_sprdef()
+  elseif is_kw(K_INPUT) then
+    stmt_input()
+  else
+    stmt_music()
+  end
 end
 
-fn rt_used(r)
-  if r == 255 then return 1
-  return peek(RL_USED + r / 8) and (1 shl (r and 7))
+# sprdef n ... end: a sprite's 63 bytes: JMP over them, the bytes at the next 64-byte boundary, then
+# the sprite pointer $07F8 + n. The block keeps the JMP's operand (BAL), the number of bytes (BBL) and
+# n (BX). (sprdef_line / sprdef_end, for the lines up to the end, are in the third part.)
+sub stmt_sprdef()
+  adv()
+  w2 = const_expr()
+  if err != 0 then return
+  push_block(B_SPRDEF)
+  if err != 0 then return
+  poke BX + bsp - 1, w2
+  emit($4C)
+  bset(BAL, bsp - 1, pc_now())
+  emit2(0)
+  while (pc_now() and 63) != 0
+    emit(0)
+  wend
 end
 
-# ------------------------------------------------------------------ statements of the fourth part
-# a keyword statement that is not in TABLE (stmt_table): data, read, or not supported
+# music play [n] / stop / pause / resume
+sub stmt_music()
+  adv()
+  k = cv
+  adv()
+  if k == K_PLAY then
+    if at_end() then
+      emit($A9)
+      emit(0)
+      emit($A8)
+      jsr(RT_PUSH)
+    else
+      expr_push()
+    end
+    jsr(RT_S_MPLAY)
+  elseif k == K_STOP then
+    jsr(RT_S_MSTOP)
+  elseif k == K_PAUSE or k == K_RESUME then
+    jsr(RT_S_MPAUSE + (k - K_PAUSE) * 3)   # (play, pause, resume: keywords in a row; rt.asm: s_mpause, s_mres)
+  else
+    error(M_SYNTAX)
+  end
+end
+
+# input ["prompt" (, or ;)] name: a line from the keyboard into a string or a number variable
+sub stmt_input()
+  adv()
+  if ct == T_STR then
+    w2 = RT_PRSTR
+    emit_lit()
+    if is_op(44) or is_op(59) then adv()
+  end
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then s = decl_var(S_BYTE)
+  if err != 0 then return
+  adv()
+  str_begin()
+  jsr(RT_S_INLINE)
+  k = sk(s)
+  if k == S_STR then
+    poke SQ, s
+    str_addr()
+    jsr(RT_S_STORE)
+  elseif k == S_BYTE or k == S_WORD then
+    jsr(RT_S_VAL)
+    jsr(RT_POP)
+    store_var(s)
+  else
+    error_name(M_KIND)
+  end
+end
+# end overlay
+
+# overlay data
+# a keyword statement that is not in TABLE (stmt_table): data, read, asm, lowercase, uppercase or one
+# that is not supported
 sub stmt_more()
   if is_kw(K_DATA) then
     stmt_data()
@@ -3085,18 +3138,12 @@ sub stmt_more()
   elseif is_kw(K_ASM) then
     stmt_asm()
   elseif is_kw(K_LOWERCASE) or is_kw(K_UPPERCASE) then
-    stmt_case()
+    stmt_lcase()
   else
     load_id(tp)
     error_name(M_NOTSUP)
   end
 end
-
-# ------------------------------------------------------------------ data / read
-# The bytes of every "data" line wait in REU bank 2 from $C000 (above the program) while the lines are
-# compiled; data_flush puts them after the program's code and their address into rt_data (rt.asm),
-# where read takes them from one by one. "data name: ..." fills an array instead (when the line runs).
-# (NDATA, DBYTE, DLEN, DKIND, RT_DATA: at the top)
 
 sub stmt_data()
   adv()
@@ -3111,35 +3158,6 @@ sub stmt_data()
     if is_op(44) == 0 then break
     adv()
   end
-end
-
-# the low byte of w2 -> REU bank 2 $C000 + NDATA; NDATA + 1
-sub data_add()
-  poke DBYTE, w2
-  asm {
-    LDA #$FC
-    STA $DF02
-    LDA #$CB
-    STA $DF03
-    LDA NDATA
-    STA $DF04
-    LDA NDATA+1
-    ORA #$C0
-    STA $DF05
-    LDA #2
-    STA $DF06
-    LDA #1
-    STA $DF07
-    LDA #0
-    STA $DF08
-    LDA #$90
-    STA $DF01
-    INC NDATA
-    BNE da_1
-    INC NDATA+1
-da_1:
-  }
-  if peek(NDATA + 1) >= $40 then error(M_TOOBIG)
 end
 
 # data name: v, v ... (at the name): JSR s_ainit, the array, the number of bytes, the bytes
@@ -3202,6 +3220,141 @@ sub stmt_read()
     adv()
   end
 end
+
+# asm { starts a block: its lines go to the line assembler (inasm.asm), fetched over the compiler's code
+# at ASM_W (see build.py) until the }, which fetches the code back from UB64C in REU bank 5.
+# asm $EA, $EA: the bytes.
+sub stmt_asm()
+  adv()
+  if is_op(123) then
+    adv()
+    if ct != T_EOL then
+      error(M_SYNTAX)
+      return
+    end
+    reu fetch ASM_W, 5, HELPREU + CHI_HOFF + ASM_HOFF, ASM_LEN
+    sys ASM_W
+    poke ASMON, 1
+    return
+  end
+  loop
+    w2 = const_expr()
+    if err != 0 then return
+    emit(w2)
+    if is_op(44) == 0 then break
+    adv()
+  end
+end
+# end overlay
+
+# ================================================================== the compiler's fourth part
+# $A800-$AFFF (CHI_P4): the IDE's line table (see compile_line), fetched from UB64HELP at the start.
+org CHI_P4
+
+# ------------------------------------------------------------------ select case
+sub stmt_select()
+  adv()
+  if is_kw(K_CASE) then adv()
+  expr_ay()
+  if err != 0 then return
+  k = psigned
+  w2 = new_slot()
+  store_slot(w2)
+  push_block(B_SELECT)
+  bset(BLL, bsp - 1, w2)
+  poke BV + bsp - 1, k         # an INTEGER selector: the cases compare signed
+end
+
+# one case item: the selector compared with it, 0/1 on the stack
+sub case_item(sel: word)
+  if is_kw(K_IS) then
+    adv()
+    load_slot(sel)
+    jsr(RT_PUSH)
+    k = 0
+    if is_op(61) or is_op(O_EQ2) then k = 7
+    if is_op(O_NE) then k = 8
+    if is_op(60) then k = 9
+    if is_op(62) then k = 10
+    if is_op(O_LE) then k = 11
+    if is_op(O_GE) then k = 12
+    if k == 0 then
+      error(M_SYNTAX)
+      return
+    end
+    poke CSK, k                  # (the expression changes k)
+    adv()
+    expr_ay()
+    psigned = psigned or peek(BV + lb)
+    jsr(op_rt(peek(CSK)))
+    return
+  end
+  load_slot(sel)
+  jsr(RT_PUSH)
+  expr_ay()
+  if is_kw(K_TO) then
+    psigned = psigned or peek(BV + lb)
+    jsr(op_rt(12))
+    adv()
+    load_slot(sel)
+    jsr(RT_PUSH)
+    expr_ay()
+    psigned = psigned or peek(BV + lb)
+    jsr(op_rt(11))
+    jsr(RT_POP)
+    jsr(RT_OP_AND)
+  else
+    jsr(RT_OP_EQ)
+  end
+end
+
+
+fn rt_reg(rg: word): word
+  return rg * RL_RSZ + RL_REG
+end
+
+fn rt_used(r)
+  if r == 255 then return 1
+  return peek(RL_USED + r / 8) and (1 shl (r and 7))
+end
+
+# ------------------------------------------------------------------ data / read
+# The bytes of every "data" line wait in REU bank 2 from $C000 (above the program) while the lines are
+# compiled; data_flush puts them after the program's code and their address into rt_data (rt.asm),
+# where read takes them from one by one. "data name: ..." fills an array instead (when the line runs).
+# (NDATA, DBYTE, DLEN, DKIND, RT_DATA: at the top; stmt_data, data_array, stmt_read: overlay data)
+
+
+# the low byte of w2 -> REU bank 2 $C000 + NDATA; NDATA + 1
+sub data_add()
+  poke DBYTE, w2
+  asm {
+    LDA #$FC
+    STA $DF02
+    LDA #$CB
+    STA $DF03
+    LDA NDATA
+    STA $DF04
+    LDA NDATA+1
+    ORA #$C0
+    STA $DF05
+    LDA #2
+    STA $DF06
+    LDA #1
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$90
+    STA $DF01
+    INC NDATA
+    BNE da_1
+    INC NDATA+1
+da_1:
+  }
+  if peek(NDATA + 1) >= $40 then error(M_TOOBIG)
+end
+
+
 
 # after the last line: the data bytes after the code, their address into rt_data
 sub data_flush()
@@ -3299,32 +3452,6 @@ mf_end:
   }
 end
 
-# ------------------------------------------------------------------ asm
-# asm { starts a block: its lines go to the line assembler (inasm.asm), fetched over the compiler's code
-# at ASM_W (see build.py) until the }, which fetches the code back from UB64C in REU bank 5.
-# asm $EA, $EA: the bytes.
-sub stmt_asm()
-  adv()
-  if is_op(123) then
-    adv()
-    if ct != T_EOL then
-      error(M_SYNTAX)
-      return
-    end
-    reu fetch ASM_W, 5, HELPREU + CHI_HOFF + ASM_HOFF, ASM_LEN
-    sys ASM_W
-    poke ASMON, 1
-    return
-  end
-  loop
-    w2 = const_expr()
-    if err != 0 then return
-    emit(w2)
-    if is_op(44) == 0 then break
-    adv()
-  end
-end
-
 # line P0/P1 -> LBUF (80 characters and a 0). Its slot S comes from the IDE's line table in the
 # snapshot (REU bank 3 $A800 / $AC00: in memory the fourth part is there now), the line from REU bank
 # S / 512 at (S and 511) * 128, like the core's get_lbuf.
@@ -3400,7 +3527,7 @@ org CHI_ORG
 # ------------------------------------------------------------------ statements and functions of the table
 # CTAB (build.py: TABLE): 5 bytes an entry: three words (keywords; 250 / 251 = the names x / y; 0 =
 # none), the arguments ($80: a function, bits 4-6: how many are optional, bits 0-3: the most), the
-# run-time routine (its number in rt's jump table); 0 ends it.
+# run-time routine (its number in rt's jump table); 0 ends it. The functions are in FTAB ($C200).
 var te: word = 0            # tab_find's entry
 var tst: word = 0           # the statement's entry (te changes with a function in its arguments)
 var ta = 0
@@ -3417,19 +3544,30 @@ fn tab_find(f): word
   poke TB_P, tp
   asm {
     LDX #0
+    LDA TB_F
+    BEQ tf_loop
+  ff_loop:                ; a function: its keyword in FTAB
+    LDA FTAB,X
+    BEQ tf_none
+    CMP TB_F
+    BEQ ff_found
+    TXA
+    CLC
+    ADC #5
+    TAX
+    BNE ff_loop
+  ff_found:
+    TXA
+    CLC
+    ADC #<FTAB
+    STA TB_E
+    LDA #>FTAB
+    ADC #0
+    STA TB_E+1
+    JMP tf_end
   tf_loop:
     LDA CTAB,X
     BEQ tf_none
-    LDA TB_F
-    BEQ tf_stmt
-    CMP CTAB,X            ; a function: its keyword, and the function flag
-    BNE tf_next
-    LDA CTAB+3,X
-    BMI tf_found
-    BPL tf_next
-  tf_stmt:
-    LDA CTAB+3,X
-    BMI tf_next
     LDY TB_P
     LDA CTAB,X
     JSR tf_tok
@@ -3519,16 +3657,8 @@ sub tab_call(e: word, n)
 end
 
 sub stmt_table()
-  if is_kw(K_SPRDEF) then
-    stmt_sprdef()
-    return
-  end
-  if is_kw(K_INPUT) then
-    stmt_input()
-    return
-  end
-  if is_kw(K_MUSIC) then
-    stmt_music()
+  if is_kw(K_SPRDEF) or is_kw(K_INPUT) or is_kw(K_MUSIC) then
+    overlay(OVL_STMT)              # (stmt_ovl)
     return
   end
   if is_kw(K_LOAD) and peek(TT + tp + 1) == T_KW and peek(TL + tp + 1) == K_SID then
@@ -3537,7 +3667,7 @@ sub stmt_table()
   end
   if tab_find(0) == 0 then
     if ct != T_KW or cv < K_LOAD or cv > K_CLOSE then
-      stmt_more()
+      overlay(OVL_DATA)              # (stmt_more)
       return
     end
     # load / save / open / close (not in CTAB): an entry at $BCF1 (bytes 3-4 at $BCF4-$BCF5, free
@@ -3638,35 +3768,9 @@ sub str_decl()
   end
 end
 
-# input ["prompt" (, or ;)] name: a line from the keyboard into a string or a number variable
-sub stmt_input()
-  adv()
-  if ct == T_STR then
-    w2 = RT_PRSTR
-    emit_lit()
-    if is_op(44) or is_op(59) then adv()
-  end
-  if ct != T_ID then
-    error(M_EXP_NAME)
-    return
-  end
-  load_id(tp)
-  s = sym_find()
-  if s == 255 then s = decl_var(S_BYTE)
-  if err != 0 then return
-  adv()
-  str_begin()
-  jsr(RT_S_INLINE)
-  k = sk(s)
-  if k == S_STR then
-    poke SQ, s
-    str_addr()
-    jsr(RT_S_STORE)
-  elseif k == S_BYTE or k == S_WORD then
-    jsr(RT_S_VAL)
-    jsr(RT_POP)
-    store_var(s)
-  else
-    error_name(M_KIND)
-  end
+
+# the overlay at a (OVL_NAME) in UB64HELP to CHI_LNK, and its first sub
+sub overlay(a: word)
+  reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + a, OVL_LEN
+  sys CHI_LNK
 end

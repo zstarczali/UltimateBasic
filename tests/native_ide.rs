@@ -55,14 +55,38 @@ fn machine() -> Cpu {
     cpu
 }
 
+/// The IDE's loader (fold_utf8 in ide.ub): the letter without its accent, '?' for anything else
+fn fold_accent(c: char) -> char {
+    match c {
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ő' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' | 'ű' => 'u',
+        'Á' | 'À' | 'Â' | 'Ä' | 'Ã' | 'Å' => 'A',
+        'É' | 'È' | 'Ê' | 'Ë' => 'E',
+        'Í' | 'Ì' | 'Î' | 'Ï' => 'I',
+        'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Õ' | 'Ő' => 'O',
+        'Ú' | 'Ù' | 'Û' | 'Ü' | 'Ű' => 'U',
+        'ç' => 'c',
+        'Ç' => 'C',
+        'ñ' => 'n',
+        'Ñ' => 'N',
+        'ß' => 's',
+        c if c.is_ascii() => c,
+        _ => '?',
+    }
+}
+
 /// ASCII text -> the keys that type it (lower case unshifted, upper case shifted).
 fn keys_for(text: &str) -> Vec<u8> {
     // RETURN keeps the indentation of the line, so the leading spaces are not typed again
     // (typed, they would add up line after line)
-    // As the IDE loads a file: a line keeps 80 characters, one it cannot show becomes '?'
+    // As the IDE loads a file: a line keeps 80 characters, an accented letter loses its accent (like ub),
+    // another one it cannot show becomes '?'
     let text: String = text
         .split('\n')
-        .map(|l| l.trim_start().chars().take(80).map(|c| if c.is_ascii() { c } else { '?' }).collect::<String>())
+        .map(|l| l.trim_start().chars().take(80).map(fold_accent).collect::<String>())
         .collect::<Vec<_>>()
         .join("\n");
     text.bytes()
@@ -342,7 +366,7 @@ fn compiled_program_runs_alone() {
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
     // the BASIC line and the jump table alone are ~350, with every routine's entry)
-    assert!(s.program().len() < 680, "{} bytes", s.program().len());
+    assert!(s.program().len() < 720, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -1321,13 +1345,13 @@ fn cartridge_fills_the_reu() {
         banks.push(crt[o + 16..o + 16 + 0x2000].to_vec());
         o += 16 + 0x2000;
     }
-    let mut cpu = Cpu::new(&[0x01, 0x08, 0x60]);
+    let mut cpu = Cpu::new(&[0x01, 0x08, 0x20, 0x00, 0xC0, 0x60]); // JSR $C000 (the emulator counts calls)
     cpu.reu = Some(Reu::new(512 * 1024));
     cpu.mem[0xC000..0xC200].copy_from_slice(&banks[0][0x100..0x300]); // (cart.asm copies the copier there)
     cpu.cart = Some(banks);
-    cpu.pc = 0xC000;
-    // until it leaves the copier (JSR $E3BF: BASIC after the IDE's copy)
-    while (0xC000..0xC200).contains(&cpu.pc) || cpu.pc < 0x0400 || cpu.pc >= 0xFF00 {
+    // until it leaves the copier (KERNAL calls are trapped; it leaves at JSR $E3BF, after the IDE's copy)
+    cpu.step(); // the JSR
+    while (0xC000..0xC200).contains(&cpu.pc) {
         assert!(cpu.steps < 20_000_000, "the copier did not finish");
         cpu.step();
     }
@@ -1339,9 +1363,9 @@ fn cartridge_fills_the_reu() {
     assert_eq!(at(5, 0x8301, h.len()), h, "UB64HELP");
     assert_eq!(at(3, 0xD001, r.len()), r, "UB64RT");
     let id = at(5, 0xFFF8, 8);
-    let gen = std::fs::read_to_string(dir.join("gen.ub")).unwrap();
+    let defs = std::fs::read_to_string(dir.join("gen.ub")).unwrap();
     let num = |name: &str| {
-        let l = gen.lines().find(|l| l.starts_with(&format!("const {name} = $"))).unwrap();
+        let l = defs.lines().find(|l| l.starts_with(&format!("const {name} = $"))).unwrap();
         u16::from_str_radix(&l[name.len() + 10..name.len() + 14], 16).unwrap()
     };
     assert_eq!(u16::from_le_bytes([id[0], id[1]]) as usize, c.len());
@@ -1349,4 +1373,51 @@ fn cartridge_fills_the_reu() {
     assert_eq!(u16::from_le_bytes([id[6], id[7]]), num("BUILD_ID2"));
     let ide = std::fs::read(dir.join("ide.prg")).unwrap();
     assert_eq!(&cpu.mem[0x0801..0x0801 + ide.len() - 2], &ide[2..], "the IDE");
+}
+
+#[test]
+fn screen_min_max_mouse_like_pc() {
+    let src = "screen 3, 2, 42\nscreen 39, 24, 1, 7\nvar c = 5\nvar r = 10\nscreen c, r, 65, c\n\
+               print peek($0453); peek($07E7); peek($DBE7) and 15\nprint peek($0595); peek($D995) and 15\n";
+    same_as_pc(src);
+    same_as_pc("var a = 7\nvar b = 200\nprint min(a, b); max(a, b); min(b, 3); max(3, a); min(a, a)\n");
+    same_as_pc("var x = mouse_x()\nx = mouse_x()\nprint x; mouse_y(); mouse_btn(); mouse_x_hi()\n");
+}
+
+/// asm { with long labels (up to 15 characters) and more forward references than the old tables held
+#[test]
+fn asm_long_labels_and_many_fixups_like_pc() {
+    same_as_pc("asm {\n LDX #0\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n INX\n JMP the_long_label_1\nback_to_start:\n STX $C000\n JMP all_done_here\nthe_long_label_1:\n BNE fwd_target_0\n INX\n BNE fwd_target_1\n INX\n BNE fwd_target_2\n INX\n BNE fwd_target_0\n INX\n BNE fwd_target_1\n INX\n BNE fwd_target_2\n INX\n BNE fwd_target_0\n INX\n BNE fwd_target_1\n INX\n BNE fwd_target_2\n INX\n BNE fwd_target_0\n INX\n BNE fwd_target_1\n INX\n BNE fwd_target_2\n INX\n BNE fwd_target_0\n INX\n BNE fwd_target_1\n INX\n BNE fwd_target_2\n INX\n BNE fwd_target_0\n INX\nfwd_target_0:\nfwd_target_1:\nfwd_target_2:\n LDA #<fwd_target_2\n SEC\n SBC #<the_long_label_1\n STA $C001\n JMP back_to_start\nall_done_here:\n}\nprint peek($C000); \" \"; peek($C001)\n");
+}
+
+/// A parameter is a variable of its own even when a global has its name (before or after the
+/// routine), and a string argument goes to a string parameter
+#[test]
+fn parameters_with_global_names_and_strings_like_pc() {
+    same_as_pc("dim a as integer = 7\nsub show(a as integer)\nprint a * 2\nend sub\nshow 5\nprint a\n");
+    same_as_pc("sub hi(nev as string, n)\nprint \"hi \"; nev; n\nend sub\ndim nev as string\nnev = \"bob\"\n\
+                hi \"Ann\", 3\nhi nev + \"!\", 4\nprint nev\n");
+    same_as_pc("sub two(a as string, b as string)\nprint b; \"/\"; a\nend sub\ntwo \"x\" + \"y\", \"z\"\ntwo(\"1\", \"2\")\n");
+}
+
+/// SELECT CASE on an INTEGER compares signed (CASE IS < 0, CASE -5 TO -1)
+#[test]
+fn signed_select_case_like_pc() {
+    same_as_pc("dim i as integer\nfor i = -3 to 2\nselect case i\ncase is < -2\nprint \"a\"\n\
+                case -2 to -1\nprint \"b\"\ncase 0\nprint \"z\"\ncase else\nprint i\nend select\nnext\n");
+}
+
+/// A UTF-8 file: its accented letters load without the accent (like ub prints them), others as '?'
+#[test]
+fn loading_folds_utf8_accents() {
+    let mut cpu = machine();
+    let text = "print \"\u{dc}dv\u{f6}z\u{f6}llek \u{150}\u{171}\u{df}\u{2026}\"\rx = 1\r";
+    cpu.disk.insert(b"ACC.UB".to_vec(), text.as_bytes().to_vec());
+    cpu.keys.push_back(3);
+    cpu.keys.extend([185u8, b'a', 13]);
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert_eq!(s.row(0), "print \"Udvozollek Ous?\"", "{}", s.status_line());
+    assert_eq!(s.row(1), "x = 1");
 }

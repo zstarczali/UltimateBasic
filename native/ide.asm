@@ -21,57 +21,57 @@
 .label dn                = $4A ; int
 .label dsel              = $4C ; int
 .label hadsel            = $C000 ; int
-.label lnn               = $C002 ; int
-.label mvt               = $C004 ; word
-.label st_cur            = $C006 ; word
-.label st_cx             = $C008 ; int
-.label st_mk             = $C00A ; int
-.label st_msg            = $C00C ; int
-.label err_line          = $C00E ; word
-.label hstart            = $C010 ; word
-.label ugrp              = $C012 ; int
-.label errnm             = $C014 ; int
-.label msgnum            = $C016 ; word
-.label txok              = $C018 ; int
-.label u64               = $C01A ; int
-.label dirty             = $C01C ; int
-.label lbk               = $C01E ; int
-.label err               = $C020 ; int
-.label hch               = $C022 ; int
-.label kg                = $C024 ; int
-.label st_ok             = $C026 ; int
-.label msgshow           = $C028 ; int
-.label mhs               = $C02A ; int
-.label hsel              = $C02C ; int
-.label quit              = $C02E ; int
-.label pa                = $C030 ; word
-.label al                = $C032 ; word
-.label dragging          = $C034 ; int
-.label msg               = $C036 ; int
-.label marking           = $C038 ; int
-.label modified          = $C03A ; int
-.label mr2               = $C03C ; int
-.label pn                = $C03E ; int
-.label selon             = $C040 ; int
-.label ds                = $C042 ; int
-.label pcol              = $C044 ; int
-.label hs                = $C046 ; int
-.label mcmd              = $C048 ; int
-.label ucnt              = $C04A ; word
-.label mlx               = $C04C ; int
-.label mly               = $C04E ; int
-.label c1                = $C050 ; int
-.label dp                = $C052 ; word
-.label l0                = $C054 ; word
-.label c0                = $C056 ; int
-.label pi                = $C058 ; int
-.label mr                = $C05A ; int
-.label uidx              = $C05C ; word
-.label l1                = $C05E ; word
-.label mdown             = $C060 ; int
-.label umhz              = $C062 ; int
-.label hcount            = $C064 ; word
-.label vtop              = $C066 ; word
+.label mvt               = $C002 ; word
+.label st_cur            = $C004 ; word
+.label st_cx             = $C006 ; int
+.label st_mk             = $C008 ; int
+.label st_msg            = $C00A ; int
+.label err_line          = $C00C ; word
+.label hstart            = $C00E ; word
+.label ugrp              = $C010 ; int
+.label errnm             = $C012 ; int
+.label msgnum            = $C014 ; word
+.label txok              = $C016 ; int
+.label u64               = $C018 ; int
+.label dirty             = $C01A ; int
+.label lbk               = $C01C ; int
+.label err               = $C01E ; int
+.label hch               = $C020 ; int
+.label kg                = $C022 ; int
+.label st_ok             = $C024 ; int
+.label msgshow           = $C026 ; int
+.label mhs               = $C028 ; int
+.label hsel              = $C02A ; int
+.label quit              = $C02C ; int
+.label pa                = $C02E ; word
+.label al                = $C030 ; word
+.label dragging          = $C032 ; int
+.label msg               = $C034 ; int
+.label marking           = $C036 ; int
+.label modified          = $C038 ; int
+.label mr2               = $C03A ; int
+.label pn                = $C03C ; int
+.label selon             = $C03E ; int
+.label ds                = $C040 ; int
+.label pcol              = $C042 ; int
+.label hs                = $C044 ; int
+.label mcmd              = $C046 ; int
+.label ucnt              = $C048 ; word
+.label mlx               = $C04A ; int
+.label mly               = $C04C ; int
+.label c1                = $C04E ; int
+.label dp                = $C050 ; word
+.label l0                = $C052 ; word
+.label c0                = $C054 ; int
+.label pi                = $C056 ; int
+.label mr                = $C058 ; int
+.label uidx              = $C05A ; word
+.label l1                = $C05C ; word
+.label mdown             = $C05E ; int
+.label umhz              = $C060 ; int
+.label hcount            = $C062 ; word
+.label vtop              = $C064 ; word
+.label lnn               = $C066 ; int
 .label dtop              = $C068 ; int
 .label mbx               = $C06A ; int
 .label cblen             = $C06C ; word
@@ -103,18 +103,18 @@ loc_0819:
     lda  #$0E                   ; $0820: A9 0E
     jsr  $FFD2                  ; $0822: 20 D2 FF
     ; UB: var vtop
-    lda  $C066                  ; $0825: AD 66 C0
+    lda  $C064                  ; $0825: AD 64 C0
     sta  $02                    ; $0828: 85 02
-    lda  $C067                  ; $082A: AD 67 C0
+    lda  $C065                  ; $082A: AD 65 C0
     sta  $03                    ; $082D: 85 03
     lda  #$00                   ; $082F: A9 00
     sta  $02                    ; $0831: 85 02
     lda  #$00                   ; $0833: A9 00
     sta  $03                    ; $0835: 85 03
     lda  $02                    ; $0837: A5 02
-    sta  $C066                  ; $0839: 8D 66 C0
+    sta  $C064                  ; $0839: 8D 64 C0
     lda  $03                    ; $083C: A5 03
-    sta  $C067                  ; $083E: 8D 67 C0
+    sta  $C065                  ; $083E: 8D 65 C0
     ; UB: var cy
     lda  #$00                   ; $0841: A9 00
     sta  cy                     ; $0843: 85 2A
@@ -135,73 +135,73 @@ loc_0819:
     lda  $03                    ; $0860: A5 03
     sta  $C079                  ; $0862: 8D 79 C0
     ; UB: var hs
-    lda  $C046                  ; $0865: AD 46 C0
+    lda  $C044                  ; $0865: AD 44 C0
     sta  $02                    ; $0868: 85 02
-    lda  $C047                  ; $086A: AD 47 C0
+    lda  $C045                  ; $086A: AD 45 C0
     sta  $03                    ; $086D: 85 03
     lda  #$00                   ; $086F: A9 00
     sta  $02                    ; $0871: 85 02
     lda  $02                    ; $0873: A5 02
-    sta  $C046                  ; $0875: 8D 46 C0
+    sta  $C044                  ; $0875: 8D 44 C0
     lda  $03                    ; $0878: A5 03
-    sta  $C047                  ; $087A: 8D 47 C0
+    sta  $C045                  ; $087A: 8D 45 C0
     ; UB: var dirty
-    lda  $C01C                  ; $087D: AD 1C C0
+    lda  $C01A                  ; $087D: AD 1A C0
     sta  $02                    ; $0880: 85 02
-    lda  $C01D                  ; $0882: AD 1D C0
+    lda  $C01B                  ; $0882: AD 1B C0
     sta  $03                    ; $0885: 85 03
     lda  #$00                   ; $0887: A9 00
     sta  $02                    ; $0889: 85 02
     lda  $02                    ; $088B: A5 02
-    sta  $C01C                  ; $088D: 8D 1C C0
+    sta  $C01A                  ; $088D: 8D 1A C0
     lda  $03                    ; $0890: A5 03
-    sta  $C01D                  ; $0892: 8D 1D C0
+    sta  $C01B                  ; $0892: 8D 1B C0
     ; UB: var modified
-    lda  $C03A                  ; $0895: AD 3A C0
+    lda  $C038                  ; $0895: AD 38 C0
     sta  $02                    ; $0898: 85 02
-    lda  $C03B                  ; $089A: AD 3B C0
+    lda  $C039                  ; $089A: AD 39 C0
     sta  $03                    ; $089D: 85 03
     lda  #$00                   ; $089F: A9 00
     sta  $02                    ; $08A1: 85 02
     lda  $02                    ; $08A3: A5 02
-    sta  $C03A                  ; $08A5: 8D 3A C0
+    sta  $C038                  ; $08A5: 8D 38 C0
     lda  $03                    ; $08A8: A5 03
-    sta  $C03B                  ; $08AA: 8D 3B C0
+    sta  $C039                  ; $08AA: 8D 39 C0
     ; UB: var msg
-    lda  $C036                  ; $08AD: AD 36 C0
+    lda  $C034                  ; $08AD: AD 34 C0
     sta  $02                    ; $08B0: 85 02
-    lda  $C037                  ; $08B2: AD 37 C0
+    lda  $C035                  ; $08B2: AD 35 C0
     sta  $03                    ; $08B5: 85 03
     lda  #$00                   ; $08B7: A9 00
     sta  $02                    ; $08B9: 85 02
     lda  $02                    ; $08BB: A5 02
-    sta  $C036                  ; $08BD: 8D 36 C0
+    sta  $C034                  ; $08BD: 8D 34 C0
     lda  $03                    ; $08C0: A5 03
-    sta  $C037                  ; $08C2: 8D 37 C0
+    sta  $C035                  ; $08C2: 8D 35 C0
     ; UB: var msgnum
-    lda  $C016                  ; $08C5: AD 16 C0
+    lda  $C014                  ; $08C5: AD 14 C0
     sta  $02                    ; $08C8: 85 02
-    lda  $C017                  ; $08CA: AD 17 C0
+    lda  $C015                  ; $08CA: AD 15 C0
     sta  $03                    ; $08CD: 85 03
     lda  #$00                   ; $08CF: A9 00
     sta  $02                    ; $08D1: 85 02
     lda  #$00                   ; $08D3: A9 00
     sta  $03                    ; $08D5: 85 03
     lda  $02                    ; $08D7: A5 02
-    sta  $C016                  ; $08D9: 8D 16 C0
+    sta  $C014                  ; $08D9: 8D 14 C0
     lda  $03                    ; $08DC: A5 03
-    sta  $C017                  ; $08DE: 8D 17 C0
+    sta  $C015                  ; $08DE: 8D 15 C0
     ; UB: var msgshow
-    lda  $C028                  ; $08E1: AD 28 C0
+    lda  $C026                  ; $08E1: AD 26 C0
     sta  $02                    ; $08E4: 85 02
-    lda  $C029                  ; $08E6: AD 29 C0
+    lda  $C027                  ; $08E6: AD 27 C0
     sta  $03                    ; $08E9: 85 03
     lda  #$00                   ; $08EB: A9 00
     sta  $02                    ; $08ED: 85 02
     lda  $02                    ; $08EF: A5 02
-    sta  $C028                  ; $08F1: 8D 28 C0
+    sta  $C026                  ; $08F1: 8D 26 C0
     lda  $03                    ; $08F4: A5 03
-    sta  $C029                  ; $08F6: 8D 29 C0
+    sta  $C027                  ; $08F6: 8D 27 C0
     ; UB: var kk
     lda  #$00                   ; $08F9: A9 00
     sta  kk                     ; $08FB: 85 2E
@@ -254,91 +254,91 @@ loc_0819:
     lda  $03                    ; $0950: A5 03
     sta  $C075                  ; $0952: 8D 75 C0
     ; UB: var marking
-    lda  $C038                  ; $0955: AD 38 C0
+    lda  $C036                  ; $0955: AD 36 C0
     sta  $02                    ; $0958: 85 02
-    lda  $C039                  ; $095A: AD 39 C0
+    lda  $C037                  ; $095A: AD 37 C0
     sta  $03                    ; $095D: 85 03
     lda  #$00                   ; $095F: A9 00
     sta  $02                    ; $0961: 85 02
     lda  $02                    ; $0963: A5 02
-    sta  $C038                  ; $0965: 8D 38 C0
+    sta  $C036                  ; $0965: 8D 36 C0
     lda  $03                    ; $0968: A5 03
-    sta  $C039                  ; $096A: 8D 39 C0
+    sta  $C037                  ; $096A: 8D 37 C0
     ; UB: var selon
-    lda  $C040                  ; $096D: AD 40 C0
+    lda  $C03E                  ; $096D: AD 3E C0
     sta  $02                    ; $0970: 85 02
-    lda  $C041                  ; $0972: AD 41 C0
+    lda  $C03F                  ; $0972: AD 3F C0
     sta  $03                    ; $0975: 85 03
     lda  #$00                   ; $0977: A9 00
     sta  $02                    ; $0979: 85 02
     lda  $02                    ; $097B: A5 02
-    sta  $C040                  ; $097D: 8D 40 C0
+    sta  $C03E                  ; $097D: 8D 3E C0
     lda  $03                    ; $0980: A5 03
-    sta  $C041                  ; $0982: 8D 41 C0
+    sta  $C03F                  ; $0982: 8D 3F C0
     ; UB: var al
-    lda  $C032                  ; $0985: AD 32 C0
+    lda  $C030                  ; $0985: AD 30 C0
     sta  $02                    ; $0988: 85 02
-    lda  $C033                  ; $098A: AD 33 C0
+    lda  $C031                  ; $098A: AD 31 C0
     sta  $03                    ; $098D: 85 03
     lda  #$00                   ; $098F: A9 00
     sta  $02                    ; $0991: 85 02
     lda  #$00                   ; $0993: A9 00
     sta  $03                    ; $0995: 85 03
     lda  $02                    ; $0997: A5 02
-    sta  $C032                  ; $0999: 8D 32 C0
+    sta  $C030                  ; $0999: 8D 30 C0
     lda  $03                    ; $099C: A5 03
-    sta  $C033                  ; $099E: 8D 33 C0
+    sta  $C031                  ; $099E: 8D 31 C0
     ; UB: var ac
     lda  #$00                   ; $09A1: A9 00
     sta  ac                     ; $09A3: 85 3C
     ; UB: var l0
-    lda  $C054                  ; $09A5: AD 54 C0
+    lda  $C052                  ; $09A5: AD 52 C0
     sta  $02                    ; $09A8: 85 02
-    lda  $C055                  ; $09AA: AD 55 C0
+    lda  $C053                  ; $09AA: AD 53 C0
     sta  $03                    ; $09AD: 85 03
     lda  #$00                   ; $09AF: A9 00
     sta  $02                    ; $09B1: 85 02
     lda  #$00                   ; $09B3: A9 00
     sta  $03                    ; $09B5: 85 03
     lda  $02                    ; $09B7: A5 02
-    sta  $C054                  ; $09B9: 8D 54 C0
+    sta  $C052                  ; $09B9: 8D 52 C0
     lda  $03                    ; $09BC: A5 03
-    sta  $C055                  ; $09BE: 8D 55 C0
+    sta  $C053                  ; $09BE: 8D 53 C0
     ; UB: var c0
-    lda  $C056                  ; $09C1: AD 56 C0
+    lda  $C054                  ; $09C1: AD 54 C0
     sta  $02                    ; $09C4: 85 02
-    lda  $C057                  ; $09C6: AD 57 C0
+    lda  $C055                  ; $09C6: AD 55 C0
     sta  $03                    ; $09C9: 85 03
     lda  #$00                   ; $09CB: A9 00
     sta  $02                    ; $09CD: 85 02
     lda  $02                    ; $09CF: A5 02
-    sta  $C056                  ; $09D1: 8D 56 C0
+    sta  $C054                  ; $09D1: 8D 54 C0
     lda  $03                    ; $09D4: A5 03
-    sta  $C057                  ; $09D6: 8D 57 C0
+    sta  $C055                  ; $09D6: 8D 55 C0
     ; UB: var l1
-    lda  $C05E                  ; $09D9: AD 5E C0
+    lda  $C05C                  ; $09D9: AD 5C C0
     sta  $02                    ; $09DC: 85 02
-    lda  $C05F                  ; $09DE: AD 5F C0
+    lda  $C05D                  ; $09DE: AD 5D C0
     sta  $03                    ; $09E1: 85 03
     lda  #$00                   ; $09E3: A9 00
     sta  $02                    ; $09E5: 85 02
     lda  #$00                   ; $09E7: A9 00
     sta  $03                    ; $09E9: 85 03
     lda  $02                    ; $09EB: A5 02
-    sta  $C05E                  ; $09ED: 8D 5E C0
+    sta  $C05C                  ; $09ED: 8D 5C C0
     lda  $03                    ; $09F0: A5 03
-    sta  $C05F                  ; $09F2: 8D 5F C0
+    sta  $C05D                  ; $09F2: 8D 5D C0
     ; UB: var c1
-    lda  $C050                  ; $09F5: AD 50 C0
+    lda  $C04E                  ; $09F5: AD 4E C0
     sta  $02                    ; $09F8: 85 02
-    lda  $C051                  ; $09FA: AD 51 C0
+    lda  $C04F                  ; $09FA: AD 4F C0
     sta  $03                    ; $09FD: 85 03
     lda  #$00                   ; $09FF: A9 00
     sta  $02                    ; $0A01: 85 02
     lda  $02                    ; $0A03: A5 02
-    sta  $C050                  ; $0A05: 8D 50 C0
+    sta  $C04E                  ; $0A05: 8D 4E C0
     lda  $03                    ; $0A08: A5 03
-    sta  $C051                  ; $0A0A: 8D 51 C0
+    sta  $C04F                  ; $0A0A: 8D 4F C0
     ; UB: var cblen
     lda  $C06C                  ; $0A0D: AD 6C C0
     sta  $02                    ; $0A10: 85 02
@@ -353,42 +353,42 @@ loc_0819:
     lda  $03                    ; $0A24: A5 03
     sta  $C06D                  ; $0A26: 8D 6D C0
     ; UB: var uidx
-    lda  $C05C                  ; $0A29: AD 5C C0
+    lda  $C05A                  ; $0A29: AD 5A C0
     sta  $02                    ; $0A2C: 85 02
-    lda  $C05D                  ; $0A2E: AD 5D C0
+    lda  $C05B                  ; $0A2E: AD 5B C0
     sta  $03                    ; $0A31: 85 03
     lda  #$00                   ; $0A33: A9 00
     sta  $02                    ; $0A35: 85 02
     lda  #$00                   ; $0A37: A9 00
     sta  $03                    ; $0A39: 85 03
     lda  $02                    ; $0A3B: A5 02
-    sta  $C05C                  ; $0A3D: 8D 5C C0
+    sta  $C05A                  ; $0A3D: 8D 5A C0
     lda  $03                    ; $0A40: A5 03
-    sta  $C05D                  ; $0A42: 8D 5D C0
+    sta  $C05B                  ; $0A42: 8D 5B C0
     ; UB: var ucnt
-    lda  $C04A                  ; $0A45: AD 4A C0
+    lda  $C048                  ; $0A45: AD 48 C0
     sta  $02                    ; $0A48: 85 02
-    lda  $C04B                  ; $0A4A: AD 4B C0
+    lda  $C049                  ; $0A4A: AD 49 C0
     sta  $03                    ; $0A4D: 85 03
     lda  #$00                   ; $0A4F: A9 00
     sta  $02                    ; $0A51: 85 02
     lda  #$00                   ; $0A53: A9 00
     sta  $03                    ; $0A55: 85 03
     lda  $02                    ; $0A57: A5 02
-    sta  $C04A                  ; $0A59: 8D 4A C0
+    sta  $C048                  ; $0A59: 8D 48 C0
     lda  $03                    ; $0A5C: A5 03
-    sta  $C04B                  ; $0A5E: 8D 4B C0
+    sta  $C049                  ; $0A5E: 8D 49 C0
     ; UB: var ugrp
-    lda  $C012                  ; $0A61: AD 12 C0
+    lda  $C010                  ; $0A61: AD 10 C0
     sta  $02                    ; $0A64: 85 02
-    lda  $C013                  ; $0A66: AD 13 C0
+    lda  $C011                  ; $0A66: AD 11 C0
     sta  $03                    ; $0A69: 85 03
     lda  #$00                   ; $0A6B: A9 00
     sta  $02                    ; $0A6D: 85 02
     lda  $02                    ; $0A6F: A5 02
-    sta  $C012                  ; $0A71: 8D 12 C0
+    sta  $C010                  ; $0A71: 8D 10 C0
     lda  $03                    ; $0A74: A5 03
-    sta  $C013                  ; $0A76: 8D 13 C0
+    sta  $C011                  ; $0A76: 8D 11 C0
     ; UB: var fl
     lda  #$00                   ; $0A79: A9 00
     sta  fl                     ; $0A7B: 85 3E
@@ -407,49 +407,49 @@ loc_0819:
     lda  #$00                   ; $0A95: A9 00
     sta  fp                     ; $0A97: 85 40
     ; UB: var mdown
-    lda  $C060                  ; $0A99: AD 60 C0
+    lda  $C05E                  ; $0A99: AD 5E C0
     sta  $02                    ; $0A9C: 85 02
-    lda  $C061                  ; $0A9E: AD 61 C0
+    lda  $C05F                  ; $0A9E: AD 5F C0
     sta  $03                    ; $0AA1: 85 03
     lda  #$00                   ; $0AA3: A9 00
     sta  $02                    ; $0AA5: 85 02
     lda  $02                    ; $0AA7: A5 02
-    sta  $C060                  ; $0AA9: 8D 60 C0
+    sta  $C05E                  ; $0AA9: 8D 5E C0
     lda  $03                    ; $0AAC: A5 03
-    sta  $C061                  ; $0AAE: 8D 61 C0
+    sta  $C05F                  ; $0AAE: 8D 5F C0
     ; UB: var mlx
-    lda  $C04C                  ; $0AB1: AD 4C C0
+    lda  $C04A                  ; $0AB1: AD 4A C0
     sta  $02                    ; $0AB4: 85 02
-    lda  $C04D                  ; $0AB6: AD 4D C0
+    lda  $C04B                  ; $0AB6: AD 4B C0
     sta  $03                    ; $0AB9: 85 03
     lda  #$00                   ; $0ABB: A9 00
     sta  $02                    ; $0ABD: 85 02
     lda  $02                    ; $0ABF: A5 02
-    sta  $C04C                  ; $0AC1: 8D 4C C0
+    sta  $C04A                  ; $0AC1: 8D 4A C0
     lda  $03                    ; $0AC4: A5 03
-    sta  $C04D                  ; $0AC6: 8D 4D C0
+    sta  $C04B                  ; $0AC6: 8D 4B C0
     ; UB: var mly
-    lda  $C04E                  ; $0AC9: AD 4E C0
+    lda  $C04C                  ; $0AC9: AD 4C C0
     sta  $02                    ; $0ACC: 85 02
-    lda  $C04F                  ; $0ACE: AD 4F C0
+    lda  $C04D                  ; $0ACE: AD 4D C0
     sta  $03                    ; $0AD1: 85 03
     lda  #$00                   ; $0AD3: A9 00
     sta  $02                    ; $0AD5: 85 02
     lda  $02                    ; $0AD7: A5 02
-    sta  $C04E                  ; $0AD9: 8D 4E C0
+    sta  $C04C                  ; $0AD9: 8D 4C C0
     lda  $03                    ; $0ADC: A5 03
-    sta  $C04F                  ; $0ADE: 8D 4F C0
+    sta  $C04D                  ; $0ADE: 8D 4D C0
     ; UB: var dragging
-    lda  $C034                  ; $0AE1: AD 34 C0
+    lda  $C032                  ; $0AE1: AD 32 C0
     sta  $02                    ; $0AE4: 85 02
-    lda  $C035                  ; $0AE6: AD 35 C0
+    lda  $C033                  ; $0AE6: AD 33 C0
     sta  $03                    ; $0AE9: 85 03
     lda  #$00                   ; $0AEB: A9 00
     sta  $02                    ; $0AED: 85 02
     lda  $02                    ; $0AEF: A5 02
-    sta  $C034                  ; $0AF1: 8D 34 C0
+    sta  $C032                  ; $0AF1: 8D 32 C0
     lda  $03                    ; $0AF4: A5 03
-    sta  $C035                  ; $0AF6: 8D 35 C0
+    sta  $C033                  ; $0AF6: 8D 33 C0
     ; UB: var mopen
     lda  $C070                  ; $0AF9: AD 70 C0
     sta  $02                    ; $0AFC: 85 02
@@ -473,16 +473,16 @@ loc_0819:
     lda  $03                    ; $0B24: A5 03
     sta  $C077                  ; $0B26: 8D 77 C0
     ; UB: var mcmd
-    lda  $C048                  ; $0B29: AD 48 C0
+    lda  $C046                  ; $0B29: AD 46 C0
     sta  $02                    ; $0B2C: 85 02
-    lda  $C049                  ; $0B2E: AD 49 C0
+    lda  $C047                  ; $0B2E: AD 47 C0
     sta  $03                    ; $0B31: 85 03
     lda  #$00                   ; $0B33: A9 00
     sta  $02                    ; $0B35: 85 02
     lda  $02                    ; $0B37: A5 02
-    sta  $C048                  ; $0B39: 8D 48 C0
+    sta  $C046                  ; $0B39: 8D 46 C0
     lda  $03                    ; $0B3C: A5 03
-    sta  $C049                  ; $0B3E: 8D 49 C0
+    sta  $C047                  ; $0B3E: 8D 47 C0
     ; UB: var mbx
     lda  $C06A                  ; $0B41: AD 6A C0
     sta  $02                    ; $0B44: 85 02
@@ -509,51 +509,51 @@ loc_0819:
     lda  $03                    ; $0B70: A5 03
     sta  $C06F                  ; $0B72: 8D 6F C0
     ; UB: var pcol
-    lda  $C044                  ; $0B75: AD 44 C0
+    lda  $C042                  ; $0B75: AD 42 C0
     sta  $02                    ; $0B78: 85 02
-    lda  $C045                  ; $0B7A: AD 45 C0
+    lda  $C043                  ; $0B7A: AD 43 C0
     sta  $03                    ; $0B7D: 85 03
     lda  #$00                   ; $0B7F: A9 00
     sta  $02                    ; $0B81: 85 02
     lda  $02                    ; $0B83: A5 02
-    sta  $C044                  ; $0B85: 8D 44 C0
+    sta  $C042                  ; $0B85: 8D 42 C0
     lda  $03                    ; $0B88: A5 03
-    sta  $C045                  ; $0B8A: 8D 45 C0
+    sta  $C043                  ; $0B8A: 8D 43 C0
     ; UB: var pa
-    lda  $C030                  ; $0B8D: AD 30 C0
+    lda  $C02E                  ; $0B8D: AD 2E C0
     sta  $02                    ; $0B90: 85 02
-    lda  $C031                  ; $0B92: AD 31 C0
+    lda  $C02F                  ; $0B92: AD 2F C0
     sta  $03                    ; $0B95: 85 03
     lda  #$00                   ; $0B97: A9 00
     sta  $02                    ; $0B99: 85 02
     lda  #$00                   ; $0B9B: A9 00
     sta  $03                    ; $0B9D: 85 03
     lda  $02                    ; $0B9F: A5 02
-    sta  $C030                  ; $0BA1: 8D 30 C0
+    sta  $C02E                  ; $0BA1: 8D 2E C0
     lda  $03                    ; $0BA4: A5 03
-    sta  $C031                  ; $0BA6: 8D 31 C0
+    sta  $C02F                  ; $0BA6: 8D 2F C0
     ; UB: var pi
-    lda  $C058                  ; $0BA9: AD 58 C0
+    lda  $C056                  ; $0BA9: AD 56 C0
     sta  $02                    ; $0BAC: 85 02
-    lda  $C059                  ; $0BAE: AD 59 C0
+    lda  $C057                  ; $0BAE: AD 57 C0
     sta  $03                    ; $0BB1: 85 03
     lda  #$00                   ; $0BB3: A9 00
     sta  $02                    ; $0BB5: 85 02
     lda  $02                    ; $0BB7: A5 02
-    sta  $C058                  ; $0BB9: 8D 58 C0
+    sta  $C056                  ; $0BB9: 8D 56 C0
     lda  $03                    ; $0BBC: A5 03
-    sta  $C059                  ; $0BBE: 8D 59 C0
+    sta  $C057                  ; $0BBE: 8D 57 C0
     ; UB: var pn
-    lda  $C03E                  ; $0BC1: AD 3E C0
+    lda  $C03C                  ; $0BC1: AD 3C C0
     sta  $02                    ; $0BC4: 85 02
-    lda  $C03F                  ; $0BC6: AD 3F C0
+    lda  $C03D                  ; $0BC6: AD 3D C0
     sta  $03                    ; $0BC9: 85 03
     lda  #$00                   ; $0BCB: A9 00
     sta  $02                    ; $0BCD: 85 02
     lda  $02                    ; $0BCF: A5 02
-    sta  $C03E                  ; $0BD1: 8D 3E C0
+    sta  $C03C                  ; $0BD1: 8D 3C C0
     lda  $03                    ; $0BD4: A5 03
-    sta  $C03F                  ; $0BD6: 8D 3F C0
+    sta  $C03D                  ; $0BD6: 8D 3D C0
     ; UB: var pc
     lda  $C07C                  ; $0BD9: AD 7C C0
     sta  $02                    ; $0BDC: 85 02
@@ -566,49 +566,49 @@ loc_0819:
     lda  $03                    ; $0BEC: A5 03
     sta  $C07D                  ; $0BEE: 8D 7D C0
     ; UB: var err
-    lda  $C020                  ; $0BF1: AD 20 C0
+    lda  $C01E                  ; $0BF1: AD 1E C0
     sta  $02                    ; $0BF4: 85 02
-    lda  $C021                  ; $0BF6: AD 21 C0
+    lda  $C01F                  ; $0BF6: AD 1F C0
     sta  $03                    ; $0BF9: 85 03
     lda  #$00                   ; $0BFB: A9 00
     sta  $02                    ; $0BFD: 85 02
     lda  $02                    ; $0BFF: A5 02
-    sta  $C020                  ; $0C01: 8D 20 C0
+    sta  $C01E                  ; $0C01: 8D 1E C0
     lda  $03                    ; $0C04: A5 03
-    sta  $C021                  ; $0C06: 8D 21 C0
+    sta  $C01F                  ; $0C06: 8D 1F C0
     ; UB: var hch
-    lda  $C022                  ; $0C09: AD 22 C0
+    lda  $C020                  ; $0C09: AD 20 C0
     sta  $02                    ; $0C0C: 85 02
-    lda  $C023                  ; $0C0E: AD 23 C0
+    lda  $C021                  ; $0C0E: AD 21 C0
     sta  $03                    ; $0C11: 85 03
     lda  #$00                   ; $0C13: A9 00
     sta  $02                    ; $0C15: 85 02
     lda  $02                    ; $0C17: A5 02
-    sta  $C022                  ; $0C19: 8D 22 C0
+    sta  $C020                  ; $0C19: 8D 20 C0
     lda  $03                    ; $0C1C: A5 03
-    sta  $C023                  ; $0C1E: 8D 23 C0
+    sta  $C021                  ; $0C1E: 8D 21 C0
     ; UB: var hsel
-    lda  $C02C                  ; $0C21: AD 2C C0
+    lda  $C02A                  ; $0C21: AD 2A C0
     sta  $02                    ; $0C24: 85 02
-    lda  $C02D                  ; $0C26: AD 2D C0
+    lda  $C02B                  ; $0C26: AD 2B C0
     sta  $03                    ; $0C29: 85 03
     lda  #$00                   ; $0C2B: A9 00
     sta  $02                    ; $0C2D: 85 02
     lda  $02                    ; $0C2F: A5 02
-    sta  $C02C                  ; $0C31: 8D 2C C0
+    sta  $C02A                  ; $0C31: 8D 2A C0
     lda  $03                    ; $0C34: A5 03
-    sta  $C02D                  ; $0C36: 8D 2D C0
+    sta  $C02B                  ; $0C36: 8D 2B C0
     ; UB: var kg
-    lda  $C024                  ; $0C39: AD 24 C0
+    lda  $C022                  ; $0C39: AD 22 C0
     sta  $02                    ; $0C3C: 85 02
-    lda  $C025                  ; $0C3E: AD 25 C0
+    lda  $C023                  ; $0C3E: AD 23 C0
     sta  $03                    ; $0C41: 85 03
     lda  #$00                   ; $0C43: A9 00
     sta  $02                    ; $0C45: 85 02
     lda  $02                    ; $0C47: A5 02
-    sta  $C024                  ; $0C49: 8D 24 C0
+    sta  $C022                  ; $0C49: 8D 22 C0
     lda  $03                    ; $0C4C: A5 03
-    sta  $C025                  ; $0C4E: 8D 25 C0
+    sta  $C023                  ; $0C4E: 8D 23 C0
     ; UB: var mi
     lda  #$00                   ; $0C51: A9 00
     sta  mi                     ; $0C53: 85 44
@@ -616,108 +616,108 @@ loc_0819:
     lda  #$00                   ; $0C55: A9 00
     sta  fres                   ; $0C57: 85 46
     ; UB: var quit
-    lda  $C02E                  ; $0C59: AD 2E C0
+    lda  $C02C                  ; $0C59: AD 2C C0
     sta  $02                    ; $0C5C: 85 02
-    lda  $C02F                  ; $0C5E: AD 2F C0
+    lda  $C02D                  ; $0C5E: AD 2D C0
     sta  $03                    ; $0C61: 85 03
     lda  #$00                   ; $0C63: A9 00
     sta  $02                    ; $0C65: 85 02
     lda  $02                    ; $0C67: A5 02
-    sta  $C02E                  ; $0C69: 8D 2E C0
+    sta  $C02C                  ; $0C69: 8D 2C C0
     lda  $03                    ; $0C6C: A5 03
-    sta  $C02F                  ; $0C6E: 8D 2F C0
+    sta  $C02D                  ; $0C6E: 8D 2D C0
     ; UB: var lbk
-    lda  $C01E                  ; $0C71: AD 1E C0
+    lda  $C01C                  ; $0C71: AD 1C C0
     sta  $02                    ; $0C74: 85 02
-    lda  $C01F                  ; $0C76: AD 1F C0
+    lda  $C01D                  ; $0C76: AD 1D C0
     sta  $03                    ; $0C79: 85 03
     lda  #$05                   ; $0C7B: A9 05
     sta  $02                    ; $0C7D: 85 02
     lda  $02                    ; $0C7F: A5 02
-    sta  $C01E                  ; $0C81: 8D 1E C0
+    sta  $C01C                  ; $0C81: 8D 1C C0
     lda  $03                    ; $0C84: A5 03
-    sta  $C01F                  ; $0C86: 8D 1F C0
+    sta  $C01D                  ; $0C86: 8D 1D C0
     ; UB: var txok
-    lda  $C018                  ; $0C89: AD 18 C0
+    lda  $C016                  ; $0C89: AD 16 C0
     sta  $02                    ; $0C8C: 85 02
-    lda  $C019                  ; $0C8E: AD 19 C0
+    lda  $C017                  ; $0C8E: AD 17 C0
     sta  $03                    ; $0C91: 85 03
     lda  #$00                   ; $0C93: A9 00
     sta  $02                    ; $0C95: 85 02
     lda  $02                    ; $0C97: A5 02
-    sta  $C018                  ; $0C99: 8D 18 C0
+    sta  $C016                  ; $0C99: 8D 16 C0
     lda  $03                    ; $0C9C: A5 03
-    sta  $C019                  ; $0C9E: 8D 19 C0
+    sta  $C017                  ; $0C9E: 8D 17 C0
     ; UB: var dp
-    lda  $C052                  ; $0CA1: AD 52 C0
+    lda  $C050                  ; $0CA1: AD 50 C0
     sta  $02                    ; $0CA4: 85 02
-    lda  $C053                  ; $0CA6: AD 53 C0
+    lda  $C051                  ; $0CA6: AD 51 C0
     sta  $03                    ; $0CA9: 85 03
     lda  #$00                   ; $0CAB: A9 00
     sta  $02                    ; $0CAD: 85 02
     lda  #$00                   ; $0CAF: A9 00
     sta  $03                    ; $0CB1: 85 03
     lda  $02                    ; $0CB3: A5 02
-    sta  $C052                  ; $0CB5: 8D 52 C0
+    sta  $C050                  ; $0CB5: 8D 50 C0
     lda  $03                    ; $0CB8: A5 03
-    sta  $C053                  ; $0CBA: 8D 53 C0
+    sta  $C051                  ; $0CBA: 8D 51 C0
     ; UB: var ds
-    lda  $C042                  ; $0CBD: AD 42 C0
+    lda  $C040                  ; $0CBD: AD 40 C0
     sta  $02                    ; $0CC0: 85 02
-    lda  $C043                  ; $0CC2: AD 43 C0
+    lda  $C041                  ; $0CC2: AD 41 C0
     sta  $03                    ; $0CC5: 85 03
     lda  #$00                   ; $0CC7: A9 00
     sta  $02                    ; $0CC9: 85 02
     lda  $02                    ; $0CCB: A5 02
-    sta  $C042                  ; $0CCD: 8D 42 C0
+    sta  $C040                  ; $0CCD: 8D 40 C0
     lda  $03                    ; $0CD0: A5 03
-    sta  $C043                  ; $0CD2: 8D 43 C0
+    sta  $C041                  ; $0CD2: 8D 41 C0
     ; UB: var mr
-    lda  $C05A                  ; $0CD5: AD 5A C0
+    lda  $C058                  ; $0CD5: AD 58 C0
     sta  $02                    ; $0CD8: 85 02
-    lda  $C05B                  ; $0CDA: AD 5B C0
+    lda  $C059                  ; $0CDA: AD 59 C0
     sta  $03                    ; $0CDD: 85 03
     lda  #$00                   ; $0CDF: A9 00
     sta  $02                    ; $0CE1: 85 02
     lda  $02                    ; $0CE3: A5 02
-    sta  $C05A                  ; $0CE5: 8D 5A C0
+    sta  $C058                  ; $0CE5: 8D 58 C0
     lda  $03                    ; $0CE8: A5 03
-    sta  $C05B                  ; $0CEA: 8D 5B C0
+    sta  $C059                  ; $0CEA: 8D 59 C0
     ; UB: var mr2
-    lda  $C03C                  ; $0CED: AD 3C C0
+    lda  $C03A                  ; $0CED: AD 3A C0
     sta  $02                    ; $0CF0: 85 02
-    lda  $C03D                  ; $0CF2: AD 3D C0
+    lda  $C03B                  ; $0CF2: AD 3B C0
     sta  $03                    ; $0CF5: 85 03
     lda  #$00                   ; $0CF7: A9 00
     sta  $02                    ; $0CF9: 85 02
     lda  $02                    ; $0CFB: A5 02
-    sta  $C03C                  ; $0CFD: 8D 3C C0
+    sta  $C03A                  ; $0CFD: 8D 3A C0
     lda  $03                    ; $0D00: A5 03
-    sta  $C03D                  ; $0D02: 8D 3D C0
+    sta  $C03B                  ; $0D02: 8D 3B C0
     ; UB: var mvt
-    lda  $C004                  ; $0D05: AD 04 C0
+    lda  $C002                  ; $0D05: AD 02 C0
     sta  $02                    ; $0D08: 85 02
-    lda  $C005                  ; $0D0A: AD 05 C0
+    lda  $C003                  ; $0D0A: AD 03 C0
     sta  $03                    ; $0D0D: 85 03
     lda  #$00                   ; $0D0F: A9 00
     sta  $02                    ; $0D11: 85 02
     lda  #$00                   ; $0D13: A9 00
     sta  $03                    ; $0D15: 85 03
     lda  $02                    ; $0D17: A5 02
-    sta  $C004                  ; $0D19: 8D 04 C0
+    sta  $C002                  ; $0D19: 8D 02 C0
     lda  $03                    ; $0D1C: A5 03
-    sta  $C005                  ; $0D1E: 8D 05 C0
+    sta  $C003                  ; $0D1E: 8D 03 C0
     ; UB: var mhs
-    lda  $C02A                  ; $0D21: AD 2A C0
+    lda  $C028                  ; $0D21: AD 28 C0
     sta  $02                    ; $0D24: 85 02
-    lda  $C02B                  ; $0D26: AD 2B C0
+    lda  $C029                  ; $0D26: AD 29 C0
     sta  $03                    ; $0D29: 85 03
     lda  #$00                   ; $0D2B: A9 00
     sta  $02                    ; $0D2D: 85 02
     lda  $02                    ; $0D2F: A5 02
-    sta  $C02A                  ; $0D31: 8D 2A C0
+    sta  $C028                  ; $0D31: 8D 28 C0
     lda  $03                    ; $0D34: A5 03
-    sta  $C02B                  ; $0D36: 8D 2B C0
+    sta  $C029                  ; $0D36: 8D 29 C0
     ; UB: var hadsel
     lda  $C000                  ; $0D39: AD 00 C0
     sta  $02                    ; $0D3C: 85 02
@@ -730,128 +730,128 @@ loc_0819:
     lda  $03                    ; $0D4C: A5 03
     sta  $C001                  ; $0D4E: 8D 01 C0
     ; UB: var st_ok
-    lda  $C026                  ; $0D51: AD 26 C0
+    lda  $C024                  ; $0D51: AD 24 C0
     sta  $02                    ; $0D54: 85 02
-    lda  $C027                  ; $0D56: AD 27 C0
+    lda  $C025                  ; $0D56: AD 25 C0
     sta  $03                    ; $0D59: 85 03
     lda  #$00                   ; $0D5B: A9 00
     sta  $02                    ; $0D5D: 85 02
     lda  $02                    ; $0D5F: A5 02
-    sta  $C026                  ; $0D61: 8D 26 C0
+    sta  $C024                  ; $0D61: 8D 24 C0
     lda  $03                    ; $0D64: A5 03
-    sta  $C027                  ; $0D66: 8D 27 C0
+    sta  $C025                  ; $0D66: 8D 25 C0
     ; UB: var st_cur
-    lda  $C006                  ; $0D69: AD 06 C0
+    lda  $C004                  ; $0D69: AD 04 C0
     sta  $02                    ; $0D6C: 85 02
-    lda  $C007                  ; $0D6E: AD 07 C0
+    lda  $C005                  ; $0D6E: AD 05 C0
     sta  $03                    ; $0D71: 85 03
     lda  #$00                   ; $0D73: A9 00
     sta  $02                    ; $0D75: 85 02
     lda  #$00                   ; $0D77: A9 00
     sta  $03                    ; $0D79: 85 03
     lda  $02                    ; $0D7B: A5 02
-    sta  $C006                  ; $0D7D: 8D 06 C0
+    sta  $C004                  ; $0D7D: 8D 04 C0
     lda  $03                    ; $0D80: A5 03
-    sta  $C007                  ; $0D82: 8D 07 C0
+    sta  $C005                  ; $0D82: 8D 05 C0
     ; UB: var st_cx
-    lda  $C008                  ; $0D85: AD 08 C0
+    lda  $C006                  ; $0D85: AD 06 C0
     sta  $02                    ; $0D88: 85 02
-    lda  $C009                  ; $0D8A: AD 09 C0
+    lda  $C007                  ; $0D8A: AD 07 C0
     sta  $03                    ; $0D8D: 85 03
     lda  #$00                   ; $0D8F: A9 00
     sta  $02                    ; $0D91: 85 02
     lda  $02                    ; $0D93: A5 02
-    sta  $C008                  ; $0D95: 8D 08 C0
+    sta  $C006                  ; $0D95: 8D 06 C0
     lda  $03                    ; $0D98: A5 03
-    sta  $C009                  ; $0D9A: 8D 09 C0
+    sta  $C007                  ; $0D9A: 8D 07 C0
     ; UB: var st_msg
-    lda  $C00C                  ; $0D9D: AD 0C C0
+    lda  $C00A                  ; $0D9D: AD 0A C0
     sta  $02                    ; $0DA0: 85 02
-    lda  $C00D                  ; $0DA2: AD 0D C0
+    lda  $C00B                  ; $0DA2: AD 0B C0
     sta  $03                    ; $0DA5: 85 03
     lda  #$00                   ; $0DA7: A9 00
     sta  $02                    ; $0DA9: 85 02
     lda  $02                    ; $0DAB: A5 02
-    sta  $C00C                  ; $0DAD: 8D 0C C0
+    sta  $C00A                  ; $0DAD: 8D 0A C0
     lda  $03                    ; $0DB0: A5 03
-    sta  $C00D                  ; $0DB2: 8D 0D C0
+    sta  $C00B                  ; $0DB2: 8D 0B C0
     ; UB: var st_mk
-    lda  $C00A                  ; $0DB5: AD 0A C0
+    lda  $C008                  ; $0DB5: AD 08 C0
     sta  $02                    ; $0DB8: 85 02
-    lda  $C00B                  ; $0DBA: AD 0B C0
+    lda  $C009                  ; $0DBA: AD 09 C0
     sta  $03                    ; $0DBD: 85 03
     lda  #$00                   ; $0DBF: A9 00
     sta  $02                    ; $0DC1: 85 02
     lda  $02                    ; $0DC3: A5 02
-    sta  $C00A                  ; $0DC5: 8D 0A C0
+    sta  $C008                  ; $0DC5: 8D 08 C0
     lda  $03                    ; $0DC8: A5 03
-    sta  $C00B                  ; $0DCA: 8D 0B C0
+    sta  $C009                  ; $0DCA: 8D 09 C0
     ; UB: var errnm
-    lda  $C014                  ; $0DCD: AD 14 C0
+    lda  $C012                  ; $0DCD: AD 12 C0
     sta  $02                    ; $0DD0: 85 02
-    lda  $C015                  ; $0DD2: AD 15 C0
+    lda  $C013                  ; $0DD2: AD 13 C0
     sta  $03                    ; $0DD5: 85 03
     lda  #$00                   ; $0DD7: A9 00
     sta  $02                    ; $0DD9: 85 02
     lda  $02                    ; $0DDB: A5 02
-    sta  $C014                  ; $0DDD: 8D 14 C0
+    sta  $C012                  ; $0DDD: 8D 12 C0
     lda  $03                    ; $0DE0: A5 03
-    sta  $C015                  ; $0DE2: 8D 15 C0
+    sta  $C013                  ; $0DE2: 8D 13 C0
     ; UB: var err_line
-    lda  $C00E                  ; $0DE5: AD 0E C0
+    lda  $C00C                  ; $0DE5: AD 0C C0
     sta  $02                    ; $0DE8: 85 02
-    lda  $C00F                  ; $0DEA: AD 0F C0
+    lda  $C00D                  ; $0DEA: AD 0D C0
     sta  $03                    ; $0DED: 85 03
     lda  #$00                   ; $0DEF: A9 00
     sta  $02                    ; $0DF1: 85 02
     lda  #$00                   ; $0DF3: A9 00
     sta  $03                    ; $0DF5: 85 03
     lda  $02                    ; $0DF7: A5 02
-    sta  $C00E                  ; $0DF9: 8D 0E C0
+    sta  $C00C                  ; $0DF9: 8D 0C C0
     lda  $03                    ; $0DFC: A5 03
-    sta  $C00F                  ; $0DFE: 8D 0F C0
+    sta  $C00D                  ; $0DFE: 8D 0D C0
     ; UB: var lnn
-    lda  $C002                  ; $0E01: AD 02 C0
+    lda  $C066                  ; $0E01: AD 66 C0
     sta  $02                    ; $0E04: 85 02
-    lda  $C003                  ; $0E06: AD 03 C0
+    lda  $C067                  ; $0E06: AD 67 C0
     sta  $03                    ; $0E09: 85 03
     lda  #$00                   ; $0E0B: A9 00
     sta  $02                    ; $0E0D: 85 02
     lda  $02                    ; $0E0F: A5 02
-    sta  $C002                  ; $0E11: 8D 02 C0
+    sta  $C066                  ; $0E11: 8D 66 C0
     lda  $03                    ; $0E14: A5 03
-    sta  $C003                  ; $0E16: 8D 03 C0
+    sta  $C067                  ; $0E16: 8D 67 C0
     ; UB: var htop
     lda  #$00                   ; $0E19: A9 00
     sta  htop                   ; $0E1B: 85 48
     lda  #$00                   ; $0E1D: A9 00
     sta  $49                    ; $0E1F: 85 49
     ; UB: var hstart
-    lda  $C010                  ; $0E21: AD 10 C0
+    lda  $C00E                  ; $0E21: AD 0E C0
     sta  $02                    ; $0E24: 85 02
-    lda  $C011                  ; $0E26: AD 11 C0
+    lda  $C00F                  ; $0E26: AD 0F C0
     sta  $03                    ; $0E29: 85 03
     lda  #$00                   ; $0E2B: A9 00
     sta  $02                    ; $0E2D: 85 02
     lda  #$00                   ; $0E2F: A9 00
     sta  $03                    ; $0E31: 85 03
     lda  $02                    ; $0E33: A5 02
-    sta  $C010                  ; $0E35: 8D 10 C0
+    sta  $C00E                  ; $0E35: 8D 0E C0
     lda  $03                    ; $0E38: A5 03
-    sta  $C011                  ; $0E3A: 8D 11 C0
+    sta  $C00F                  ; $0E3A: 8D 0F C0
     ; UB: var hcount
-    lda  $C064                  ; $0E3D: AD 64 C0
+    lda  $C062                  ; $0E3D: AD 62 C0
     sta  $02                    ; $0E40: 85 02
-    lda  $C065                  ; $0E42: AD 65 C0
+    lda  $C063                  ; $0E42: AD 63 C0
     sta  $03                    ; $0E45: 85 03
     lda  #$00                   ; $0E47: A9 00
     sta  $02                    ; $0E49: 85 02
     lda  #$00                   ; $0E4B: A9 00
     sta  $03                    ; $0E4D: 85 03
     lda  $02                    ; $0E4F: A5 02
-    sta  $C064                  ; $0E51: 8D 64 C0
+    sta  $C062                  ; $0E51: 8D 62 C0
     lda  $03                    ; $0E54: A5 03
-    sta  $C065                  ; $0E56: 8D 65 C0
+    sta  $C063                  ; $0E56: 8D 63 C0
     ; UB: var dn
     lda  #$00                   ; $0E59: A9 00
     sta  dn                     ; $0E5B: 85 4A
@@ -870,27 +870,27 @@ loc_0819:
     lda  #$00                   ; $0E75: A9 00
     sta  dsel                   ; $0E77: 85 4C
     ; UB: var u64
-    lda  $C01A                  ; $0E79: AD 1A C0
+    lda  $C018                  ; $0E79: AD 18 C0
     sta  $02                    ; $0E7C: 85 02
-    lda  $C01B                  ; $0E7E: AD 1B C0
+    lda  $C019                  ; $0E7E: AD 19 C0
     sta  $03                    ; $0E81: 85 03
     lda  #$00                   ; $0E83: A9 00
     sta  $02                    ; $0E85: 85 02
     lda  $02                    ; $0E87: A5 02
-    sta  $C01A                  ; $0E89: 8D 1A C0
+    sta  $C018                  ; $0E89: 8D 18 C0
     lda  $03                    ; $0E8C: A5 03
-    sta  $C01B                  ; $0E8E: 8D 1B C0
+    sta  $C019                  ; $0E8E: 8D 19 C0
     ; UB: var umhz
-    lda  $C062                  ; $0E91: AD 62 C0
+    lda  $C060                  ; $0E91: AD 60 C0
     sta  $02                    ; $0E94: 85 02
-    lda  $C063                  ; $0E96: AD 63 C0
+    lda  $C061                  ; $0E96: AD 61 C0
     sta  $03                    ; $0E99: 85 03
     lda  #$0F                   ; $0E9B: A9 0F
     sta  $02                    ; $0E9D: 85 02
     lda  $02                    ; $0E9F: A5 02
-    sta  $C062                  ; $0EA1: 8D 62 C0
+    sta  $C060                  ; $0EA1: 8D 60 C0
     lda  $03                    ; $0EA4: A5 03
-    sta  $C063                  ; $0EA6: 8D 63 C0
+    sta  $C061                  ; $0EA6: 8D 61 C0
     ; UB: print ...;
     lda  #$8E                   ; $0EA9: A9 8E
     jsr  $FFD2                  ; $0EAB: 20 D2 FF
@@ -904,16 +904,16 @@ loc_0819:
     jmp  loc_0ED4               ; $0EB9: 4C D4 0E
 loc_0EBC:
     ; UB: u64 = ...
-    lda  $C01A                  ; $0EBC: AD 1A C0
+    lda  $C018                  ; $0EBC: AD 18 C0
     sta  $02                    ; $0EBF: 85 02
-    lda  $C01B                  ; $0EC1: AD 1B C0
+    lda  $C019                  ; $0EC1: AD 19 C0
     sta  $03                    ; $0EC4: 85 03
     lda  #$01                   ; $0EC6: A9 01
     sta  $02                    ; $0EC8: 85 02
     lda  $02                    ; $0ECA: A5 02
-    sta  $C01A                  ; $0ECC: 8D 1A C0
+    sta  $C018                  ; $0ECC: 8D 18 C0
     lda  $03                    ; $0ECF: A5 03
-    sta  $C01B                  ; $0ED1: 8D 1B C0
+    sta  $C019                  ; $0ED1: 8D 19 C0
 loc_0ED4:
     ; UB: call go_fast
     jsr  go_fast                ; $0ED4: 20 4F BD
@@ -1147,7 +1147,7 @@ loc_1085:
     sta  $1C                    ; $1087: 85 1C
     jsr  say                    ; $1089: 20 16 23
     ; UB: call splash
-    jsr  splash                 ; $108C: 20 64 67
+    jsr  splash                 ; $108C: 20 62 69
 loc_108F:
     ; UB: loop
     ; UB: call status
@@ -1159,9 +1159,9 @@ loc_108F:
     sta  $12                    ; $1097: 85 12
     jsr  key                    ; $1099: 20 04 B8
     ; UB: if
-    lda  $C02E                  ; $109C: AD 2E C0
+    lda  $C02C                  ; $109C: AD 2C C0
     sta  $02                    ; $109F: 85 02
-    lda  $C02F                  ; $10A1: AD 2F C0
+    lda  $C02D                  ; $10A1: AD 2D C0
     sta  $03                    ; $10A4: 85 03
     lda  $02                    ; $10A6: A5 02
     cmp  #$01                   ; $10A8: C9 01
@@ -1249,9 +1249,9 @@ put_str:
     jmp  loc_1199               ; $1126: 4C 99 11
 loc_1129:
     ; UB: pa = ...
-    lda  $C030                  ; $1129: AD 30 C0
+    lda  $C02E                  ; $1129: AD 2E C0
     sta  $02                    ; $112C: 85 02
-    lda  $C031                  ; $112E: AD 31 C0
+    lda  $C02F                  ; $112E: AD 2F C0
     sta  $03                    ; $1131: 85 03
     lda  $22                    ; $1133: A5 22
     sta  $52                    ; $1135: 85 52
@@ -1304,15 +1304,15 @@ loc_1163:
     adc  $51                    ; $1188: 65 51
     sta  $03                    ; $118A: 85 03
     lda  $02                    ; $118C: A5 02
-    sta  $C030                  ; $118E: 8D 30 C0
+    sta  $C02E                  ; $118E: 8D 2E C0
     lda  $03                    ; $1191: A5 03
-    sta  $C031                  ; $1193: 8D 31 C0
+    sta  $C02F                  ; $1193: 8D 2F C0
     jmp  loc_11F5               ; $1196: 4C F5 11
 loc_1199:
     ; UB: pa = ...
-    lda  $C030                  ; $1199: AD 30 C0
+    lda  $C02E                  ; $1199: AD 2E C0
     sta  $02                    ; $119C: 85 02
-    lda  $C031                  ; $119E: AD 31 C0
+    lda  $C02F                  ; $119E: AD 2F C0
     sta  $03                    ; $11A1: 85 03
     lda  $22                    ; $11A3: A5 22
     sta  $26                    ; $11A5: 85 26
@@ -1355,14 +1355,14 @@ loc_1199:
     adc  $51                    ; $11E7: 65 51
     sta  $03                    ; $11E9: 85 03
     lda  $02                    ; $11EB: A5 02
-    sta  $C030                  ; $11ED: 8D 30 C0
+    sta  $C02E                  ; $11ED: 8D 2E C0
     lda  $03                    ; $11F0: A5 03
-    sta  $C031                  ; $11F2: 8D 31 C0
+    sta  $C02F                  ; $11F2: 8D 2F C0
 loc_11F5:
     ; UB: pn = ...
-    lda  $C03E                  ; $11F5: AD 3E C0
+    lda  $C03C                  ; $11F5: AD 3C C0
     sta  $02                    ; $11F8: 85 02
-    lda  $C03F                  ; $11FA: AD 3F C0
+    lda  $C03D                  ; $11FA: AD 3D C0
     sta  $03                    ; $11FD: 85 03
     ldy  #$FF                   ; $11FF: A0 FF
 loc_1201:
@@ -1372,20 +1372,20 @@ loc_1201:
     tya                         ; $1206: 98
     sta  $02                    ; $1207: 85 02
     lda  $02                    ; $1209: A5 02
-    sta  $C03E                  ; $120B: 8D 3E C0
+    sta  $C03C                  ; $120B: 8D 3C C0
     lda  $03                    ; $120E: A5 03
-    sta  $C03F                  ; $1210: 8D 3F C0
+    sta  $C03D                  ; $1210: 8D 3D C0
     ; UB: pi = ...
-    lda  $C058                  ; $1213: AD 58 C0
+    lda  $C056                  ; $1213: AD 56 C0
     sta  $02                    ; $1216: 85 02
-    lda  $C059                  ; $1218: AD 59 C0
+    lda  $C057                  ; $1218: AD 57 C0
     sta  $03                    ; $121B: 85 03
     lda  #$00                   ; $121D: A9 00
     sta  $02                    ; $121F: 85 02
     lda  $02                    ; $1221: A5 02
-    sta  $C058                  ; $1223: 8D 58 C0
+    sta  $C056                  ; $1223: 8D 56 C0
     lda  $03                    ; $1226: A5 03
-    sta  $C059                  ; $1228: 8D 59 C0
+    sta  $C057                  ; $1228: 8D 57 C0
     ; UB: while loop
     jmp  loc_1381               ; $122B: 4C 81 13
 loc_122E:
@@ -1394,9 +1394,9 @@ loc_122E:
     sta  $02                    ; $1231: 85 02
     lda  $C07D                  ; $1233: AD 7D C0
     sta  $03                    ; $1236: 85 03
-    lda  $C058                  ; $1238: AD 58 C0
+    lda  $C056                  ; $1238: AD 56 C0
     sta  $04                    ; $123B: 85 04
-    lda  $C059                  ; $123D: AD 59 C0
+    lda  $C057                  ; $123D: AD 57 C0
     sta  $05                    ; $1240: 85 05
     lda  $04                    ; $1242: A5 04
     tay                         ; $1244: A8
@@ -1407,9 +1407,9 @@ loc_122E:
     lda  $03                    ; $124E: A5 03
     sta  $C07D                  ; $1250: 8D 7D C0
     lda  $04                    ; $1253: A5 04
-    sta  $C058                  ; $1255: 8D 58 C0
+    sta  $C056                  ; $1255: 8D 56 C0
     lda  $05                    ; $1258: A5 05
-    sta  $C059                  ; $125A: 8D 59 C0
+    sta  $C057                  ; $125A: 8D 57 C0
     ; UB: if
     lda  $C07C                  ; $125D: AD 7C C0
     sta  $02                    ; $1260: 85 02
@@ -1500,17 +1500,17 @@ loc_12ED:
     sta  $C07D                  ; $1305: 8D 7D C0
 loc_1308:
     ; UB: poke
-    lda  $C030                  ; $1308: AD 30 C0
+    lda  $C02E                  ; $1308: AD 2E C0
     sta  $02                    ; $130B: 85 02
-    lda  $C031                  ; $130D: AD 31 C0
+    lda  $C02F                  ; $130D: AD 2F C0
     sta  $03                    ; $1310: 85 03
     lda  $C07C                  ; $1312: AD 7C C0
     sta  $04                    ; $1315: 85 04
     lda  $C07D                  ; $1317: AD 7D C0
     sta  $05                    ; $131A: 85 05
-    lda  $C058                  ; $131C: AD 58 C0
+    lda  $C056                  ; $131C: AD 56 C0
     sta  $06                    ; $131F: 85 06
-    lda  $C059                  ; $1321: AD 59 C0
+    lda  $C057                  ; $1321: AD 57 C0
     sta  $07                    ; $1324: 85 07
     lda  $04                    ; $1326: A5 04
     sta  $50                    ; $1328: 85 50
@@ -1533,35 +1533,35 @@ loc_1308:
     lda  $50                    ; $1349: A5 50
     sta  ($51),y                ; $134B: 91 51
     lda  $02                    ; $134D: A5 02
-    sta  $C030                  ; $134F: 8D 30 C0
+    sta  $C02E                  ; $134F: 8D 2E C0
     lda  $03                    ; $1352: A5 03
-    sta  $C031                  ; $1354: 8D 31 C0
+    sta  $C02F                  ; $1354: 8D 2F C0
     lda  $04                    ; $1357: A5 04
     sta  $C07C                  ; $1359: 8D 7C C0
     lda  $05                    ; $135C: A5 05
     sta  $C07D                  ; $135E: 8D 7D C0
     lda  $06                    ; $1361: A5 06
-    sta  $C058                  ; $1363: 8D 58 C0
+    sta  $C056                  ; $1363: 8D 56 C0
     lda  $07                    ; $1366: A5 07
-    sta  $C059                  ; $1368: 8D 59 C0
+    sta  $C057                  ; $1368: 8D 57 C0
     ; UB: inc
-    lda  $C058                  ; $136B: AD 58 C0
+    lda  $C056                  ; $136B: AD 56 C0
     sta  $02                    ; $136E: 85 02
-    lda  $C059                  ; $1370: AD 59 C0
+    lda  $C057                  ; $1370: AD 57 C0
     sta  $03                    ; $1373: 85 03
     inc  $02                    ; $1375: E6 02
     lda  $02                    ; $1377: A5 02
-    sta  $C058                  ; $1379: 8D 58 C0
+    sta  $C056                  ; $1379: 8D 56 C0
     lda  $03                    ; $137C: A5 03
-    sta  $C059                  ; $137E: 8D 59 C0
+    sta  $C057                  ; $137E: 8D 57 C0
 loc_1381:
-    lda  $C058                  ; $1381: AD 58 C0
+    lda  $C056                  ; $1381: AD 56 C0
     sta  $02                    ; $1384: 85 02
-    lda  $C059                  ; $1386: AD 59 C0
+    lda  $C057                  ; $1386: AD 57 C0
     sta  $03                    ; $1389: 85 03
-    lda  $C03E                  ; $138B: AD 3E C0
+    lda  $C03C                  ; $138B: AD 3C C0
     sta  $04                    ; $138E: 85 04
-    lda  $C03F                  ; $1390: AD 3F C0
+    lda  $C03D                  ; $1390: AD 3D C0
     sta  $05                    ; $1393: 85 05
     lda  $02                    ; $1395: A5 02
     cmp  $04                    ; $1397: C5 04
@@ -1569,26 +1569,26 @@ loc_1381:
     jmp  loc_122E               ; $139B: 4C 2E 12
 loc_139E:
     ; UB: pcol = ...
-    lda  $C044                  ; $139E: AD 44 C0
+    lda  $C042                  ; $139E: AD 42 C0
     sta  $02                    ; $13A1: 85 02
-    lda  $C045                  ; $13A3: AD 45 C0
+    lda  $C043                  ; $13A3: AD 43 C0
     sta  $03                    ; $13A6: 85 03
-    lda  $C03E                  ; $13A8: AD 3E C0
+    lda  $C03C                  ; $13A8: AD 3C C0
     sta  $04                    ; $13AB: 85 04
-    lda  $C03F                  ; $13AD: AD 3F C0
+    lda  $C03D                  ; $13AD: AD 3D C0
     sta  $05                    ; $13B0: 85 05
     lda  $20                    ; $13B2: A5 20
     clc                         ; $13B4: 18
     adc  $04                    ; $13B5: 65 04
     sta  $02                    ; $13B7: 85 02
     lda  $02                    ; $13B9: A5 02
-    sta  $C044                  ; $13BB: 8D 44 C0
+    sta  $C042                  ; $13BB: 8D 42 C0
     lda  $03                    ; $13BE: A5 03
-    sta  $C045                  ; $13C0: 8D 45 C0
+    sta  $C043                  ; $13C0: 8D 43 C0
     lda  $04                    ; $13C3: A5 04
-    sta  $C03E                  ; $13C5: 8D 3E C0
+    sta  $C03C                  ; $13C5: 8D 3C C0
     lda  $05                    ; $13C8: A5 05
-    sta  $C03F                  ; $13CA: 8D 3F C0
+    sta  $C03D                  ; $13CA: 8D 3D C0
     rts                         ; $13CD: 60
 put_num:
     ; UB: sub put_num
@@ -1610,23 +1610,23 @@ put_num:
     ; UB: sys
     jsr  loc_8824               ; $13EA: 20 24 88
     ; UB: pcol = ...
-    lda  $C044                  ; $13ED: AD 44 C0
+    lda  $C042                  ; $13ED: AD 42 C0
     sta  $02                    ; $13F0: 85 02
-    lda  $C045                  ; $13F2: AD 45 C0
+    lda  $C043                  ; $13F2: AD 43 C0
     sta  $03                    ; $13F5: 85 03
     lda  $A70E                  ; $13F7: AD 0E A7
     sta  $02                    ; $13FA: 85 02
     lda  $02                    ; $13FC: A5 02
-    sta  $C044                  ; $13FE: 8D 44 C0
+    sta  $C042                  ; $13FE: 8D 42 C0
     lda  $03                    ; $1401: A5 03
-    sta  $C045                  ; $1403: 8D 45 C0
+    sta  $C043                  ; $1403: 8D 43 C0
     rts                         ; $1406: 60
 set_view:
     ; UB: sub set_view
     ; UB: poke16
-    lda  $C066                  ; $1407: AD 66 C0
+    lda  $C064                  ; $1407: AD 64 C0
     sta  $02                    ; $140A: 85 02
-    lda  $C067                  ; $140C: AD 67 C0
+    lda  $C065                  ; $140C: AD 65 C0
     sta  $03                    ; $140F: 85 03
     lda  $02                    ; $1411: A5 02
     sta  $50                    ; $1413: 85 50
@@ -1637,20 +1637,20 @@ set_view:
     lda  $51                    ; $141E: A5 51
     sta  $A7D3                  ; $1420: 8D D3 A7
     lda  $02                    ; $1423: A5 02
-    sta  $C066                  ; $1425: 8D 66 C0
+    sta  $C064                  ; $1425: 8D 64 C0
     lda  $03                    ; $1428: A5 03
-    sta  $C067                  ; $142A: 8D 67 C0
+    sta  $C065                  ; $142A: 8D 65 C0
     ; UB: poke
-    lda  $C046                  ; $142D: AD 46 C0
+    lda  $C044                  ; $142D: AD 44 C0
     sta  $02                    ; $1430: 85 02
-    lda  $C047                  ; $1432: AD 47 C0
+    lda  $C045                  ; $1432: AD 45 C0
     sta  $03                    ; $1435: 85 03
     lda  $02                    ; $1437: A5 02
     sta  $A7D7                  ; $1439: 8D D7 A7
     lda  $02                    ; $143C: A5 02
-    sta  $C046                  ; $143E: 8D 46 C0
+    sta  $C044                  ; $143E: 8D 44 C0
     lda  $03                    ; $1441: A5 03
-    sta  $C047                  ; $1443: 8D 47 C0
+    sta  $C045                  ; $1443: 8D 45 C0
     ; UB: w = ...
     lda  $A70A                  ; $1446: AD 0A A7
     sta  w                      ; $1449: 85 38
@@ -1688,9 +1688,9 @@ loc_147F:
     sta  $02                    ; $1482: 85 02
     lda  $C075                  ; $1484: AD 75 C0
     sta  $03                    ; $1487: 85 03
-    lda  $C066                  ; $1489: AD 66 C0
+    lda  $C064                  ; $1489: AD 64 C0
     sta  $04                    ; $148C: 85 04
-    lda  $C067                  ; $148E: AD 67 C0
+    lda  $C065                  ; $148E: AD 65 C0
     sta  $05                    ; $1491: 85 05
     lda  $04                    ; $1493: A5 04
     sta  $56                    ; $1495: 85 56
@@ -1752,9 +1752,9 @@ loc_14E9:
     lda  $03                    ; $14F9: A5 03
     sta  $C075                  ; $14FB: 8D 75 C0
     lda  $04                    ; $14FE: A5 04
-    sta  $C066                  ; $1500: 8D 66 C0
+    sta  $C064                  ; $1500: 8D 64 C0
     lda  $05                    ; $1503: A5 05
-    sta  $C067                  ; $1505: 8D 67 C0
+    sta  $C065                  ; $1505: 8D 65 C0
     ; UB: w2 = ...
     lda  $C07A                  ; $1508: AD 7A C0
     sta  $02                    ; $150B: 85 02
@@ -1966,9 +1966,9 @@ redraw_from:
     jmp  loc_16DB               ; $168F: 4C DB 16
 loc_1692:
     ; UB: poke16
-    lda  $C066                  ; $1692: AD 66 C0
+    lda  $C064                  ; $1692: AD 64 C0
     sta  $02                    ; $1695: 85 02
-    lda  $C067                  ; $1697: AD 67 C0
+    lda  $C065                  ; $1697: AD 65 C0
     sta  $03                    ; $169A: 85 03
     lda  $02                    ; $169C: A5 02
     sta  $52                    ; $169E: 85 52
@@ -1990,9 +1990,9 @@ loc_1692:
     lda  $51                    ; $16BE: A5 51
     sta  $A701                  ; $16C0: 8D 01 A7
     lda  $02                    ; $16C3: A5 02
-    sta  $C066                  ; $16C5: 8D 66 C0
+    sta  $C064                  ; $16C5: 8D 64 C0
     lda  $03                    ; $16C8: A5 03
-    sta  $C067                  ; $16CA: 8D 67 C0
+    sta  $C065                  ; $16CA: 8D 65 C0
     ; UB: sys
     lda  $20                    ; $16CD: A5 20
     jsr  loc_8809               ; $16CF: 20 09 88
@@ -2035,9 +2035,9 @@ moved_from:
     ; UB: call show_cursor
     jsr  show_cursor            ; $16FF: 20 78 16
     ; UB: if
-    lda  $C040                  ; $1702: AD 40 C0
+    lda  $C03E                  ; $1702: AD 3E C0
     sta  $02                    ; $1705: 85 02
-    lda  $C041                  ; $1707: AD 41 C0
+    lda  $C03F                  ; $1707: AD 3F C0
     sta  $03                    ; $170A: 85 03
     lda  $02                    ; $170C: A5 02
     cmp  #$01                   ; $170E: C9 01
@@ -2049,20 +2049,20 @@ loc_1715:
     ; UB: call set_view
     jsr  set_view               ; $1718: 20 07 14
     ; UB: mr = ...
-    lda  $C05A                  ; $171B: AD 5A C0
+    lda  $C058                  ; $171B: AD 58 C0
     sta  $02                    ; $171E: 85 02
-    lda  $C05B                  ; $1720: AD 5B C0
+    lda  $C059                  ; $1720: AD 59 C0
     sta  $03                    ; $1723: 85 03
     lda  $1C                    ; $1725: A5 1C
     sta  $02                    ; $1727: 85 02
     lda  $02                    ; $1729: A5 02
-    sta  $C05A                  ; $172B: 8D 5A C0
+    sta  $C058                  ; $172B: 8D 58 C0
     lda  $03                    ; $172E: A5 03
-    sta  $C05B                  ; $1730: 8D 5B C0
+    sta  $C059                  ; $1730: 8D 59 C0
     ; UB: if
-    lda  $C05A                  ; $1733: AD 5A C0
+    lda  $C058                  ; $1733: AD 58 C0
     sta  $02                    ; $1736: 85 02
-    lda  $C05B                  ; $1738: AD 5B C0
+    lda  $C059                  ; $1738: AD 59 C0
     sta  $03                    ; $173B: 85 03
     lda  $02                    ; $173D: A5 02
     cmp  cy                     ; $173F: C5 2A
@@ -2072,53 +2072,53 @@ loc_1745:
     jmp  loc_178F               ; $1745: 4C 8F 17
 loc_1748:
     ; UB: mr2 = ...
-    lda  $C05A                  ; $1748: AD 5A C0
+    lda  $C058                  ; $1748: AD 58 C0
     sta  $02                    ; $174B: 85 02
-    lda  $C05B                  ; $174D: AD 5B C0
+    lda  $C059                  ; $174D: AD 59 C0
     sta  $03                    ; $1750: 85 03
-    lda  $C03C                  ; $1752: AD 3C C0
+    lda  $C03A                  ; $1752: AD 3A C0
     sta  $04                    ; $1755: 85 04
-    lda  $C03D                  ; $1757: AD 3D C0
+    lda  $C03B                  ; $1757: AD 3B C0
     sta  $05                    ; $175A: 85 05
     lda  $02                    ; $175C: A5 02
     sta  $04                    ; $175E: 85 04
     lda  $02                    ; $1760: A5 02
-    sta  $C05A                  ; $1762: 8D 5A C0
+    sta  $C058                  ; $1762: 8D 58 C0
     lda  $03                    ; $1765: A5 03
-    sta  $C05B                  ; $1767: 8D 5B C0
+    sta  $C059                  ; $1767: 8D 59 C0
     lda  $04                    ; $176A: A5 04
-    sta  $C03C                  ; $176C: 8D 3C C0
+    sta  $C03A                  ; $176C: 8D 3A C0
     lda  $05                    ; $176F: A5 05
-    sta  $C03D                  ; $1771: 8D 3D C0
+    sta  $C03B                  ; $1771: 8D 3B C0
     ; UB: mr = ...
-    lda  $C05A                  ; $1774: AD 5A C0
+    lda  $C058                  ; $1774: AD 58 C0
     sta  $02                    ; $1777: 85 02
-    lda  $C05B                  ; $1779: AD 5B C0
+    lda  $C059                  ; $1779: AD 59 C0
     sta  $03                    ; $177C: 85 03
     lda  cy                     ; $177E: A5 2A
     sta  $02                    ; $1780: 85 02
     lda  $02                    ; $1782: A5 02
-    sta  $C05A                  ; $1784: 8D 5A C0
+    sta  $C058                  ; $1784: 8D 58 C0
     lda  $03                    ; $1787: A5 03
-    sta  $C05B                  ; $1789: 8D 5B C0
+    sta  $C059                  ; $1789: 8D 59 C0
     jmp  loc_17A7               ; $178C: 4C A7 17
 loc_178F:
     ; UB: mr2 = ...
-    lda  $C03C                  ; $178F: AD 3C C0
+    lda  $C03A                  ; $178F: AD 3A C0
     sta  $02                    ; $1792: 85 02
-    lda  $C03D                  ; $1794: AD 3D C0
+    lda  $C03B                  ; $1794: AD 3B C0
     sta  $03                    ; $1797: 85 03
     lda  cy                     ; $1799: A5 2A
     sta  $02                    ; $179B: 85 02
     lda  $02                    ; $179D: A5 02
-    sta  $C03C                  ; $179F: 8D 3C C0
+    sta  $C03A                  ; $179F: 8D 3A C0
     lda  $03                    ; $17A2: A5 03
-    sta  $C03D                  ; $17A4: 8D 3D C0
+    sta  $C03B                  ; $17A4: 8D 3B C0
 loc_17A7:
     ; UB: if
-    lda  $C03C                  ; $17A7: AD 3C C0
+    lda  $C03A                  ; $17A7: AD 3A C0
     sta  $02                    ; $17AA: 85 02
-    lda  $C03D                  ; $17AC: AD 3D C0
+    lda  $C03B                  ; $17AC: AD 3B C0
     sta  $03                    ; $17AF: 85 03
     lda  $02                    ; $17B1: A5 02
     cmp  #$17                   ; $17B3: C9 17
@@ -2126,46 +2126,46 @@ loc_17A7:
     jmp  loc_17D2               ; $17B7: 4C D2 17
 loc_17BA:
     ; UB: mr2 = ...
-    lda  $C03C                  ; $17BA: AD 3C C0
+    lda  $C03A                  ; $17BA: AD 3A C0
     sta  $02                    ; $17BD: 85 02
-    lda  $C03D                  ; $17BF: AD 3D C0
+    lda  $C03B                  ; $17BF: AD 3B C0
     sta  $03                    ; $17C2: 85 03
     lda  #$16                   ; $17C4: A9 16
     sta  $02                    ; $17C6: 85 02
     lda  $02                    ; $17C8: A5 02
-    sta  $C03C                  ; $17CA: 8D 3C C0
+    sta  $C03A                  ; $17CA: 8D 3A C0
     lda  $03                    ; $17CD: A5 03
-    sta  $C03D                  ; $17CF: 8D 3D C0
+    sta  $C03B                  ; $17CF: 8D 3B C0
 loc_17D2:
     ; UB: while loop
     jmp  loc_17FC               ; $17D2: 4C FC 17
 loc_17D5:
     ; UB: call draw
-    lda  $C05A                  ; $17D5: AD 5A C0
+    lda  $C058                  ; $17D5: AD 58 C0
     sta  $02                    ; $17D8: 85 02
-    lda  $C05B                  ; $17DA: AD 5B C0
+    lda  $C059                  ; $17DA: AD 59 C0
     sta  $03                    ; $17DD: 85 03
     lda  $02                    ; $17DF: A5 02
     sta  $22                    ; $17E1: 85 22
     jsr  draw                   ; $17E3: 20 83 16
     ; UB: inc
-    lda  $C05A                  ; $17E6: AD 5A C0
+    lda  $C058                  ; $17E6: AD 58 C0
     sta  $02                    ; $17E9: 85 02
-    lda  $C05B                  ; $17EB: AD 5B C0
+    lda  $C059                  ; $17EB: AD 59 C0
     sta  $03                    ; $17EE: 85 03
     inc  $02                    ; $17F0: E6 02
     lda  $02                    ; $17F2: A5 02
-    sta  $C05A                  ; $17F4: 8D 5A C0
+    sta  $C058                  ; $17F4: 8D 58 C0
     lda  $03                    ; $17F7: A5 03
-    sta  $C05B                  ; $17F9: 8D 5B C0
+    sta  $C059                  ; $17F9: 8D 59 C0
 loc_17FC:
-    lda  $C05A                  ; $17FC: AD 5A C0
+    lda  $C058                  ; $17FC: AD 58 C0
     sta  $02                    ; $17FF: 85 02
-    lda  $C05B                  ; $1801: AD 5B C0
+    lda  $C059                  ; $1801: AD 59 C0
     sta  $03                    ; $1804: 85 03
-    lda  $C03C                  ; $1806: AD 3C C0
+    lda  $C03A                  ; $1806: AD 3A C0
     sta  $04                    ; $1809: 85 04
-    lda  $C03D                  ; $180B: AD 3D C0
+    lda  $C03B                  ; $180B: AD 3B C0
     sta  $05                    ; $180E: 85 05
     lda  $02                    ; $1810: A5 02
     cmp  $04                    ; $1812: C5 04
@@ -2231,56 +2231,56 @@ loc_1861:
     dec  $1B                    ; $1874: C6 1B
 loc_1876:
     ; UB: mvt = ...
-    lda  $C004                  ; $1876: AD 04 C0
+    lda  $C002                  ; $1876: AD 02 C0
     sta  $02                    ; $1879: 85 02
-    lda  $C005                  ; $187B: AD 05 C0
+    lda  $C003                  ; $187B: AD 03 C0
     sta  $03                    ; $187E: 85 03
-    lda  $C066                  ; $1880: AD 66 C0
+    lda  $C064                  ; $1880: AD 64 C0
     sta  $04                    ; $1883: 85 04
-    lda  $C067                  ; $1885: AD 67 C0
+    lda  $C065                  ; $1885: AD 65 C0
     sta  $05                    ; $1888: 85 05
     lda  $04                    ; $188A: A5 04
     sta  $02                    ; $188C: 85 02
     lda  $05                    ; $188E: A5 05
     sta  $03                    ; $1890: 85 03
     lda  $02                    ; $1892: A5 02
-    sta  $C004                  ; $1894: 8D 04 C0
+    sta  $C002                  ; $1894: 8D 02 C0
     lda  $03                    ; $1897: A5 03
-    sta  $C005                  ; $1899: 8D 05 C0
+    sta  $C003                  ; $1899: 8D 03 C0
     lda  $04                    ; $189C: A5 04
-    sta  $C066                  ; $189E: 8D 66 C0
+    sta  $C064                  ; $189E: 8D 64 C0
     lda  $05                    ; $18A1: A5 05
-    sta  $C067                  ; $18A3: 8D 67 C0
+    sta  $C065                  ; $18A3: 8D 65 C0
     ; UB: mhs = ...
-    lda  $C046                  ; $18A6: AD 46 C0
+    lda  $C044                  ; $18A6: AD 44 C0
     sta  $02                    ; $18A9: 85 02
-    lda  $C047                  ; $18AB: AD 47 C0
+    lda  $C045                  ; $18AB: AD 45 C0
     sta  $03                    ; $18AE: 85 03
-    lda  $C02A                  ; $18B0: AD 2A C0
+    lda  $C028                  ; $18B0: AD 28 C0
     sta  $04                    ; $18B3: 85 04
-    lda  $C02B                  ; $18B5: AD 2B C0
+    lda  $C029                  ; $18B5: AD 29 C0
     sta  $05                    ; $18B8: 85 05
     lda  $02                    ; $18BA: A5 02
     sta  $04                    ; $18BC: 85 04
     lda  $02                    ; $18BE: A5 02
-    sta  $C046                  ; $18C0: 8D 46 C0
+    sta  $C044                  ; $18C0: 8D 44 C0
     lda  $03                    ; $18C3: A5 03
-    sta  $C047                  ; $18C5: 8D 47 C0
+    sta  $C045                  ; $18C5: 8D 45 C0
     lda  $04                    ; $18C8: A5 04
-    sta  $C02A                  ; $18CA: 8D 2A C0
+    sta  $C028                  ; $18CA: 8D 28 C0
     lda  $05                    ; $18CD: A5 05
-    sta  $C02B                  ; $18CF: 8D 2B C0
+    sta  $C029                  ; $18CF: 8D 29 C0
     ; UB: mr = ...
-    lda  $C05A                  ; $18D2: AD 5A C0
+    lda  $C058                  ; $18D2: AD 58 C0
     sta  $02                    ; $18D5: 85 02
-    lda  $C05B                  ; $18D7: AD 5B C0
+    lda  $C059                  ; $18D7: AD 59 C0
     sta  $03                    ; $18DA: 85 03
     lda  cy                     ; $18DC: A5 2A
     sta  $02                    ; $18DE: 85 02
     lda  $02                    ; $18E0: A5 02
-    sta  $C05A                  ; $18E2: 8D 5A C0
+    sta  $C058                  ; $18E2: 8D 58 C0
     lda  $03                    ; $18E5: A5 03
-    sta  $C05B                  ; $18E7: 8D 5B C0
+    sta  $C059                  ; $18E7: 8D 59 C0
     ; UB: hadsel = ...
     lda  $C000                  ; $18EA: AD 00 C0
     sta  $02                    ; $18ED: 85 02
@@ -2310,9 +2310,9 @@ loc_1876:
     sta  $02                    ; $1922: 85 02
     lda  $C079                  ; $1924: AD 79 C0
     sta  $03                    ; $1927: 85 03
-    lda  $C066                  ; $1929: AD 66 C0
+    lda  $C064                  ; $1929: AD 64 C0
     sta  $04                    ; $192C: 85 04
-    lda  $C067                  ; $192E: AD 67 C0
+    lda  $C065                  ; $192E: AD 65 C0
     sta  $05                    ; $1931: 85 05
     lda  $02                    ; $1933: A5 02
     sta  $50                    ; $1935: 85 50
@@ -2386,9 +2386,9 @@ loc_19B0:
     sta  $02                    ; $19B3: 85 02
     lda  $C079                  ; $19B5: AD 79 C0
     sta  $03                    ; $19B8: 85 03
-    lda  $C066                  ; $19BA: AD 66 C0
+    lda  $C064                  ; $19BA: AD 64 C0
     sta  $04                    ; $19BD: 85 04
-    lda  $C067                  ; $19BF: AD 67 C0
+    lda  $C065                  ; $19BF: AD 65 C0
     sta  $05                    ; $19C2: 85 05
     sec                         ; $19C4: 38
     lda  $02                    ; $19C5: A5 02
@@ -2402,33 +2402,33 @@ loc_19B0:
     lda  $03                    ; $19D6: A5 03
     sta  $C079                  ; $19D8: 8D 79 C0
     lda  $04                    ; $19DB: A5 04
-    sta  $C066                  ; $19DD: 8D 66 C0
+    sta  $C064                  ; $19DD: 8D 64 C0
     lda  $05                    ; $19E0: A5 05
-    sta  $C067                  ; $19E2: 8D 67 C0
+    sta  $C065                  ; $19E2: 8D 65 C0
     jmp  loc_1A04               ; $19E5: 4C 04 1A
 loc_19E8:
     ; UB: vtop = ...
-    lda  $C066                  ; $19E8: AD 66 C0
+    lda  $C064                  ; $19E8: AD 64 C0
     sta  $02                    ; $19EB: 85 02
-    lda  $C067                  ; $19ED: AD 67 C0
+    lda  $C065                  ; $19ED: AD 65 C0
     sta  $03                    ; $19F0: 85 03
     lda  #$00                   ; $19F2: A9 00
     sta  $02                    ; $19F4: 85 02
     lda  #$00                   ; $19F6: A9 00
     sta  $03                    ; $19F8: 85 03
     lda  $02                    ; $19FA: A5 02
-    sta  $C066                  ; $19FC: 8D 66 C0
+    sta  $C064                  ; $19FC: 8D 64 C0
     lda  $03                    ; $19FF: A5 03
-    sta  $C067                  ; $1A01: 8D 67 C0
+    sta  $C065                  ; $1A01: 8D 65 C0
 loc_1A04:
     ; UB: cy = ...
     lda  $C078                  ; $1A04: AD 78 C0
     sta  $02                    ; $1A07: 85 02
     lda  $C079                  ; $1A09: AD 79 C0
     sta  $03                    ; $1A0C: 85 03
-    lda  $C066                  ; $1A0E: AD 66 C0
+    lda  $C064                  ; $1A0E: AD 64 C0
     sta  $04                    ; $1A11: 85 04
-    lda  $C067                  ; $1A13: AD 67 C0
+    lda  $C065                  ; $1A13: AD 65 C0
     sta  $05                    ; $1A16: 85 05
     lda  $02                    ; $1A18: A5 02
     sta  $50                    ; $1A1A: 85 50
@@ -2443,9 +2443,9 @@ loc_1A04:
     lda  $03                    ; $1A2C: A5 03
     sta  $C079                  ; $1A2E: 8D 79 C0
     lda  $04                    ; $1A31: A5 04
-    sta  $C066                  ; $1A33: 8D 66 C0
+    sta  $C064                  ; $1A33: 8D 64 C0
     lda  $05                    ; $1A36: A5 05
-    sta  $C067                  ; $1A38: 8D 67 C0
+    sta  $C065                  ; $1A38: 8D 65 C0
     ; UB: call fix_hscroll
     jsr  fix_hscroll            ; $1A3B: 20 C1 1A
     ; UB: if
@@ -2453,25 +2453,25 @@ loc_1A04:
     sta  $02                    ; $1A41: 85 02
     lda  $C001                  ; $1A43: AD 01 C0
     sta  $03                    ; $1A46: 85 03
-    lda  $C046                  ; $1A48: AD 46 C0
+    lda  $C044                  ; $1A48: AD 44 C0
     sta  $04                    ; $1A4B: 85 04
-    lda  $C047                  ; $1A4D: AD 47 C0
+    lda  $C045                  ; $1A4D: AD 45 C0
     sta  $05                    ; $1A50: 85 05
-    lda  $C02A                  ; $1A52: AD 2A C0
+    lda  $C028                  ; $1A52: AD 28 C0
     sta  $06                    ; $1A55: 85 06
-    lda  $C02B                  ; $1A57: AD 2B C0
+    lda  $C029                  ; $1A57: AD 29 C0
     sta  $07                    ; $1A5A: 85 07
-    lda  $C004                  ; $1A5C: AD 04 C0
+    lda  $C002                  ; $1A5C: AD 02 C0
     sta  $08                    ; $1A5F: 85 08
-    lda  $C005                  ; $1A61: AD 05 C0
+    lda  $C003                  ; $1A61: AD 03 C0
     sta  $09                    ; $1A64: 85 09
-    lda  $C040                  ; $1A66: AD 40 C0
+    lda  $C03E                  ; $1A66: AD 3E C0
     sta  $0A                    ; $1A69: 85 0A
-    lda  $C041                  ; $1A6B: AD 41 C0
+    lda  $C03F                  ; $1A6B: AD 3F C0
     sta  $0B                    ; $1A6E: 85 0B
-    lda  $C066                  ; $1A70: AD 66 C0
+    lda  $C064                  ; $1A70: AD 64 C0
     sta  $0C                    ; $1A73: 85 0C
-    lda  $C067                  ; $1A75: AD 67 C0
+    lda  $C065                  ; $1A75: AD 65 C0
     sta  $0D                    ; $1A78: 85 0D
     lda  $0C                    ; $1A7A: A5 0C
     cmp  $08                    ; $1A7C: C5 08
@@ -2505,9 +2505,9 @@ loc_1AA2:
     jmp  loc_1AC0               ; $1AAC: 4C C0 1A
 loc_1AAF:
     ; UB: call moved_from
-    lda  $C05A                  ; $1AAF: AD 5A C0
+    lda  $C058                  ; $1AAF: AD 58 C0
     sta  $02                    ; $1AB2: 85 02
-    lda  $C05B                  ; $1AB4: AD 5B C0
+    lda  $C059                  ; $1AB4: AD 59 C0
     sta  $03                    ; $1AB7: 85 03
     lda  $02                    ; $1AB9: A5 02
     sta  $1C                    ; $1ABB: 85 1C
@@ -2517,28 +2517,28 @@ loc_1AC0:
 fix_hscroll:
     ; UB: sub fix_hscroll
     ; UB: hch = ...
-    lda  $C022                  ; $1AC1: AD 22 C0
+    lda  $C020                  ; $1AC1: AD 20 C0
     sta  $02                    ; $1AC4: 85 02
-    lda  $C023                  ; $1AC6: AD 23 C0
+    lda  $C021                  ; $1AC6: AD 21 C0
     sta  $03                    ; $1AC9: 85 03
-    lda  $C046                  ; $1ACB: AD 46 C0
+    lda  $C044                  ; $1ACB: AD 44 C0
     sta  $04                    ; $1ACE: 85 04
-    lda  $C047                  ; $1AD0: AD 47 C0
+    lda  $C045                  ; $1AD0: AD 45 C0
     sta  $05                    ; $1AD3: 85 05
     lda  $04                    ; $1AD5: A5 04
     sta  $02                    ; $1AD7: 85 02
     lda  $02                    ; $1AD9: A5 02
-    sta  $C022                  ; $1ADB: 8D 22 C0
+    sta  $C020                  ; $1ADB: 8D 20 C0
     lda  $03                    ; $1ADE: A5 03
-    sta  $C023                  ; $1AE0: 8D 23 C0
+    sta  $C021                  ; $1AE0: 8D 21 C0
     lda  $04                    ; $1AE3: A5 04
-    sta  $C046                  ; $1AE5: 8D 46 C0
+    sta  $C044                  ; $1AE5: 8D 44 C0
     lda  $05                    ; $1AE8: A5 05
-    sta  $C047                  ; $1AEA: 8D 47 C0
+    sta  $C045                  ; $1AEA: 8D 45 C0
     ; UB: if
-    lda  $C046                  ; $1AED: AD 46 C0
+    lda  $C044                  ; $1AED: AD 44 C0
     sta  $02                    ; $1AF0: 85 02
-    lda  $C047                  ; $1AF2: AD 47 C0
+    lda  $C045                  ; $1AF2: AD 45 C0
     sta  $03                    ; $1AF5: 85 03
     lda  cx                     ; $1AF7: A5 2C
     cmp  $02                    ; $1AF9: C5 02
@@ -2546,21 +2546,21 @@ fix_hscroll:
     jmp  loc_1B18               ; $1AFD: 4C 18 1B
 loc_1B00:
     ; UB: hs = ...
-    lda  $C046                  ; $1B00: AD 46 C0
+    lda  $C044                  ; $1B00: AD 44 C0
     sta  $02                    ; $1B03: 85 02
-    lda  $C047                  ; $1B05: AD 47 C0
+    lda  $C045                  ; $1B05: AD 45 C0
     sta  $03                    ; $1B08: 85 03
     lda  #$00                   ; $1B0A: A9 00
     sta  $02                    ; $1B0C: 85 02
     lda  $02                    ; $1B0E: A5 02
-    sta  $C046                  ; $1B10: 8D 46 C0
+    sta  $C044                  ; $1B10: 8D 44 C0
     lda  $03                    ; $1B13: A5 03
-    sta  $C047                  ; $1B15: 8D 47 C0
+    sta  $C045                  ; $1B15: 8D 45 C0
 loc_1B18:
     ; UB: if
-    lda  $C046                  ; $1B18: AD 46 C0
+    lda  $C044                  ; $1B18: AD 44 C0
     sta  $02                    ; $1B1B: 85 02
-    lda  $C047                  ; $1B1D: AD 47 C0
+    lda  $C045                  ; $1B1D: AD 45 C0
     sta  $03                    ; $1B20: 85 03
     lda  $02                    ; $1B22: A5 02
     clc                         ; $1B24: 18
@@ -2571,25 +2571,25 @@ loc_1B18:
     jmp  loc_1B48               ; $1B2D: 4C 48 1B
 loc_1B30:
     ; UB: hs = ...
-    lda  $C046                  ; $1B30: AD 46 C0
+    lda  $C044                  ; $1B30: AD 44 C0
     sta  $02                    ; $1B33: 85 02
-    lda  $C047                  ; $1B35: AD 47 C0
+    lda  $C045                  ; $1B35: AD 45 C0
     sta  $03                    ; $1B38: 85 03
     lda  #$08                   ; $1B3A: A9 08
     sta  $02                    ; $1B3C: 85 02
     lda  $02                    ; $1B3E: A5 02
-    sta  $C046                  ; $1B40: 8D 46 C0
+    sta  $C044                  ; $1B40: 8D 44 C0
     lda  $03                    ; $1B43: A5 03
-    sta  $C047                  ; $1B45: 8D 47 C0
+    sta  $C045                  ; $1B45: 8D 45 C0
 loc_1B48:
     ; UB: if
-    lda  $C022                  ; $1B48: AD 22 C0
+    lda  $C020                  ; $1B48: AD 20 C0
     sta  $02                    ; $1B4B: 85 02
-    lda  $C023                  ; $1B4D: AD 23 C0
+    lda  $C021                  ; $1B4D: AD 21 C0
     sta  $03                    ; $1B50: 85 03
-    lda  $C046                  ; $1B52: AD 46 C0
+    lda  $C044                  ; $1B52: AD 44 C0
     sta  $04                    ; $1B55: 85 04
-    lda  $C047                  ; $1B57: AD 47 C0
+    lda  $C045                  ; $1B57: AD 45 C0
     sta  $05                    ; $1B5A: 85 05
     lda  $02                    ; $1B5C: A5 02
     cmp  $04                    ; $1B5E: C5 04
@@ -2597,29 +2597,29 @@ loc_1B48:
     jmp  loc_1B80               ; $1B62: 4C 80 1B
 loc_1B65:
     ; UB: hch = ...
-    lda  $C022                  ; $1B65: AD 22 C0
+    lda  $C020                  ; $1B65: AD 20 C0
     sta  $02                    ; $1B68: 85 02
-    lda  $C023                  ; $1B6A: AD 23 C0
+    lda  $C021                  ; $1B6A: AD 21 C0
     sta  $03                    ; $1B6D: 85 03
     lda  #$01                   ; $1B6F: A9 01
     sta  $02                    ; $1B71: 85 02
     lda  $02                    ; $1B73: A5 02
-    sta  $C022                  ; $1B75: 8D 22 C0
+    sta  $C020                  ; $1B75: 8D 20 C0
     lda  $03                    ; $1B78: A5 03
-    sta  $C023                  ; $1B7A: 8D 23 C0
+    sta  $C021                  ; $1B7A: 8D 21 C0
     jmp  loc_1B98               ; $1B7D: 4C 98 1B
 loc_1B80:
     ; UB: hch = ...
-    lda  $C022                  ; $1B80: AD 22 C0
+    lda  $C020                  ; $1B80: AD 20 C0
     sta  $02                    ; $1B83: 85 02
-    lda  $C023                  ; $1B85: AD 23 C0
+    lda  $C021                  ; $1B85: AD 21 C0
     sta  $03                    ; $1B88: 85 03
     lda  #$00                   ; $1B8A: A9 00
     sta  $02                    ; $1B8C: 85 02
     lda  $02                    ; $1B8E: A5 02
-    sta  $C022                  ; $1B90: 8D 22 C0
+    sta  $C020                  ; $1B90: 8D 20 C0
     lda  $03                    ; $1B93: A5 03
-    sta  $C023                  ; $1B95: 8D 23 C0
+    sta  $C021                  ; $1B95: 8D 21 C0
 loc_1B98:
     rts                         ; $1B98: 60
 menu_x:
@@ -2811,9 +2811,9 @@ loc_1CB5:
     sta  j                      ; $1CB7: 85 34
 loc_1CB9:
     ; UB: if
-    lda  $C03A                  ; $1CB9: AD 3A C0
+    lda  $C038                  ; $1CB9: AD 38 C0
     sta  $02                    ; $1CBC: 85 02
-    lda  $C03B                  ; $1CBE: AD 3B C0
+    lda  $C039                  ; $1CBE: AD 39 C0
     sta  $03                    ; $1CC1: 85 03
     lda  $02                    ; $1CC3: A5 02
     cmp  #$01                   ; $1CC5: C9 01
@@ -2904,9 +2904,9 @@ loc_1D4D:
     cmp  n                      ; $1D4F: C5 36
     bcc  loc_1D08               ; $1D51: 90 B5
     ; UB: pcol = ...
-    lda  $C044                  ; $1D53: AD 44 C0
+    lda  $C042                  ; $1D53: AD 42 C0
     sta  $02                    ; $1D56: 85 02
-    lda  $C045                  ; $1D58: AD 45 C0
+    lda  $C043                  ; $1D58: AD 43 C0
     sta  $03                    ; $1D5B: 85 03
     lda  j                      ; $1D5D: A5 34
     clc                         ; $1D5F: 18
@@ -2915,14 +2915,14 @@ loc_1D4D:
     adc  n                      ; $1D63: 65 36
     sta  $02                    ; $1D65: 85 02
     lda  $02                    ; $1D67: A5 02
-    sta  $C044                  ; $1D69: 8D 44 C0
+    sta  $C042                  ; $1D69: 8D 42 C0
     lda  $03                    ; $1D6C: A5 03
-    sta  $C045                  ; $1D6E: 8D 45 C0
+    sta  $C043                  ; $1D6E: 8D 43 C0
 loc_1D71:
     ; UB: if
-    lda  $C03A                  ; $1D71: AD 3A C0
+    lda  $C038                  ; $1D71: AD 38 C0
     sta  $02                    ; $1D74: 85 02
-    lda  $C03B                  ; $1D76: AD 3B C0
+    lda  $C039                  ; $1D76: AD 39 C0
     sta  $03                    ; $1D79: 85 03
     lda  $02                    ; $1D7B: A5 02
     cmp  #$01                   ; $1D7D: C9 01
@@ -2930,9 +2930,9 @@ loc_1D71:
     jmp  loc_1DBA               ; $1D81: 4C BA 1D
 loc_1D84:
     ; UB: poke
-    lda  $C044                  ; $1D84: AD 44 C0
+    lda  $C042                  ; $1D84: AD 42 C0
     sta  $02                    ; $1D87: 85 02
-    lda  $C045                  ; $1D89: AD 45 C0
+    lda  $C043                  ; $1D89: AD 43 C0
     sta  $03                    ; $1D8C: 85 03
     lda  #$2A                   ; $1D8E: A9 2A
     sta  $50                    ; $1D90: 85 50
@@ -2941,24 +2941,24 @@ loc_1D84:
     lda  $50                    ; $1D95: A5 50
     sta  $CB30,y                ; $1D97: 99 30 CB
     lda  $02                    ; $1D9A: A5 02
-    sta  $C044                  ; $1D9C: 8D 44 C0
+    sta  $C042                  ; $1D9C: 8D 42 C0
     lda  $03                    ; $1D9F: A5 03
-    sta  $C045                  ; $1DA1: 8D 45 C0
+    sta  $C043                  ; $1DA1: 8D 43 C0
     ; UB: inc
-    lda  $C044                  ; $1DA4: AD 44 C0
+    lda  $C042                  ; $1DA4: AD 42 C0
     sta  $02                    ; $1DA7: 85 02
-    lda  $C045                  ; $1DA9: AD 45 C0
+    lda  $C043                  ; $1DA9: AD 43 C0
     sta  $03                    ; $1DAC: 85 03
     inc  $02                    ; $1DAE: E6 02
     lda  $02                    ; $1DB0: A5 02
-    sta  $C044                  ; $1DB2: 8D 44 C0
+    sta  $C042                  ; $1DB2: 8D 42 C0
     lda  $03                    ; $1DB5: A5 03
-    sta  $C045                  ; $1DB7: 8D 45 C0
+    sta  $C043                  ; $1DB7: 8D 43 C0
 loc_1DBA:
     ; UB: poke
-    lda  $C044                  ; $1DBA: AD 44 C0
+    lda  $C042                  ; $1DBA: AD 42 C0
     sta  $02                    ; $1DBD: 85 02
-    lda  $C045                  ; $1DBF: AD 45 C0
+    lda  $C043                  ; $1DBF: AD 43 C0
     sta  $03                    ; $1DC2: 85 03
     lda  $02                    ; $1DC4: A5 02
     clc                         ; $1DC6: 18
@@ -2966,9 +2966,9 @@ loc_1DBA:
     lsr  a                      ; $1DC9: 4A
     sta  $8CD6                  ; $1DCA: 8D D6 8C
     lda  $02                    ; $1DCD: A5 02
-    sta  $C044                  ; $1DCF: 8D 44 C0
+    sta  $C042                  ; $1DCF: 8D 42 C0
     lda  $03                    ; $1DD2: A5 03
-    sta  $C045                  ; $1DD4: 8D 45 C0
+    sta  $C043                  ; $1DD4: 8D 43 C0
     ; UB: call put_str
     lda  #$46                   ; $1DD7: A9 46
     sta  $20                    ; $1DD9: 85 20
@@ -3068,9 +3068,9 @@ loc_1E78:
     jsr  put_str                ; $1E80: 20 20 11
 loc_1E83:
     ; UB: if
-    lda  $C018                  ; $1E83: AD 18 C0
+    lda  $C016                  ; $1E83: AD 16 C0
     sta  $02                    ; $1E86: 85 02
-    lda  $C019                  ; $1E88: AD 19 C0
+    lda  $C017                  ; $1E88: AD 17 C0
     sta  $03                    ; $1E8B: 85 03
     lda  $02                    ; $1E8D: A5 02
     beq  loc_1E94               ; $1E8F: F0 03
@@ -3136,20 +3136,20 @@ loc_1ECF:
     lda  #$B1                   ; $1EFC: A9 B1
     sta  $DF01                  ; $1EFE: 8D 01 DF
     ; UB: pn = ...
-    lda  $C03E                  ; $1F01: AD 3E C0
+    lda  $C03C                  ; $1F01: AD 3C C0
     sta  $02                    ; $1F04: 85 02
-    lda  $C03F                  ; $1F06: AD 3F C0
+    lda  $C03D                  ; $1F06: AD 3D C0
     sta  $03                    ; $1F09: 85 03
     lda  $C14F                  ; $1F0B: AD 4F C1
     sta  $02                    ; $1F0E: 85 02
     lda  $02                    ; $1F10: A5 02
-    sta  $C03E                  ; $1F12: 8D 3E C0
+    sta  $C03C                  ; $1F12: 8D 3C C0
     lda  $03                    ; $1F15: A5 03
-    sta  $C03F                  ; $1F17: 8D 3F C0
+    sta  $C03D                  ; $1F17: 8D 3D C0
     ; UB: if
-    lda  $C03E                  ; $1F1A: AD 3E C0
+    lda  $C03C                  ; $1F1A: AD 3C C0
     sta  $02                    ; $1F1D: 85 02
-    lda  $C03F                  ; $1F1F: AD 3F C0
+    lda  $C03D                  ; $1F1F: AD 3D C0
     sta  $03                    ; $1F22: 85 03
     lda  #$50                   ; $1F24: A9 50
     sec                         ; $1F26: 38
@@ -3159,23 +3159,23 @@ loc_1ECF:
     jmp  loc_1F4B               ; $1F2D: 4C 4B 1F
 loc_1F30:
     ; UB: pn = ...
-    lda  $C03E                  ; $1F30: AD 3E C0
+    lda  $C03C                  ; $1F30: AD 3C C0
     sta  $02                    ; $1F33: 85 02
-    lda  $C03F                  ; $1F35: AD 3F C0
+    lda  $C03D                  ; $1F35: AD 3D C0
     sta  $03                    ; $1F38: 85 03
     lda  #$50                   ; $1F3A: A9 50
     sec                         ; $1F3C: 38
     sbc  $1E                    ; $1F3D: E5 1E
     sta  $02                    ; $1F3F: 85 02
     lda  $02                    ; $1F41: A5 02
-    sta  $C03E                  ; $1F43: 8D 3E C0
+    sta  $C03C                  ; $1F43: 8D 3C C0
     lda  $03                    ; $1F46: A5 03
-    sta  $C03F                  ; $1F48: 8D 3F C0
+    sta  $C03D                  ; $1F48: 8D 3D C0
 loc_1F4B:
     ; UB: memcopy
-    lda  $C03E                  ; $1F4B: AD 3E C0
+    lda  $C03C                  ; $1F4B: AD 3C C0
     sta  $02                    ; $1F4E: 85 02
-    lda  $C03F                  ; $1F50: AD 3F C0
+    lda  $C03D                  ; $1F50: AD 3D C0
     sta  $03                    ; $1F53: 85 03
     lda  #$00                   ; $1F55: A9 00
     sta  $50                    ; $1F57: 85 50
@@ -3217,30 +3217,30 @@ loc_1F8C:
     bne  loc_1F8C               ; $1F92: D0 F8
 loc_1F94:
     lda  $02                    ; $1F94: A5 02
-    sta  $C03E                  ; $1F96: 8D 3E C0
+    sta  $C03C                  ; $1F96: 8D 3C C0
     lda  $03                    ; $1F99: A5 03
-    sta  $C03F                  ; $1F9B: 8D 3F C0
+    sta  $C03D                  ; $1F9B: 8D 3D C0
     ; UB: pcol = ...
-    lda  $C044                  ; $1F9E: AD 44 C0
+    lda  $C042                  ; $1F9E: AD 42 C0
     sta  $02                    ; $1FA1: 85 02
-    lda  $C045                  ; $1FA3: AD 45 C0
+    lda  $C043                  ; $1FA3: AD 43 C0
     sta  $03                    ; $1FA6: 85 03
-    lda  $C03E                  ; $1FA8: AD 3E C0
+    lda  $C03C                  ; $1FA8: AD 3C C0
     sta  $04                    ; $1FAB: 85 04
-    lda  $C03F                  ; $1FAD: AD 3F C0
+    lda  $C03D                  ; $1FAD: AD 3D C0
     sta  $05                    ; $1FB0: 85 05
     lda  $1E                    ; $1FB2: A5 1E
     clc                         ; $1FB4: 18
     adc  $04                    ; $1FB5: 65 04
     sta  $02                    ; $1FB7: 85 02
     lda  $02                    ; $1FB9: A5 02
-    sta  $C044                  ; $1FBB: 8D 44 C0
+    sta  $C042                  ; $1FBB: 8D 42 C0
     lda  $03                    ; $1FBE: A5 03
-    sta  $C045                  ; $1FC0: 8D 45 C0
+    sta  $C043                  ; $1FC0: 8D 43 C0
     lda  $04                    ; $1FC3: A5 04
-    sta  $C03E                  ; $1FC5: 8D 3E C0
+    sta  $C03C                  ; $1FC5: 8D 3C C0
     lda  $05                    ; $1FC8: A5 05
-    sta  $C03F                  ; $1FCA: 8D 3F C0
+    sta  $C03D                  ; $1FCA: 8D 3D C0
     ; UB: if
     lda  $1C                    ; $1FCD: A5 1C
     cmp  #$D7                   ; $1FCF: C9 D7
@@ -3272,33 +3272,33 @@ status:
     sta  $02                    ; $1FF7: 85 02
     lda  $C079                  ; $1FF9: AD 79 C0
     sta  $03                    ; $1FFC: 85 03
-    lda  $C038                  ; $1FFE: AD 38 C0
+    lda  $C036                  ; $1FFE: AD 36 C0
     sta  $04                    ; $2001: 85 04
-    lda  $C039                  ; $2003: AD 39 C0
+    lda  $C037                  ; $2003: AD 37 C0
     sta  $05                    ; $2006: 85 05
-    lda  $C036                  ; $2008: AD 36 C0
+    lda  $C034                  ; $2008: AD 34 C0
     sta  $06                    ; $200B: 85 06
-    lda  $C037                  ; $200D: AD 37 C0
+    lda  $C035                  ; $200D: AD 35 C0
     sta  $07                    ; $2010: 85 07
-    lda  $C006                  ; $2012: AD 06 C0
+    lda  $C004                  ; $2012: AD 04 C0
     sta  $08                    ; $2015: 85 08
-    lda  $C007                  ; $2017: AD 07 C0
+    lda  $C005                  ; $2017: AD 05 C0
     sta  $09                    ; $201A: 85 09
-    lda  $C008                  ; $201C: AD 08 C0
+    lda  $C006                  ; $201C: AD 06 C0
     sta  $0A                    ; $201F: 85 0A
-    lda  $C009                  ; $2021: AD 09 C0
+    lda  $C007                  ; $2021: AD 07 C0
     sta  $0B                    ; $2024: 85 0B
-    lda  $C00A                  ; $2026: AD 0A C0
+    lda  $C008                  ; $2026: AD 08 C0
     sta  $0C                    ; $2029: 85 0C
-    lda  $C00B                  ; $202B: AD 0B C0
+    lda  $C009                  ; $202B: AD 09 C0
     sta  $0D                    ; $202E: 85 0D
-    lda  $C00C                  ; $2030: AD 0C C0
+    lda  $C00A                  ; $2030: AD 0A C0
     sta  $0E                    ; $2033: 85 0E
-    lda  $C00D                  ; $2035: AD 0D C0
+    lda  $C00B                  ; $2035: AD 0B C0
     sta  $0F                    ; $2038: 85 0F
-    lda  $C026                  ; $203A: AD 26 C0
+    lda  $C024                  ; $203A: AD 24 C0
     sta  $10                    ; $203D: 85 10
-    lda  $C027                  ; $203F: AD 27 C0
+    lda  $C025                  ; $203F: AD 25 C0
     sta  $11                    ; $2042: 85 11
 loc_2044:
     lda  $10                    ; $2044: A5 10
@@ -3334,24 +3334,24 @@ loc_2077:
     rts                         ; $2077: 60
 loc_2078:
     ; UB: st_ok = ...
-    lda  $C026                  ; $2078: AD 26 C0
+    lda  $C024                  ; $2078: AD 24 C0
     sta  $02                    ; $207B: 85 02
-    lda  $C027                  ; $207D: AD 27 C0
+    lda  $C025                  ; $207D: AD 25 C0
     sta  $03                    ; $2080: 85 03
     lda  #$01                   ; $2082: A9 01
     sta  $02                    ; $2084: 85 02
     lda  $02                    ; $2086: A5 02
-    sta  $C026                  ; $2088: 8D 26 C0
+    sta  $C024                  ; $2088: 8D 24 C0
     lda  $03                    ; $208B: A5 03
-    sta  $C027                  ; $208D: 8D 27 C0
+    sta  $C025                  ; $208D: 8D 25 C0
     ; UB: st_cur = ...
     lda  $C078                  ; $2090: AD 78 C0
     sta  $02                    ; $2093: 85 02
     lda  $C079                  ; $2095: AD 79 C0
     sta  $03                    ; $2098: 85 03
-    lda  $C006                  ; $209A: AD 06 C0
+    lda  $C004                  ; $209A: AD 04 C0
     sta  $04                    ; $209D: 85 04
-    lda  $C007                  ; $209F: AD 07 C0
+    lda  $C005                  ; $209F: AD 05 C0
     sta  $05                    ; $20A2: 85 05
     lda  $02                    ; $20A4: A5 02
     sta  $04                    ; $20A6: 85 04
@@ -3362,58 +3362,58 @@ loc_2078:
     lda  $03                    ; $20B1: A5 03
     sta  $C079                  ; $20B3: 8D 79 C0
     lda  $04                    ; $20B6: A5 04
-    sta  $C006                  ; $20B8: 8D 06 C0
+    sta  $C004                  ; $20B8: 8D 04 C0
     lda  $05                    ; $20BB: A5 05
-    sta  $C007                  ; $20BD: 8D 07 C0
+    sta  $C005                  ; $20BD: 8D 05 C0
     ; UB: st_cx = ...
-    lda  $C008                  ; $20C0: AD 08 C0
+    lda  $C006                  ; $20C0: AD 06 C0
     sta  $02                    ; $20C3: 85 02
-    lda  $C009                  ; $20C5: AD 09 C0
+    lda  $C007                  ; $20C5: AD 07 C0
     sta  $03                    ; $20C8: 85 03
     lda  cx                     ; $20CA: A5 2C
     sta  $02                    ; $20CC: 85 02
     lda  $02                    ; $20CE: A5 02
-    sta  $C008                  ; $20D0: 8D 08 C0
+    sta  $C006                  ; $20D0: 8D 06 C0
     lda  $03                    ; $20D3: A5 03
-    sta  $C009                  ; $20D5: 8D 09 C0
+    sta  $C007                  ; $20D5: 8D 07 C0
     ; UB: st_msg = ...
-    lda  $C036                  ; $20D8: AD 36 C0
+    lda  $C034                  ; $20D8: AD 34 C0
     sta  $02                    ; $20DB: 85 02
-    lda  $C037                  ; $20DD: AD 37 C0
+    lda  $C035                  ; $20DD: AD 35 C0
     sta  $03                    ; $20E0: 85 03
-    lda  $C00C                  ; $20E2: AD 0C C0
+    lda  $C00A                  ; $20E2: AD 0A C0
     sta  $04                    ; $20E5: 85 04
-    lda  $C00D                  ; $20E7: AD 0D C0
+    lda  $C00B                  ; $20E7: AD 0B C0
     sta  $05                    ; $20EA: 85 05
     lda  $02                    ; $20EC: A5 02
     sta  $04                    ; $20EE: 85 04
     lda  $02                    ; $20F0: A5 02
-    sta  $C036                  ; $20F2: 8D 36 C0
+    sta  $C034                  ; $20F2: 8D 34 C0
     lda  $03                    ; $20F5: A5 03
-    sta  $C037                  ; $20F7: 8D 37 C0
+    sta  $C035                  ; $20F7: 8D 35 C0
     lda  $04                    ; $20FA: A5 04
-    sta  $C00C                  ; $20FC: 8D 0C C0
+    sta  $C00A                  ; $20FC: 8D 0A C0
     lda  $05                    ; $20FF: A5 05
-    sta  $C00D                  ; $2101: 8D 0D C0
+    sta  $C00B                  ; $2101: 8D 0B C0
     ; UB: st_mk = ...
-    lda  $C038                  ; $2104: AD 38 C0
+    lda  $C036                  ; $2104: AD 36 C0
     sta  $02                    ; $2107: 85 02
-    lda  $C039                  ; $2109: AD 39 C0
+    lda  $C037                  ; $2109: AD 37 C0
     sta  $03                    ; $210C: 85 03
-    lda  $C00A                  ; $210E: AD 0A C0
+    lda  $C008                  ; $210E: AD 08 C0
     sta  $04                    ; $2111: 85 04
-    lda  $C00B                  ; $2113: AD 0B C0
+    lda  $C009                  ; $2113: AD 09 C0
     sta  $05                    ; $2116: 85 05
     lda  $02                    ; $2118: A5 02
     sta  $04                    ; $211A: 85 04
     lda  $02                    ; $211C: A5 02
-    sta  $C038                  ; $211E: 8D 38 C0
+    sta  $C036                  ; $211E: 8D 36 C0
     lda  $03                    ; $2121: A5 03
-    sta  $C039                  ; $2123: 8D 39 C0
+    sta  $C037                  ; $2123: 8D 37 C0
     lda  $04                    ; $2126: A5 04
-    sta  $C00A                  ; $2128: 8D 0A C0
+    sta  $C008                  ; $2128: 8D 08 C0
     lda  $05                    ; $212B: A5 05
-    sta  $C00B                  ; $212D: 8D 0B C0
+    sta  $C009                  ; $212D: 8D 09 C0
     ; UB: sys
     lda  #$18                   ; $2130: A9 18
     jsr  loc_8806               ; $2132: 20 06 88
@@ -3477,9 +3477,9 @@ loc_2148:
     sta  $21                    ; $21A0: 85 21
     jsr  put_num                ; $21A2: 20 CE 13
     ; UB: if
-    lda  $C038                  ; $21A5: AD 38 C0
+    lda  $C036                  ; $21A5: AD 36 C0
     sta  $02                    ; $21A8: 85 02
-    lda  $C039                  ; $21AA: AD 39 C0
+    lda  $C037                  ; $21AA: AD 37 C0
     sta  $03                    ; $21AD: 85 03
     lda  $02                    ; $21AF: A5 02
     cmp  #$01                   ; $21B1: C9 01
@@ -3503,18 +3503,18 @@ loc_21C8:
     jsr  put_str                ; $21D0: 20 20 11
 loc_21D3:
     ; UB: if
-    lda  $C036                  ; $21D3: AD 36 C0
+    lda  $C034                  ; $21D3: AD 34 C0
     sta  $02                    ; $21D6: 85 02
-    lda  $C037                  ; $21D8: AD 37 C0
+    lda  $C035                  ; $21D8: AD 35 C0
     sta  $03                    ; $21DB: 85 03
     lda  $02                    ; $21DD: A5 02
     bne  loc_21E4               ; $21DF: D0 03
     jmp  loc_230E               ; $21E1: 4C 0E 23
 loc_21E4:
     ; UB: if
-    lda  $C036                  ; $21E4: AD 36 C0
+    lda  $C034                  ; $21E4: AD 34 C0
     sta  $02                    ; $21E7: 85 02
-    lda  $C037                  ; $21E9: AD 37 C0
+    lda  $C035                  ; $21E9: AD 35 C0
     sta  $03                    ; $21EC: 85 03
     lda  $02                    ; $21EE: A5 02
     cmp  #$C8                   ; $21F0: C9 C8
@@ -3522,9 +3522,9 @@ loc_21E4:
     jmp  loc_2249               ; $21F4: 4C 49 22
 loc_21F7:
     ; UB: call ui_msg
-    lda  $C036                  ; $21F7: AD 36 C0
+    lda  $C034                  ; $21F7: AD 34 C0
     sta  $02                    ; $21FA: 85 02
-    lda  $C037                  ; $21FC: AD 37 C0
+    lda  $C035                  ; $21FC: AD 35 C0
     sta  $03                    ; $21FF: 85 03
     lda  $02                    ; $2201: A5 02
     sta  $1C                    ; $2203: 85 1C
@@ -3532,9 +3532,9 @@ loc_21F7:
     sta  $1E                    ; $2207: 85 1E
     jsr  ui_msg                 ; $2209: 20 FE 1D
     ; UB: if
-    lda  $C028                  ; $220C: AD 28 C0
+    lda  $C026                  ; $220C: AD 26 C0
     sta  $02                    ; $220F: 85 02
-    lda  $C029                  ; $2211: AD 29 C0
+    lda  $C027                  ; $2211: AD 27 C0
     sta  $03                    ; $2214: 85 03
     lda  $02                    ; $2216: A5 02
     cmp  #$01                   ; $2218: C9 01
@@ -3542,13 +3542,13 @@ loc_21F7:
     jmp  loc_2246               ; $221C: 4C 46 22
 loc_221F:
     ; UB: call put_num
-    lda  $C016                  ; $221F: AD 16 C0
+    lda  $C014                  ; $221F: AD 14 C0
     sta  $02                    ; $2222: 85 02
-    lda  $C017                  ; $2224: AD 17 C0
+    lda  $C015                  ; $2224: AD 15 C0
     sta  $03                    ; $2227: 85 03
-    lda  $C044                  ; $2229: AD 44 C0
+    lda  $C042                  ; $2229: AD 42 C0
     sta  $04                    ; $222C: 85 04
-    lda  $C045                  ; $222E: AD 45 C0
+    lda  $C043                  ; $222E: AD 43 C0
     sta  $05                    ; $2231: 85 05
     lda  $04                    ; $2233: A5 04
     sta  $1C                    ; $2235: 85 1C
@@ -3569,20 +3569,20 @@ loc_2249:
     lda  #$18                   ; $224E: A9 18
     sta  $A703                  ; $2250: 8D 03 A7
     ; UB: sys
-    lda  $C036                  ; $2253: AD 36 C0
+    lda  $C034                  ; $2253: AD 34 C0
     sta  $02                    ; $2256: 85 02
-    lda  $C037                  ; $2258: AD 37 C0
+    lda  $C035                  ; $2258: AD 35 C0
     sta  $03                    ; $225B: 85 03
     lda  $02                    ; $225D: A5 02
     jsr  loc_8821               ; $225F: 20 21 88
     lda  $02                    ; $2262: A5 02
-    sta  $C036                  ; $2264: 8D 36 C0
+    sta  $C034                  ; $2264: 8D 34 C0
     lda  $03                    ; $2267: A5 03
-    sta  $C037                  ; $2269: 8D 37 C0
+    sta  $C035                  ; $2269: 8D 35 C0
     ; UB: if
-    lda  $C028                  ; $226C: AD 28 C0
+    lda  $C026                  ; $226C: AD 26 C0
     sta  $02                    ; $226F: 85 02
-    lda  $C029                  ; $2271: AD 29 C0
+    lda  $C027                  ; $2271: AD 27 C0
     sta  $03                    ; $2274: 85 03
     lda  $02                    ; $2276: A5 02
     cmp  #$03                   ; $2278: C9 03
@@ -3593,9 +3593,9 @@ loc_227F:
     lda  #$12                   ; $227F: A9 12
     sta  $A7D6                  ; $2281: 8D D6 A7
     ; UB: if
-    lda  $C014                  ; $2284: AD 14 C0
+    lda  $C012                  ; $2284: AD 12 C0
     sta  $02                    ; $2287: 85 02
-    lda  $C015                  ; $2289: AD 15 C0
+    lda  $C013                  ; $2289: AD 13 C0
     sta  $03                    ; $228C: 85 03
     lda  $02                    ; $228E: A5 02
     cmp  #$01                   ; $2290: C9 01
@@ -3628,9 +3628,9 @@ loc_22B8:
     jsr  loc_8821               ; $22C0: 20 21 88
 loc_22C3:
     ; UB: if
-    lda  $C028                  ; $22C3: AD 28 C0
+    lda  $C026                  ; $22C3: AD 26 C0
     sta  $02                    ; $22C6: 85 02
-    lda  $C029                  ; $22C8: AD 29 C0
+    lda  $C027                  ; $22C8: AD 27 C0
     sta  $03                    ; $22CB: 85 03
     lda  $02                    ; $22CD: A5 02
     cmp  #$01                   ; $22CF: C9 01
@@ -3643,9 +3643,9 @@ loc_22D6:
     jmp  loc_230E               ; $22DC: 4C 0E 23
 loc_22DF:
     ; UB: poke16
-    lda  $C016                  ; $22DF: AD 16 C0
+    lda  $C014                  ; $22DF: AD 14 C0
     sta  $02                    ; $22E2: 85 02
-    lda  $C017                  ; $22E4: AD 17 C0
+    lda  $C015                  ; $22E4: AD 15 C0
     sta  $03                    ; $22E7: 85 03
     lda  $02                    ; $22E9: A5 02
     sta  $50                    ; $22EB: 85 50
@@ -3656,9 +3656,9 @@ loc_22DF:
     lda  $51                    ; $22F6: A5 51
     sta  $A701                  ; $22F8: 8D 01 A7
     lda  $02                    ; $22FB: A5 02
-    sta  $C016                  ; $22FD: 8D 16 C0
+    sta  $C014                  ; $22FD: 8D 14 C0
     lda  $03                    ; $2300: A5 03
-    sta  $C017                  ; $2302: 8D 17 C0
+    sta  $C015                  ; $2302: 8D 15 C0
     ; UB: poke
     lda  $A70E                  ; $2305: AD 0E A7
     sta  $A702                  ; $2308: 8D 02 A7
@@ -3673,116 +3673,116 @@ loc_230E:
 say:
     ; UB: sub say
     ; UB: st_ok = ...
-    lda  $C026                  ; $2316: AD 26 C0
+    lda  $C024                  ; $2316: AD 24 C0
     sta  $02                    ; $2319: 85 02
-    lda  $C027                  ; $231B: AD 27 C0
+    lda  $C025                  ; $231B: AD 25 C0
     sta  $03                    ; $231E: 85 03
     lda  #$00                   ; $2320: A9 00
     sta  $02                    ; $2322: 85 02
     lda  $02                    ; $2324: A5 02
-    sta  $C026                  ; $2326: 8D 26 C0
+    sta  $C024                  ; $2326: 8D 24 C0
     lda  $03                    ; $2329: A5 03
-    sta  $C027                  ; $232B: 8D 27 C0
+    sta  $C025                  ; $232B: 8D 25 C0
     ; UB: msg = ...
-    lda  $C036                  ; $232E: AD 36 C0
+    lda  $C034                  ; $232E: AD 34 C0
     sta  $02                    ; $2331: 85 02
-    lda  $C037                  ; $2333: AD 37 C0
+    lda  $C035                  ; $2333: AD 35 C0
     sta  $03                    ; $2336: 85 03
     lda  $1C                    ; $2338: A5 1C
     sta  $02                    ; $233A: 85 02
     lda  $02                    ; $233C: A5 02
-    sta  $C036                  ; $233E: 8D 36 C0
+    sta  $C034                  ; $233E: 8D 34 C0
     lda  $03                    ; $2341: A5 03
-    sta  $C037                  ; $2343: 8D 37 C0
+    sta  $C035                  ; $2343: 8D 35 C0
     ; UB: msgshow = ...
-    lda  $C028                  ; $2346: AD 28 C0
+    lda  $C026                  ; $2346: AD 26 C0
     sta  $02                    ; $2349: 85 02
-    lda  $C029                  ; $234B: AD 29 C0
+    lda  $C027                  ; $234B: AD 27 C0
     sta  $03                    ; $234E: 85 03
     lda  #$00                   ; $2350: A9 00
     sta  $02                    ; $2352: 85 02
     lda  $02                    ; $2354: A5 02
-    sta  $C028                  ; $2356: 8D 28 C0
+    sta  $C026                  ; $2356: 8D 26 C0
     lda  $03                    ; $2359: A5 03
-    sta  $C029                  ; $235B: 8D 29 C0
+    sta  $C027                  ; $235B: 8D 27 C0
     ; UB: errnm = ...
-    lda  $C014                  ; $235E: AD 14 C0
+    lda  $C012                  ; $235E: AD 12 C0
     sta  $02                    ; $2361: 85 02
-    lda  $C015                  ; $2363: AD 15 C0
+    lda  $C013                  ; $2363: AD 13 C0
     sta  $03                    ; $2366: 85 03
     lda  #$00                   ; $2368: A9 00
     sta  $02                    ; $236A: 85 02
     lda  $02                    ; $236C: A5 02
-    sta  $C014                  ; $236E: 8D 14 C0
+    sta  $C012                  ; $236E: 8D 12 C0
     lda  $03                    ; $2371: A5 03
-    sta  $C015                  ; $2373: 8D 15 C0
+    sta  $C013                  ; $2373: 8D 13 C0
     rts                         ; $2376: 60
 say_num:
     ; UB: sub say_num
     ; UB: st_ok = ...
-    lda  $C026                  ; $2377: AD 26 C0
+    lda  $C024                  ; $2377: AD 24 C0
     sta  $02                    ; $237A: 85 02
-    lda  $C027                  ; $237C: AD 27 C0
+    lda  $C025                  ; $237C: AD 25 C0
     sta  $03                    ; $237F: 85 03
     lda  #$00                   ; $2381: A9 00
     sta  $02                    ; $2383: 85 02
     lda  $02                    ; $2385: A5 02
-    sta  $C026                  ; $2387: 8D 26 C0
+    sta  $C024                  ; $2387: 8D 24 C0
     lda  $03                    ; $238A: A5 03
-    sta  $C027                  ; $238C: 8D 27 C0
+    sta  $C025                  ; $238C: 8D 25 C0
     ; UB: msg = ...
-    lda  $C036                  ; $238F: AD 36 C0
+    lda  $C034                  ; $238F: AD 34 C0
     sta  $02                    ; $2392: 85 02
-    lda  $C037                  ; $2394: AD 37 C0
+    lda  $C035                  ; $2394: AD 35 C0
     sta  $03                    ; $2397: 85 03
     lda  $1C                    ; $2399: A5 1C
     sta  $02                    ; $239B: 85 02
     lda  $02                    ; $239D: A5 02
-    sta  $C036                  ; $239F: 8D 36 C0
+    sta  $C034                  ; $239F: 8D 34 C0
     lda  $03                    ; $23A2: A5 03
-    sta  $C037                  ; $23A4: 8D 37 C0
+    sta  $C035                  ; $23A4: 8D 35 C0
     ; UB: msgshow = ...
-    lda  $C028                  ; $23A7: AD 28 C0
+    lda  $C026                  ; $23A7: AD 26 C0
     sta  $02                    ; $23AA: 85 02
-    lda  $C029                  ; $23AC: AD 29 C0
+    lda  $C027                  ; $23AC: AD 27 C0
     sta  $03                    ; $23AF: 85 03
     lda  #$01                   ; $23B1: A9 01
     sta  $02                    ; $23B3: 85 02
     lda  $02                    ; $23B5: A5 02
-    sta  $C028                  ; $23B7: 8D 28 C0
+    sta  $C026                  ; $23B7: 8D 26 C0
     lda  $03                    ; $23BA: A5 03
-    sta  $C029                  ; $23BC: 8D 29 C0
+    sta  $C027                  ; $23BC: 8D 27 C0
     ; UB: msgnum = ...
-    lda  $C016                  ; $23BF: AD 16 C0
+    lda  $C014                  ; $23BF: AD 14 C0
     sta  $02                    ; $23C2: 85 02
-    lda  $C017                  ; $23C4: AD 17 C0
+    lda  $C015                  ; $23C4: AD 15 C0
     sta  $03                    ; $23C7: 85 03
     lda  $1E                    ; $23C9: A5 1E
     sta  $02                    ; $23CB: 85 02
     lda  $1F                    ; $23CD: A5 1F
     sta  $03                    ; $23CF: 85 03
     lda  $02                    ; $23D1: A5 02
-    sta  $C016                  ; $23D3: 8D 16 C0
+    sta  $C014                  ; $23D3: 8D 14 C0
     lda  $03                    ; $23D6: A5 03
-    sta  $C017                  ; $23D8: 8D 17 C0
+    sta  $C015                  ; $23D8: 8D 15 C0
     ; UB: errnm = ...
-    lda  $C014                  ; $23DB: AD 14 C0
+    lda  $C012                  ; $23DB: AD 12 C0
     sta  $02                    ; $23DE: 85 02
-    lda  $C015                  ; $23E0: AD 15 C0
+    lda  $C013                  ; $23E0: AD 13 C0
     sta  $03                    ; $23E3: 85 03
     lda  #$00                   ; $23E5: A9 00
     sta  $02                    ; $23E7: 85 02
     lda  $02                    ; $23E9: A5 02
-    sta  $C014                  ; $23EB: 8D 14 C0
+    sta  $C012                  ; $23EB: 8D 12 C0
     lda  $03                    ; $23EE: A5 03
-    sta  $C015                  ; $23F0: 8D 15 C0
+    sta  $C013                  ; $23F0: 8D 13 C0
     rts                         ; $23F3: 60
 commit:
     ; UB: sub commit
     ; UB: if
-    lda  $C01C                  ; $23F4: AD 1C C0
+    lda  $C01A                  ; $23F4: AD 1A C0
     sta  $02                    ; $23F7: 85 02
-    lda  $C01D                  ; $23F9: AD 1D C0
+    lda  $C01B                  ; $23F9: AD 1B C0
     sta  $03                    ; $23FC: 85 03
     lda  $02                    ; $23FE: A5 02
     cmp  #$01                   ; $2400: C9 01
@@ -3810,16 +3810,16 @@ loc_2407:
     lda  cy                     ; $242D: A5 2A
     jsr  loc_880C               ; $242F: 20 0C 88
     ; UB: dirty = ...
-    lda  $C01C                  ; $2432: AD 1C C0
+    lda  $C01A                  ; $2432: AD 1A C0
     sta  $02                    ; $2435: 85 02
-    lda  $C01D                  ; $2437: AD 1D C0
+    lda  $C01B                  ; $2437: AD 1B C0
     sta  $03                    ; $243A: 85 03
     lda  #$00                   ; $243C: A9 00
     sta  $02                    ; $243E: 85 02
     lda  $02                    ; $2440: A5 02
-    sta  $C01C                  ; $2442: 8D 1C C0
+    sta  $C01A                  ; $2442: 8D 1A C0
     lda  $03                    ; $2445: A5 03
-    sta  $C01D                  ; $2447: 8D 1D C0
+    sta  $C01B                  ; $2447: 8D 1B C0
 loc_244A:
     rts                         ; $244A: 60
 get_line:
@@ -3944,27 +3944,27 @@ loc_24FE:
 u_group:
     ; UB: sub u_group
     ; UB: ugrp = ...
-    lda  $C012                  ; $2505: AD 12 C0
+    lda  $C010                  ; $2505: AD 10 C0
     sta  $02                    ; $2508: 85 02
-    lda  $C013                  ; $250A: AD 13 C0
+    lda  $C011                  ; $250A: AD 11 C0
     sta  $03                    ; $250D: 85 03
     lda  #$01                   ; $250F: A9 01
     sta  $02                    ; $2511: 85 02
     lda  $02                    ; $2513: A5 02
-    sta  $C012                  ; $2515: 8D 12 C0
+    sta  $C010                  ; $2515: 8D 10 C0
     lda  $03                    ; $2518: A5 03
-    sta  $C013                  ; $251A: 8D 13 C0
+    sta  $C011                  ; $251A: 8D 11 C0
     ; UB: modified = ...
-    lda  $C03A                  ; $251D: AD 3A C0
+    lda  $C038                  ; $251D: AD 38 C0
     sta  $02                    ; $2520: 85 02
-    lda  $C03B                  ; $2522: AD 3B C0
+    lda  $C039                  ; $2522: AD 39 C0
     sta  $03                    ; $2525: 85 03
     lda  #$01                   ; $2527: A9 01
     sta  $02                    ; $2529: 85 02
     lda  $02                    ; $252B: A5 02
-    sta  $C03A                  ; $252D: 8D 3A C0
+    sta  $C038                  ; $252D: 8D 38 C0
     lda  $03                    ; $2530: A5 03
-    sta  $C03B                  ; $2532: 8D 3B C0
+    sta  $C039                  ; $2532: 8D 39 C0
     rts                         ; $2535: 60
 u_rec:
     ; UB: sub u_rec
@@ -3981,31 +3981,31 @@ u_rec:
     lda  $51                    ; $2548: A5 51
     sta  $A77E                  ; $254A: 8D 7E A7
     ; UB: poke
-    lda  $C012                  ; $254D: AD 12 C0
+    lda  $C010                  ; $254D: AD 10 C0
     sta  $02                    ; $2550: 85 02
-    lda  $C013                  ; $2552: AD 13 C0
+    lda  $C011                  ; $2552: AD 11 C0
     sta  $03                    ; $2555: 85 03
     lda  $02                    ; $2557: A5 02
     sta  $A77F                  ; $2559: 8D 7F A7
     lda  $02                    ; $255C: A5 02
-    sta  $C012                  ; $255E: 8D 12 C0
+    sta  $C010                  ; $255E: 8D 10 C0
     lda  $03                    ; $2561: A5 03
-    sta  $C013                  ; $2563: 8D 13 C0
+    sta  $C011                  ; $2563: 8D 11 C0
     ; UB: ugrp = ...
-    lda  $C012                  ; $2566: AD 12 C0
+    lda  $C010                  ; $2566: AD 10 C0
     sta  $02                    ; $2569: 85 02
-    lda  $C013                  ; $256B: AD 13 C0
+    lda  $C011                  ; $256B: AD 11 C0
     sta  $03                    ; $256E: 85 03
     lda  #$00                   ; $2570: A9 00
     sta  $02                    ; $2572: 85 02
     lda  $02                    ; $2574: A5 02
-    sta  $C012                  ; $2576: 8D 12 C0
+    sta  $C010                  ; $2576: 8D 10 C0
     lda  $03                    ; $2579: A5 03
-    sta  $C013                  ; $257B: 8D 13 C0
+    sta  $C011                  ; $257B: 8D 11 C0
     ; UB: w2 = ...
-    lda  $C05C                  ; $257E: AD 5C C0
+    lda  $C05A                  ; $257E: AD 5A C0
     sta  $02                    ; $2581: 85 02
-    lda  $C05D                  ; $2583: AD 5D C0
+    lda  $C05B                  ; $2583: AD 5B C0
     sta  $03                    ; $2586: 85 03
     lda  $C07A                  ; $2588: AD 7A C0
     sta  $04                    ; $258B: 85 04
@@ -4044,9 +4044,9 @@ loc_25B7:
     adc  #$80                   ; $25C7: 69 80
     sta  $05                    ; $25C9: 85 05
     lda  $02                    ; $25CB: A5 02
-    sta  $C05C                  ; $25CD: 8D 5C C0
+    sta  $C05A                  ; $25CD: 8D 5A C0
     lda  $03                    ; $25D0: A5 03
-    sta  $C05D                  ; $25D2: 8D 5D C0
+    sta  $C05B                  ; $25D2: 8D 5B C0
     lda  $04                    ; $25D5: A5 04
     sta  $C07A                  ; $25D7: 8D 7A C0
     lda  $05                    ; $25DA: A5 05
@@ -4077,22 +4077,22 @@ loc_25B7:
     lda  $03                    ; $2616: A5 03
     sta  $C07B                  ; $2618: 8D 7B C0
     ; UB: inc
-    lda  $C05C                  ; $261B: AD 5C C0
+    lda  $C05A                  ; $261B: AD 5A C0
     sta  $02                    ; $261E: 85 02
-    lda  $C05D                  ; $2620: AD 5D C0
+    lda  $C05B                  ; $2620: AD 5B C0
     sta  $03                    ; $2623: 85 03
     inc  $02                    ; $2625: E6 02
     bne  loc_262B               ; $2627: D0 02
     inc  $03                    ; $2629: E6 03
 loc_262B:
     lda  $02                    ; $262B: A5 02
-    sta  $C05C                  ; $262D: 8D 5C C0
+    sta  $C05A                  ; $262D: 8D 5A C0
     lda  $03                    ; $2630: A5 03
-    sta  $C05D                  ; $2632: 8D 5D C0
+    sta  $C05B                  ; $2632: 8D 5B C0
     ; UB: if
-    lda  $C05C                  ; $2635: AD 5C C0
+    lda  $C05A                  ; $2635: AD 5A C0
     sta  $02                    ; $2638: 85 02
-    lda  $C05D                  ; $263A: AD 5D C0
+    lda  $C05B                  ; $263A: AD 5B C0
     sta  $03                    ; $263D: 85 03
     lda  $02                    ; $263F: A5 02
     sta  $50                    ; $2641: 85 50
@@ -4113,23 +4113,23 @@ loc_262B:
     jmp  loc_267D               ; $265E: 4C 7D 26
 loc_2661:
     ; UB: uidx = ...
-    lda  $C05C                  ; $2661: AD 5C C0
+    lda  $C05A                  ; $2661: AD 5A C0
     sta  $02                    ; $2664: 85 02
-    lda  $C05D                  ; $2666: AD 5D C0
+    lda  $C05B                  ; $2666: AD 5B C0
     sta  $03                    ; $2669: 85 03
     lda  #$00                   ; $266B: A9 00
     sta  $02                    ; $266D: 85 02
     lda  #$00                   ; $266F: A9 00
     sta  $03                    ; $2671: 85 03
     lda  $02                    ; $2673: A5 02
-    sta  $C05C                  ; $2675: 8D 5C C0
+    sta  $C05A                  ; $2675: 8D 5A C0
     lda  $03                    ; $2678: A5 03
-    sta  $C05D                  ; $267A: 8D 5D C0
+    sta  $C05B                  ; $267A: 8D 5B C0
 loc_267D:
     ; UB: if
-    lda  $C04A                  ; $267D: AD 4A C0
+    lda  $C048                  ; $267D: AD 48 C0
     sta  $02                    ; $2680: 85 02
-    lda  $C04B                  ; $2682: AD 4B C0
+    lda  $C049                  ; $2682: AD 49 C0
     sta  $03                    ; $2685: 85 03
     lda  $02                    ; $2687: A5 02
     sta  $50                    ; $2689: 85 50
@@ -4151,18 +4151,18 @@ loc_267D:
     jmp  loc_26C5               ; $26A8: 4C C5 26
 loc_26AB:
     ; UB: inc
-    lda  $C04A                  ; $26AB: AD 4A C0
+    lda  $C048                  ; $26AB: AD 48 C0
     sta  $02                    ; $26AE: 85 02
-    lda  $C04B                  ; $26B0: AD 4B C0
+    lda  $C049                  ; $26B0: AD 49 C0
     sta  $03                    ; $26B3: 85 03
     inc  $02                    ; $26B5: E6 02
     bne  loc_26BB               ; $26B7: D0 02
     inc  $03                    ; $26B9: E6 03
 loc_26BB:
     lda  $02                    ; $26BB: A5 02
-    sta  $C04A                  ; $26BD: 8D 4A C0
+    sta  $C048                  ; $26BD: 8D 48 C0
     lda  $03                    ; $26C0: A5 03
-    sta  $C04B                  ; $26C2: 8D 4B C0
+    sta  $C049                  ; $26C2: 8D 49 C0
 loc_26C5:
     rts                         ; $26C5: 60
 u_line:
@@ -4213,9 +4213,9 @@ u_del:
 touch:
     ; UB: sub touch
     ; UB: if
-    lda  $C01C                  ; $270C: AD 1C C0
+    lda  $C01A                  ; $270C: AD 1A C0
     sta  $02                    ; $270F: 85 02
-    lda  $C01D                  ; $2711: AD 1D C0
+    lda  $C01B                  ; $2711: AD 1B C0
     sta  $03                    ; $2714: 85 03
     lda  $02                    ; $2716: A5 02
     beq  loc_271D               ; $2718: F0 03
@@ -4234,37 +4234,37 @@ loc_271D:
     sta  $1D                    ; $2730: 85 1D
     jsr  u_line                 ; $2732: 20 C6 26
     ; UB: dirty = ...
-    lda  $C01C                  ; $2735: AD 1C C0
+    lda  $C01A                  ; $2735: AD 1A C0
     sta  $02                    ; $2738: 85 02
-    lda  $C01D                  ; $273A: AD 1D C0
+    lda  $C01B                  ; $273A: AD 1B C0
     sta  $03                    ; $273D: 85 03
     lda  #$01                   ; $273F: A9 01
     sta  $02                    ; $2741: 85 02
     lda  $02                    ; $2743: A5 02
-    sta  $C01C                  ; $2745: 8D 1C C0
+    sta  $C01A                  ; $2745: 8D 1A C0
     lda  $03                    ; $2748: A5 03
-    sta  $C01D                  ; $274A: 8D 1D C0
+    sta  $C01B                  ; $274A: 8D 1B C0
 loc_274D:
     ; UB: if
-    lda  $C03A                  ; $274D: AD 3A C0
+    lda  $C038                  ; $274D: AD 38 C0
     sta  $02                    ; $2750: 85 02
-    lda  $C03B                  ; $2752: AD 3B C0
+    lda  $C039                  ; $2752: AD 39 C0
     sta  $03                    ; $2755: 85 03
     lda  $02                    ; $2757: A5 02
     beq  loc_275E               ; $2759: F0 03
     jmp  loc_2779               ; $275B: 4C 79 27
 loc_275E:
     ; UB: modified = ...
-    lda  $C03A                  ; $275E: AD 3A C0
+    lda  $C038                  ; $275E: AD 38 C0
     sta  $02                    ; $2761: 85 02
-    lda  $C03B                  ; $2763: AD 3B C0
+    lda  $C039                  ; $2763: AD 39 C0
     sta  $03                    ; $2766: 85 03
     lda  #$01                   ; $2768: A9 01
     sta  $02                    ; $276A: 85 02
     lda  $02                    ; $276C: A5 02
-    sta  $C03A                  ; $276E: 8D 3A C0
+    sta  $C038                  ; $276E: 8D 38 C0
     lda  $03                    ; $2771: A5 03
-    sta  $C03B                  ; $2773: 8D 3B C0
+    sta  $C039                  ; $2773: 8D 39 C0
     ; UB: call draw_bar
     jsr  draw_bar               ; $2776: 20 E7 1B
 loc_2779:
@@ -4274,9 +4274,9 @@ undo:
     ; UB: call commit
     jsr  commit                 ; $277A: 20 F4 23
     ; UB: if
-    lda  $C04A                  ; $277D: AD 4A C0
+    lda  $C048                  ; $277D: AD 48 C0
     sta  $02                    ; $2780: 85 02
-    lda  $C04B                  ; $2782: AD 4B C0
+    lda  $C049                  ; $2782: AD 49 C0
     sta  $03                    ; $2785: 85 03
     lda  $02                    ; $2787: A5 02
     cmp  #$00                   ; $2789: C9 00
@@ -4310,9 +4310,9 @@ loc_279E:
 loc_27BA:
     ; UB: loop
     ; UB: if
-    lda  $C04A                  ; $27BA: AD 4A C0
+    lda  $C048                  ; $27BA: AD 48 C0
     sta  $02                    ; $27BD: 85 02
-    lda  $C04B                  ; $27BF: AD 4B C0
+    lda  $C049                  ; $27BF: AD 49 C0
     sta  $03                    ; $27C2: 85 03
     lda  $02                    ; $27C4: A5 02
     cmp  #$00                   ; $27C6: C9 00
@@ -4327,9 +4327,9 @@ loc_27D3:
     jmp  loc_2957               ; $27D3: 4C 57 29
 loc_27D6:
     ; UB: if
-    lda  $C05C                  ; $27D6: AD 5C C0
+    lda  $C05A                  ; $27D6: AD 5A C0
     sta  $02                    ; $27D9: 85 02
-    lda  $C05D                  ; $27DB: AD 5D C0
+    lda  $C05B                  ; $27DB: AD 5B C0
     sta  $03                    ; $27DE: 85 03
     lda  $02                    ; $27E0: A5 02
     cmp  #$00                   ; $27E2: C9 00
@@ -4341,23 +4341,23 @@ loc_27EA:
     jmp  loc_280B               ; $27EC: 4C 0B 28
 loc_27EF:
     ; UB: uidx = ...
-    lda  $C05C                  ; $27EF: AD 5C C0
+    lda  $C05A                  ; $27EF: AD 5A C0
     sta  $02                    ; $27F2: 85 02
-    lda  $C05D                  ; $27F4: AD 5D C0
+    lda  $C05B                  ; $27F4: AD 5B C0
     sta  $03                    ; $27F7: 85 03
     lda  #$86                   ; $27F9: A9 86
     sta  $02                    ; $27FB: 85 02
     lda  #$01                   ; $27FD: A9 01
     sta  $03                    ; $27FF: 85 03
     lda  $02                    ; $2801: A5 02
-    sta  $C05C                  ; $2803: 8D 5C C0
+    sta  $C05A                  ; $2803: 8D 5A C0
     lda  $03                    ; $2806: A5 03
-    sta  $C05D                  ; $2808: 8D 5D C0
+    sta  $C05B                  ; $2808: 8D 5B C0
 loc_280B:
     ; UB: dec
-    lda  $C05C                  ; $280B: AD 5C C0
+    lda  $C05A                  ; $280B: AD 5A C0
     sta  $02                    ; $280E: 85 02
-    lda  $C05D                  ; $2810: AD 5D C0
+    lda  $C05B                  ; $2810: AD 5B C0
     sta  $03                    ; $2813: 85 03
     lda  $02                    ; $2815: A5 02
     bne  loc_281B               ; $2817: D0 02
@@ -4365,13 +4365,13 @@ loc_280B:
 loc_281B:
     dec  $02                    ; $281B: C6 02
     lda  $02                    ; $281D: A5 02
-    sta  $C05C                  ; $281F: 8D 5C C0
+    sta  $C05A                  ; $281F: 8D 5A C0
     lda  $03                    ; $2822: A5 03
-    sta  $C05D                  ; $2824: 8D 5D C0
+    sta  $C05B                  ; $2824: 8D 5B C0
     ; UB: dec
-    lda  $C04A                  ; $2827: AD 4A C0
+    lda  $C048                  ; $2827: AD 48 C0
     sta  $02                    ; $282A: 85 02
-    lda  $C04B                  ; $282C: AD 4B C0
+    lda  $C049                  ; $282C: AD 49 C0
     sta  $03                    ; $282F: 85 03
     lda  $02                    ; $2831: A5 02
     bne  loc_2837               ; $2833: D0 02
@@ -4379,13 +4379,13 @@ loc_281B:
 loc_2837:
     dec  $02                    ; $2837: C6 02
     lda  $02                    ; $2839: A5 02
-    sta  $C04A                  ; $283B: 8D 4A C0
+    sta  $C048                  ; $283B: 8D 48 C0
     lda  $03                    ; $283E: A5 03
-    sta  $C04B                  ; $2840: 8D 4B C0
+    sta  $C049                  ; $2840: 8D 49 C0
     ; UB: w2 = ...
-    lda  $C05C                  ; $2843: AD 5C C0
+    lda  $C05A                  ; $2843: AD 5A C0
     sta  $02                    ; $2846: 85 02
-    lda  $C05D                  ; $2848: AD 5D C0
+    lda  $C05B                  ; $2848: AD 5B C0
     sta  $03                    ; $284B: 85 03
     lda  $C07A                  ; $284D: AD 7A C0
     sta  $04                    ; $2850: 85 04
@@ -4424,9 +4424,9 @@ loc_287C:
     adc  #$80                   ; $288C: 69 80
     sta  $05                    ; $288E: 85 05
     lda  $02                    ; $2890: A5 02
-    sta  $C05C                  ; $2892: 8D 5C C0
+    sta  $C05A                  ; $2892: 8D 5A C0
     lda  $03                    ; $2895: A5 03
-    sta  $C05D                  ; $2897: 8D 5D C0
+    sta  $C05B                  ; $2897: 8D 5B C0
     lda  $04                    ; $289A: A5 04
     sta  $C07A                  ; $289C: 8D 7A C0
     lda  $05                    ; $289F: A5 05
@@ -4527,16 +4527,16 @@ loc_2954:
     jmp  loc_27BA               ; $2954: 4C BA 27
 loc_2957:
     ; UB: modified = ...
-    lda  $C03A                  ; $2957: AD 3A C0
+    lda  $C038                  ; $2957: AD 38 C0
     sta  $02                    ; $295A: 85 02
-    lda  $C03B                  ; $295C: AD 3B C0
+    lda  $C039                  ; $295C: AD 39 C0
     sta  $03                    ; $295F: 85 03
     lda  #$01                   ; $2961: A9 01
     sta  $02                    ; $2963: 85 02
     lda  $02                    ; $2965: A5 02
-    sta  $C03A                  ; $2967: 8D 3A C0
+    sta  $C038                  ; $2967: 8D 38 C0
     lda  $03                    ; $296A: A5 03
-    sta  $C03B                  ; $296C: 8D 3B C0
+    sta  $C039                  ; $296C: 8D 39 C0
     ; UB: call sel_clear
     jsr  sel_clear              ; $296F: 20 10 30
     ; UB: call goto_line
@@ -4603,9 +4603,9 @@ loc_29C1:
     sta  $02                    ; $29E0: 85 02
     lda  $C079                  ; $29E2: AD 79 C0
     sta  $03                    ; $29E5: 85 03
-    lda  $C066                  ; $29E7: AD 66 C0
+    lda  $C064                  ; $29E7: AD 64 C0
     sta  $04                    ; $29EA: 85 04
-    lda  $C067                  ; $29EC: AD 67 C0
+    lda  $C065                  ; $29EC: AD 65 C0
     sta  $05                    ; $29EF: 85 05
     lda  $02                    ; $29F1: A5 02
     sta  $50                    ; $29F3: 85 50
@@ -4679,9 +4679,9 @@ loc_2A6E:
     sta  $02                    ; $2A71: 85 02
     lda  $C079                  ; $2A73: AD 79 C0
     sta  $03                    ; $2A76: 85 03
-    lda  $C066                  ; $2A78: AD 66 C0
+    lda  $C064                  ; $2A78: AD 64 C0
     sta  $04                    ; $2A7B: 85 04
-    lda  $C067                  ; $2A7D: AD 67 C0
+    lda  $C065                  ; $2A7D: AD 65 C0
     sta  $05                    ; $2A80: 85 05
     sec                         ; $2A82: 38
     lda  $02                    ; $2A83: A5 02
@@ -4695,33 +4695,33 @@ loc_2A6E:
     lda  $03                    ; $2A94: A5 03
     sta  $C079                  ; $2A96: 8D 79 C0
     lda  $04                    ; $2A99: A5 04
-    sta  $C066                  ; $2A9B: 8D 66 C0
+    sta  $C064                  ; $2A9B: 8D 64 C0
     lda  $05                    ; $2A9E: A5 05
-    sta  $C067                  ; $2AA0: 8D 67 C0
+    sta  $C065                  ; $2AA0: 8D 65 C0
     jmp  loc_2AC2               ; $2AA3: 4C C2 2A
 loc_2AA6:
     ; UB: vtop = ...
-    lda  $C066                  ; $2AA6: AD 66 C0
+    lda  $C064                  ; $2AA6: AD 64 C0
     sta  $02                    ; $2AA9: 85 02
-    lda  $C067                  ; $2AAB: AD 67 C0
+    lda  $C065                  ; $2AAB: AD 65 C0
     sta  $03                    ; $2AAE: 85 03
     lda  #$00                   ; $2AB0: A9 00
     sta  $02                    ; $2AB2: 85 02
     lda  #$00                   ; $2AB4: A9 00
     sta  $03                    ; $2AB6: 85 03
     lda  $02                    ; $2AB8: A5 02
-    sta  $C066                  ; $2ABA: 8D 66 C0
+    sta  $C064                  ; $2ABA: 8D 64 C0
     lda  $03                    ; $2ABD: A5 03
-    sta  $C067                  ; $2ABF: 8D 67 C0
+    sta  $C065                  ; $2ABF: 8D 65 C0
 loc_2AC2:
     ; UB: cy = ...
     lda  $C078                  ; $2AC2: AD 78 C0
     sta  $02                    ; $2AC5: 85 02
     lda  $C079                  ; $2AC7: AD 79 C0
     sta  $03                    ; $2ACA: 85 03
-    lda  $C066                  ; $2ACC: AD 66 C0
+    lda  $C064                  ; $2ACC: AD 64 C0
     sta  $04                    ; $2ACF: 85 04
-    lda  $C067                  ; $2AD1: AD 67 C0
+    lda  $C065                  ; $2AD1: AD 65 C0
     sta  $05                    ; $2AD4: 85 05
     lda  $02                    ; $2AD6: A5 02
     sta  $50                    ; $2AD8: 85 50
@@ -4736,9 +4736,9 @@ loc_2AC2:
     lda  $03                    ; $2AEA: A5 03
     sta  $C079                  ; $2AEC: 8D 79 C0
     lda  $04                    ; $2AEF: A5 04
-    sta  $C066                  ; $2AF1: 8D 66 C0
+    sta  $C064                  ; $2AF1: 8D 64 C0
     lda  $05                    ; $2AF4: A5 05
-    sta  $C067                  ; $2AF6: 8D 67 C0
+    sta  $C065                  ; $2AF6: 8D 65 C0
     ; UB: call fix_hscroll
     jsr  fix_hscroll            ; $2AF9: 20 C1 1A
     ; UB: call sel_update
@@ -4751,18 +4751,18 @@ loc_2AC2:
 fresh_lines:
     ; UB: sub fresh_lines
     ; UB: vtop = ...
-    lda  $C066                  ; $2B07: AD 66 C0
+    lda  $C064                  ; $2B07: AD 64 C0
     sta  $02                    ; $2B0A: 85 02
-    lda  $C067                  ; $2B0C: AD 67 C0
+    lda  $C065                  ; $2B0C: AD 65 C0
     sta  $03                    ; $2B0F: 85 03
     lda  #$00                   ; $2B11: A9 00
     sta  $02                    ; $2B13: 85 02
     lda  #$00                   ; $2B15: A9 00
     sta  $03                    ; $2B17: 85 03
     lda  $02                    ; $2B19: A5 02
-    sta  $C066                  ; $2B1B: 8D 66 C0
+    sta  $C064                  ; $2B1B: 8D 64 C0
     lda  $03                    ; $2B1E: A5 03
-    sta  $C067                  ; $2B20: 8D 67 C0
+    sta  $C065                  ; $2B20: 8D 65 C0
     ; UB: cur = ...
     lda  $C078                  ; $2B23: AD 78 C0
     sta  $02                    ; $2B26: 85 02
@@ -4783,53 +4783,53 @@ fresh_lines:
     lda  #$00                   ; $2B43: A9 00
     sta  cx                     ; $2B45: 85 2C
     ; UB: hs = ...
-    lda  $C046                  ; $2B47: AD 46 C0
+    lda  $C044                  ; $2B47: AD 44 C0
     sta  $02                    ; $2B4A: 85 02
-    lda  $C047                  ; $2B4C: AD 47 C0
+    lda  $C045                  ; $2B4C: AD 45 C0
     sta  $03                    ; $2B4F: 85 03
     lda  #$00                   ; $2B51: A9 00
     sta  $02                    ; $2B53: 85 02
     lda  $02                    ; $2B55: A5 02
-    sta  $C046                  ; $2B57: 8D 46 C0
+    sta  $C044                  ; $2B57: 8D 44 C0
     lda  $03                    ; $2B5A: A5 03
-    sta  $C047                  ; $2B5C: 8D 47 C0
+    sta  $C045                  ; $2B5C: 8D 45 C0
     ; UB: dirty = ...
-    lda  $C01C                  ; $2B5F: AD 1C C0
+    lda  $C01A                  ; $2B5F: AD 1A C0
     sta  $02                    ; $2B62: 85 02
-    lda  $C01D                  ; $2B64: AD 1D C0
+    lda  $C01B                  ; $2B64: AD 1B C0
     sta  $03                    ; $2B67: 85 03
     lda  #$00                   ; $2B69: A9 00
     sta  $02                    ; $2B6B: 85 02
     lda  $02                    ; $2B6D: A5 02
-    sta  $C01C                  ; $2B6F: 8D 1C C0
+    sta  $C01A                  ; $2B6F: 8D 1A C0
     lda  $03                    ; $2B72: A5 03
-    sta  $C01D                  ; $2B74: 8D 1D C0
+    sta  $C01B                  ; $2B74: 8D 1B C0
     ; UB: ucnt = ...
-    lda  $C04A                  ; $2B77: AD 4A C0
+    lda  $C048                  ; $2B77: AD 48 C0
     sta  $02                    ; $2B7A: 85 02
-    lda  $C04B                  ; $2B7C: AD 4B C0
+    lda  $C049                  ; $2B7C: AD 49 C0
     sta  $03                    ; $2B7F: 85 03
     lda  #$00                   ; $2B81: A9 00
     sta  $02                    ; $2B83: 85 02
     lda  #$00                   ; $2B85: A9 00
     sta  $03                    ; $2B87: 85 03
     lda  $02                    ; $2B89: A5 02
-    sta  $C04A                  ; $2B8B: 8D 4A C0
+    sta  $C048                  ; $2B8B: 8D 48 C0
     lda  $03                    ; $2B8E: A5 03
-    sta  $C04B                  ; $2B90: 8D 4B C0
+    sta  $C049                  ; $2B90: 8D 49 C0
     ; UB: uidx = ...
-    lda  $C05C                  ; $2B93: AD 5C C0
+    lda  $C05A                  ; $2B93: AD 5A C0
     sta  $02                    ; $2B96: 85 02
-    lda  $C05D                  ; $2B98: AD 5D C0
+    lda  $C05B                  ; $2B98: AD 5B C0
     sta  $03                    ; $2B9B: 85 03
     lda  #$00                   ; $2B9D: A9 00
     sta  $02                    ; $2B9F: 85 02
     lda  #$00                   ; $2BA1: A9 00
     sta  $03                    ; $2BA3: 85 03
     lda  $02                    ; $2BA5: A5 02
-    sta  $C05C                  ; $2BA7: 8D 5C C0
+    sta  $C05A                  ; $2BA7: 8D 5A C0
     lda  $03                    ; $2BAA: A5 03
-    sta  $C05D                  ; $2BAC: 8D 5D C0
+    sta  $C05B                  ; $2BAC: 8D 5B C0
     ; UB: call sel_clear
     jsr  sel_clear              ; $2BAF: 20 10 30
     ; UB: call redraw_from
@@ -4894,18 +4894,18 @@ loc_2C07:
     jmp  loc_2C41               ; $2C17: 4C 41 2C
 loc_2C1A:
     ; UB: inc
-    lda  $C066                  ; $2C1A: AD 66 C0
+    lda  $C064                  ; $2C1A: AD 64 C0
     sta  $02                    ; $2C1D: 85 02
-    lda  $C067                  ; $2C1F: AD 67 C0
+    lda  $C065                  ; $2C1F: AD 65 C0
     sta  $03                    ; $2C22: 85 03
     inc  $02                    ; $2C24: E6 02
     bne  loc_2C2A               ; $2C26: D0 02
     inc  $03                    ; $2C28: E6 03
 loc_2C2A:
     lda  $02                    ; $2C2A: A5 02
-    sta  $C066                  ; $2C2C: 8D 66 C0
+    sta  $C064                  ; $2C2C: 8D 64 C0
     lda  $03                    ; $2C2F: A5 03
-    sta  $C067                  ; $2C31: 8D 67 C0
+    sta  $C065                  ; $2C31: 8D 65 C0
     ; UB: call sel_update
     jsr  sel_update             ; $2C34: 20 93 30
     ; UB: call redraw_from
@@ -4965,9 +4965,9 @@ loc_2C7B:
     jmp  loc_2CB7               ; $2C8B: 4C B7 2C
 loc_2C8E:
     ; UB: dec
-    lda  $C066                  ; $2C8E: AD 66 C0
+    lda  $C064                  ; $2C8E: AD 64 C0
     sta  $02                    ; $2C91: 85 02
-    lda  $C067                  ; $2C93: AD 67 C0
+    lda  $C065                  ; $2C93: AD 65 C0
     sta  $03                    ; $2C96: 85 03
     lda  $02                    ; $2C98: A5 02
     bne  loc_2C9E               ; $2C9A: D0 02
@@ -4975,9 +4975,9 @@ loc_2C8E:
 loc_2C9E:
     dec  $02                    ; $2C9E: C6 02
     lda  $02                    ; $2CA0: A5 02
-    sta  $C066                  ; $2CA2: 8D 66 C0
+    sta  $C064                  ; $2CA2: 8D 64 C0
     lda  $03                    ; $2CA5: A5 03
-    sta  $C067                  ; $2CA7: 8D 67 C0
+    sta  $C065                  ; $2CA7: 8D 65 C0
     ; UB: call sel_update
     jsr  sel_update             ; $2CAA: 20 93 30
     ; UB: call redraw_from
@@ -5004,9 +5004,9 @@ cursor_x:
     ; UB: call fix_hscroll
     jsr  fix_hscroll            ; $2CC8: 20 C1 1A
     ; UB: if
-    lda  $C022                  ; $2CCB: AD 22 C0
+    lda  $C020                  ; $2CCB: AD 20 C0
     sta  $02                    ; $2CCE: 85 02
-    lda  $C023                  ; $2CD0: AD 23 C0
+    lda  $C021                  ; $2CD0: AD 21 C0
     sta  $03                    ; $2CD3: 85 03
     lda  $02                    ; $2CD5: A5 02
     cmp  #$01                   ; $2CD7: C9 01
@@ -5102,9 +5102,9 @@ loc_2D5F:
     sta  $C079                  ; $2D78: 8D 79 C0
 loc_2D7B:
     ; UB: vtop = ...
-    lda  $C066                  ; $2D7B: AD 66 C0
+    lda  $C064                  ; $2D7B: AD 64 C0
     sta  $02                    ; $2D7E: 85 02
-    lda  $C067                  ; $2D80: AD 67 C0
+    lda  $C065                  ; $2D80: AD 65 C0
     sta  $03                    ; $2D83: 85 03
     clc                         ; $2D85: 18
     lda  $02                    ; $2D86: A5 02
@@ -5114,17 +5114,17 @@ loc_2D7B:
     adc  #$00                   ; $2D8E: 69 00
     sta  $03                    ; $2D90: 85 03
     lda  $02                    ; $2D92: A5 02
-    sta  $C066                  ; $2D94: 8D 66 C0
+    sta  $C064                  ; $2D94: 8D 64 C0
     lda  $03                    ; $2D97: A5 03
-    sta  $C067                  ; $2D99: 8D 67 C0
+    sta  $C065                  ; $2D99: 8D 65 C0
     ; UB: if
     lda  $C078                  ; $2D9C: AD 78 C0
     sta  $02                    ; $2D9F: 85 02
     lda  $C079                  ; $2DA1: AD 79 C0
     sta  $03                    ; $2DA4: 85 03
-    lda  $C066                  ; $2DA6: AD 66 C0
+    lda  $C064                  ; $2DA6: AD 64 C0
     sta  $04                    ; $2DA9: 85 04
-    lda  $C067                  ; $2DAB: AD 67 C0
+    lda  $C065                  ; $2DAB: AD 65 C0
     sta  $05                    ; $2DAE: 85 05
     lda  $04                    ; $2DB0: A5 04
     sta  $50                    ; $2DB2: 85 50
@@ -5150,9 +5150,9 @@ loc_2DD4:
     sta  $02                    ; $2DD7: 85 02
     lda  $C079                  ; $2DD9: AD 79 C0
     sta  $03                    ; $2DDC: 85 03
-    lda  $C066                  ; $2DDE: AD 66 C0
+    lda  $C064                  ; $2DDE: AD 64 C0
     sta  $04                    ; $2DE1: 85 04
-    lda  $C067                  ; $2DE3: AD 67 C0
+    lda  $C065                  ; $2DE3: AD 65 C0
     sta  $05                    ; $2DE6: 85 05
     lda  $02                    ; $2DE8: A5 02
     sta  $04                    ; $2DEA: 85 04
@@ -5163,9 +5163,9 @@ loc_2DD4:
     lda  $03                    ; $2DF5: A5 03
     sta  $C079                  ; $2DF7: 8D 79 C0
     lda  $04                    ; $2DFA: A5 04
-    sta  $C066                  ; $2DFC: 8D 66 C0
+    sta  $C064                  ; $2DFC: 8D 64 C0
     lda  $05                    ; $2DFF: A5 05
-    sta  $C067                  ; $2E01: 8D 67 C0
+    sta  $C065                  ; $2E01: 8D 65 C0
 loc_2E04:
     jmp  loc_2EDF               ; $2E04: 4C DF 2E
 loc_2E07:
@@ -5225,9 +5225,9 @@ loc_2E57:
     sta  $C079                  ; $2E70: 8D 79 C0
 loc_2E73:
     ; UB: if
-    lda  $C066                  ; $2E73: AD 66 C0
+    lda  $C064                  ; $2E73: AD 64 C0
     sta  $02                    ; $2E76: 85 02
-    lda  $C067                  ; $2E78: AD 67 C0
+    lda  $C065                  ; $2E78: AD 65 C0
     sta  $03                    ; $2E7B: 85 03
     lda  $02                    ; $2E7D: A5 02
     sta  $50                    ; $2E7F: 85 50
@@ -5248,9 +5248,9 @@ loc_2E73:
     jmp  loc_2EC3               ; $2E9C: 4C C3 2E
 loc_2E9F:
     ; UB: vtop = ...
-    lda  $C066                  ; $2E9F: AD 66 C0
+    lda  $C064                  ; $2E9F: AD 64 C0
     sta  $02                    ; $2EA2: 85 02
-    lda  $C067                  ; $2EA4: AD 67 C0
+    lda  $C065                  ; $2EA4: AD 65 C0
     sta  $03                    ; $2EA7: 85 03
     sec                         ; $2EA9: 38
     lda  $02                    ; $2EAA: A5 02
@@ -5260,33 +5260,33 @@ loc_2E9F:
     sbc  #$00                   ; $2EB2: E9 00
     sta  $03                    ; $2EB4: 85 03
     lda  $02                    ; $2EB6: A5 02
-    sta  $C066                  ; $2EB8: 8D 66 C0
+    sta  $C064                  ; $2EB8: 8D 64 C0
     lda  $03                    ; $2EBB: A5 03
-    sta  $C067                  ; $2EBD: 8D 67 C0
+    sta  $C065                  ; $2EBD: 8D 65 C0
     jmp  loc_2EDF               ; $2EC0: 4C DF 2E
 loc_2EC3:
     ; UB: vtop = ...
-    lda  $C066                  ; $2EC3: AD 66 C0
+    lda  $C064                  ; $2EC3: AD 64 C0
     sta  $02                    ; $2EC6: 85 02
-    lda  $C067                  ; $2EC8: AD 67 C0
+    lda  $C065                  ; $2EC8: AD 65 C0
     sta  $03                    ; $2ECB: 85 03
     lda  #$00                   ; $2ECD: A9 00
     sta  $02                    ; $2ECF: 85 02
     lda  #$00                   ; $2ED1: A9 00
     sta  $03                    ; $2ED3: 85 03
     lda  $02                    ; $2ED5: A5 02
-    sta  $C066                  ; $2ED7: 8D 66 C0
+    sta  $C064                  ; $2ED7: 8D 64 C0
     lda  $03                    ; $2EDA: A5 03
-    sta  $C067                  ; $2EDC: 8D 67 C0
+    sta  $C065                  ; $2EDC: 8D 65 C0
 loc_2EDF:
     ; UB: if
     lda  $C078                  ; $2EDF: AD 78 C0
     sta  $02                    ; $2EE2: 85 02
     lda  $C079                  ; $2EE4: AD 79 C0
     sta  $03                    ; $2EE7: 85 03
-    lda  $C066                  ; $2EE9: AD 66 C0
+    lda  $C064                  ; $2EE9: AD 64 C0
     sta  $04                    ; $2EEC: 85 04
-    lda  $C067                  ; $2EEE: AD 67 C0
+    lda  $C065                  ; $2EEE: AD 65 C0
     sta  $05                    ; $2EF1: 85 05
     lda  $02                    ; $2EF3: A5 02
     sta  $50                    ; $2EF5: 85 50
@@ -5312,9 +5312,9 @@ loc_2F17:
     sta  $02                    ; $2F1A: 85 02
     lda  $C079                  ; $2F1C: AD 79 C0
     sta  $03                    ; $2F1F: 85 03
-    lda  $C066                  ; $2F21: AD 66 C0
+    lda  $C064                  ; $2F21: AD 64 C0
     sta  $04                    ; $2F24: 85 04
-    lda  $C067                  ; $2F26: AD 67 C0
+    lda  $C065                  ; $2F26: AD 65 C0
     sta  $05                    ; $2F29: 85 05
     lda  $02                    ; $2F2B: A5 02
     sta  $04                    ; $2F2D: 85 04
@@ -5325,18 +5325,18 @@ loc_2F17:
     lda  $03                    ; $2F38: A5 03
     sta  $C079                  ; $2F3A: 8D 79 C0
     lda  $04                    ; $2F3D: A5 04
-    sta  $C066                  ; $2F3F: 8D 66 C0
+    sta  $C064                  ; $2F3F: 8D 64 C0
     lda  $05                    ; $2F42: A5 05
-    sta  $C067                  ; $2F44: 8D 67 C0
+    sta  $C065                  ; $2F44: 8D 65 C0
 loc_2F47:
     ; UB: if
     lda  $C078                  ; $2F47: AD 78 C0
     sta  $02                    ; $2F4A: 85 02
     lda  $C079                  ; $2F4C: AD 79 C0
     sta  $03                    ; $2F4F: 85 03
-    lda  $C066                  ; $2F51: AD 66 C0
+    lda  $C064                  ; $2F51: AD 64 C0
     sta  $04                    ; $2F54: 85 04
-    lda  $C067                  ; $2F56: AD 67 C0
+    lda  $C065                  ; $2F56: AD 65 C0
     sta  $05                    ; $2F59: 85 05
     lda  $02                    ; $2F5B: A5 02
     sta  $50                    ; $2F5D: 85 50
@@ -5368,9 +5368,9 @@ loc_2F88:
     sta  $02                    ; $2F8B: 85 02
     lda  $C079                  ; $2F8D: AD 79 C0
     sta  $03                    ; $2F90: 85 03
-    lda  $C066                  ; $2F92: AD 66 C0
+    lda  $C064                  ; $2F92: AD 64 C0
     sta  $04                    ; $2F95: 85 04
-    lda  $C067                  ; $2F97: AD 67 C0
+    lda  $C065                  ; $2F97: AD 65 C0
     sta  $05                    ; $2F9A: 85 05
     lda  $02                    ; $2F9C: A5 02
     sta  $04                    ; $2F9E: 85 04
@@ -5395,18 +5395,18 @@ loc_2FBA:
     lda  $03                    ; $2FBF: A5 03
     sta  $C079                  ; $2FC1: 8D 79 C0
     lda  $04                    ; $2FC4: A5 04
-    sta  $C066                  ; $2FC6: 8D 66 C0
+    sta  $C064                  ; $2FC6: 8D 64 C0
     lda  $05                    ; $2FC9: A5 05
-    sta  $C067                  ; $2FCB: 8D 67 C0
+    sta  $C065                  ; $2FCB: 8D 65 C0
 loc_2FCE:
     ; UB: cy = ...
     lda  $C078                  ; $2FCE: AD 78 C0
     sta  $02                    ; $2FD1: 85 02
     lda  $C079                  ; $2FD3: AD 79 C0
     sta  $03                    ; $2FD6: 85 03
-    lda  $C066                  ; $2FD8: AD 66 C0
+    lda  $C064                  ; $2FD8: AD 64 C0
     sta  $04                    ; $2FDB: 85 04
-    lda  $C067                  ; $2FDD: AD 67 C0
+    lda  $C065                  ; $2FDD: AD 65 C0
     sta  $05                    ; $2FE0: 85 05
     lda  $02                    ; $2FE2: A5 02
     sta  $50                    ; $2FE4: 85 50
@@ -5421,9 +5421,9 @@ loc_2FCE:
     lda  $03                    ; $2FF6: A5 03
     sta  $C079                  ; $2FF8: 8D 79 C0
     lda  $04                    ; $2FFB: A5 04
-    sta  $C066                  ; $2FFD: 8D 66 C0
+    sta  $C064                  ; $2FFD: 8D 64 C0
     lda  $05                    ; $3000: A5 05
-    sta  $C067                  ; $3002: 8D 67 C0
+    sta  $C065                  ; $3002: 8D 65 C0
     ; UB: call sel_update
     jsr  sel_update             ; $3005: 20 93 30
     ; UB: call redraw_from
@@ -5434,27 +5434,27 @@ loc_2FCE:
 sel_clear:
     ; UB: sub sel_clear
     ; UB: selon = ...
-    lda  $C040                  ; $3010: AD 40 C0
+    lda  $C03E                  ; $3010: AD 3E C0
     sta  $02                    ; $3013: 85 02
-    lda  $C041                  ; $3015: AD 41 C0
+    lda  $C03F                  ; $3015: AD 3F C0
     sta  $03                    ; $3018: 85 03
     lda  #$00                   ; $301A: A9 00
     sta  $02                    ; $301C: 85 02
     lda  $02                    ; $301E: A5 02
-    sta  $C040                  ; $3020: 8D 40 C0
+    sta  $C03E                  ; $3020: 8D 3E C0
     lda  $03                    ; $3023: A5 03
-    sta  $C041                  ; $3025: 8D 41 C0
+    sta  $C03F                  ; $3025: 8D 3F C0
     ; UB: marking = ...
-    lda  $C038                  ; $3028: AD 38 C0
+    lda  $C036                  ; $3028: AD 36 C0
     sta  $02                    ; $302B: 85 02
-    lda  $C039                  ; $302D: AD 39 C0
+    lda  $C037                  ; $302D: AD 37 C0
     sta  $03                    ; $3030: 85 03
     lda  #$00                   ; $3032: A9 00
     sta  $02                    ; $3034: 85 02
     lda  $02                    ; $3036: A5 02
-    sta  $C038                  ; $3038: 8D 38 C0
+    sta  $C036                  ; $3038: 8D 36 C0
     lda  $03                    ; $303B: A5 03
-    sta  $C039                  ; $303D: 8D 39 C0
+    sta  $C037                  ; $303D: 8D 37 C0
     ; UB: poke
     lda  #$00                   ; $3040: A9 00
     sta  $8CC3                  ; $3042: 8D C3 8C
@@ -5462,9 +5462,9 @@ sel_clear:
 sel_start:
     ; UB: sub sel_start
     ; UB: al = ...
-    lda  $C032                  ; $3046: AD 32 C0
+    lda  $C030                  ; $3046: AD 30 C0
     sta  $02                    ; $3049: 85 02
-    lda  $C033                  ; $304B: AD 33 C0
+    lda  $C031                  ; $304B: AD 31 C0
     sta  $03                    ; $304E: 85 03
     lda  $C078                  ; $3050: AD 78 C0
     sta  $04                    ; $3053: 85 04
@@ -5475,9 +5475,9 @@ sel_start:
     lda  $05                    ; $305E: A5 05
     sta  $03                    ; $3060: 85 03
     lda  $02                    ; $3062: A5 02
-    sta  $C032                  ; $3064: 8D 32 C0
+    sta  $C030                  ; $3064: 8D 30 C0
     lda  $03                    ; $3067: A5 03
-    sta  $C033                  ; $3069: 8D 33 C0
+    sta  $C031                  ; $3069: 8D 31 C0
     lda  $04                    ; $306C: A5 04
     sta  $C078                  ; $306E: 8D 78 C0
     lda  $05                    ; $3071: A5 05
@@ -5486,23 +5486,23 @@ sel_start:
     lda  cx                     ; $3076: A5 2C
     sta  ac                     ; $3078: 85 3C
     ; UB: selon = ...
-    lda  $C040                  ; $307A: AD 40 C0
+    lda  $C03E                  ; $307A: AD 3E C0
     sta  $02                    ; $307D: 85 02
-    lda  $C041                  ; $307F: AD 41 C0
+    lda  $C03F                  ; $307F: AD 3F C0
     sta  $03                    ; $3082: 85 03
     lda  #$01                   ; $3084: A9 01
     sta  $02                    ; $3086: 85 02
     lda  $02                    ; $3088: A5 02
-    sta  $C040                  ; $308A: 8D 40 C0
+    sta  $C03E                  ; $308A: 8D 3E C0
     lda  $03                    ; $308D: A5 03
-    sta  $C041                  ; $308F: 8D 41 C0
+    sta  $C03F                  ; $308F: 8D 3F C0
     rts                         ; $3092: 60
 sel_update:
     ; UB: sub sel_update
     ; UB: if
-    lda  $C040                  ; $3093: AD 40 C0
+    lda  $C03E                  ; $3093: AD 3E C0
     sta  $02                    ; $3096: 85 02
-    lda  $C041                  ; $3098: AD 41 C0
+    lda  $C03F                  ; $3098: AD 3F C0
     sta  $03                    ; $309B: 85 03
     lda  $02                    ; $309D: A5 02
     beq  loc_30A4               ; $309F: F0 03
@@ -5515,9 +5515,9 @@ loc_30A4:
     rts                         ; $30A9: 60
 loc_30AA:
     ; UB: if
-    lda  $C032                  ; $30AA: AD 32 C0
+    lda  $C030                  ; $30AA: AD 30 C0
     sta  $02                    ; $30AD: 85 02
-    lda  $C033                  ; $30AF: AD 33 C0
+    lda  $C031                  ; $30AF: AD 31 C0
     sta  $03                    ; $30B2: 85 03
     lda  $C078                  ; $30B4: AD 78 C0
     sta  $04                    ; $30B7: 85 04
@@ -5558,45 +5558,45 @@ loc_30F1:
     jmp  loc_318F               ; $30F9: 4C 8F 31
 loc_30FC:
     ; UB: l0 = ...
-    lda  $C032                  ; $30FC: AD 32 C0
+    lda  $C030                  ; $30FC: AD 30 C0
     sta  $02                    ; $30FF: 85 02
-    lda  $C033                  ; $3101: AD 33 C0
+    lda  $C031                  ; $3101: AD 31 C0
     sta  $03                    ; $3104: 85 03
-    lda  $C054                  ; $3106: AD 54 C0
+    lda  $C052                  ; $3106: AD 52 C0
     sta  $04                    ; $3109: 85 04
-    lda  $C055                  ; $310B: AD 55 C0
+    lda  $C053                  ; $310B: AD 53 C0
     sta  $05                    ; $310E: 85 05
     lda  $02                    ; $3110: A5 02
     sta  $04                    ; $3112: 85 04
     lda  $03                    ; $3114: A5 03
     sta  $05                    ; $3116: 85 05
     lda  $02                    ; $3118: A5 02
-    sta  $C032                  ; $311A: 8D 32 C0
+    sta  $C030                  ; $311A: 8D 30 C0
     lda  $03                    ; $311D: A5 03
-    sta  $C033                  ; $311F: 8D 33 C0
+    sta  $C031                  ; $311F: 8D 31 C0
     lda  $04                    ; $3122: A5 04
-    sta  $C054                  ; $3124: 8D 54 C0
+    sta  $C052                  ; $3124: 8D 52 C0
     lda  $05                    ; $3127: A5 05
-    sta  $C055                  ; $3129: 8D 55 C0
+    sta  $C053                  ; $3129: 8D 53 C0
     ; UB: c0 = ...
-    lda  $C056                  ; $312C: AD 56 C0
+    lda  $C054                  ; $312C: AD 54 C0
     sta  $02                    ; $312F: 85 02
-    lda  $C057                  ; $3131: AD 57 C0
+    lda  $C055                  ; $3131: AD 55 C0
     sta  $03                    ; $3134: 85 03
     lda  ac                     ; $3136: A5 3C
     sta  $02                    ; $3138: 85 02
     lda  $02                    ; $313A: A5 02
-    sta  $C056                  ; $313C: 8D 56 C0
+    sta  $C054                  ; $313C: 8D 54 C0
     lda  $03                    ; $313F: A5 03
-    sta  $C057                  ; $3141: 8D 57 C0
+    sta  $C055                  ; $3141: 8D 55 C0
     ; UB: l1 = ...
     lda  $C078                  ; $3144: AD 78 C0
     sta  $02                    ; $3147: 85 02
     lda  $C079                  ; $3149: AD 79 C0
     sta  $03                    ; $314C: 85 03
-    lda  $C05E                  ; $314E: AD 5E C0
+    lda  $C05C                  ; $314E: AD 5C C0
     sta  $04                    ; $3151: 85 04
-    lda  $C05F                  ; $3153: AD 5F C0
+    lda  $C05D                  ; $3153: AD 5D C0
     sta  $05                    ; $3156: 85 05
     lda  $02                    ; $3158: A5 02
     sta  $04                    ; $315A: 85 04
@@ -5607,20 +5607,20 @@ loc_30FC:
     lda  $03                    ; $3165: A5 03
     sta  $C079                  ; $3167: 8D 79 C0
     lda  $04                    ; $316A: A5 04
-    sta  $C05E                  ; $316C: 8D 5E C0
+    sta  $C05C                  ; $316C: 8D 5C C0
     lda  $05                    ; $316F: A5 05
-    sta  $C05F                  ; $3171: 8D 5F C0
+    sta  $C05D                  ; $3171: 8D 5D C0
     ; UB: c1 = ...
-    lda  $C050                  ; $3174: AD 50 C0
+    lda  $C04E                  ; $3174: AD 4E C0
     sta  $02                    ; $3177: 85 02
-    lda  $C051                  ; $3179: AD 51 C0
+    lda  $C04F                  ; $3179: AD 4F C0
     sta  $03                    ; $317C: 85 03
     lda  cx                     ; $317E: A5 2C
     sta  $02                    ; $3180: 85 02
     lda  $02                    ; $3182: A5 02
-    sta  $C050                  ; $3184: 8D 50 C0
+    sta  $C04E                  ; $3184: 8D 4E C0
     lda  $03                    ; $3187: A5 03
-    sta  $C051                  ; $3189: 8D 51 C0
+    sta  $C04F                  ; $3189: 8D 4F C0
     jmp  loc_321F               ; $318C: 4C 1F 32
 loc_318F:
     ; UB: l0 = ...
@@ -5628,9 +5628,9 @@ loc_318F:
     sta  $02                    ; $3192: 85 02
     lda  $C079                  ; $3194: AD 79 C0
     sta  $03                    ; $3197: 85 03
-    lda  $C054                  ; $3199: AD 54 C0
+    lda  $C052                  ; $3199: AD 52 C0
     sta  $04                    ; $319C: 85 04
-    lda  $C055                  ; $319E: AD 55 C0
+    lda  $C053                  ; $319E: AD 53 C0
     sta  $05                    ; $31A1: 85 05
     lda  $02                    ; $31A3: A5 02
     sta  $04                    ; $31A5: 85 04
@@ -5641,57 +5641,57 @@ loc_318F:
     lda  $03                    ; $31B0: A5 03
     sta  $C079                  ; $31B2: 8D 79 C0
     lda  $04                    ; $31B5: A5 04
-    sta  $C054                  ; $31B7: 8D 54 C0
+    sta  $C052                  ; $31B7: 8D 52 C0
     lda  $05                    ; $31BA: A5 05
-    sta  $C055                  ; $31BC: 8D 55 C0
+    sta  $C053                  ; $31BC: 8D 53 C0
     ; UB: c0 = ...
-    lda  $C056                  ; $31BF: AD 56 C0
+    lda  $C054                  ; $31BF: AD 54 C0
     sta  $02                    ; $31C2: 85 02
-    lda  $C057                  ; $31C4: AD 57 C0
+    lda  $C055                  ; $31C4: AD 55 C0
     sta  $03                    ; $31C7: 85 03
     lda  cx                     ; $31C9: A5 2C
     sta  $02                    ; $31CB: 85 02
     lda  $02                    ; $31CD: A5 02
-    sta  $C056                  ; $31CF: 8D 56 C0
+    sta  $C054                  ; $31CF: 8D 54 C0
     lda  $03                    ; $31D2: A5 03
-    sta  $C057                  ; $31D4: 8D 57 C0
+    sta  $C055                  ; $31D4: 8D 55 C0
     ; UB: l1 = ...
-    lda  $C032                  ; $31D7: AD 32 C0
+    lda  $C030                  ; $31D7: AD 30 C0
     sta  $02                    ; $31DA: 85 02
-    lda  $C033                  ; $31DC: AD 33 C0
+    lda  $C031                  ; $31DC: AD 31 C0
     sta  $03                    ; $31DF: 85 03
-    lda  $C05E                  ; $31E1: AD 5E C0
+    lda  $C05C                  ; $31E1: AD 5C C0
     sta  $04                    ; $31E4: 85 04
-    lda  $C05F                  ; $31E6: AD 5F C0
+    lda  $C05D                  ; $31E6: AD 5D C0
     sta  $05                    ; $31E9: 85 05
     lda  $02                    ; $31EB: A5 02
     sta  $04                    ; $31ED: 85 04
     lda  $03                    ; $31EF: A5 03
     sta  $05                    ; $31F1: 85 05
     lda  $02                    ; $31F3: A5 02
-    sta  $C032                  ; $31F5: 8D 32 C0
+    sta  $C030                  ; $31F5: 8D 30 C0
     lda  $03                    ; $31F8: A5 03
-    sta  $C033                  ; $31FA: 8D 33 C0
+    sta  $C031                  ; $31FA: 8D 31 C0
     lda  $04                    ; $31FD: A5 04
-    sta  $C05E                  ; $31FF: 8D 5E C0
+    sta  $C05C                  ; $31FF: 8D 5C C0
     lda  $05                    ; $3202: A5 05
-    sta  $C05F                  ; $3204: 8D 5F C0
+    sta  $C05D                  ; $3204: 8D 5D C0
     ; UB: c1 = ...
-    lda  $C050                  ; $3207: AD 50 C0
+    lda  $C04E                  ; $3207: AD 4E C0
     sta  $02                    ; $320A: 85 02
-    lda  $C051                  ; $320C: AD 51 C0
+    lda  $C04F                  ; $320C: AD 4F C0
     sta  $03                    ; $320F: 85 03
     lda  ac                     ; $3211: A5 3C
     sta  $02                    ; $3213: 85 02
     lda  $02                    ; $3215: A5 02
-    sta  $C050                  ; $3217: 8D 50 C0
+    sta  $C04E                  ; $3217: 8D 4E C0
     lda  $03                    ; $321A: A5 03
-    sta  $C051                  ; $321C: 8D 51 C0
+    sta  $C04F                  ; $321C: 8D 4F C0
 loc_321F:
     ; UB: poke16
-    lda  $C054                  ; $321F: AD 54 C0
+    lda  $C052                  ; $321F: AD 52 C0
     sta  $02                    ; $3222: 85 02
-    lda  $C055                  ; $3224: AD 55 C0
+    lda  $C053                  ; $3224: AD 53 C0
     sta  $03                    ; $3227: 85 03
     lda  $02                    ; $3229: A5 02
     sta  $50                    ; $322B: 85 50
@@ -5702,24 +5702,24 @@ loc_321F:
     lda  $51                    ; $3236: A5 51
     sta  $8CC5                  ; $3238: 8D C5 8C
     lda  $02                    ; $323B: A5 02
-    sta  $C054                  ; $323D: 8D 54 C0
+    sta  $C052                  ; $323D: 8D 52 C0
     lda  $03                    ; $3240: A5 03
-    sta  $C055                  ; $3242: 8D 55 C0
+    sta  $C053                  ; $3242: 8D 53 C0
     ; UB: poke
-    lda  $C056                  ; $3245: AD 56 C0
+    lda  $C054                  ; $3245: AD 54 C0
     sta  $02                    ; $3248: 85 02
-    lda  $C057                  ; $324A: AD 57 C0
+    lda  $C055                  ; $324A: AD 55 C0
     sta  $03                    ; $324D: 85 03
     lda  $02                    ; $324F: A5 02
     sta  $8CC6                  ; $3251: 8D C6 8C
     lda  $02                    ; $3254: A5 02
-    sta  $C056                  ; $3256: 8D 56 C0
+    sta  $C054                  ; $3256: 8D 54 C0
     lda  $03                    ; $3259: A5 03
-    sta  $C057                  ; $325B: 8D 57 C0
+    sta  $C055                  ; $325B: 8D 55 C0
     ; UB: poke16
-    lda  $C05E                  ; $325E: AD 5E C0
+    lda  $C05C                  ; $325E: AD 5C C0
     sta  $02                    ; $3261: 85 02
-    lda  $C05F                  ; $3263: AD 5F C0
+    lda  $C05D                  ; $3263: AD 5D C0
     sta  $03                    ; $3266: 85 03
     lda  $02                    ; $3268: A5 02
     sta  $50                    ; $326A: 85 50
@@ -5730,36 +5730,36 @@ loc_321F:
     lda  $51                    ; $3275: A5 51
     sta  $8CC8                  ; $3277: 8D C8 8C
     lda  $02                    ; $327A: A5 02
-    sta  $C05E                  ; $327C: 8D 5E C0
+    sta  $C05C                  ; $327C: 8D 5C C0
     lda  $03                    ; $327F: A5 03
-    sta  $C05F                  ; $3281: 8D 5F C0
+    sta  $C05D                  ; $3281: 8D 5D C0
     ; UB: poke
-    lda  $C050                  ; $3284: AD 50 C0
+    lda  $C04E                  ; $3284: AD 4E C0
     sta  $02                    ; $3287: 85 02
-    lda  $C051                  ; $3289: AD 51 C0
+    lda  $C04F                  ; $3289: AD 4F C0
     sta  $03                    ; $328C: 85 03
     lda  $02                    ; $328E: A5 02
     sta  $8CC9                  ; $3290: 8D C9 8C
     lda  $02                    ; $3293: A5 02
-    sta  $C050                  ; $3295: 8D 50 C0
+    sta  $C04E                  ; $3295: 8D 4E C0
     lda  $03                    ; $3298: A5 03
-    sta  $C051                  ; $329A: 8D 51 C0
+    sta  $C04F                  ; $329A: 8D 4F C0
     ; UB: if
-    lda  $C056                  ; $329D: AD 56 C0
+    lda  $C054                  ; $329D: AD 54 C0
     sta  $02                    ; $32A0: 85 02
-    lda  $C057                  ; $32A2: AD 57 C0
+    lda  $C055                  ; $32A2: AD 55 C0
     sta  $03                    ; $32A5: 85 03
-    lda  $C050                  ; $32A7: AD 50 C0
+    lda  $C04E                  ; $32A7: AD 4E C0
     sta  $04                    ; $32AA: 85 04
-    lda  $C051                  ; $32AC: AD 51 C0
+    lda  $C04F                  ; $32AC: AD 4F C0
     sta  $05                    ; $32AF: 85 05
-    lda  $C054                  ; $32B1: AD 54 C0
+    lda  $C052                  ; $32B1: AD 52 C0
     sta  $06                    ; $32B4: 85 06
-    lda  $C055                  ; $32B6: AD 55 C0
+    lda  $C053                  ; $32B6: AD 53 C0
     sta  $07                    ; $32B9: 85 07
-    lda  $C05E                  ; $32BB: AD 5E C0
+    lda  $C05C                  ; $32BB: AD 5C C0
     sta  $08                    ; $32BE: 85 08
-    lda  $C05F                  ; $32C0: AD 5F C0
+    lda  $C05D                  ; $32C0: AD 5D C0
     sta  $09                    ; $32C3: 85 09
     lda  $06                    ; $32C5: A5 06
     cmp  $08                    ; $32C7: C5 08
@@ -5788,20 +5788,20 @@ loc_32EA:
 has_sel:
     ; UB: sub has_sel
     ; UB: hsel = ...
-    lda  $C02C                  ; $32EB: AD 2C C0
+    lda  $C02A                  ; $32EB: AD 2A C0
     sta  $02                    ; $32EE: 85 02
-    lda  $C02D                  ; $32F0: AD 2D C0
+    lda  $C02B                  ; $32F0: AD 2B C0
     sta  $03                    ; $32F3: 85 03
     lda  #$00                   ; $32F5: A9 00
     sta  $02                    ; $32F7: 85 02
     lda  $02                    ; $32F9: A5 02
-    sta  $C02C                  ; $32FB: 8D 2C C0
+    sta  $C02A                  ; $32FB: 8D 2A C0
     lda  $03                    ; $32FE: A5 03
-    sta  $C02D                  ; $3300: 8D 2D C0
+    sta  $C02B                  ; $3300: 8D 2B C0
     ; UB: if
-    lda  $C040                  ; $3303: AD 40 C0
+    lda  $C03E                  ; $3303: AD 3E C0
     sta  $02                    ; $3306: 85 02
-    lda  $C041                  ; $3308: AD 41 C0
+    lda  $C03F                  ; $3308: AD 3F C0
     sta  $03                    ; $330B: 85 03
     lda  $02                    ; $330D: A5 02
     cmp  #$01                   ; $330F: C9 01
@@ -5811,16 +5811,16 @@ loc_3316:
     ; UB: call sel_update
     jsr  sel_update             ; $3316: 20 93 30
     ; UB: hsel = ...
-    lda  $C02C                  ; $3319: AD 2C C0
+    lda  $C02A                  ; $3319: AD 2A C0
     sta  $02                    ; $331C: 85 02
-    lda  $C02D                  ; $331E: AD 2D C0
+    lda  $C02B                  ; $331E: AD 2B C0
     sta  $03                    ; $3321: 85 03
     lda  $8CC3                  ; $3323: AD C3 8C
     sta  $02                    ; $3326: 85 02
     lda  $02                    ; $3328: A5 02
-    sta  $C02C                  ; $332A: 8D 2C C0
+    sta  $C02A                  ; $332A: 8D 2A C0
     lda  $03                    ; $332D: A5 03
-    sta  $C02D                  ; $332F: 8D 2D C0
+    sta  $C02B                  ; $332F: 8D 2B C0
 loc_3332:
     rts                         ; $3332: 60
 select_all:
@@ -5828,43 +5828,43 @@ select_all:
     ; UB: call commit
     jsr  commit                 ; $3333: 20 F4 23
     ; UB: al = ...
-    lda  $C032                  ; $3336: AD 32 C0
+    lda  $C030                  ; $3336: AD 30 C0
     sta  $02                    ; $3339: 85 02
-    lda  $C033                  ; $333B: AD 33 C0
+    lda  $C031                  ; $333B: AD 31 C0
     sta  $03                    ; $333E: 85 03
     lda  #$00                   ; $3340: A9 00
     sta  $02                    ; $3342: 85 02
     lda  #$00                   ; $3344: A9 00
     sta  $03                    ; $3346: 85 03
     lda  $02                    ; $3348: A5 02
-    sta  $C032                  ; $334A: 8D 32 C0
+    sta  $C030                  ; $334A: 8D 30 C0
     lda  $03                    ; $334D: A5 03
-    sta  $C033                  ; $334F: 8D 33 C0
+    sta  $C031                  ; $334F: 8D 31 C0
     ; UB: ac = ...
     lda  #$00                   ; $3352: A9 00
     sta  ac                     ; $3354: 85 3C
     ; UB: selon = ...
-    lda  $C040                  ; $3356: AD 40 C0
+    lda  $C03E                  ; $3356: AD 3E C0
     sta  $02                    ; $3359: 85 02
-    lda  $C041                  ; $335B: AD 41 C0
+    lda  $C03F                  ; $335B: AD 3F C0
     sta  $03                    ; $335E: 85 03
     lda  #$01                   ; $3360: A9 01
     sta  $02                    ; $3362: 85 02
     lda  $02                    ; $3364: A5 02
-    sta  $C040                  ; $3366: 8D 40 C0
+    sta  $C03E                  ; $3366: 8D 3E C0
     lda  $03                    ; $3369: A5 03
-    sta  $C041                  ; $336B: 8D 41 C0
+    sta  $C03F                  ; $336B: 8D 3F C0
     ; UB: marking = ...
-    lda  $C038                  ; $336E: AD 38 C0
+    lda  $C036                  ; $336E: AD 36 C0
     sta  $02                    ; $3371: 85 02
-    lda  $C039                  ; $3373: AD 39 C0
+    lda  $C037                  ; $3373: AD 37 C0
     sta  $03                    ; $3376: 85 03
     lda  #$00                   ; $3378: A9 00
     sta  $02                    ; $337A: 85 02
     lda  $02                    ; $337C: A5 02
-    sta  $C038                  ; $337E: 8D 38 C0
+    sta  $C036                  ; $337E: 8D 36 C0
     lda  $03                    ; $3381: A5 03
-    sta  $C039                  ; $3383: 8D 39 C0
+    sta  $C037                  ; $3383: 8D 37 C0
     ; UB: call goto_line
     lda  $A70A                  ; $3386: AD 0A A7
     sta  $1E                    ; $3389: 85 1E
@@ -5918,18 +5918,18 @@ copy_sel:
     lda  $03                    ; $33DE: A5 03
     sta  $C06D                  ; $33E0: 8D 6D C0
     ; UB: w = ...
-    lda  $C054                  ; $33E3: AD 54 C0
+    lda  $C052                  ; $33E3: AD 52 C0
     sta  $02                    ; $33E6: 85 02
-    lda  $C055                  ; $33E8: AD 55 C0
+    lda  $C053                  ; $33E8: AD 53 C0
     sta  $03                    ; $33EB: 85 03
     lda  $02                    ; $33ED: A5 02
     sta  w                      ; $33EF: 85 38
     lda  $03                    ; $33F1: A5 03
     sta  $39                    ; $33F3: 85 39
     lda  $02                    ; $33F5: A5 02
-    sta  $C054                  ; $33F7: 8D 54 C0
+    sta  $C052                  ; $33F7: 8D 52 C0
     lda  $03                    ; $33FA: A5 03
-    sta  $C055                  ; $33FC: 8D 55 C0
+    sta  $C053                  ; $33FC: 8D 53 C0
     ; UB: while loop
     jmp  loc_35C5               ; $33FF: 4C C5 35
 loc_3402:
@@ -5946,9 +5946,9 @@ loc_3402:
     lda  #$00                   ; $3411: A9 00
     sta  i                      ; $3413: 85 32
     ; UB: if
-    lda  $C054                  ; $3415: AD 54 C0
+    lda  $C052                  ; $3415: AD 52 C0
     sta  $02                    ; $3418: 85 02
-    lda  $C055                  ; $341A: AD 55 C0
+    lda  $C053                  ; $341A: AD 53 C0
     sta  $03                    ; $341D: 85 03
     lda  w                      ; $341F: A5 38
     cmp  $02                    ; $3421: C5 02
@@ -5960,21 +5960,21 @@ loc_3429:
     jmp  loc_3446               ; $342B: 4C 46 34
 loc_342E:
     ; UB: i = ...
-    lda  $C056                  ; $342E: AD 56 C0
+    lda  $C054                  ; $342E: AD 54 C0
     sta  $02                    ; $3431: 85 02
-    lda  $C057                  ; $3433: AD 57 C0
+    lda  $C055                  ; $3433: AD 55 C0
     sta  $03                    ; $3436: 85 03
     lda  $02                    ; $3438: A5 02
     sta  i                      ; $343A: 85 32
     lda  $02                    ; $343C: A5 02
-    sta  $C056                  ; $343E: 8D 56 C0
+    sta  $C054                  ; $343E: 8D 54 C0
     lda  $03                    ; $3441: A5 03
-    sta  $C057                  ; $3443: 8D 57 C0
+    sta  $C055                  ; $3443: 8D 55 C0
 loc_3446:
     ; UB: if
-    lda  $C05E                  ; $3446: AD 5E C0
+    lda  $C05C                  ; $3446: AD 5C C0
     sta  $02                    ; $3449: 85 02
-    lda  $C05F                  ; $344B: AD 5F C0
+    lda  $C05D                  ; $344B: AD 5D C0
     sta  $03                    ; $344E: 85 03
     lda  w                      ; $3450: A5 38
     cmp  $02                    ; $3452: C5 02
@@ -5986,16 +5986,16 @@ loc_345A:
     jmp  loc_3477               ; $345C: 4C 77 34
 loc_345F:
     ; UB: j = ...
-    lda  $C050                  ; $345F: AD 50 C0
+    lda  $C04E                  ; $345F: AD 4E C0
     sta  $02                    ; $3462: 85 02
-    lda  $C051                  ; $3464: AD 51 C0
+    lda  $C04F                  ; $3464: AD 4F C0
     sta  $03                    ; $3467: 85 03
     lda  $02                    ; $3469: A5 02
     sta  j                      ; $346B: 85 34
     lda  $02                    ; $346D: A5 02
-    sta  $C050                  ; $346F: 8D 50 C0
+    sta  $C04E                  ; $346F: 8D 4E C0
     lda  $03                    ; $3472: A5 03
-    sta  $C051                  ; $3474: 8D 51 C0
+    sta  $C04F                  ; $3474: 8D 4F C0
 loc_3477:
     ; UB: if
     lda  j                      ; $3477: A5 34
@@ -6094,9 +6094,9 @@ loc_3528:
     sta  $C06D                  ; $3533: 8D 6D C0
 loc_3536:
     ; UB: if
-    lda  $C05E                  ; $3536: AD 5E C0
+    lda  $C05C                  ; $3536: AD 5C C0
     sta  $02                    ; $3539: 85 02
-    lda  $C05F                  ; $353B: AD 5F C0
+    lda  $C05D                  ; $353B: AD 5D C0
     sta  $03                    ; $353E: 85 03
     lda  w                      ; $3540: A5 38
     sta  $50                    ; $3542: 85 50
@@ -6164,9 +6164,9 @@ loc_35BF:
     bne  loc_35C5               ; $35C1: D0 02
     inc  $39                    ; $35C3: E6 39
 loc_35C5:
-    lda  $C05E                  ; $35C5: AD 5E C0
+    lda  $C05C                  ; $35C5: AD 5C C0
     sta  $02                    ; $35C8: 85 02
-    lda  $C05F                  ; $35CA: AD 5F C0
+    lda  $C05D                  ; $35CA: AD 5D C0
     sta  $03                    ; $35CD: 85 03
     lda  w                      ; $35CF: A5 38
     sta  $50                    ; $35D1: 85 50
@@ -6196,9 +6196,9 @@ delete_sel:
     ; UB: call u_group
     jsr  u_group                ; $35F8: 20 05 25
     ; UB: call get_line
-    lda  $C05E                  ; $35FB: AD 5E C0
+    lda  $C05C                  ; $35FB: AD 5C C0
     sta  $02                    ; $35FE: 85 02
-    lda  $C05F                  ; $3600: AD 5F C0
+    lda  $C05D                  ; $3600: AD 5D C0
     sta  $03                    ; $3603: 85 03
     lda  $02                    ; $3605: A5 02
     sta  $1E                    ; $3607: 85 1E
@@ -6212,9 +6212,9 @@ delete_sel:
     jmp  loc_368A               ; $3614: 4C 8A 36
 loc_3617:
     ; UB: if
-    lda  $C050                  ; $3617: AD 50 C0
+    lda  $C04E                  ; $3617: AD 4E C0
     sta  $02                    ; $361A: 85 02
-    lda  $C051                  ; $361C: AD 51 C0
+    lda  $C04F                  ; $361C: AD 4F C0
     sta  $03                    ; $361F: 85 03
     lda  $02                    ; $3621: A5 02
     clc                         ; $3623: 18
@@ -6224,9 +6224,9 @@ loc_3617:
     jmp  loc_367C               ; $362A: 4C 7C 36
 loc_362D:
     ; UB: poke
-    lda  $C050                  ; $362D: AD 50 C0
+    lda  $C04E                  ; $362D: AD 4E C0
     sta  $02                    ; $3630: 85 02
-    lda  $C051                  ; $3632: AD 51 C0
+    lda  $C04F                  ; $3632: AD 4F C0
     sta  $03                    ; $3635: 85 03
     lda  $02                    ; $3637: A5 02
     sta  $52                    ; $3639: 85 52
@@ -6258,9 +6258,9 @@ loc_362D:
     lda  $54                    ; $366A: A5 54
     sta  $C100,y                ; $366C: 99 00 C1
     lda  $02                    ; $366F: A5 02
-    sta  $C050                  ; $3671: 8D 50 C0
+    sta  $C04E                  ; $3671: 8D 4E C0
     lda  $03                    ; $3674: A5 03
-    sta  $C051                  ; $3676: 8D 51 C0
+    sta  $C04F                  ; $3676: 8D 4F C0
     jmp  loc_3688               ; $3679: 4C 88 36
 loc_367C:
     ; UB: poke
@@ -6278,9 +6278,9 @@ loc_368A:
     cmp  #$50                   ; $368C: C9 50
     bcc  loc_3617               ; $368E: 90 87
     ; UB: call u_line
-    lda  $C054                  ; $3690: AD 54 C0
+    lda  $C052                  ; $3690: AD 52 C0
     sta  $02                    ; $3693: 85 02
-    lda  $C055                  ; $3695: AD 55 C0
+    lda  $C053                  ; $3695: AD 53 C0
     sta  $03                    ; $3698: 85 03
     lda  $02                    ; $369A: A5 02
     sta  $1C                    ; $369C: 85 1C
@@ -6294,9 +6294,9 @@ loc_368A:
     jmp  loc_36FA               ; $36A9: 4C FA 36
 loc_36AC:
     ; UB: poke
-    lda  $C056                  ; $36AC: AD 56 C0
+    lda  $C054                  ; $36AC: AD 54 C0
     sta  $02                    ; $36AF: 85 02
-    lda  $C057                  ; $36B1: AD 57 C0
+    lda  $C055                  ; $36B1: AD 55 C0
     sta  $03                    ; $36B4: 85 03
     lda  i                      ; $36B6: A5 32
     tay                         ; $36B8: A8
@@ -6328,15 +6328,15 @@ loc_36AC:
     lda  $50                    ; $36EA: A5 50
     sta  ($51),y                ; $36EC: 91 51
     lda  $02                    ; $36EE: A5 02
-    sta  $C056                  ; $36F0: 8D 56 C0
+    sta  $C054                  ; $36F0: 8D 54 C0
     lda  $03                    ; $36F3: A5 03
-    sta  $C057                  ; $36F5: 8D 57 C0
+    sta  $C055                  ; $36F5: 8D 55 C0
     ; UB: inc
     inc  i                      ; $36F8: E6 32
 loc_36FA:
-    lda  $C056                  ; $36FA: AD 56 C0
+    lda  $C054                  ; $36FA: AD 54 C0
     sta  $02                    ; $36FD: 85 02
-    lda  $C057                  ; $36FF: AD 57 C0
+    lda  $C055                  ; $36FF: AD 55 C0
     sta  $03                    ; $3702: 85 03
     lda  $02                    ; $3704: A5 02
     clc                         ; $3706: 18
@@ -6344,9 +6344,9 @@ loc_36FA:
     cmp  #$50                   ; $3709: C9 50
     bcc  loc_36AC               ; $370B: 90 9F
     ; UB: call put_lbuf
-    lda  $C054                  ; $370D: AD 54 C0
+    lda  $C052                  ; $370D: AD 52 C0
     sta  $02                    ; $3710: 85 02
-    lda  $C055                  ; $3712: AD 55 C0
+    lda  $C053                  ; $3712: AD 53 C0
     sta  $03                    ; $3715: 85 03
     lda  $02                    ; $3717: A5 02
     sta  $1C                    ; $3719: 85 1C
@@ -6354,18 +6354,18 @@ loc_36FA:
     sta  $1D                    ; $371D: 85 1D
     jsr  put_lbuf               ; $371F: 20 61 24
     ; UB: w = ...
-    lda  $C05E                  ; $3722: AD 5E C0
+    lda  $C05C                  ; $3722: AD 5C C0
     sta  $02                    ; $3725: 85 02
-    lda  $C05F                  ; $3727: AD 5F C0
+    lda  $C05D                  ; $3727: AD 5D C0
     sta  $03                    ; $372A: 85 03
     lda  $02                    ; $372C: A5 02
     sta  w                      ; $372E: 85 38
     lda  $03                    ; $3730: A5 03
     sta  $39                    ; $3732: 85 39
     lda  $02                    ; $3734: A5 02
-    sta  $C05E                  ; $3736: 8D 5E C0
+    sta  $C05C                  ; $3736: 8D 5C C0
     lda  $03                    ; $3739: A5 03
-    sta  $C05F                  ; $373B: 8D 5F C0
+    sta  $C05D                  ; $373B: 8D 5D C0
     ; UB: while loop
     jmp  loc_3769               ; $373E: 4C 69 37
 loc_3741:
@@ -6393,9 +6393,9 @@ loc_3741:
 loc_3767:
     dec  w                      ; $3767: C6 38
 loc_3769:
-    lda  $C054                  ; $3769: AD 54 C0
+    lda  $C052                  ; $3769: AD 52 C0
     sta  $02                    ; $376C: 85 02
-    lda  $C055                  ; $376E: AD 55 C0
+    lda  $C053                  ; $376E: AD 53 C0
     sta  $03                    ; $3771: 85 03
     lda  w                      ; $3773: A5 38
     sta  $50                    ; $3775: 85 50
@@ -6415,22 +6415,22 @@ loc_3769:
     cmp  #$01                   ; $3790: C9 01
     beq  loc_3741               ; $3792: F0 AD
     ; UB: cx = ...
-    lda  $C056                  ; $3794: AD 56 C0
+    lda  $C054                  ; $3794: AD 54 C0
     sta  $02                    ; $3797: 85 02
-    lda  $C057                  ; $3799: AD 57 C0
+    lda  $C055                  ; $3799: AD 55 C0
     sta  $03                    ; $379C: 85 03
     lda  $02                    ; $379E: A5 02
     sta  cx                     ; $37A0: 85 2C
     lda  $02                    ; $37A2: A5 02
-    sta  $C056                  ; $37A4: 8D 56 C0
+    sta  $C054                  ; $37A4: 8D 54 C0
     lda  $03                    ; $37A7: A5 03
-    sta  $C057                  ; $37A9: 8D 57 C0
+    sta  $C055                  ; $37A9: 8D 55 C0
     ; UB: call sel_clear
     jsr  sel_clear              ; $37AC: 20 10 30
     ; UB: call goto_line
-    lda  $C054                  ; $37AF: AD 54 C0
+    lda  $C052                  ; $37AF: AD 52 C0
     sta  $02                    ; $37B2: 85 02
-    lda  $C055                  ; $37B4: AD 55 C0
+    lda  $C053                  ; $37B4: AD 53 C0
     sta  $03                    ; $37B7: 85 03
     lda  $02                    ; $37B9: A5 02
     sta  $1E                    ; $37BB: 85 1E
@@ -6443,9 +6443,9 @@ cut:
     ; UB: call has_sel
     jsr  has_sel                ; $37C5: 20 EB 32
     ; UB: if
-    lda  $C02C                  ; $37C8: AD 2C C0
+    lda  $C02A                  ; $37C8: AD 2A C0
     sta  $02                    ; $37CB: 85 02
-    lda  $C02D                  ; $37CD: AD 2D C0
+    lda  $C02B                  ; $37CD: AD 2B C0
     sta  $03                    ; $37D0: 85 03
     lda  $02                    ; $37D2: A5 02
     beq  loc_37D9               ; $37D4: F0 03
@@ -6454,9 +6454,9 @@ loc_37D9:
     ; UB: call commit
     jsr  commit                 ; $37D9: 20 F4 23
     ; UB: al = ...
-    lda  $C032                  ; $37DC: AD 32 C0
+    lda  $C030                  ; $37DC: AD 30 C0
     sta  $02                    ; $37DF: 85 02
-    lda  $C033                  ; $37E1: AD 33 C0
+    lda  $C031                  ; $37E1: AD 31 C0
     sta  $03                    ; $37E4: 85 03
     lda  $C078                  ; $37E6: AD 78 C0
     sta  $04                    ; $37E9: 85 04
@@ -6467,9 +6467,9 @@ loc_37D9:
     lda  $05                    ; $37F4: A5 05
     sta  $03                    ; $37F6: 85 03
     lda  $02                    ; $37F8: A5 02
-    sta  $C032                  ; $37FA: 8D 32 C0
+    sta  $C030                  ; $37FA: 8D 30 C0
     lda  $03                    ; $37FD: A5 03
-    sta  $C033                  ; $37FF: 8D 33 C0
+    sta  $C031                  ; $37FF: 8D 31 C0
     lda  $04                    ; $3802: A5 04
     sta  $C078                  ; $3804: 8D 78 C0
     lda  $05                    ; $3807: A5 05
@@ -6478,16 +6478,16 @@ loc_37D9:
     lda  #$00                   ; $380C: A9 00
     sta  ac                     ; $380E: 85 3C
     ; UB: selon = ...
-    lda  $C040                  ; $3810: AD 40 C0
+    lda  $C03E                  ; $3810: AD 3E C0
     sta  $02                    ; $3813: 85 02
-    lda  $C041                  ; $3815: AD 41 C0
+    lda  $C03F                  ; $3815: AD 3F C0
     sta  $03                    ; $3818: 85 03
     lda  #$01                   ; $381A: A9 01
     sta  $02                    ; $381C: 85 02
     lda  $02                    ; $381E: A5 02
-    sta  $C040                  ; $3820: 8D 40 C0
+    sta  $C03E                  ; $3820: 8D 3E C0
     lda  $03                    ; $3823: A5 03
-    sta  $C041                  ; $3825: 8D 41 C0
+    sta  $C03F                  ; $3825: 8D 3F C0
     ; UB: if
     lda  $C078                  ; $3828: AD 78 C0
     sta  $02                    ; $382B: 85 02
@@ -6561,9 +6561,9 @@ copy:
     ; UB: call has_sel
     jsr  has_sel                ; $38A4: 20 EB 32
     ; UB: if
-    lda  $C02C                  ; $38A7: AD 2C C0
+    lda  $C02A                  ; $38A7: AD 2A C0
     sta  $02                    ; $38AA: 85 02
-    lda  $C02D                  ; $38AC: AD 2D C0
+    lda  $C02B                  ; $38AC: AD 2B C0
     sta  $03                    ; $38AF: 85 03
     lda  $02                    ; $38B1: A5 02
     beq  loc_38B8               ; $38B3: F0 03
@@ -6572,9 +6572,9 @@ loc_38B8:
     ; UB: call commit
     jsr  commit                 ; $38B8: 20 F4 23
     ; UB: al = ...
-    lda  $C032                  ; $38BB: AD 32 C0
+    lda  $C030                  ; $38BB: AD 30 C0
     sta  $02                    ; $38BE: 85 02
-    lda  $C033                  ; $38C0: AD 33 C0
+    lda  $C031                  ; $38C0: AD 31 C0
     sta  $03                    ; $38C3: 85 03
     lda  $C078                  ; $38C5: AD 78 C0
     sta  $04                    ; $38C8: 85 04
@@ -6585,9 +6585,9 @@ loc_38B8:
     lda  $05                    ; $38D3: A5 05
     sta  $03                    ; $38D5: 85 03
     lda  $02                    ; $38D7: A5 02
-    sta  $C032                  ; $38D9: 8D 32 C0
+    sta  $C030                  ; $38D9: 8D 30 C0
     lda  $03                    ; $38DC: A5 03
-    sta  $C033                  ; $38DE: 8D 33 C0
+    sta  $C031                  ; $38DE: 8D 31 C0
     lda  $04                    ; $38E1: A5 04
     sta  $C078                  ; $38E3: 8D 78 C0
     lda  $05                    ; $38E6: A5 05
@@ -6596,16 +6596,16 @@ loc_38B8:
     lda  #$00                   ; $38EB: A9 00
     sta  ac                     ; $38ED: 85 3C
     ; UB: selon = ...
-    lda  $C040                  ; $38EF: AD 40 C0
+    lda  $C03E                  ; $38EF: AD 3E C0
     sta  $02                    ; $38F2: 85 02
-    lda  $C041                  ; $38F4: AD 41 C0
+    lda  $C03F                  ; $38F4: AD 3F C0
     sta  $03                    ; $38F7: 85 03
     lda  #$01                   ; $38F9: A9 01
     sta  $02                    ; $38FB: 85 02
     lda  $02                    ; $38FD: A5 02
-    sta  $C040                  ; $38FF: 8D 40 C0
+    sta  $C03E                  ; $38FF: 8D 3E C0
     lda  $03                    ; $3902: A5 03
-    sta  $C041                  ; $3904: 8D 41 C0
+    sta  $C03F                  ; $3904: 8D 3F C0
     ; UB: w = ...
     lda  $C078                  ; $3907: AD 78 C0
     sta  $02                    ; $390A: 85 02
@@ -6741,9 +6741,9 @@ loc_39F1:
     ; UB: call has_sel
     jsr  has_sel                ; $39F1: 20 EB 32
     ; UB: if
-    lda  $C02C                  ; $39F4: AD 2C C0
+    lda  $C02A                  ; $39F4: AD 2A C0
     sta  $02                    ; $39F7: 85 02
-    lda  $C02D                  ; $39F9: AD 2D C0
+    lda  $C02B                  ; $39F9: AD 2B C0
     sta  $03                    ; $39FC: 85 03
     lda  $02                    ; $39FE: A5 02
     cmp  #$01                   ; $3A00: C9 01
@@ -7212,16 +7212,16 @@ loc_3D3A:
     lda  #$18                   ; $3D52: A9 18
     jsr  loc_880C               ; $3D54: 20 0C 88
     ; UB: modified = ...
-    lda  $C03A                  ; $3D57: AD 3A C0
+    lda  $C038                  ; $3D57: AD 38 C0
     sta  $02                    ; $3D5A: 85 02
-    lda  $C03B                  ; $3D5C: AD 3B C0
+    lda  $C039                  ; $3D5C: AD 39 C0
     sta  $03                    ; $3D5F: 85 03
     lda  #$01                   ; $3D61: A9 01
     sta  $02                    ; $3D63: 85 02
     lda  $02                    ; $3D65: A5 02
-    sta  $C03A                  ; $3D67: 8D 3A C0
+    sta  $C038                  ; $3D67: 8D 38 C0
     lda  $03                    ; $3D6A: A5 03
-    sta  $C03B                  ; $3D6C: 8D 3B C0
+    sta  $C039                  ; $3D6C: 8D 39 C0
     ; UB: cx = ...
     lda  n                      ; $3D6F: A5 36
     sta  cx                     ; $3D71: 85 2C
@@ -7239,9 +7239,9 @@ indent:
     ; UB: call has_sel
     jsr  has_sel                ; $3D82: 20 EB 32
     ; UB: if
-    lda  $C02C                  ; $3D85: AD 2C C0
+    lda  $C02A                  ; $3D85: AD 2A C0
     sta  $02                    ; $3D88: 85 02
-    lda  $C02D                  ; $3D8A: AD 2D C0
+    lda  $C02B                  ; $3D8A: AD 2B C0
     sta  $03                    ; $3D8D: 85 03
     lda  $02                    ; $3D8F: A5 02
     cmp  #$01                   ; $3D91: C9 01
@@ -7249,18 +7249,18 @@ indent:
     jmp  loc_3DB7               ; $3D95: 4C B7 3D
 loc_3D98:
     ; UB: l0 = ...
-    lda  $C054                  ; $3D98: AD 54 C0
+    lda  $C052                  ; $3D98: AD 52 C0
     sta  $02                    ; $3D9B: 85 02
-    lda  $C055                  ; $3D9D: AD 55 C0
+    lda  $C053                  ; $3D9D: AD 53 C0
     sta  $03                    ; $3DA0: 85 03
     lda  $02                    ; $3DA2: A5 02
     sta  $02                    ; $3DA4: 85 02
     lda  $03                    ; $3DA6: A5 03
     sta  $03                    ; $3DA8: 85 03
     lda  $02                    ; $3DAA: A5 02
-    sta  $C054                  ; $3DAC: 8D 54 C0
+    sta  $C052                  ; $3DAC: 8D 52 C0
     lda  $03                    ; $3DAF: A5 03
-    sta  $C055                  ; $3DB1: 8D 55 C0
+    sta  $C053                  ; $3DB1: 8D 53 C0
     jmp  loc_3E17               ; $3DB4: 4C 17 3E
 loc_3DB7:
     ; UB: l0 = ...
@@ -7268,9 +7268,9 @@ loc_3DB7:
     sta  $02                    ; $3DBA: 85 02
     lda  $C079                  ; $3DBC: AD 79 C0
     sta  $03                    ; $3DBF: 85 03
-    lda  $C054                  ; $3DC1: AD 54 C0
+    lda  $C052                  ; $3DC1: AD 52 C0
     sta  $04                    ; $3DC4: 85 04
-    lda  $C055                  ; $3DC6: AD 55 C0
+    lda  $C053                  ; $3DC6: AD 53 C0
     sta  $05                    ; $3DC9: 85 05
     lda  $02                    ; $3DCB: A5 02
     sta  $04                    ; $3DCD: 85 04
@@ -7281,17 +7281,17 @@ loc_3DB7:
     lda  $03                    ; $3DD8: A5 03
     sta  $C079                  ; $3DDA: 8D 79 C0
     lda  $04                    ; $3DDD: A5 04
-    sta  $C054                  ; $3DDF: 8D 54 C0
+    sta  $C052                  ; $3DDF: 8D 52 C0
     lda  $05                    ; $3DE2: A5 05
-    sta  $C055                  ; $3DE4: 8D 55 C0
+    sta  $C053                  ; $3DE4: 8D 53 C0
     ; UB: l1 = ...
     lda  $C078                  ; $3DE7: AD 78 C0
     sta  $02                    ; $3DEA: 85 02
     lda  $C079                  ; $3DEC: AD 79 C0
     sta  $03                    ; $3DEF: 85 03
-    lda  $C05E                  ; $3DF1: AD 5E C0
+    lda  $C05C                  ; $3DF1: AD 5C C0
     sta  $04                    ; $3DF4: 85 04
-    lda  $C05F                  ; $3DF6: AD 5F C0
+    lda  $C05D                  ; $3DF6: AD 5D C0
     sta  $05                    ; $3DF9: 85 05
     lda  $02                    ; $3DFB: A5 02
     sta  $04                    ; $3DFD: 85 04
@@ -7302,25 +7302,25 @@ loc_3DB7:
     lda  $03                    ; $3E08: A5 03
     sta  $C079                  ; $3E0A: 8D 79 C0
     lda  $04                    ; $3E0D: A5 04
-    sta  $C05E                  ; $3E0F: 8D 5E C0
+    sta  $C05C                  ; $3E0F: 8D 5C C0
     lda  $05                    ; $3E12: A5 05
-    sta  $C05F                  ; $3E14: 8D 5F C0
+    sta  $C05D                  ; $3E14: 8D 5D C0
 loc_3E17:
     ; UB: call u_group
     jsr  u_group                ; $3E17: 20 05 25
     ; UB: w = ...
-    lda  $C054                  ; $3E1A: AD 54 C0
+    lda  $C052                  ; $3E1A: AD 52 C0
     sta  $02                    ; $3E1D: 85 02
-    lda  $C055                  ; $3E1F: AD 55 C0
+    lda  $C053                  ; $3E1F: AD 53 C0
     sta  $03                    ; $3E22: 85 03
     lda  $02                    ; $3E24: A5 02
     sta  w                      ; $3E26: 85 38
     lda  $03                    ; $3E28: A5 03
     sta  $39                    ; $3E2A: 85 39
     lda  $02                    ; $3E2C: A5 02
-    sta  $C054                  ; $3E2E: 8D 54 C0
+    sta  $C052                  ; $3E2E: 8D 52 C0
     lda  $03                    ; $3E31: A5 03
-    sta  $C055                  ; $3E33: 8D 55 C0
+    sta  $C053                  ; $3E33: 8D 53 C0
     ; UB: while loop
     jmp  loc_3F34               ; $3E36: 4C 34 3F
 loc_3E39:
@@ -7482,9 +7482,9 @@ loc_3F23:
     bne  loc_3F34               ; $3F30: D0 02
     inc  $39                    ; $3F32: E6 39
 loc_3F34:
-    lda  $C05E                  ; $3F34: AD 5E C0
+    lda  $C05C                  ; $3F34: AD 5C C0
     sta  $02                    ; $3F37: 85 02
-    lda  $C05F                  ; $3F39: AD 5F C0
+    lda  $C05D                  ; $3F39: AD 5D C0
     sta  $03                    ; $3F3C: 85 03
     lda  w                      ; $3F3E: A5 38
     sta  $50                    ; $3F40: 85 50
@@ -7520,9 +7520,9 @@ type_char:
     ; UB: call has_sel
     jsr  has_sel                ; $3F76: 20 EB 32
     ; UB: if
-    lda  $C02C                  ; $3F79: AD 2C C0
+    lda  $C02A                  ; $3F79: AD 2A C0
     sta  $02                    ; $3F7C: 85 02
-    lda  $C02D                  ; $3F7E: AD 2D C0
+    lda  $C02B                  ; $3F7E: AD 2B C0
     sta  $03                    ; $3F81: 85 03
     lda  $02                    ; $3F83: A5 02
     cmp  #$01                   ; $3F85: C9 01
@@ -7621,9 +7621,9 @@ loc_4019:
     ; UB: call fix_hscroll
     jsr  fix_hscroll            ; $4019: 20 C1 1A
     ; UB: if
-    lda  $C022                  ; $401C: AD 22 C0
+    lda  $C020                  ; $401C: AD 20 C0
     sta  $02                    ; $401F: 85 02
-    lda  $C023                  ; $4021: AD 23 C0
+    lda  $C021                  ; $4021: AD 21 C0
     sta  $03                    ; $4024: 85 03
     lda  $02                    ; $4026: A5 02
     cmp  #$01                   ; $4028: C9 01
@@ -7647,9 +7647,9 @@ key_return:
     ; UB: call has_sel
     jsr  has_sel                ; $4040: 20 EB 32
     ; UB: if
-    lda  $C02C                  ; $4043: AD 2C C0
+    lda  $C02A                  ; $4043: AD 2A C0
     sta  $02                    ; $4046: 85 02
-    lda  $C02D                  ; $4048: AD 2D C0
+    lda  $C02B                  ; $4048: AD 2B C0
     sta  $03                    ; $404B: 85 03
     lda  $02                    ; $404D: A5 02
     cmp  #$01                   ; $404F: C9 01
@@ -7916,16 +7916,16 @@ loc_41F6:
     ; UB: sys
     jsr  loc_880F               ; $4226: 20 0F 88
     ; UB: mr = ...
-    lda  $C05A                  ; $4229: AD 5A C0
+    lda  $C058                  ; $4229: AD 58 C0
     sta  $02                    ; $422C: 85 02
-    lda  $C05B                  ; $422E: AD 5B C0
+    lda  $C059                  ; $422E: AD 59 C0
     sta  $03                    ; $4231: 85 03
     lda  #$FF                   ; $4233: A9 FF
     sta  $02                    ; $4235: 85 02
     lda  $02                    ; $4237: A5 02
-    sta  $C05A                  ; $4239: 8D 5A C0
+    sta  $C058                  ; $4239: 8D 58 C0
     lda  $03                    ; $423C: A5 03
-    sta  $C05B                  ; $423E: 8D 5B C0
+    sta  $C059                  ; $423E: 8D 59 C0
     ; UB: if
     lda  cy                     ; $4241: A5 2A
     cmp  #$16                   ; $4243: C9 16
@@ -7933,31 +7933,31 @@ loc_41F6:
     jmp  loc_4267               ; $4247: 4C 67 42
 loc_424A:
     ; UB: inc
-    lda  $C066                  ; $424A: AD 66 C0
+    lda  $C064                  ; $424A: AD 64 C0
     sta  $02                    ; $424D: 85 02
-    lda  $C067                  ; $424F: AD 67 C0
+    lda  $C065                  ; $424F: AD 65 C0
     sta  $03                    ; $4252: 85 03
     inc  $02                    ; $4254: E6 02
     bne  loc_425A               ; $4256: D0 02
     inc  $03                    ; $4258: E6 03
 loc_425A:
     lda  $02                    ; $425A: A5 02
-    sta  $C066                  ; $425C: 8D 66 C0
+    sta  $C064                  ; $425C: 8D 64 C0
     lda  $03                    ; $425F: A5 03
-    sta  $C067                  ; $4261: 8D 67 C0
+    sta  $C065                  ; $4261: 8D 65 C0
     jmp  loc_4281               ; $4264: 4C 81 42
 loc_4267:
     ; UB: mr = ...
-    lda  $C05A                  ; $4267: AD 5A C0
+    lda  $C058                  ; $4267: AD 58 C0
     sta  $02                    ; $426A: 85 02
-    lda  $C05B                  ; $426C: AD 5B C0
+    lda  $C059                  ; $426C: AD 59 C0
     sta  $03                    ; $426F: 85 03
     lda  cy                     ; $4271: A5 2A
     sta  $02                    ; $4273: 85 02
     lda  $02                    ; $4275: A5 02
-    sta  $C05A                  ; $4277: 8D 5A C0
+    sta  $C058                  ; $4277: 8D 58 C0
     lda  $03                    ; $427A: A5 03
-    sta  $C05B                  ; $427C: 8D 5B C0
+    sta  $C059                  ; $427C: 8D 59 C0
     ; UB: inc
     inc  cy                     ; $427F: E6 2A
 loc_4281:
@@ -8046,39 +8046,39 @@ loc_42E2:
     lda  n                      ; $4316: A5 36
     sta  cx                     ; $4318: 85 2C
     ; UB: mhs = ...
-    lda  $C046                  ; $431A: AD 46 C0
+    lda  $C044                  ; $431A: AD 44 C0
     sta  $02                    ; $431D: 85 02
-    lda  $C047                  ; $431F: AD 47 C0
+    lda  $C045                  ; $431F: AD 45 C0
     sta  $03                    ; $4322: 85 03
-    lda  $C02A                  ; $4324: AD 2A C0
+    lda  $C028                  ; $4324: AD 28 C0
     sta  $04                    ; $4327: 85 04
-    lda  $C02B                  ; $4329: AD 2B C0
+    lda  $C029                  ; $4329: AD 29 C0
     sta  $05                    ; $432C: 85 05
     lda  $02                    ; $432E: A5 02
     sta  $04                    ; $4330: 85 04
     lda  $02                    ; $4332: A5 02
-    sta  $C046                  ; $4334: 8D 46 C0
+    sta  $C044                  ; $4334: 8D 44 C0
     lda  $03                    ; $4337: A5 03
-    sta  $C047                  ; $4339: 8D 47 C0
+    sta  $C045                  ; $4339: 8D 45 C0
     lda  $04                    ; $433C: A5 04
-    sta  $C02A                  ; $433E: 8D 2A C0
+    sta  $C028                  ; $433E: 8D 28 C0
 loc_4341:
     lda  $05                    ; $4341: A5 05
-    sta  $C02B                  ; $4343: 8D 2B C0
+    sta  $C029                  ; $4343: 8D 29 C0
     ; UB: call fix_hscroll
     jsr  fix_hscroll            ; $4346: 20 C1 1A
     ; UB: if
-    lda  $C046                  ; $4349: AD 46 C0
+    lda  $C044                  ; $4349: AD 44 C0
     sta  $02                    ; $434C: 85 02
-    lda  $C047                  ; $434E: AD 47 C0
+    lda  $C045                  ; $434E: AD 45 C0
     sta  $03                    ; $4351: 85 03
-    lda  $C02A                  ; $4353: AD 2A C0
+    lda  $C028                  ; $4353: AD 28 C0
     sta  $04                    ; $4356: 85 04
-    lda  $C02B                  ; $4358: AD 2B C0
+    lda  $C029                  ; $4358: AD 29 C0
     sta  $05                    ; $435B: 85 05
-    lda  $C05A                  ; $435D: AD 5A C0
+    lda  $C058                  ; $435D: AD 58 C0
     sta  $06                    ; $4360: 85 06
-    lda  $C05B                  ; $4362: AD 5B C0
+    lda  $C059                  ; $4362: AD 59 C0
     sta  $07                    ; $4365: 85 07
     lda  $06                    ; $4367: A5 06
     cmp  #$FF                   ; $4369: C9 FF
@@ -8097,9 +8097,9 @@ loc_4379:
     jmp  loc_4394               ; $4380: 4C 94 43
 loc_4383:
     ; UB: call redraw_from
-    lda  $C05A                  ; $4383: AD 5A C0
+    lda  $C058                  ; $4383: AD 58 C0
     sta  $02                    ; $4386: 85 02
-    lda  $C05B                  ; $4388: AD 5B C0
+    lda  $C059                  ; $4388: AD 59 C0
     sta  $03                    ; $438B: 85 03
     lda  $02                    ; $438D: A5 02
     sta  $20                    ; $438F: 85 20
@@ -8338,34 +8338,34 @@ loc_451F:
     lda  $03                    ; $4526: A5 03
     sta  $C079                  ; $4528: 8D 79 C0
     ; UB: mhs = ...
-    lda  $C046                  ; $452B: AD 46 C0
+    lda  $C044                  ; $452B: AD 44 C0
     sta  $02                    ; $452E: 85 02
-    lda  $C047                  ; $4530: AD 47 C0
+    lda  $C045                  ; $4530: AD 45 C0
     sta  $03                    ; $4533: 85 03
-    lda  $C02A                  ; $4535: AD 2A C0
+    lda  $C028                  ; $4535: AD 28 C0
     sta  $04                    ; $4538: 85 04
-    lda  $C02B                  ; $453A: AD 2B C0
+    lda  $C029                  ; $453A: AD 29 C0
     sta  $05                    ; $453D: 85 05
     lda  $02                    ; $453F: A5 02
     sta  $04                    ; $4541: 85 04
     lda  $02                    ; $4543: A5 02
-    sta  $C046                  ; $4545: 8D 46 C0
+    sta  $C044                  ; $4545: 8D 44 C0
     lda  $03                    ; $4548: A5 03
-    sta  $C047                  ; $454A: 8D 47 C0
+    sta  $C045                  ; $454A: 8D 45 C0
     lda  $04                    ; $454D: A5 04
-    sta  $C02A                  ; $454F: 8D 2A C0
+    sta  $C028                  ; $454F: 8D 28 C0
     lda  $05                    ; $4552: A5 05
-    sta  $C02B                  ; $4554: 8D 2B C0
+    sta  $C029                  ; $4554: 8D 29 C0
     ; UB: call fix_hscroll
     jsr  fix_hscroll            ; $4557: 20 C1 1A
     ; UB: if
-    lda  $C046                  ; $455A: AD 46 C0
+    lda  $C044                  ; $455A: AD 44 C0
     sta  $02                    ; $455D: 85 02
-    lda  $C047                  ; $455F: AD 47 C0
+    lda  $C045                  ; $455F: AD 45 C0
     sta  $03                    ; $4562: 85 03
-    lda  $C02A                  ; $4564: AD 2A C0
+    lda  $C028                  ; $4564: AD 28 C0
     sta  $04                    ; $4567: 85 04
-    lda  $C02B                  ; $4569: AD 2B C0
+    lda  $C029                  ; $4569: AD 29 C0
     sta  $05                    ; $456C: 85 05
     lda  cy                     ; $456E: A5 2A
     bne  loc_4575               ; $4570: D0 03
@@ -8521,24 +8521,24 @@ loc_4687:
     lda  #$00                   ; $4687: A9 00
     sta  cx                     ; $4689: 85 2C
     ; UB: mhs = ...
-    lda  $C046                  ; $468B: AD 46 C0
+    lda  $C044                  ; $468B: AD 44 C0
     sta  $02                    ; $468E: 85 02
-    lda  $C047                  ; $4690: AD 47 C0
+    lda  $C045                  ; $4690: AD 45 C0
     sta  $03                    ; $4693: 85 03
-    lda  $C02A                  ; $4695: AD 2A C0
+    lda  $C028                  ; $4695: AD 28 C0
     sta  $04                    ; $4698: 85 04
-    lda  $C02B                  ; $469A: AD 2B C0
+    lda  $C029                  ; $469A: AD 29 C0
     sta  $05                    ; $469D: 85 05
     lda  $02                    ; $469F: A5 02
     sta  $04                    ; $46A1: 85 04
     lda  $02                    ; $46A3: A5 02
-    sta  $C046                  ; $46A5: 8D 46 C0
+    sta  $C044                  ; $46A5: 8D 44 C0
     lda  $03                    ; $46A8: A5 03
-    sta  $C047                  ; $46AA: 8D 47 C0
+    sta  $C045                  ; $46AA: 8D 45 C0
     lda  $04                    ; $46AD: A5 04
-    sta  $C02A                  ; $46AF: 8D 2A C0
+    sta  $C028                  ; $46AF: 8D 28 C0
     lda  $05                    ; $46B2: A5 05
-    sta  $C02B                  ; $46B4: 8D 2B C0
+    sta  $C029                  ; $46B4: 8D 29 C0
     ; UB: call fix_hscroll
     jsr  fix_hscroll            ; $46B7: 20 C1 1A
     ; UB: if
@@ -8546,17 +8546,17 @@ loc_4687:
     sta  $02                    ; $46BD: 85 02
     lda  $C079                  ; $46BF: AD 79 C0
     sta  $03                    ; $46C2: 85 03
-    lda  $C046                  ; $46C4: AD 46 C0
+    lda  $C044                  ; $46C4: AD 44 C0
     sta  $04                    ; $46C7: 85 04
-    lda  $C047                  ; $46C9: AD 47 C0
+    lda  $C045                  ; $46C9: AD 45 C0
     sta  $05                    ; $46CC: 85 05
-    lda  $C02A                  ; $46CE: AD 2A C0
+    lda  $C028                  ; $46CE: AD 28 C0
     sta  $06                    ; $46D1: 85 06
-    lda  $C02B                  ; $46D3: AD 2B C0
+    lda  $C029                  ; $46D3: AD 29 C0
     sta  $07                    ; $46D6: 85 07
-    lda  $C066                  ; $46D8: AD 66 C0
+    lda  $C064                  ; $46D8: AD 64 C0
     sta  $08                    ; $46DB: 85 08
-    lda  $C067                  ; $46DD: AD 67 C0
+    lda  $C065                  ; $46DD: AD 65 C0
     sta  $09                    ; $46E0: 85 09
     lda  $02                    ; $46E2: A5 02
     sta  $50                    ; $46E4: 85 50
@@ -8826,54 +8826,54 @@ loc_4843:
     jmp  loc_4956               ; $484F: 4C 56 49
 loc_4852:
     ; UB: if
-    lda  $C060                  ; $4852: AD 60 C0
+    lda  $C05E                  ; $4852: AD 5E C0
     sta  $02                    ; $4855: 85 02
-    lda  $C061                  ; $4857: AD 61 C0
+    lda  $C05F                  ; $4857: AD 5F C0
     sta  $03                    ; $485A: 85 03
     lda  $02                    ; $485C: A5 02
     beq  loc_4863               ; $485E: F0 03
     jmp  loc_48C9               ; $4860: 4C C9 48
 loc_4863:
     ; UB: mdown = ...
-    lda  $C060                  ; $4863: AD 60 C0
+    lda  $C05E                  ; $4863: AD 5E C0
     sta  $02                    ; $4866: 85 02
-    lda  $C061                  ; $4868: AD 61 C0
+    lda  $C05F                  ; $4868: AD 5F C0
     sta  $03                    ; $486B: 85 03
     lda  kk                     ; $486D: A5 2E
     sta  $02                    ; $486F: 85 02
     lda  $02                    ; $4871: A5 02
-    sta  $C060                  ; $4873: 8D 60 C0
+    sta  $C05E                  ; $4873: 8D 5E C0
     lda  $03                    ; $4876: A5 03
-    sta  $C061                  ; $4878: 8D 61 C0
+    sta  $C05F                  ; $4878: 8D 5F C0
     ; UB: mlx = ...
-    lda  $C04C                  ; $487B: AD 4C C0
+    lda  $C04A                  ; $487B: AD 4A C0
     sta  $02                    ; $487E: 85 02
-    lda  $C04D                  ; $4880: AD 4D C0
+    lda  $C04B                  ; $4880: AD 4B C0
     sta  $03                    ; $4883: 85 03
     lda  $8EA6                  ; $4885: AD A6 8E
     sta  $02                    ; $4888: 85 02
     lda  $02                    ; $488A: A5 02
-    sta  $C04C                  ; $488C: 8D 4C C0
+    sta  $C04A                  ; $488C: 8D 4A C0
     lda  $03                    ; $488F: A5 03
-    sta  $C04D                  ; $4891: 8D 4D C0
+    sta  $C04B                  ; $4891: 8D 4B C0
     ; UB: mly = ...
-    lda  $C04E                  ; $4894: AD 4E C0
+    lda  $C04C                  ; $4894: AD 4C C0
     sta  $02                    ; $4897: 85 02
-    lda  $C04F                  ; $4899: AD 4F C0
+    lda  $C04D                  ; $4899: AD 4D C0
     sta  $03                    ; $489C: 85 03
     lda  $8EA7                  ; $489E: AD A7 8E
     sta  $02                    ; $48A1: 85 02
     lda  $02                    ; $48A3: A5 02
-    sta  $C04E                  ; $48A5: 8D 4E C0
+    sta  $C04C                  ; $48A5: 8D 4C C0
     lda  $03                    ; $48A8: A5 03
-    sta  $C04F                  ; $48AA: 8D 4F C0
+    sta  $C04D                  ; $48AA: 8D 4D C0
     ; UB: kk = ...
     lda  #$FA                   ; $48AD: A9 FA
     sta  kk                     ; $48AF: 85 2E
     ; UB: if
-    lda  $C060                  ; $48B1: AD 60 C0
+    lda  $C05E                  ; $48B1: AD 5E C0
     sta  $02                    ; $48B4: 85 02
-    lda  $C061                  ; $48B6: AD 61 C0
+    lda  $C05F                  ; $48B6: AD 5F C0
     sta  $03                    ; $48B9: 85 03
     lda  $02                    ; $48BB: A5 02
     cmp  #$02                   ; $48BD: C9 02
@@ -8888,17 +8888,17 @@ loc_48C8:
     rts                         ; $48C8: 60
 loc_48C9:
     ; UB: if
-    lda  $C060                  ; $48C9: AD 60 C0
+    lda  $C05E                  ; $48C9: AD 5E C0
     sta  $02                    ; $48CC: 85 02
-    lda  $C061                  ; $48CE: AD 61 C0
+    lda  $C05F                  ; $48CE: AD 5F C0
     sta  $03                    ; $48D1: 85 03
-    lda  $C04C                  ; $48D3: AD 4C C0
+    lda  $C04A                  ; $48D3: AD 4A C0
     sta  $04                    ; $48D6: 85 04
-    lda  $C04D                  ; $48D8: AD 4D C0
+    lda  $C04B                  ; $48D8: AD 4B C0
     sta  $05                    ; $48DB: 85 05
-    lda  $C04E                  ; $48DD: AD 4E C0
+    lda  $C04C                  ; $48DD: AD 4C C0
     sta  $06                    ; $48E0: 85 06
-    lda  $C04F                  ; $48E2: AD 4F C0
+    lda  $C04D                  ; $48E2: AD 4D C0
     sta  $07                    ; $48E5: 85 07
     lda  $02                    ; $48E7: A5 02
     cmp  #$01                   ; $48E9: C9 01
@@ -8933,28 +8933,28 @@ loc_4911:
     jmp  loc_4953               ; $4919: 4C 53 49
 loc_491C:
     ; UB: mlx = ...
-    lda  $C04C                  ; $491C: AD 4C C0
+    lda  $C04A                  ; $491C: AD 4A C0
     sta  $02                    ; $491F: 85 02
-    lda  $C04D                  ; $4921: AD 4D C0
+    lda  $C04B                  ; $4921: AD 4B C0
     sta  $03                    ; $4924: 85 03
     lda  $8EA6                  ; $4926: AD A6 8E
     sta  $02                    ; $4929: 85 02
     lda  $02                    ; $492B: A5 02
-    sta  $C04C                  ; $492D: 8D 4C C0
+    sta  $C04A                  ; $492D: 8D 4A C0
     lda  $03                    ; $4930: A5 03
-    sta  $C04D                  ; $4932: 8D 4D C0
+    sta  $C04B                  ; $4932: 8D 4B C0
     ; UB: mly = ...
-    lda  $C04E                  ; $4935: AD 4E C0
+    lda  $C04C                  ; $4935: AD 4C C0
     sta  $02                    ; $4938: 85 02
-    lda  $C04F                  ; $493A: AD 4F C0
+    lda  $C04D                  ; $493A: AD 4D C0
     sta  $03                    ; $493D: 85 03
     lda  $8EA7                  ; $493F: AD A7 8E
     sta  $02                    ; $4942: 85 02
 loc_4944:
     lda  $02                    ; $4944: A5 02
-    sta  $C04E                  ; $4946: 8D 4E C0
+    sta  $C04C                  ; $4946: 8D 4C C0
     lda  $03                    ; $4949: A5 03
-    sta  $C04F                  ; $494B: 8D 4F C0
+    sta  $C04D                  ; $494B: 8D 4D C0
     ; UB: kk = ...
     lda  #$FB                   ; $494E: A9 FB
     sta  kk                     ; $4950: 85 2E
@@ -8964,27 +8964,27 @@ loc_4953:
     jmp  loc_4986               ; $4953: 4C 86 49
 loc_4956:
     ; UB: mdown = ...
-    lda  $C060                  ; $4956: AD 60 C0
+    lda  $C05E                  ; $4956: AD 5E C0
     sta  $02                    ; $4959: 85 02
-    lda  $C061                  ; $495B: AD 61 C0
+    lda  $C05F                  ; $495B: AD 5F C0
     sta  $03                    ; $495E: 85 03
     lda  #$00                   ; $4960: A9 00
     sta  $02                    ; $4962: 85 02
     lda  $02                    ; $4964: A5 02
-    sta  $C060                  ; $4966: 8D 60 C0
+    sta  $C05E                  ; $4966: 8D 5E C0
     lda  $03                    ; $4969: A5 03
-    sta  $C061                  ; $496B: 8D 61 C0
+    sta  $C05F                  ; $496B: 8D 5F C0
     ; UB: dragging = ...
-    lda  $C034                  ; $496E: AD 34 C0
+    lda  $C032                  ; $496E: AD 32 C0
     sta  $02                    ; $4971: 85 02
-    lda  $C035                  ; $4973: AD 35 C0
+    lda  $C033                  ; $4973: AD 33 C0
     sta  $03                    ; $4976: 85 03
     lda  #$00                   ; $4978: A9 00
     sta  $02                    ; $497A: 85 02
     lda  $02                    ; $497C: A5 02
-    sta  $C034                  ; $497E: 8D 34 C0
+    sta  $C032                  ; $497E: 8D 32 C0
     lda  $03                    ; $4981: A5 03
-    sta  $C035                  ; $4983: 8D 35 C0
+    sta  $C033                  ; $4983: 8D 33 C0
 loc_4986:
     jmp  event                  ; $4986: 4C 36 48
     rts                         ; $4989: 60
@@ -9147,16 +9147,16 @@ loc_4A5F:
     jsr  put_str                ; $4A81: 20 20 11
 loc_4A84:
     ; UB: j = ...
-    lda  $C044                  ; $4A84: AD 44 C0
+    lda  $C042                  ; $4A84: AD 42 C0
     sta  $02                    ; $4A87: 85 02
-    lda  $C045                  ; $4A89: AD 45 C0
+    lda  $C043                  ; $4A89: AD 43 C0
     sta  $03                    ; $4A8C: 85 03
     lda  $02                    ; $4A8E: A5 02
     sta  j                      ; $4A90: 85 34
     lda  $02                    ; $4A92: A5 02
-    sta  $C044                  ; $4A94: 8D 44 C0
+    sta  $C042                  ; $4A94: 8D 42 C0
     lda  $03                    ; $4A97: A5 03
-    sta  $C045                  ; $4A99: 8D 45 C0
+    sta  $C043                  ; $4A99: 8D 43 C0
     jmp  loc_4AB3               ; $4A9C: 4C B3 4A
 loc_4A9F:
     ; UB: poke
@@ -9284,16 +9284,16 @@ loc_4B5D:
     ; UB: call show_cursor
     jsr  show_cursor            ; $4B5D: 20 78 16
     ; UB: st_ok = ...
-    lda  $C026                  ; $4B60: AD 26 C0
+    lda  $C024                  ; $4B60: AD 24 C0
     sta  $02                    ; $4B63: 85 02
-    lda  $C027                  ; $4B65: AD 27 C0
+    lda  $C025                  ; $4B65: AD 25 C0
     sta  $03                    ; $4B68: 85 03
     lda  #$00                   ; $4B6A: A9 00
     sta  $02                    ; $4B6C: 85 02
     lda  $02                    ; $4B6E: A5 02
-    sta  $C026                  ; $4B70: 8D 26 C0
+    sta  $C024                  ; $4B70: 8D 24 C0
     lda  $03                    ; $4B73: A5 03
-    sta  $C027                  ; $4B75: 8D 27 C0
+    sta  $C025                  ; $4B75: 8D 25 C0
     rts                         ; $4B78: 60
 ask:
     ; UB: sub ask
@@ -9575,16 +9575,16 @@ loc_4D20:
 back_to_ide:
     ; UB: sub back_to_ide
     ; UB: st_ok = ...
-    lda  $C026                  ; $4D21: AD 26 C0
+    lda  $C024                  ; $4D21: AD 24 C0
     sta  $02                    ; $4D24: 85 02
-    lda  $C027                  ; $4D26: AD 27 C0
+    lda  $C025                  ; $4D26: AD 25 C0
     sta  $03                    ; $4D29: 85 03
     lda  #$00                   ; $4D2B: A9 00
     sta  $02                    ; $4D2D: 85 02
     lda  $02                    ; $4D2F: A5 02
-    sta  $C026                  ; $4D31: 8D 26 C0
+    sta  $C024                  ; $4D31: 8D 24 C0
     lda  $03                    ; $4D34: A5 03
-    sta  $C027                  ; $4D36: 8D 27 C0
+    sta  $C025                  ; $4D36: 8D 25 C0
     ; UB: poke
     lda  #$36                   ; $4D39: A9 36
     sta  $01                    ; $4D3B: 85 01
@@ -9638,16 +9638,16 @@ loc_4D87:
     sta  $1C                    ; $4D89: 85 1C
     jsr  say                    ; $4D8B: 20 16 23
     ; UB: err = ...
-    lda  $C020                  ; $4D8E: AD 20 C0
+    lda  $C01E                  ; $4D8E: AD 1E C0
     sta  $02                    ; $4D91: 85 02
-    lda  $C021                  ; $4D93: AD 21 C0
+    lda  $C01F                  ; $4D93: AD 1F C0
     sta  $03                    ; $4D96: 85 03
     lda  #$01                   ; $4D98: A9 01
     sta  $02                    ; $4D9A: 85 02
     lda  $02                    ; $4D9C: A5 02
-    sta  $C020                  ; $4D9E: 8D 20 C0
+    sta  $C01E                  ; $4D9E: 8D 1E C0
     lda  $03                    ; $4DA1: A5 03
-    sta  $C021                  ; $4DA3: 8D 21 C0
+    sta  $C01F                  ; $4DA3: 8D 1F C0
     ; UB: return
     rts                         ; $4DA6: 60
 loc_4DA7:
@@ -9682,40 +9682,40 @@ loc_4DA7:
     lda  #$B1                   ; $4DE4: A9 B1
     sta  $DF01                  ; $4DE6: 8D 01 DF
     ; UB: err = ...
-    lda  $C020                  ; $4DE9: AD 20 C0
+    lda  $C01E                  ; $4DE9: AD 1E C0
     sta  $02                    ; $4DEC: 85 02
-    lda  $C021                  ; $4DEE: AD 21 C0
+    lda  $C01F                  ; $4DEE: AD 1F C0
     sta  $03                    ; $4DF1: 85 03
     lda  $A7E0                  ; $4DF3: AD E0 A7
     sta  $02                    ; $4DF6: 85 02
     lda  $02                    ; $4DF8: A5 02
-    sta  $C020                  ; $4DFA: 8D 20 C0
+    sta  $C01E                  ; $4DFA: 8D 1E C0
     lda  $03                    ; $4DFD: A5 03
-    sta  $C021                  ; $4DFF: 8D 21 C0
+    sta  $C01F                  ; $4DFF: 8D 1F C0
     ; UB: err_line = ...
-    lda  $C00E                  ; $4E02: AD 0E C0
+    lda  $C00C                  ; $4E02: AD 0C C0
     sta  $02                    ; $4E05: 85 02
-    lda  $C00F                  ; $4E07: AD 0F C0
+    lda  $C00D                  ; $4E07: AD 0D C0
     sta  $03                    ; $4E0A: 85 03
     lda  $A7E1                  ; $4E0C: AD E1 A7
     sta  $02                    ; $4E0F: 85 02
     lda  $A7E2                  ; $4E11: AD E2 A7
     sta  $03                    ; $4E14: 85 03
     lda  $02                    ; $4E16: A5 02
-    sta  $C00E                  ; $4E18: 8D 0E C0
+    sta  $C00C                  ; $4E18: 8D 0C C0
     lda  $03                    ; $4E1B: A5 03
-    sta  $C00F                  ; $4E1D: 8D 0F C0
+    sta  $C00D                  ; $4E1D: 8D 0D C0
     ; UB: errnm = ...
-    lda  $C014                  ; $4E20: AD 14 C0
+    lda  $C012                  ; $4E20: AD 12 C0
     sta  $02                    ; $4E23: 85 02
-    lda  $C015                  ; $4E25: AD 15 C0
+    lda  $C013                  ; $4E25: AD 13 C0
     sta  $03                    ; $4E28: 85 03
     lda  $A7E3                  ; $4E2A: AD E3 A7
     sta  $02                    ; $4E2D: 85 02
     lda  $02                    ; $4E2F: A5 02
-    sta  $C014                  ; $4E31: 8D 14 C0
+    sta  $C012                  ; $4E31: 8D 12 C0
     lda  $03                    ; $4E34: A5 03
-    sta  $C015                  ; $4E36: 8D 15 C0
+    sta  $C013                  ; $4E36: 8D 13 C0
     ; UB: memcopy
     lda  #$E8                   ; $4E39: A9 E8
     sta  $50                    ; $4E3B: 85 50
@@ -9756,9 +9756,9 @@ loc_4E6B:
     bne  loc_4E6B               ; $4E71: D0 F8
 loc_4E73:
     ; UB: if
-    lda  $C020                  ; $4E73: AD 20 C0
+    lda  $C01E                  ; $4E73: AD 1E C0
     sta  $02                    ; $4E76: 85 02
-    lda  $C021                  ; $4E78: AD 21 C0
+    lda  $C01F                  ; $4E78: AD 1F C0
     sta  $03                    ; $4E7B: 85 03
     lda  $02                    ; $4E7D: A5 02
     bne  loc_4E84               ; $4E7F: D0 03
@@ -9767,9 +9767,9 @@ loc_4E84:
     ; UB: call sel_clear
     jsr  sel_clear              ; $4E84: 20 10 30
     ; UB: call goto_line
-    lda  $C00E                  ; $4E87: AD 0E C0
+    lda  $C00C                  ; $4E87: AD 0C C0
     sta  $02                    ; $4E8A: 85 02
-    lda  $C00F                  ; $4E8C: AD 0F C0
+    lda  $C00D                  ; $4E8C: AD 0D C0
     sta  $03                    ; $4E8F: 85 03
     lda  $02                    ; $4E91: A5 02
     sta  $1E                    ; $4E93: 85 1E
@@ -9777,43 +9777,43 @@ loc_4E84:
     sta  $1F                    ; $4E97: 85 1F
     jsr  goto_line              ; $4E99: 20 85 29
     ; UB: msg = ...
-    lda  $C020                  ; $4E9C: AD 20 C0
+    lda  $C01E                  ; $4E9C: AD 1E C0
     sta  $02                    ; $4E9F: 85 02
-    lda  $C021                  ; $4EA1: AD 21 C0
+    lda  $C01F                  ; $4EA1: AD 1F C0
     sta  $03                    ; $4EA4: 85 03
-    lda  $C036                  ; $4EA6: AD 36 C0
+    lda  $C034                  ; $4EA6: AD 34 C0
     sta  $04                    ; $4EA9: 85 04
-    lda  $C037                  ; $4EAB: AD 37 C0
+    lda  $C035                  ; $4EAB: AD 35 C0
     sta  $05                    ; $4EAE: 85 05
     lda  $02                    ; $4EB0: A5 02
     sta  $04                    ; $4EB2: 85 04
     lda  $02                    ; $4EB4: A5 02
-    sta  $C020                  ; $4EB6: 8D 20 C0
+    sta  $C01E                  ; $4EB6: 8D 1E C0
     lda  $03                    ; $4EB9: A5 03
-    sta  $C021                  ; $4EBB: 8D 21 C0
+    sta  $C01F                  ; $4EBB: 8D 1F C0
     lda  $04                    ; $4EBE: A5 04
-    sta  $C036                  ; $4EC0: 8D 36 C0
+    sta  $C034                  ; $4EC0: 8D 34 C0
     lda  $05                    ; $4EC3: A5 05
-    sta  $C037                  ; $4EC5: 8D 37 C0
+    sta  $C035                  ; $4EC5: 8D 35 C0
     ; UB: msgshow = ...
-    lda  $C028                  ; $4EC8: AD 28 C0
+    lda  $C026                  ; $4EC8: AD 26 C0
     sta  $02                    ; $4ECB: 85 02
-    lda  $C029                  ; $4ECD: AD 29 C0
+    lda  $C027                  ; $4ECD: AD 27 C0
     sta  $03                    ; $4ED0: 85 03
     lda  #$03                   ; $4ED2: A9 03
     sta  $02                    ; $4ED4: 85 02
     lda  $02                    ; $4ED6: A5 02
-    sta  $C028                  ; $4ED8: 8D 28 C0
+    sta  $C026                  ; $4ED8: 8D 26 C0
     lda  $03                    ; $4EDB: A5 03
-    sta  $C029                  ; $4EDD: 8D 29 C0
+    sta  $C027                  ; $4EDD: 8D 27 C0
     ; UB: msgnum = ...
-    lda  $C00E                  ; $4EE0: AD 0E C0
+    lda  $C00C                  ; $4EE0: AD 0C C0
     sta  $02                    ; $4EE3: 85 02
-    lda  $C00F                  ; $4EE5: AD 0F C0
+    lda  $C00D                  ; $4EE5: AD 0D C0
     sta  $03                    ; $4EE8: 85 03
-    lda  $C016                  ; $4EEA: AD 16 C0
+    lda  $C014                  ; $4EEA: AD 14 C0
     sta  $04                    ; $4EED: 85 04
-    lda  $C017                  ; $4EEF: AD 17 C0
+    lda  $C015                  ; $4EEF: AD 15 C0
     sta  $05                    ; $4EF2: 85 05
     clc                         ; $4EF4: 18
     lda  $02                    ; $4EF5: A5 02
@@ -9823,13 +9823,13 @@ loc_4E84:
     adc  #$00                   ; $4EFD: 69 00
     sta  $05                    ; $4EFF: 85 05
     lda  $02                    ; $4F01: A5 02
-    sta  $C00E                  ; $4F03: 8D 0E C0
+    sta  $C00C                  ; $4F03: 8D 0C C0
     lda  $03                    ; $4F06: A5 03
-    sta  $C00F                  ; $4F08: 8D 0F C0
+    sta  $C00D                  ; $4F08: 8D 0D C0
     lda  $04                    ; $4F0B: A5 04
-    sta  $C016                  ; $4F0D: 8D 16 C0
+    sta  $C014                  ; $4F0D: 8D 14 C0
     lda  $05                    ; $4F10: A5 05
-    sta  $C017                  ; $4F12: 8D 17 C0
+    sta  $C015                  ; $4F12: 8D 15 C0
     jmp  loc_4F36               ; $4F15: 4C 36 4F
 loc_4F18:
     ; UB: call say_num
@@ -9854,9 +9854,9 @@ do_run:
     ; UB: call do_compile
     jsr  do_compile             ; $4F37: 20 4E 4D
     ; UB: if
-    lda  $C020                  ; $4F3A: AD 20 C0
+    lda  $C01E                  ; $4F3A: AD 1E C0
     sta  $02                    ; $4F3D: 85 02
-    lda  $C021                  ; $4F3F: AD 21 C0
+    lda  $C01F                  ; $4F3F: AD 1F C0
     sta  $03                    ; $4F42: 85 03
     lda  $02                    ; $4F44: A5 02
     bne  loc_4F4B               ; $4F46: D0 03
@@ -10106,16 +10106,16 @@ loc_5070:
     jmp  loc_5104               ; $50E9: 4C 04 51
 loc_50EC:
     ; UB: modified = ...
-    lda  $C03A                  ; $50EC: AD 3A C0
+    lda  $C038                  ; $50EC: AD 38 C0
     sta  $02                    ; $50EF: 85 02
-    lda  $C03B                  ; $50F1: AD 3B C0
+    lda  $C039                  ; $50F1: AD 39 C0
     sta  $03                    ; $50F4: 85 03
     lda  #$00                   ; $50F6: A9 00
     sta  $02                    ; $50F8: 85 02
     lda  $02                    ; $50FA: A5 02
-    sta  $C03A                  ; $50FC: 8D 3A C0
+    sta  $C038                  ; $50FC: 8D 38 C0
     lda  $03                    ; $50FF: A5 03
-    sta  $C03B                  ; $5101: 8D 3B C0
+    sta  $C039                  ; $5101: 8D 39 C0
 loc_5104:
     ; UB: call draw_bar
     jsr  draw_bar               ; $5104: 20 E7 1B
@@ -10125,9 +10125,9 @@ do_save_prg:
     ; UB: call do_compile
     jsr  do_compile             ; $5108: 20 4E 4D
     ; UB: if
-    lda  $C020                  ; $510B: AD 20 C0
+    lda  $C01E                  ; $510B: AD 1E C0
     sta  $02                    ; $510E: 85 02
-    lda  $C021                  ; $5110: AD 21 C0
+    lda  $C01F                  ; $5110: AD 1F C0
     sta  $03                    ; $5113: 85 03
     lda  $02                    ; $5115: A5 02
     bne  loc_511C               ; $5117: D0 03
@@ -10198,20 +10198,20 @@ loc_5130:
 keep_going:
     ; UB: sub keep_going
     ; UB: kg = ...
-    lda  $C024                  ; $5180: AD 24 C0
+    lda  $C022                  ; $5180: AD 22 C0
     sta  $02                    ; $5183: 85 02
-    lda  $C025                  ; $5185: AD 25 C0
+    lda  $C023                  ; $5185: AD 23 C0
     sta  $03                    ; $5188: 85 03
     lda  #$01                   ; $518A: A9 01
     sta  $02                    ; $518C: 85 02
     lda  $02                    ; $518E: A5 02
-    sta  $C024                  ; $5190: 8D 24 C0
+    sta  $C022                  ; $5190: 8D 22 C0
     lda  $03                    ; $5193: A5 03
-    sta  $C025                  ; $5195: 8D 25 C0
+    sta  $C023                  ; $5195: 8D 23 C0
     ; UB: if
-    lda  $C03A                  ; $5198: AD 3A C0
+    lda  $C038                  ; $5198: AD 38 C0
     sta  $02                    ; $519B: 85 02
-    lda  $C03B                  ; $519D: AD 3B C0
+    lda  $C039                  ; $519D: AD 39 C0
     sta  $03                    ; $51A0: 85 03
     lda  $02                    ; $51A2: A5 02
     beq  loc_51A9               ; $51A4: F0 03
@@ -10231,16 +10231,16 @@ loc_51AA:
     jmp  loc_51D2               ; $51B7: 4C D2 51
 loc_51BA:
     ; UB: kg = ...
-    lda  $C024                  ; $51BA: AD 24 C0
+    lda  $C022                  ; $51BA: AD 22 C0
     sta  $02                    ; $51BD: 85 02
-    lda  $C025                  ; $51BF: AD 25 C0
+    lda  $C023                  ; $51BF: AD 23 C0
     sta  $03                    ; $51C2: 85 03
     lda  #$00                   ; $51C4: A9 00
     sta  $02                    ; $51C6: 85 02
     lda  $02                    ; $51C8: A5 02
-    sta  $C024                  ; $51CA: 8D 24 C0
+    sta  $C022                  ; $51CA: 8D 22 C0
     lda  $03                    ; $51CD: A5 03
-    sta  $C025                  ; $51CF: 8D 25 C0
+    sta  $C023                  ; $51CF: 8D 23 C0
 loc_51D2:
     ; UB: if
     lda  n                      ; $51D2: A5 36
@@ -10253,9 +10253,9 @@ loc_51DB:
     sta  $1A                    ; $51DD: 85 1A
     jsr  do_save                ; $51DF: 20 7A 4F
     ; UB: if
-    lda  $C03A                  ; $51E2: AD 3A C0
+    lda  $C038                  ; $51E2: AD 38 C0
     sta  $02                    ; $51E5: 85 02
-    lda  $C03B                  ; $51E7: AD 3B C0
+    lda  $C039                  ; $51E7: AD 39 C0
     sta  $03                    ; $51EA: 85 03
     lda  $02                    ; $51EC: A5 02
     cmp  #$01                   ; $51EE: C9 01
@@ -10263,16 +10263,16 @@ loc_51DB:
     jmp  loc_520D               ; $51F2: 4C 0D 52
 loc_51F5:
     ; UB: kg = ...
-    lda  $C024                  ; $51F5: AD 24 C0
+    lda  $C022                  ; $51F5: AD 22 C0
     sta  $02                    ; $51F8: 85 02
-    lda  $C025                  ; $51FA: AD 25 C0
+    lda  $C023                  ; $51FA: AD 23 C0
     sta  $03                    ; $51FD: 85 03
     lda  #$00                   ; $51FF: A9 00
     sta  $02                    ; $5201: 85 02
     lda  $02                    ; $5203: A5 02
-    sta  $C024                  ; $5205: 8D 24 C0
+    sta  $C022                  ; $5205: 8D 22 C0
     lda  $03                    ; $5208: A5 03
-    sta  $C025                  ; $520A: 8D 25 C0
+    sta  $C023                  ; $520A: 8D 23 C0
 loc_520D:
     rts                         ; $520D: 60
 load_flush:
@@ -10337,7069 +10337,6888 @@ loc_5249:
     lda  #$00                   ; $5281: A9 00
     sta  j                      ; $5283: 85 34
     rts                         ; $5285: 60
+fold_utf8:
+    ; UB: fn fold_utf8
+    ; UB: if
+    lda  $1A                    ; $5286: A5 1A
+    cmp  #$C5                   ; $5288: C9 C5
+    beq  loc_528F               ; $528A: F0 03
+    jmp  loc_52C2               ; $528C: 4C C2 52
+loc_528F:
+    ; UB: if
+    lda  $1C                    ; $528F: A5 1C
+    cmp  #$90                   ; $5291: C9 90
+    beq  loc_5298               ; $5293: F0 03
+    jmp  loc_529B               ; $5295: 4C 9B 52
+loc_5298:
+    ; UB: return
+    lda  #$4F                   ; $5298: A9 4F
+    rts                         ; $529A: 60
+loc_529B:
+    ; UB: if
+    lda  $1C                    ; $529B: A5 1C
+    cmp  #$91                   ; $529D: C9 91
+    beq  loc_52A4               ; $529F: F0 03
+    jmp  loc_52A7               ; $52A1: 4C A7 52
+loc_52A4:
+    ; UB: return
+    lda  #$6F                   ; $52A4: A9 6F
+    rts                         ; $52A6: 60
+loc_52A7:
+    ; UB: if
+    lda  $1C                    ; $52A7: A5 1C
+    cmp  #$B0                   ; $52A9: C9 B0
+    beq  loc_52B0               ; $52AB: F0 03
+    jmp  loc_52B3               ; $52AD: 4C B3 52
+loc_52B0:
+    ; UB: return
+    lda  #$55                   ; $52B0: A9 55
+    rts                         ; $52B2: 60
+loc_52B3:
+    ; UB: if
+    lda  $1C                    ; $52B3: A5 1C
+    cmp  #$B1                   ; $52B5: C9 B1
+    beq  loc_52BC               ; $52B7: F0 03
+    jmp  loc_52BF               ; $52B9: 4C BF 52
+loc_52BC:
+    ; UB: return
+    lda  #$75                   ; $52BC: A9 75
+    rts                         ; $52BE: 60
+loc_52BF:
+    ; UB: return
+    lda  #$3F                   ; $52BF: A9 3F
+    rts                         ; $52C1: 60
+loc_52C2:
+    ; UB: if
+    lda  $1A                    ; $52C2: A5 1A
+    cmp  #$C3                   ; $52C4: C9 C3
+    bne  loc_52CB               ; $52C6: D0 03
+    jmp  loc_52CE               ; $52C8: 4C CE 52
+loc_52CB:
+    ; UB: return
+    lda  #$3F                   ; $52CB: A9 3F
+    rts                         ; $52CD: 60
+loc_52CE:
+    ; UB: if
+    lda  $1C                    ; $52CE: A5 1C
+    cmp  #$9F                   ; $52D0: C9 9F
+    beq  loc_52D7               ; $52D2: F0 03
+    jmp  loc_52DA               ; $52D4: 4C DA 52
+loc_52D7:
+    ; UB: return
+    lda  #$73                   ; $52D7: A9 73
+    rts                         ; $52D9: 60
+loc_52DA:
+    ; UB: l = ...
+    lda  #$00                   ; $52DA: A9 00
+    sta  $1A                    ; $52DC: 85 1A
+    ; UB: if
+    lda  $1C                    ; $52DE: A5 1C
+    cmp  #$A0                   ; $52E0: C9 A0
+    bcs  loc_52E7               ; $52E2: B0 03
+    jmp  loc_52EB               ; $52E4: 4C EB 52
+loc_52E7:
+    ; UB: l = ...
+    lda  #$20                   ; $52E7: A9 20
+    sta  $1A                    ; $52E9: 85 1A
+loc_52EB:
+    ; UB: c = ...
+    lda  $1C                    ; $52EB: A5 1C
+    and  #$1F                   ; $52ED: 29 1F
+    sta  $1C                    ; $52EF: 85 1C
+    ; UB: if
+    cmp  #$06                   ; $52F1: C9 06
+    bcc  loc_52F8               ; $52F3: 90 03
+    jmp  loc_52FE               ; $52F5: 4C FE 52
+loc_52F8:
+    ; UB: return
+    lda  #$41                   ; $52F8: A9 41
+    clc                         ; $52FA: 18
+    adc  $1A                    ; $52FB: 65 1A
+    rts                         ; $52FD: 60
+loc_52FE:
+    ; UB: if
+    lda  $1C                    ; $52FE: A5 1C
+    cmp  #$07                   ; $5300: C9 07
+    beq  loc_5307               ; $5302: F0 03
+    jmp  loc_530D               ; $5304: 4C 0D 53
+loc_5307:
+    ; UB: return
+    lda  #$43                   ; $5307: A9 43
+    clc                         ; $5309: 18
+    adc  $1A                    ; $530A: 65 1A
+    rts                         ; $530C: 60
+loc_530D:
+    ; UB: if
+    lda  $1C                    ; $530D: A5 1C
+    cmp  #$08                   ; $530F: C9 08
+    bcs  loc_5316               ; $5311: B0 03
+    jmp  loc_5325               ; $5313: 4C 25 53
+loc_5316:
+    lda  $1C                    ; $5316: A5 1C
+    cmp  #$0C                   ; $5318: C9 0C
+    bcc  loc_531F               ; $531A: 90 03
+    jmp  loc_5325               ; $531C: 4C 25 53
+loc_531F:
+    ; UB: return
+    lda  #$45                   ; $531F: A9 45
+    clc                         ; $5321: 18
+    adc  $1A                    ; $5322: 65 1A
+    rts                         ; $5324: 60
+loc_5325:
+    ; UB: if
+    lda  $1C                    ; $5325: A5 1C
+    cmp  #$0C                   ; $5327: C9 0C
+    bcs  loc_532E               ; $5329: B0 03
+    jmp  loc_533D               ; $532B: 4C 3D 53
+loc_532E:
+    lda  $1C                    ; $532E: A5 1C
+    cmp  #$10                   ; $5330: C9 10
+    bcc  loc_5337               ; $5332: 90 03
+    jmp  loc_533D               ; $5334: 4C 3D 53
+loc_5337:
+    ; UB: return
+    lda  #$49                   ; $5337: A9 49
+    clc                         ; $5339: 18
+    adc  $1A                    ; $533A: 65 1A
+    rts                         ; $533C: 60
+loc_533D:
+    ; UB: if
+    lda  $1C                    ; $533D: A5 1C
+    cmp  #$11                   ; $533F: C9 11
+    beq  loc_5346               ; $5341: F0 03
+    jmp  loc_534C               ; $5343: 4C 4C 53
+loc_5346:
+    ; UB: return
+    lda  #$4E                   ; $5346: A9 4E
+    clc                         ; $5348: 18
+    adc  $1A                    ; $5349: 65 1A
+    rts                         ; $534B: 60
+loc_534C:
+    ; UB: if
+    lda  $1C                    ; $534C: A5 1C
+    cmp  #$12                   ; $534E: C9 12
+    bcs  loc_5355               ; $5350: B0 03
+    jmp  loc_5364               ; $5352: 4C 64 53
+loc_5355:
+    lda  $1C                    ; $5355: A5 1C
+    cmp  #$17                   ; $5357: C9 17
+    bcc  loc_535E               ; $5359: 90 03
+    jmp  loc_5364               ; $535B: 4C 64 53
+loc_535E:
+    ; UB: return
+    lda  #$4F                   ; $535E: A9 4F
+    clc                         ; $5360: 18
+    adc  $1A                    ; $5361: 65 1A
+    rts                         ; $5363: 60
+loc_5364:
+    ; UB: if
+    lda  $1C                    ; $5364: A5 1C
+    cmp  #$19                   ; $5366: C9 19
+    bcs  loc_536D               ; $5368: B0 03
+    jmp  loc_537C               ; $536A: 4C 7C 53
+loc_536D:
+    lda  $1C                    ; $536D: A5 1C
+    cmp  #$1D                   ; $536F: C9 1D
+    bcc  loc_5376               ; $5371: 90 03
+    jmp  loc_537C               ; $5373: 4C 7C 53
+loc_5376:
+    ; UB: return
+    lda  #$55                   ; $5376: A9 55
+    clc                         ; $5378: 18
+    adc  $1A                    ; $5379: 65 1A
+    rts                         ; $537B: 60
+loc_537C:
+    ; UB: return
+    lda  #$3F                   ; $537C: A9 3F
+    rts                         ; $537E: 60
+    rts                         ; $537F: 60
 do_load:
     ; UB: sub do_load
     ; UB: call commit
-    jsr  commit                 ; $5286: 20 F4 23
+    jsr  commit                 ; $5380: 20 F4 23
     ; UB: call keep_going
-    jsr  keep_going             ; $5289: 20 80 51
+    jsr  keep_going             ; $5383: 20 80 51
     ; UB: if
-    lda  $C024                  ; $528C: AD 24 C0
-    sta  $02                    ; $528F: 85 02
-    lda  $C025                  ; $5291: AD 25 C0
-    sta  $03                    ; $5294: 85 03
-    lda  $02                    ; $5296: A5 02
-    beq  loc_529D               ; $5298: F0 03
-    jmp  loc_529E               ; $529A: 4C 9E 52
-loc_529D:
+    lda  $C022                  ; $5386: AD 22 C0
+    sta  $02                    ; $5389: 85 02
+    lda  $C023                  ; $538B: AD 23 C0
+    sta  $03                    ; $538E: 85 03
+    lda  $02                    ; $5390: A5 02
+    beq  loc_5397               ; $5392: F0 03
+    jmp  loc_5398               ; $5394: 4C 98 53
+loc_5397:
     ; UB: return
-    rts                         ; $529D: 60
-loc_529E:
+    rts                         ; $5397: 60
+loc_5398:
     ; UB: call browse
-    jsr  browse                 ; $529E: 20 92 78
+    jsr  browse                 ; $5398: 20 90 7A
     ; UB: if
-    lda  n                      ; $52A1: A5 36
-    cmp  #$FF                   ; $52A3: C9 FF
-    beq  loc_52AA               ; $52A5: F0 03
-    jmp  loc_52B5               ; $52A7: 4C B5 52
-loc_52AA:
+    lda  n                      ; $539B: A5 36
+    cmp  #$FF                   ; $539D: C9 FF
+    beq  loc_53A4               ; $539F: F0 03
+    jmp  loc_53AF               ; $53A1: 4C AF 53
+loc_53A4:
     ; UB: call prompt
-    lda  #$26                   ; $52AA: A9 26
-    sta  $1C                    ; $52AC: 85 1C
-    lda  #$01                   ; $52AE: A9 01
-    sta  $1E                    ; $52B0: 85 1E
-    jsr  prompt                 ; $52B2: 20 8A 49
-loc_52B5:
+    lda  #$26                   ; $53A4: A9 26
+    sta  $1C                    ; $53A6: 85 1C
+    lda  #$01                   ; $53A8: A9 01
+    sta  $1E                    ; $53AA: 85 1E
+    jsr  prompt                 ; $53AC: 20 8A 49
+loc_53AF:
     ; UB: if
-    lda  n                      ; $52B5: A5 36
-    beq  loc_52BC               ; $52B7: F0 03
-    jmp  loc_52BD               ; $52B9: 4C BD 52
-loc_52BC:
+    lda  n                      ; $53AF: A5 36
+    beq  loc_53B6               ; $53B1: F0 03
+    jmp  loc_53B7               ; $53B3: 4C B7 53
+loc_53B6:
     ; UB: return
-    rts                         ; $52BC: 60
-loc_52BD:
+    rts                         ; $53B6: 60
+loc_53B7:
     ; UB: lnn = ...
-    lda  $C002                  ; $52BD: AD 02 C0
-    sta  $02                    ; $52C0: 85 02
-    lda  $C003                  ; $52C2: AD 03 C0
-    sta  $03                    ; $52C5: 85 03
-    lda  n                      ; $52C7: A5 36
-    sta  $02                    ; $52C9: 85 02
-    lda  $02                    ; $52CB: A5 02
-    sta  $C002                  ; $52CD: 8D 02 C0
-    lda  $03                    ; $52D0: A5 03
-    sta  $C003                  ; $52D2: 8D 03 C0
+    lda  $C066                  ; $53B7: AD 66 C0
+    sta  $02                    ; $53BA: 85 02
+    lda  $C067                  ; $53BC: AD 67 C0
+    sta  $03                    ; $53BF: 85 03
+    lda  n                      ; $53C1: A5 36
+    sta  $02                    ; $53C3: 85 02
+    lda  $02                    ; $53C5: A5 02
+    sta  $C066                  ; $53C7: 8D 66 C0
+    lda  $03                    ; $53CA: A5 03
+    sta  $C067                  ; $53CC: 8D 67 C0
     ; UB: call say
-    lda  #$27                   ; $52D5: A9 27
-    sta  $1C                    ; $52D7: 85 1C
-    jsr  say                    ; $52D9: 20 16 23
+    lda  #$27                   ; $53CF: A9 27
+    sta  $1C                    ; $53D1: 85 1C
+    jsr  say                    ; $53D3: 20 16 23
     ; UB: call status
-    jsr  status                 ; $52DC: 20 F4 1F
+    jsr  status                 ; $53D6: 20 F4 1F
     ; UB: call make_name
-    lda  #$00                   ; $52DF: A9 00
-    sta  $1C                    ; $52E1: 85 1C
-    lda  #$52                   ; $52E3: A9 52
-    sta  $1E                    ; $52E5: 85 1E
-    jsr  make_name              ; $52E7: 20 1C 4C
+    lda  #$00                   ; $53D9: A9 00
+    sta  $1C                    ; $53DB: 85 1C
+    lda  #$52                   ; $53DD: A9 52
+    sta  $1E                    ; $53DF: 85 1E
+    jsr  make_name              ; $53E1: 20 1C 4C
     ; UB: call go_slow
-    jsr  go_slow                ; $52EA: 20 CA BE
+    jsr  go_slow                ; $53E4: 20 CA BE
     ; UB: sys
-    jsr  $CC06                  ; $52ED: 20 06 CC
+    jsr  $CC06                  ; $53E7: 20 06 CC
     ; UB: call go_fast
-    jsr  go_fast                ; $52F0: 20 4F BD
+    jsr  go_fast                ; $53EA: 20 4F BD
     ; UB: call back_to_ide
-    jsr  back_to_ide            ; $52F3: 20 21 4D
+    jsr  back_to_ide            ; $53ED: 20 21 4D
     ; UB: if
-    lda  $02C6                  ; $52F6: AD C6 02
-    cmp  #$00                   ; $52F9: C9 00
-    bne  loc_5300               ; $52FB: D0 03
-    jmp  loc_5304               ; $52FD: 4C 04 53
-loc_5300:
-    ; UB: call disk_result
-    jsr  disk_result            ; $5300: 20 06 4D
-    ; UB: return
-    rts                         ; $5303: 60
-loc_5304:
-    ; UB: n = ...
-    lda  $C002                  ; $5304: AD 02 C0
-    sta  $02                    ; $5307: 85 02
-    lda  $C003                  ; $5309: AD 03 C0
-    sta  $03                    ; $530C: 85 03
-    lda  $02                    ; $530E: A5 02
-    sta  n                      ; $5310: 85 36
-    lda  $02                    ; $5312: A5 02
-    sta  $C002                  ; $5314: 8D 02 C0
-    lda  $03                    ; $5317: A5 03
-    sta  $C003                  ; $5319: 8D 03 C0
-    ; UB: call set_fname
-    jsr  set_fname              ; $531C: 20 DC 4B
-    ; UB: sa = ...
-    lda  $02C4                  ; $531F: AD C4 02
-    sta  sa                     ; $5322: 85 3A
-    lda  $02C5                  ; $5324: AD C5 02
-    sta  $3B                    ; $5327: 85 3B
-    ; UB: poke
-    lda  #$00                   ; $5329: A9 00
-    sta  $A700                  ; $532B: 8D 00 A7
-    ; UB: sys
-    jsr  loc_8800               ; $532E: 20 00 88
-    ; UB: w2 = ...
-    lda  $C07A                  ; $5331: AD 7A C0
-    sta  $02                    ; $5334: 85 02
-    lda  $C07B                  ; $5336: AD 7B C0
-    sta  $03                    ; $5339: 85 03
-    lda  #$00                   ; $533B: A9 00
-    sta  $02                    ; $533D: 85 02
-    lda  #$00                   ; $533F: A9 00
-    sta  $03                    ; $5341: 85 03
-    lda  $02                    ; $5343: A5 02
-    sta  $C07A                  ; $5345: 8D 7A C0
-    lda  $03                    ; $5348: A5 03
-    sta  $C07B                  ; $534A: 8D 7B C0
-    ; UB: j = ...
-    lda  #$00                   ; $534D: A9 00
-    sta  j                      ; $534F: 85 34
-    ; UB: ch = ...
-    lda  #$00                   ; $5351: A9 00
-    sta  ch                     ; $5353: 85 30
-    ; UB: sys
-    lda  #$18                   ; $5355: A9 18
-    jsr  loc_8806               ; $5357: 20 06 88
-    ; UB: poke16
-    lda  #$01                   ; $535A: A9 01
-    sta  $50                    ; $535C: 85 50
-    lda  #$08                   ; $535E: A9 08
-    sta  $51                    ; $5360: 85 51
-    lda  $50                    ; $5362: A5 50
-    sta  $A723                  ; $5364: 8D 23 A7
-    lda  $51                    ; $5367: A5 51
-    sta  $A724                  ; $5369: 8D 24 A7
-    ; UB: w = ...
-    lda  #$00                   ; $536C: A9 00
-    sta  w                      ; $536E: 85 38
-    lda  #$00                   ; $5370: A9 00
-    sta  $39                    ; $5372: 85 39
-    ; UB: while loop
-    jmp  loc_5437               ; $5374: 4C 37 54
-loc_5377:
-    ; UB: kk = ...
-    lda  ch                     ; $5377: A5 30
-    sta  kk                     ; $5379: 85 2E
-    ; UB: sys
-    jsr  loc_883C               ; $537B: 20 3C 88
-    ; UB: ch = ...
-    lda  $A70E                  ; $537E: AD 0E A7
-    sta  ch                     ; $5381: 85 30
-    ; UB: inc
-    inc  w                      ; $5383: E6 38
-    bne  loc_5389               ; $5385: D0 02
-    inc  $39                    ; $5387: E6 39
-loc_5389:
-    ; UB: if
-    lda  ch                     ; $5389: A5 30
-    cmp  #$0A                   ; $538B: C9 0A
-    beq  loc_5392               ; $538D: F0 03
-    jmp  loc_539E               ; $538F: 4C 9E 53
-loc_5392:
-    lda  kk                     ; $5392: A5 2E
-    cmp  #$0D                   ; $5394: C9 0D
-    beq  loc_539B               ; $5396: F0 03
-    jmp  loc_539E               ; $5398: 4C 9E 53
-loc_539B:
-    ; UB: continue
-    jmp  loc_5437               ; $539B: 4C 37 54
-loc_539E:
-    ; UB: if
-    lda  ch                     ; $539E: A5 30
-    cmp  #$0D                   ; $53A0: C9 0D
-    bne  loc_53A7               ; $53A2: D0 03
-    jmp  loc_53B0               ; $53A4: 4C B0 53
-loc_53A7:
-    lda  ch                     ; $53A7: A5 30
-    cmp  #$0A                   ; $53A9: C9 0A
-    beq  loc_53B0               ; $53AB: F0 03
-    jmp  loc_53E4               ; $53AD: 4C E4 53
-loc_53B0:
-    ; UB: if
-    lda  $A70A                  ; $53B0: AD 0A A7
-    sta  $50                    ; $53B3: 85 50
-    lda  $A70B                  ; $53B5: AD 0B A7
-    sta  $51                    ; $53B8: 85 51
-    lda  #$00                   ; $53BA: A9 00
-    sta  $52                    ; $53BC: 85 52
-    lda  #$04                   ; $53BE: A9 04
-    sta  $53                    ; $53C0: 85 53
-    lda  $50                    ; $53C2: A5 50
-    cmp  $52                    ; $53C4: C5 52
-    lda  $51                    ; $53C6: A5 51
-    sbc  $53                    ; $53C8: E5 53
-    lda  #$00                   ; $53CA: A9 00
-    rol  a                      ; $53CC: 2A
-    cmp  #$00                   ; $53CD: C9 00
-    bne  loc_53D4               ; $53CF: D0 03
-    jmp  loc_53DE               ; $53D1: 4C DE 53
-loc_53D4:
-    ; UB: call say
-    lda  #$20                   ; $53D4: A9 20
-    sta  $1C                    ; $53D6: 85 1C
-    jsr  say                    ; $53D8: 20 16 23
-    ; UB: break
-    jmp  loc_545B               ; $53DB: 4C 5B 54
-loc_53DE:
-    ; UB: call load_flush
-    jsr  load_flush             ; $53DE: 20 0E 52
-    ; UB: continue
-    jmp  loc_5437               ; $53E1: 4C 37 54
-loc_53E4:
-    ; UB: if
-    lda  ch                     ; $53E4: A5 30
-    cmp  #$09                   ; $53E6: C9 09
-    beq  loc_53ED               ; $53E8: F0 03
-    jmp  loc_53F1               ; $53EA: 4C F1 53
-loc_53ED:
-    ; UB: ch = ...
-    lda  #$20                   ; $53ED: A9 20
-    sta  ch                     ; $53EF: 85 30
-loc_53F1:
-    ; UB: if
-    lda  ch                     ; $53F1: A5 30
-    cmp  #$C1                   ; $53F3: C9 C1
-    bcs  loc_53FA               ; $53F5: B0 03
-    jmp  loc_540A               ; $53F7: 4C 0A 54
+    lda  $02C6                  ; $53F0: AD C6 02
+    cmp  #$00                   ; $53F3: C9 00
+    bne  loc_53FA               ; $53F5: D0 03
+    jmp  loc_53FE               ; $53F7: 4C FE 53
 loc_53FA:
-    lda  ch                     ; $53FA: A5 30
-    cmp  #$DB                   ; $53FC: C9 DB
-    bcc  loc_5403               ; $53FE: 90 03
-    jmp  loc_540A               ; $5400: 4C 0A 54
-loc_5403:
-    ; UB: ch = ...
-    lda  ch                     ; $5403: A5 30
-    sec                         ; $5405: 38
-    sbc  #$80                   ; $5406: E9 80
-    sta  ch                     ; $5408: 85 30
-loc_540A:
-    ; UB: if
-    lda  ch                     ; $540A: A5 30
-    cmp  #$20                   ; $540C: C9 20
-    bcs  loc_5413               ; $540E: B0 03
-    jmp  loc_541C               ; $5410: 4C 1C 54
-loc_5413:
-    lda  ch                     ; $5413: A5 30
-    cmp  #$7F                   ; $5415: C9 7F
-    bcs  loc_541C               ; $5417: B0 03
-    jmp  loc_5420               ; $5419: 4C 20 54
-loc_541C:
-    ; UB: ch = ...
-    lda  #$3F                   ; $541C: A9 3F
-    sta  ch                     ; $541E: 85 30
-loc_5420:
-    ; UB: if
-    lda  j                      ; $5420: A5 34
-    cmp  #$50                   ; $5422: C9 50
-    bcc  loc_5429               ; $5424: 90 03
-    jmp  loc_5435               ; $5426: 4C 35 54
-loc_5429:
+    ; UB: call disk_result
+    jsr  disk_result            ; $53FA: 20 06 4D
+    ; UB: return
+    rts                         ; $53FD: 60
+loc_53FE:
+    ; UB: n = ...
+    lda  $C066                  ; $53FE: AD 66 C0
+    sta  $02                    ; $5401: 85 02
+    lda  $C067                  ; $5403: AD 67 C0
+    sta  $03                    ; $5406: 85 03
+    lda  $02                    ; $5408: A5 02
+    sta  n                      ; $540A: 85 36
+    lda  $02                    ; $540C: A5 02
+    sta  $C066                  ; $540E: 8D 66 C0
+    lda  $03                    ; $5411: A5 03
+    sta  $C067                  ; $5413: 8D 67 C0
+    ; UB: call set_fname
+    jsr  set_fname              ; $5416: 20 DC 4B
+    ; UB: sa = ...
+    lda  $02C4                  ; $5419: AD C4 02
+    sta  sa                     ; $541C: 85 3A
+    lda  $02C5                  ; $541E: AD C5 02
+    sta  $3B                    ; $5421: 85 3B
     ; UB: poke
-    lda  ch                     ; $5429: A5 30
-    sta  $50                    ; $542B: 85 50
-    lda  j                      ; $542D: A5 34
-    tay                         ; $542F: A8
-    lda  $50                    ; $5430: A5 50
-    sta  $CB80,y                ; $5432: 99 80 CB
-loc_5435:
+    lda  #$00                   ; $5423: A9 00
+    sta  $A700                  ; $5425: 8D 00 A7
+loc_5428:
+    ; UB: sys
+    jsr  loc_8800               ; $5428: 20 00 88
+    ; UB: w2 = ...
+    lda  $C07A                  ; $542B: AD 7A C0
+    sta  $02                    ; $542E: 85 02
+    lda  $C07B                  ; $5430: AD 7B C0
+    sta  $03                    ; $5433: 85 03
+    lda  #$00                   ; $5435: A9 00
+    sta  $02                    ; $5437: 85 02
+    lda  #$00                   ; $5439: A9 00
+    sta  $03                    ; $543B: 85 03
+    lda  $02                    ; $543D: A5 02
+    sta  $C07A                  ; $543F: 8D 7A C0
+    lda  $03                    ; $5442: A5 03
+    sta  $C07B                  ; $5444: 8D 7B C0
+    ; UB: j = ...
+    lda  #$00                   ; $5447: A9 00
+    sta  j                      ; $5449: 85 34
+    ; UB: ch = ...
+    lda  #$00                   ; $544B: A9 00
+    sta  ch                     ; $544D: 85 30
+    ; UB: sys
+    lda  #$18                   ; $544F: A9 18
+    jsr  loc_8806               ; $5451: 20 06 88
+    ; UB: poke16
+    lda  #$01                   ; $5454: A9 01
+    sta  $50                    ; $5456: 85 50
+    lda  #$08                   ; $5458: A9 08
+    sta  $51                    ; $545A: 85 51
+    lda  $50                    ; $545C: A5 50
+    sta  $A723                  ; $545E: 8D 23 A7
+    lda  $51                    ; $5461: A5 51
+    sta  $A724                  ; $5463: 8D 24 A7
+    ; UB: w = ...
+    lda  #$00                   ; $5466: A9 00
+    sta  w                      ; $5468: 85 38
+    lda  #$00                   ; $546A: A9 00
+    sta  $39                    ; $546C: 85 39
+    ; UB: lnn = ...
+    lda  $C066                  ; $546E: AD 66 C0
+    sta  $02                    ; $5471: 85 02
+    lda  $C067                  ; $5473: AD 67 C0
+    sta  $03                    ; $5476: 85 03
+    lda  #$00                   ; $5478: A9 00
+    sta  $02                    ; $547A: 85 02
+    lda  $02                    ; $547C: A5 02
+    sta  $C066                  ; $547E: 8D 66 C0
+    lda  $03                    ; $5481: A5 03
+    sta  $C067                  ; $5483: 8D 67 C0
+    ; UB: while loop
+    jmp  loc_5635               ; $5486: 4C 35 56
+loc_5489:
+    ; UB: kk = ...
+    lda  ch                     ; $5489: A5 30
+    sta  kk                     ; $548B: 85 2E
+    ; UB: sys
+    jsr  loc_883C               ; $548D: 20 3C 88
+    ; UB: ch = ...
+    lda  $A70E                  ; $5490: AD 0E A7
+    sta  ch                     ; $5493: 85 30
     ; UB: inc
-    inc  j                      ; $5435: E6 34
-loc_5437:
-    lda  w                      ; $5437: A5 38
-    sta  $50                    ; $5439: 85 50
-    lda  $39                    ; $543B: A5 39
-    sta  $51                    ; $543D: 85 51
-    lda  sa                     ; $543F: A5 3A
-    sta  $52                    ; $5441: 85 52
-    lda  $3B                    ; $5443: A5 3B
-    sta  $53                    ; $5445: 85 53
-    lda  $50                    ; $5447: A5 50
-    cmp  $52                    ; $5449: C5 52
-    lda  $51                    ; $544B: A5 51
-    sbc  $53                    ; $544D: E5 53
-    lda  #$00                   ; $544F: A9 00
-    rol  a                      ; $5451: 2A
-    eor  #$01                   ; $5452: 49 01
-    cmp  #$01                   ; $5454: C9 01
-    bne  loc_545B               ; $5456: D0 03
-    jmp  loc_5377               ; $5458: 4C 77 53
-loc_545B:
-    ; UB: poke16
-    lda  $C07A                  ; $545B: AD 7A C0
-    sta  $02                    ; $545E: 85 02
-    lda  $C07B                  ; $5460: AD 7B C0
-    sta  $03                    ; $5463: 85 03
-    lda  $02                    ; $5465: A5 02
-    sta  $50                    ; $5467: 85 50
-    lda  $03                    ; $5469: A5 03
-    sta  $51                    ; $546B: 85 51
-    lda  $50                    ; $546D: A5 50
-    sta  $A700                  ; $546F: 8D 00 A7
-    lda  $51                    ; $5472: A5 51
-    sta  $A701                  ; $5474: 8D 01 A7
-    lda  $02                    ; $5477: A5 02
-    sta  $C07A                  ; $5479: 8D 7A C0
-    lda  $03                    ; $547C: A5 03
-    sta  $C07B                  ; $547E: 8D 7B C0
-    ; UB: sys
-    lda  #$18                   ; $5481: A9 18
-    jsr  loc_880C               ; $5483: 20 0C 88
+    inc  w                      ; $5495: E6 38
+    bne  loc_549B               ; $5497: D0 02
+    inc  $39                    ; $5499: E6 39
+loc_549B:
     ; UB: if
-    lda  $C07A                  ; $5486: AD 7A C0
-    sta  $02                    ; $5489: 85 02
-    lda  $C07B                  ; $548B: AD 7B C0
-    sta  $03                    ; $548E: 85 03
-    lda  j                      ; $5490: A5 34
-    beq  loc_5497               ; $5492: F0 03
-    jmp  loc_54E4               ; $5494: 4C E4 54
-loc_5497:
-    lda  $02                    ; $5497: A5 02
-    sta  $50                    ; $5499: 85 50
-    lda  $03                    ; $549B: A5 03
-    sta  $51                    ; $549D: 85 51
-    lda  #$00                   ; $549F: A9 00
-    sta  $52                    ; $54A1: 85 52
-    lda  #$00                   ; $54A3: A9 00
-    sta  $53                    ; $54A5: 85 53
-    lda  $52                    ; $54A7: A5 52
-    cmp  $50                    ; $54A9: C5 50
-    lda  $53                    ; $54AB: A5 53
-    sbc  $51                    ; $54AD: E5 51
-    lda  #$00                   ; $54AF: A9 00
-    rol  a                      ; $54B1: 2A
-    eor  #$01                   ; $54B2: 49 01
-    cmp  #$00                   ; $54B4: C9 00
-    bne  loc_54BB               ; $54B6: D0 03
-    jmp  loc_54E4               ; $54B8: 4C E4 54
-loc_54BB:
+    lda  $C066                  ; $549B: AD 66 C0
+    sta  $02                    ; $549E: 85 02
+    lda  $C067                  ; $54A0: AD 67 C0
+    sta  $03                    ; $54A3: 85 03
+    lda  ch                     ; $54A5: A5 30
+    cmp  #$80                   ; $54A7: C9 80
+    bcs  loc_54AE               ; $54A9: B0 03
+    jmp  loc_5545               ; $54AB: 4C 45 55
+loc_54AE:
+    lda  ch                     ; $54AE: A5 30
+    cmp  #$C0                   ; $54B0: C9 C0
+    bcc  loc_54B7               ; $54B2: 90 03
+    jmp  loc_5545               ; $54B4: 4C 45 55
+loc_54B7:
+    lda  $02                    ; $54B7: A5 02
+    bne  loc_54BE               ; $54B9: D0 03
+    jmp  loc_5545               ; $54BB: 4C 45 55
+loc_54BE:
+    ; UB: if
+    lda  $C066                  ; $54BE: AD 66 C0
+    sta  $02                    ; $54C1: 85 02
+    lda  $C067                  ; $54C3: AD 67 C0
+    sta  $03                    ; $54C6: 85 03
+    lda  $02                    ; $54C8: A5 02
+    cmp  #$01                   ; $54CA: C9 01
+    bne  loc_54D1               ; $54CC: D0 03
+    jmp  loc_552A               ; $54CE: 4C 2A 55
+loc_54D1:
+    lda  j                      ; $54D1: A5 34
+    cmp  #$01                   ; $54D3: C9 01
+    bcs  loc_54DA               ; $54D5: B0 03
+    jmp  loc_552A               ; $54D7: 4C 2A 55
+loc_54DA:
+    lda  j                      ; $54DA: A5 34
+    cmp  #$51                   ; $54DC: C9 51
+    bcc  loc_54E3               ; $54DE: 90 03
+    jmp  loc_552A               ; $54E0: 4C 2A 55
+loc_54E3:
+    ; UB: poke
+    lda  $C066                  ; $54E3: AD 66 C0
+    sta  $02                    ; $54E6: 85 02
+    lda  $C067                  ; $54E8: AD 67 C0
+    sta  $03                    ; $54EB: 85 03
+    lda  $02                    ; $54ED: A5 02
+    sta  $1A                    ; $54EF: 85 1A
+    lda  ch                     ; $54F1: A5 30
+    sta  $1C                    ; $54F3: 85 1C
+    jsr  fold_utf8              ; $54F5: 20 86 52
+    sta  $50                    ; $54F8: 85 50
+    lda  j                      ; $54FA: A5 34
+    sta  $51                    ; $54FC: 85 51
+    lda  #$00                   ; $54FE: A9 00
+    sta  $52                    ; $5500: 85 52
+    clc                         ; $5502: 18
+    lda  $51                    ; $5503: A5 51
+    adc  #$80                   ; $5505: 69 80
+    sta  $51                    ; $5507: 85 51
+    lda  $52                    ; $5509: A5 52
+    adc  #$CB                   ; $550B: 69 CB
+    sta  $52                    ; $550D: 85 52
+    sec                         ; $550F: 38
+    lda  $51                    ; $5510: A5 51
+    sbc  #$01                   ; $5512: E9 01
+    sta  $51                    ; $5514: 85 51
+    bcs  loc_551A               ; $5516: B0 02
+    dec  $52                    ; $5518: C6 52
+loc_551A:
+    ldy  #$00                   ; $551A: A0 00
+    lda  $50                    ; $551C: A5 50
+    sta  ($51),y                ; $551E: 91 51
+    lda  $02                    ; $5520: A5 02
+    sta  $C066                  ; $5522: 8D 66 C0
+    lda  $03                    ; $5525: A5 03
+    sta  $C067                  ; $5527: 8D 67 C0
+loc_552A:
+    ; UB: lnn = ...
+    lda  $C066                  ; $552A: AD 66 C0
+    sta  $02                    ; $552D: 85 02
+    lda  $C067                  ; $552F: AD 67 C0
+    sta  $03                    ; $5532: 85 03
+    lda  #$01                   ; $5534: A9 01
+    sta  $02                    ; $5536: 85 02
+    lda  $02                    ; $5538: A5 02
+    sta  $C066                  ; $553A: 8D 66 C0
+    lda  $03                    ; $553D: A5 03
+    sta  $C067                  ; $553F: 8D 67 C0
+    ; UB: continue
+    jmp  loc_5635               ; $5542: 4C 35 56
+loc_5545:
+    ; UB: lnn = ...
+    lda  $C066                  ; $5545: AD 66 C0
+    sta  $02                    ; $5548: 85 02
+    lda  $C067                  ; $554A: AD 67 C0
+    sta  $03                    ; $554D: 85 03
+    lda  #$00                   ; $554F: A9 00
+    sta  $02                    ; $5551: 85 02
+    lda  $02                    ; $5553: A5 02
+    sta  $C066                  ; $5555: 8D 66 C0
+    lda  $03                    ; $5558: A5 03
+    sta  $C067                  ; $555A: 8D 67 C0
+    ; UB: if
+    lda  ch                     ; $555D: A5 30
+    cmp  #$C2                   ; $555F: C9 C2
+    bcs  loc_5566               ; $5561: B0 03
+    jmp  loc_5587               ; $5563: 4C 87 55
+loc_5566:
+    lda  ch                     ; $5566: A5 30
+    cmp  #$F5                   ; $5568: C9 F5
+    bcc  loc_556F               ; $556A: 90 03
+    jmp  loc_5587               ; $556C: 4C 87 55
+loc_556F:
+    ; UB: lnn = ...
+    lda  $C066                  ; $556F: AD 66 C0
+    sta  $02                    ; $5572: 85 02
+    lda  $C067                  ; $5574: AD 67 C0
+    sta  $03                    ; $5577: 85 03
+    lda  ch                     ; $5579: A5 30
+    sta  $02                    ; $557B: 85 02
+    lda  $02                    ; $557D: A5 02
+    sta  $C066                  ; $557F: 8D 66 C0
+    lda  $03                    ; $5582: A5 03
+    sta  $C067                  ; $5584: 8D 67 C0
+loc_5587:
+    ; UB: if
+    lda  ch                     ; $5587: A5 30
+    cmp  #$0A                   ; $5589: C9 0A
+    beq  loc_5590               ; $558B: F0 03
+    jmp  loc_559C               ; $558D: 4C 9C 55
+loc_5590:
+    lda  kk                     ; $5590: A5 2E
+    cmp  #$0D                   ; $5592: C9 0D
+    beq  loc_5599               ; $5594: F0 03
+    jmp  loc_559C               ; $5596: 4C 9C 55
+loc_5599:
+    ; UB: continue
+    jmp  loc_5635               ; $5599: 4C 35 56
+loc_559C:
+    ; UB: if
+    lda  ch                     ; $559C: A5 30
+    cmp  #$0D                   ; $559E: C9 0D
+    bne  loc_55A5               ; $55A0: D0 03
+    jmp  loc_55AE               ; $55A2: 4C AE 55
+loc_55A5:
+    lda  ch                     ; $55A5: A5 30
+    cmp  #$0A                   ; $55A7: C9 0A
+    beq  loc_55AE               ; $55A9: F0 03
+    jmp  loc_55E2               ; $55AB: 4C E2 55
+loc_55AE:
+    ; UB: if
+    lda  $A70A                  ; $55AE: AD 0A A7
+    sta  $50                    ; $55B1: 85 50
+    lda  $A70B                  ; $55B3: AD 0B A7
+    sta  $51                    ; $55B6: 85 51
+    lda  #$00                   ; $55B8: A9 00
+    sta  $52                    ; $55BA: 85 52
+    lda  #$04                   ; $55BC: A9 04
+    sta  $53                    ; $55BE: 85 53
+    lda  $50                    ; $55C0: A5 50
+    cmp  $52                    ; $55C2: C5 52
+    lda  $51                    ; $55C4: A5 51
+    sbc  $53                    ; $55C6: E5 53
+    lda  #$00                   ; $55C8: A9 00
+    rol  a                      ; $55CA: 2A
+    cmp  #$00                   ; $55CB: C9 00
+    bne  loc_55D2               ; $55CD: D0 03
+    jmp  loc_55DC               ; $55CF: 4C DC 55
+loc_55D2:
+    ; UB: call say
+    lda  #$20                   ; $55D2: A9 20
+    sta  $1C                    ; $55D4: 85 1C
+    jsr  say                    ; $55D6: 20 16 23
+    ; UB: break
+    jmp  loc_5659               ; $55D9: 4C 59 56
+loc_55DC:
+    ; UB: call load_flush
+    jsr  load_flush             ; $55DC: 20 0E 52
+    ; UB: continue
+    jmp  loc_5635               ; $55DF: 4C 35 56
+loc_55E2:
+    ; UB: if
+    lda  ch                     ; $55E2: A5 30
+    cmp  #$09                   ; $55E4: C9 09
+    beq  loc_55EB               ; $55E6: F0 03
+    jmp  loc_55EF               ; $55E8: 4C EF 55
+loc_55EB:
+    ; UB: ch = ...
+    lda  #$20                   ; $55EB: A9 20
+    sta  ch                     ; $55ED: 85 30
+loc_55EF:
+    ; UB: if
+    lda  ch                     ; $55EF: A5 30
+    cmp  #$C1                   ; $55F1: C9 C1
+    bcs  loc_55F8               ; $55F3: B0 03
+    jmp  loc_5608               ; $55F5: 4C 08 56
+loc_55F8:
+    lda  ch                     ; $55F8: A5 30
+    cmp  #$DB                   ; $55FA: C9 DB
+    bcc  loc_5601               ; $55FC: 90 03
+    jmp  loc_5608               ; $55FE: 4C 08 56
+loc_5601:
+    ; UB: ch = ...
+    lda  ch                     ; $5601: A5 30
+    sec                         ; $5603: 38
+    sbc  #$80                   ; $5604: E9 80
+    sta  ch                     ; $5606: 85 30
+loc_5608:
+    ; UB: if
+    lda  ch                     ; $5608: A5 30
+    cmp  #$20                   ; $560A: C9 20
+    bcs  loc_5611               ; $560C: B0 03
+    jmp  loc_561A               ; $560E: 4C 1A 56
+loc_5611:
+    lda  ch                     ; $5611: A5 30
+    cmp  #$7F                   ; $5613: C9 7F
+    bcs  loc_561A               ; $5615: B0 03
+    jmp  loc_561E               ; $5617: 4C 1E 56
+loc_561A:
+    ; UB: ch = ...
+    lda  #$3F                   ; $561A: A9 3F
+    sta  ch                     ; $561C: 85 30
+loc_561E:
+    ; UB: if
+    lda  j                      ; $561E: A5 34
+    cmp  #$50                   ; $5620: C9 50
+    bcc  loc_5627               ; $5622: 90 03
+    jmp  loc_5633               ; $5624: 4C 33 56
+loc_5627:
+    ; UB: poke
+    lda  ch                     ; $5627: A5 30
+    sta  $50                    ; $5629: 85 50
+    lda  j                      ; $562B: A5 34
+    tay                         ; $562D: A8
+    lda  $50                    ; $562E: A5 50
+    sta  $CB80,y                ; $5630: 99 80 CB
+loc_5633:
+    ; UB: inc
+    inc  j                      ; $5633: E6 34
+loc_5635:
+    lda  w                      ; $5635: A5 38
+    sta  $50                    ; $5637: 85 50
+    lda  $39                    ; $5639: A5 39
+    sta  $51                    ; $563B: 85 51
+    lda  sa                     ; $563D: A5 3A
+    sta  $52                    ; $563F: 85 52
+    lda  $3B                    ; $5641: A5 3B
+    sta  $53                    ; $5643: 85 53
+    lda  $50                    ; $5645: A5 50
+    cmp  $52                    ; $5647: C5 52
+    lda  $51                    ; $5649: A5 51
+    sbc  $53                    ; $564B: E5 53
+    lda  #$00                   ; $564D: A9 00
+    rol  a                      ; $564F: 2A
+    eor  #$01                   ; $5650: 49 01
+    cmp  #$01                   ; $5652: C9 01
+    bne  loc_5659               ; $5654: D0 03
+    jmp  loc_5489               ; $5656: 4C 89 54
+loc_5659:
     ; UB: poke16
-    lda  $C07A                  ; $54BB: AD 7A C0
-    sta  $02                    ; $54BE: 85 02
-    lda  $C07B                  ; $54C0: AD 7B C0
-    sta  $03                    ; $54C3: 85 03
-    lda  $02                    ; $54C5: A5 02
-    sta  $50                    ; $54C7: 85 50
-    lda  $03                    ; $54C9: A5 03
-    sta  $51                    ; $54CB: 85 51
-    lda  $50                    ; $54CD: A5 50
-    sta  $A700                  ; $54CF: 8D 00 A7
-    lda  $51                    ; $54D2: A5 51
-    sta  $A701                  ; $54D4: 8D 01 A7
-    lda  $02                    ; $54D7: A5 02
-    sta  $C07A                  ; $54D9: 8D 7A C0
-    lda  $03                    ; $54DC: A5 03
-    sta  $C07B                  ; $54DE: 8D 7B C0
+    lda  $C07A                  ; $5659: AD 7A C0
+    sta  $02                    ; $565C: 85 02
+    lda  $C07B                  ; $565E: AD 7B C0
+    sta  $03                    ; $5661: 85 03
+    lda  $02                    ; $5663: A5 02
+    sta  $50                    ; $5665: 85 50
+    lda  $03                    ; $5667: A5 03
+    sta  $51                    ; $5669: 85 51
+    lda  $50                    ; $566B: A5 50
+    sta  $A700                  ; $566D: 8D 00 A7
+    lda  $51                    ; $5670: A5 51
+    sta  $A701                  ; $5672: 8D 01 A7
+    lda  $02                    ; $5675: A5 02
+    sta  $C07A                  ; $5677: 8D 7A C0
+    lda  $03                    ; $567A: A5 03
+    sta  $C07B                  ; $567C: 8D 7B C0
     ; UB: sys
-    jsr  loc_8812               ; $54E1: 20 12 88
-loc_54E4:
+    lda  #$18                   ; $567F: A9 18
+    jsr  loc_880C               ; $5681: 20 0C 88
+    ; UB: if
+    lda  $C07A                  ; $5684: AD 7A C0
+    sta  $02                    ; $5687: 85 02
+    lda  $C07B                  ; $5689: AD 7B C0
+    sta  $03                    ; $568C: 85 03
+    lda  j                      ; $568E: A5 34
+    beq  loc_5695               ; $5690: F0 03
+    jmp  loc_56E2               ; $5692: 4C E2 56
+loc_5695:
+    lda  $02                    ; $5695: A5 02
+    sta  $50                    ; $5697: 85 50
+    lda  $03                    ; $5699: A5 03
+    sta  $51                    ; $569B: 85 51
+    lda  #$00                   ; $569D: A9 00
+    sta  $52                    ; $569F: 85 52
+    lda  #$00                   ; $56A1: A9 00
+    sta  $53                    ; $56A3: 85 53
+    lda  $52                    ; $56A5: A5 52
+    cmp  $50                    ; $56A7: C5 50
+    lda  $53                    ; $56A9: A5 53
+    sbc  $51                    ; $56AB: E5 51
+    lda  #$00                   ; $56AD: A9 00
+    rol  a                      ; $56AF: 2A
+    eor  #$01                   ; $56B0: 49 01
+    cmp  #$00                   ; $56B2: C9 00
+    bne  loc_56B9               ; $56B4: D0 03
+    jmp  loc_56E2               ; $56B6: 4C E2 56
+loc_56B9:
+    ; UB: poke16
+    lda  $C07A                  ; $56B9: AD 7A C0
+    sta  $02                    ; $56BC: 85 02
+    lda  $C07B                  ; $56BE: AD 7B C0
+    sta  $03                    ; $56C1: 85 03
+    lda  $02                    ; $56C3: A5 02
+    sta  $50                    ; $56C5: 85 50
+    lda  $03                    ; $56C7: A5 03
+    sta  $51                    ; $56C9: 85 51
+    lda  $50                    ; $56CB: A5 50
+    sta  $A700                  ; $56CD: 8D 00 A7
+    lda  $51                    ; $56D0: A5 51
+    sta  $A701                  ; $56D2: 8D 01 A7
+    lda  $02                    ; $56D5: A5 02
+    sta  $C07A                  ; $56D7: 8D 7A C0
+    lda  $03                    ; $56DA: A5 03
+    sta  $C07B                  ; $56DC: 8D 7B C0
     ; UB: sys
-    jsr  loc_883F               ; $54E4: 20 3F 88
+    jsr  loc_8812               ; $56DF: 20 12 88
+loc_56E2:
+    ; UB: sys
+    jsr  loc_883F               ; $56E2: 20 3F 88
     ; UB: modified = ...
-    lda  $C03A                  ; $54E7: AD 3A C0
-    sta  $02                    ; $54EA: 85 02
-    lda  $C03B                  ; $54EC: AD 3B C0
-    sta  $03                    ; $54EF: 85 03
-    lda  #$00                   ; $54F1: A9 00
-    sta  $02                    ; $54F3: 85 02
-    lda  $02                    ; $54F5: A5 02
-    sta  $C03A                  ; $54F7: 8D 3A C0
-    lda  $03                    ; $54FA: A5 03
-    sta  $C03B                  ; $54FC: 8D 3B C0
+    lda  $C038                  ; $56E5: AD 38 C0
+    sta  $02                    ; $56E8: 85 02
+    lda  $C039                  ; $56EA: AD 39 C0
+    sta  $03                    ; $56ED: 85 03
+    lda  #$00                   ; $56EF: A9 00
+    sta  $02                    ; $56F1: 85 02
+    lda  $02                    ; $56F3: A5 02
+    sta  $C038                  ; $56F5: 8D 38 C0
+    lda  $03                    ; $56F8: A5 03
+    sta  $C039                  ; $56FA: 8D 39 C0
     ; UB: call fresh_lines
-    jsr  fresh_lines            ; $54FF: 20 07 2B
+    jsr  fresh_lines            ; $56FD: 20 07 2B
     ; UB: call draw_bar
-    jsr  draw_bar               ; $5502: 20 E7 1B
+    jsr  draw_bar               ; $5700: 20 E7 1B
     ; UB: if
-    lda  $C036                  ; $5505: AD 36 C0
-    sta  $02                    ; $5508: 85 02
-    lda  $C037                  ; $550A: AD 37 C0
-    sta  $03                    ; $550D: 85 03
-    lda  $02                    ; $550F: A5 02
-    cmp  #$20                   ; $5511: C9 20
-    bne  loc_5518               ; $5513: D0 03
-    jmp  loc_5529               ; $5515: 4C 29 55
-loc_5518:
+    lda  $C034                  ; $5703: AD 34 C0
+    sta  $02                    ; $5706: 85 02
+    lda  $C035                  ; $5708: AD 35 C0
+    sta  $03                    ; $570B: 85 03
+    lda  $02                    ; $570D: A5 02
+    cmp  #$20                   ; $570F: C9 20
+    bne  loc_5716               ; $5711: D0 03
+    jmp  loc_5727               ; $5713: 4C 27 57
+loc_5716:
     ; UB: call say_num
-    lda  #$2E                   ; $5518: A9 2E
-    sta  $1C                    ; $551A: 85 1C
-    lda  $A70A                  ; $551C: AD 0A A7
-    sta  $1E                    ; $551F: 85 1E
-    lda  $A70B                  ; $5521: AD 0B A7
-    sta  $1F                    ; $5524: 85 1F
-    jsr  say_num                ; $5526: 20 77 23
-loc_5529:
-    rts                         ; $5529: 60
+    lda  #$2E                   ; $5716: A9 2E
+    sta  $1C                    ; $5718: 85 1C
+    lda  $A70A                  ; $571A: AD 0A A7
+    sta  $1E                    ; $571D: 85 1E
+    lda  $A70B                  ; $571F: AD 0B A7
+    sta  $1F                    ; $5722: 85 1F
+    jsr  say_num                ; $5724: 20 77 23
+loc_5727:
+    rts                         ; $5727: 60
 do_new:
     ; UB: sub do_new
     ; UB: call commit
-    jsr  commit                 ; $552A: 20 F4 23
+    jsr  commit                 ; $5728: 20 F4 23
     ; UB: call keep_going
-    jsr  keep_going             ; $552D: 20 80 51
+    jsr  keep_going             ; $572B: 20 80 51
     ; UB: if
-    lda  $C024                  ; $5530: AD 24 C0
-    sta  $02                    ; $5533: 85 02
-    lda  $C025                  ; $5535: AD 25 C0
-    sta  $03                    ; $5538: 85 03
-    lda  $02                    ; $553A: A5 02
-    beq  loc_5541               ; $553C: F0 03
-    jmp  loc_5542               ; $553E: 4C 42 55
-loc_5541:
+    lda  $C022                  ; $572E: AD 22 C0
+    sta  $02                    ; $5731: 85 02
+    lda  $C023                  ; $5733: AD 23 C0
+    sta  $03                    ; $5736: 85 03
+    lda  $02                    ; $5738: A5 02
+    beq  loc_573F               ; $573A: F0 03
+    jmp  loc_5740               ; $573C: 4C 40 57
+loc_573F:
     ; UB: return
-    rts                         ; $5541: 60
-loc_5542:
+    rts                         ; $573F: 60
+loc_5740:
     ; UB: poke
-    lda  #$00                   ; $5542: A9 00
-    sta  $A700                  ; $5544: 8D 00 A7
+    lda  #$00                   ; $5740: A9 00
+    sta  $A700                  ; $5742: 8D 00 A7
     ; UB: sys
-    jsr  loc_8800               ; $5547: 20 00 88
+    jsr  loc_8800               ; $5745: 20 00 88
     ; UB: poke
-    lda  #$00                   ; $554A: A9 00
-    sta  $A72C                  ; $554C: 8D 2C A7
+    lda  #$00                   ; $5748: A9 00
+    sta  $A72C                  ; $574A: 8D 2C A7
     ; UB: sys
-    jsr  loc_883F               ; $554F: 20 3F 88
+    jsr  loc_883F               ; $574D: 20 3F 88
     ; UB: modified = ...
-    lda  $C03A                  ; $5552: AD 3A C0
-    sta  $02                    ; $5555: 85 02
-    lda  $C03B                  ; $5557: AD 3B C0
-    sta  $03                    ; $555A: 85 03
-    lda  #$00                   ; $555C: A9 00
-    sta  $02                    ; $555E: 85 02
-    lda  $02                    ; $5560: A5 02
-    sta  $C03A                  ; $5562: 8D 3A C0
-    lda  $03                    ; $5565: A5 03
-    sta  $C03B                  ; $5567: 8D 3B C0
+    lda  $C038                  ; $5750: AD 38 C0
+    sta  $02                    ; $5753: 85 02
+    lda  $C039                  ; $5755: AD 39 C0
+    sta  $03                    ; $5758: 85 03
+    lda  #$00                   ; $575A: A9 00
+    sta  $02                    ; $575C: 85 02
+    lda  $02                    ; $575E: A5 02
+    sta  $C038                  ; $5760: 8D 38 C0
+    lda  $03                    ; $5763: A5 03
+    sta  $C039                  ; $5765: 8D 39 C0
     ; UB: call fresh_lines
-    jsr  fresh_lines            ; $556A: 20 07 2B
+    jsr  fresh_lines            ; $5768: 20 07 2B
     ; UB: call draw_bar
-    jsr  draw_bar               ; $556D: 20 E7 1B
-    rts                         ; $5570: 60
+    jsr  draw_bar               ; $576B: 20 E7 1B
+    rts                         ; $576E: 60
 do_goto:
     ; UB: sub do_goto
     ; UB: call commit
-    jsr  commit                 ; $5571: 20 F4 23
+    jsr  commit                 ; $576F: 20 F4 23
     ; UB: call prompt
-    lda  #$2C                   ; $5574: A9 2C
-    sta  $1C                    ; $5576: 85 1C
-    lda  #$00                   ; $5578: A9 00
-    sta  $1E                    ; $557A: 85 1E
-    jsr  prompt                 ; $557C: 20 8A 49
+    lda  #$2C                   ; $5772: A9 2C
+    sta  $1C                    ; $5774: 85 1C
+    lda  #$00                   ; $5776: A9 00
+    sta  $1E                    ; $5778: 85 1E
+    jsr  prompt                 ; $577A: 20 8A 49
     ; UB: w = ...
-    lda  #$00                   ; $557F: A9 00
-    sta  w                      ; $5581: 85 38
-    lda  #$00                   ; $5583: A9 00
-    sta  $39                    ; $5585: 85 39
+    lda  #$00                   ; $577D: A9 00
+    sta  w                      ; $577F: 85 38
+    lda  #$00                   ; $5781: A9 00
+    sta  $39                    ; $5783: 85 39
     ; UB: i = ...
-    lda  #$00                   ; $5587: A9 00
-    sta  i                      ; $5589: 85 32
+    lda  #$00                   ; $5785: A9 00
+    sta  i                      ; $5787: 85 32
     ; UB: while loop
-    jmp  loc_55FE               ; $558B: 4C FE 55
-loc_558E:
+    jmp  loc_57FC               ; $5789: 4C FC 57
+loc_578C:
     ; UB: ch = ...
-    lda  i                      ; $558E: A5 32
-    tay                         ; $5590: A8
-    lda  $A740,y                ; $5591: B9 40 A7
-    sta  ch                     ; $5594: 85 30
+    lda  i                      ; $578C: A5 32
+    tay                         ; $578E: A8
+    lda  $A740,y                ; $578F: B9 40 A7
+    sta  ch                     ; $5792: 85 30
     ; UB: if
-    lda  ch                     ; $5596: A5 30
-    cmp  #$30                   ; $5598: C9 30
-    bcs  loc_559F               ; $559A: B0 03
-    jmp  loc_55FC               ; $559C: 4C FC 55
-loc_559F:
-    lda  ch                     ; $559F: A5 30
-    cmp  #$3A                   ; $55A1: C9 3A
-    bcc  loc_55A8               ; $55A3: 90 03
-    jmp  loc_55FC               ; $55A5: 4C FC 55
-loc_55A8:
+    lda  ch                     ; $5794: A5 30
+    cmp  #$30                   ; $5796: C9 30
+    bcs  loc_579D               ; $5798: B0 03
+    jmp  loc_57FA               ; $579A: 4C FA 57
+loc_579D:
+    lda  ch                     ; $579D: A5 30
+    cmp  #$3A                   ; $579F: C9 3A
+    bcc  loc_57A6               ; $57A1: 90 03
+    jmp  loc_57FA               ; $57A3: 4C FA 57
+loc_57A6:
     ; UB: w = ...
-    lda  w                      ; $55A8: A5 38
-    sta  $54                    ; $55AA: 85 54
-    lda  $39                    ; $55AC: A5 39
-    sta  $55                    ; $55AE: 85 55
-    lda  #$0A                   ; $55B0: A9 0A
-    sta  $56                    ; $55B2: 85 56
-    lda  #$00                   ; $55B4: A9 00
-    sta  $52                    ; $55B6: 85 52
-    sta  $53                    ; $55B8: 85 53
-    ldx  #$08                   ; $55BA: A2 08
-loc_55BC:
-    lsr  $56                    ; $55BC: 46 56
-    bcc  loc_55CD               ; $55BE: 90 0D
-    clc                         ; $55C0: 18
-    lda  $52                    ; $55C1: A5 52
-    adc  $54                    ; $55C3: 65 54
-    sta  $52                    ; $55C5: 85 52
-    lda  $53                    ; $55C7: A5 53
-    adc  $55                    ; $55C9: 65 55
-    sta  $53                    ; $55CB: 85 53
-loc_55CD:
-    asl  $54                    ; $55CD: 06 54
-    rol  $55                    ; $55CF: 26 55
-    dex                         ; $55D1: CA
-    bne  loc_55BC               ; $55D2: D0 E8
-    lda  ch                     ; $55D4: A5 30
-    sta  $50                    ; $55D6: 85 50
-    lda  #$00                   ; $55D8: A9 00
-    sta  $51                    ; $55DA: 85 51
-    clc                         ; $55DC: 18
-    lda  $50                    ; $55DD: A5 50
-    adc  $52                    ; $55DF: 65 52
-    sta  $50                    ; $55E1: 85 50
-    lda  $51                    ; $55E3: A5 51
-    adc  $53                    ; $55E5: 65 53
-    sta  $51                    ; $55E7: 85 51
-    sec                         ; $55E9: 38
-    lda  $50                    ; $55EA: A5 50
-    sbc  #$30                   ; $55EC: E9 30
-    sta  $50                    ; $55EE: 85 50
-    bcs  loc_55F4               ; $55F0: B0 02
-    dec  $51                    ; $55F2: C6 51
-loc_55F4:
-    lda  $50                    ; $55F4: A5 50
-    sta  w                      ; $55F6: 85 38
-    lda  $51                    ; $55F8: A5 51
-    sta  $39                    ; $55FA: 85 39
-loc_55FC:
+    lda  w                      ; $57A6: A5 38
+    sta  $54                    ; $57A8: 85 54
+    lda  $39                    ; $57AA: A5 39
+    sta  $55                    ; $57AC: 85 55
+    lda  #$0A                   ; $57AE: A9 0A
+    sta  $56                    ; $57B0: 85 56
+    lda  #$00                   ; $57B2: A9 00
+    sta  $52                    ; $57B4: 85 52
+    sta  $53                    ; $57B6: 85 53
+    ldx  #$08                   ; $57B8: A2 08
+loc_57BA:
+    lsr  $56                    ; $57BA: 46 56
+    bcc  loc_57CB               ; $57BC: 90 0D
+    clc                         ; $57BE: 18
+    lda  $52                    ; $57BF: A5 52
+    adc  $54                    ; $57C1: 65 54
+    sta  $52                    ; $57C3: 85 52
+    lda  $53                    ; $57C5: A5 53
+    adc  $55                    ; $57C7: 65 55
+    sta  $53                    ; $57C9: 85 53
+loc_57CB:
+    asl  $54                    ; $57CB: 06 54
+    rol  $55                    ; $57CD: 26 55
+    dex                         ; $57CF: CA
+    bne  loc_57BA               ; $57D0: D0 E8
+    lda  ch                     ; $57D2: A5 30
+    sta  $50                    ; $57D4: 85 50
+    lda  #$00                   ; $57D6: A9 00
+    sta  $51                    ; $57D8: 85 51
+    clc                         ; $57DA: 18
+    lda  $50                    ; $57DB: A5 50
+    adc  $52                    ; $57DD: 65 52
+    sta  $50                    ; $57DF: 85 50
+    lda  $51                    ; $57E1: A5 51
+    adc  $53                    ; $57E3: 65 53
+    sta  $51                    ; $57E5: 85 51
+    sec                         ; $57E7: 38
+    lda  $50                    ; $57E8: A5 50
+    sbc  #$30                   ; $57EA: E9 30
+    sta  $50                    ; $57EC: 85 50
+    bcs  loc_57F2               ; $57EE: B0 02
+    dec  $51                    ; $57F0: C6 51
+loc_57F2:
+    lda  $50                    ; $57F2: A5 50
+    sta  w                      ; $57F4: 85 38
+    lda  $51                    ; $57F6: A5 51
+    sta  $39                    ; $57F8: 85 39
+loc_57FA:
     ; UB: inc
-    inc  i                      ; $55FC: E6 32
-loc_55FE:
-    lda  i                      ; $55FE: A5 32
-    cmp  n                      ; $5600: C5 36
-    bcc  loc_558E               ; $5602: 90 8A
+    inc  i                      ; $57FA: E6 32
+loc_57FC:
+    lda  i                      ; $57FC: A5 32
+    cmp  n                      ; $57FE: C5 36
+    bcc  loc_578C               ; $5800: 90 8A
     ; UB: if
-    lda  w                      ; $5604: A5 38
-    sta  $50                    ; $5606: 85 50
-    lda  $39                    ; $5608: A5 39
-    sta  $51                    ; $560A: 85 51
-    lda  #$00                   ; $560C: A9 00
-    sta  $52                    ; $560E: 85 52
-    lda  #$00                   ; $5610: A9 00
-    sta  $53                    ; $5612: 85 53
-    lda  $52                    ; $5614: A5 52
-    cmp  $50                    ; $5616: C5 50
-    lda  $53                    ; $5618: A5 53
-    sbc  $51                    ; $561A: E5 51
-    lda  #$00                   ; $561C: A9 00
-    rol  a                      ; $561E: 2A
-    eor  #$01                   ; $561F: 49 01
-    cmp  #$00                   ; $5621: C9 00
-    bne  loc_5628               ; $5623: D0 03
-    jmp  loc_563B               ; $5625: 4C 3B 56
-loc_5628:
+    lda  w                      ; $5802: A5 38
+    sta  $50                    ; $5804: 85 50
+    lda  $39                    ; $5806: A5 39
+    sta  $51                    ; $5808: 85 51
+    lda  #$00                   ; $580A: A9 00
+    sta  $52                    ; $580C: 85 52
+    lda  #$00                   ; $580E: A9 00
+    sta  $53                    ; $5810: 85 53
+    lda  $52                    ; $5812: A5 52
+    cmp  $50                    ; $5814: C5 50
+    lda  $53                    ; $5816: A5 53
+    sbc  $51                    ; $5818: E5 51
+    lda  #$00                   ; $581A: A9 00
+    rol  a                      ; $581C: 2A
+    eor  #$01                   ; $581D: 49 01
+    cmp  #$00                   ; $581F: C9 00
+    bne  loc_5826               ; $5821: D0 03
+    jmp  loc_5839               ; $5823: 4C 39 58
+loc_5826:
     ; UB: call sel_clear
-    jsr  sel_clear              ; $5628: 20 10 30
+    jsr  sel_clear              ; $5826: 20 10 30
     ; UB: call move_to
-    sec                         ; $562B: 38
-    lda  w                      ; $562C: A5 38
-    sbc  #$01                   ; $562E: E9 01
-    sta  $1A                    ; $5630: 85 1A
-    lda  $39                    ; $5632: A5 39
-    sbc  #$00                   ; $5634: E9 00
-    sta  $1B                    ; $5636: 85 1B
-    jsr  move_to                ; $5638: 20 3A 18
-loc_563B:
-    rts                         ; $563B: 60
+    sec                         ; $5829: 38
+    lda  w                      ; $582A: A5 38
+    sbc  #$01                   ; $582C: E9 01
+    sta  $1A                    ; $582E: 85 1A
+    lda  $39                    ; $5830: A5 39
+    sbc  #$00                   ; $5832: E9 00
+    sta  $1B                    ; $5834: 85 1B
+    jsr  move_to                ; $5836: 20 3A 18
+loc_5839:
+    rts                         ; $5839: 60
 lower:
     ; UB: fn lower
     ; UB: if
-    lda  $1E                    ; $563C: A5 1E
-    cmp  #$41                   ; $563E: C9 41
-    bcs  loc_5645               ; $5640: B0 03
-    jmp  loc_5654               ; $5642: 4C 54 56
-loc_5645:
-    lda  $1E                    ; $5645: A5 1E
-    cmp  #$5B                   ; $5647: C9 5B
-    bcc  loc_564E               ; $5649: 90 03
-    jmp  loc_5654               ; $564B: 4C 54 56
-loc_564E:
+    lda  $1E                    ; $583A: A5 1E
+    cmp  #$41                   ; $583C: C9 41
+    bcs  loc_5843               ; $583E: B0 03
+    jmp  loc_5852               ; $5840: 4C 52 58
+loc_5843:
+    lda  $1E                    ; $5843: A5 1E
+    cmp  #$5B                   ; $5845: C9 5B
+    bcc  loc_584C               ; $5847: 90 03
+    jmp  loc_5852               ; $5849: 4C 52 58
+loc_584C:
     ; UB: return
-    lda  $1E                    ; $564E: A5 1E
-    clc                         ; $5650: 18
-    adc  #$20                   ; $5651: 69 20
-    rts                         ; $5653: 60
-loc_5654:
+    lda  $1E                    ; $584C: A5 1E
+    clc                         ; $584E: 18
+    adc  #$20                   ; $584F: 69 20
+    rts                         ; $5851: 60
+loc_5852:
     ; UB: return
-    lda  $1E                    ; $5654: A5 1E
-    rts                         ; $5656: 60
-    rts                         ; $5657: 60
+    lda  $1E                    ; $5852: A5 1E
+    rts                         ; $5854: 60
+    rts                         ; $5855: 60
 match_at:
     ; UB: fn match_at
     ; UB: if
-    lda  $1C                    ; $5658: A5 1C
-    clc                         ; $565A: 18
-    adc  fl                     ; $565B: 65 3E
-    cmp  #$51                   ; $565D: C9 51
-    bcs  loc_5664               ; $565F: B0 03
-    jmp  loc_5667               ; $5661: 4C 67 56
-loc_5664:
+    lda  $1C                    ; $5856: A5 1C
+    clc                         ; $5858: 18
+    adc  fl                     ; $5859: 65 3E
+    cmp  #$51                   ; $585B: C9 51
+    bcs  loc_5862               ; $585D: B0 03
+    jmp  loc_5865               ; $585F: 4C 65 58
+loc_5862:
     ; UB: return
-    lda  #$00                   ; $5664: A9 00
-    rts                         ; $5666: 60
-loc_5667:
+    lda  #$00                   ; $5862: A9 00
+    rts                         ; $5864: 60
+loc_5865:
     ; UB: mi = ...
-    lda  #$00                   ; $5667: A9 00
-    sta  mi                     ; $5669: 85 44
+    lda  #$00                   ; $5865: A9 00
+    sta  mi                     ; $5867: 85 44
     ; UB: while loop
-    jmp  loc_56F4               ; $566B: 4C F4 56
-loc_566E:
+    jmp  loc_58F2               ; $5869: 4C F2 58
+loc_586C:
     ; UB: if
-    lda  $1C                    ; $566E: A5 1C
-    sta  $52                    ; $5670: 85 52
-    lda  #$00                   ; $5672: A9 00
-    sta  $53                    ; $5674: 85 53
-    clc                         ; $5676: 18
-    lda  $52                    ; $5677: A5 52
-    adc  #$80                   ; $5679: 69 80
-    sta  $52                    ; $567B: 85 52
-    lda  $53                    ; $567D: A5 53
-    adc  #$A7                   ; $567F: 69 A7
-    sta  $53                    ; $5681: 85 53
-    lda  mi                     ; $5683: A5 44
-    sta  $50                    ; $5685: 85 50
-    lda  #$00                   ; $5687: A9 00
-    sta  $51                    ; $5689: 85 51
-    clc                         ; $568B: 18
-    lda  $50                    ; $568C: A5 50
-    adc  $52                    ; $568E: 65 52
-    sta  $50                    ; $5690: 85 50
-    lda  $51                    ; $5692: A5 51
-    adc  $53                    ; $5694: 65 53
-    sta  $51                    ; $5696: 85 51
-    ldy  #$00                   ; $5698: A0 00
-    lda  ($50),y                ; $569A: B1 50
-    sta  $1E                    ; $569C: 85 1E
-    lda  $50                    ; $569E: A5 50
-    pha                         ; $56A0: 48
-    lda  $51                    ; $56A1: A5 51
-    pha                         ; $56A3: 48
-    lda  $52                    ; $56A4: A5 52
-    pha                         ; $56A6: 48
-    lda  $53                    ; $56A7: A5 53
-    pha                         ; $56A9: 48
-    jsr  lower                  ; $56AA: 20 3C 56
-    tax                         ; $56AD: AA
-    pla                         ; $56AE: 68
-    sta  $53                    ; $56AF: 85 53
-    pla                         ; $56B1: 68
-    sta  $52                    ; $56B2: 85 52
-    pla                         ; $56B4: 68
-    sta  $51                    ; $56B5: 85 51
-    pla                         ; $56B7: 68
-    sta  $50                    ; $56B8: 85 50
-    txa                         ; $56BA: 8A
-    sta  $54                    ; $56BB: 85 54
-    lda  mi                     ; $56BD: A5 44
-    tay                         ; $56BF: A8
-    lda  $C200,y                ; $56C0: B9 00 C2
-    sta  $1E                    ; $56C3: 85 1E
-    lda  $50                    ; $56C5: A5 50
-    pha                         ; $56C7: 48
-    lda  $51                    ; $56C8: A5 51
-    pha                         ; $56CA: 48
-    lda  $52                    ; $56CB: A5 52
-    pha                         ; $56CD: 48
-    lda  $53                    ; $56CE: A5 53
-    pha                         ; $56D0: 48
-    lda  $54                    ; $56D1: A5 54
-    pha                         ; $56D3: 48
-    jsr  lower                  ; $56D4: 20 3C 56
-    tax                         ; $56D7: AA
-    pla                         ; $56D8: 68
-    sta  $54                    ; $56D9: 85 54
-    pla                         ; $56DB: 68
-    sta  $53                    ; $56DC: 85 53
-    pla                         ; $56DE: 68
-    sta  $52                    ; $56DF: 85 52
-    pla                         ; $56E1: 68
-    sta  $51                    ; $56E2: 85 51
-    pla                         ; $56E4: 68
-    sta  $50                    ; $56E5: 85 50
-    txa                         ; $56E7: 8A
-    cmp  $54                    ; $56E8: C5 54
-    bne  loc_56EF               ; $56EA: D0 03
-    jmp  loc_56F2               ; $56EC: 4C F2 56
-loc_56EF:
+    lda  $1C                    ; $586C: A5 1C
+    sta  $52                    ; $586E: 85 52
+    lda  #$00                   ; $5870: A9 00
+    sta  $53                    ; $5872: 85 53
+    clc                         ; $5874: 18
+    lda  $52                    ; $5875: A5 52
+    adc  #$80                   ; $5877: 69 80
+    sta  $52                    ; $5879: 85 52
+    lda  $53                    ; $587B: A5 53
+    adc  #$A7                   ; $587D: 69 A7
+    sta  $53                    ; $587F: 85 53
+    lda  mi                     ; $5881: A5 44
+    sta  $50                    ; $5883: 85 50
+    lda  #$00                   ; $5885: A9 00
+    sta  $51                    ; $5887: 85 51
+    clc                         ; $5889: 18
+    lda  $50                    ; $588A: A5 50
+    adc  $52                    ; $588C: 65 52
+    sta  $50                    ; $588E: 85 50
+    lda  $51                    ; $5890: A5 51
+    adc  $53                    ; $5892: 65 53
+    sta  $51                    ; $5894: 85 51
+    ldy  #$00                   ; $5896: A0 00
+    lda  ($50),y                ; $5898: B1 50
+    sta  $1E                    ; $589A: 85 1E
+    lda  $50                    ; $589C: A5 50
+    pha                         ; $589E: 48
+    lda  $51                    ; $589F: A5 51
+    pha                         ; $58A1: 48
+    lda  $52                    ; $58A2: A5 52
+    pha                         ; $58A4: 48
+    lda  $53                    ; $58A5: A5 53
+    pha                         ; $58A7: 48
+    jsr  lower                  ; $58A8: 20 3A 58
+    tax                         ; $58AB: AA
+    pla                         ; $58AC: 68
+    sta  $53                    ; $58AD: 85 53
+    pla                         ; $58AF: 68
+    sta  $52                    ; $58B0: 85 52
+    pla                         ; $58B2: 68
+    sta  $51                    ; $58B3: 85 51
+    pla                         ; $58B5: 68
+    sta  $50                    ; $58B6: 85 50
+    txa                         ; $58B8: 8A
+    sta  $54                    ; $58B9: 85 54
+    lda  mi                     ; $58BB: A5 44
+    tay                         ; $58BD: A8
+    lda  $C200,y                ; $58BE: B9 00 C2
+    sta  $1E                    ; $58C1: 85 1E
+    lda  $50                    ; $58C3: A5 50
+    pha                         ; $58C5: 48
+    lda  $51                    ; $58C6: A5 51
+    pha                         ; $58C8: 48
+    lda  $52                    ; $58C9: A5 52
+    pha                         ; $58CB: 48
+    lda  $53                    ; $58CC: A5 53
+    pha                         ; $58CE: 48
+    lda  $54                    ; $58CF: A5 54
+    pha                         ; $58D1: 48
+    jsr  lower                  ; $58D2: 20 3A 58
+    tax                         ; $58D5: AA
+    pla                         ; $58D6: 68
+    sta  $54                    ; $58D7: 85 54
+    pla                         ; $58D9: 68
+    sta  $53                    ; $58DA: 85 53
+    pla                         ; $58DC: 68
+    sta  $52                    ; $58DD: 85 52
+    pla                         ; $58DF: 68
+    sta  $51                    ; $58E0: 85 51
+    pla                         ; $58E2: 68
+    sta  $50                    ; $58E3: 85 50
+    txa                         ; $58E5: 8A
+    cmp  $54                    ; $58E6: C5 54
+    bne  loc_58ED               ; $58E8: D0 03
+    jmp  loc_58F0               ; $58EA: 4C F0 58
+loc_58ED:
     ; UB: return
-    lda  #$00                   ; $56EF: A9 00
-    rts                         ; $56F1: 60
-loc_56F2:
+    lda  #$00                   ; $58ED: A9 00
+    rts                         ; $58EF: 60
+loc_58F0:
     ; UB: inc
-    inc  mi                     ; $56F2: E6 44
-loc_56F4:
-    lda  mi                     ; $56F4: A5 44
-    cmp  fl                     ; $56F6: C5 3E
-    bcs  loc_56FD               ; $56F8: B0 03
-    jmp  loc_566E               ; $56FA: 4C 6E 56
-loc_56FD:
+    inc  mi                     ; $58F0: E6 44
+loc_58F2:
+    lda  mi                     ; $58F2: A5 44
+    cmp  fl                     ; $58F4: C5 3E
+    bcs  loc_58FB               ; $58F6: B0 03
+    jmp  loc_586C               ; $58F8: 4C 6C 58
+loc_58FB:
     ; UB: return
-    lda  #$01                   ; $56FD: A9 01
-    rts                         ; $56FF: 60
-    rts                         ; $5700: 60
+    lda  #$01                   ; $58FB: A9 01
+    rts                         ; $58FD: 60
+    rts                         ; $58FE: 60
 find:
     ; UB: sub find
     ; UB: call commit
-    jsr  commit                 ; $5701: 20 F4 23
+    jsr  commit                 ; $58FF: 20 F4 23
     ; UB: fres = ...
-    lda  #$00                   ; $5704: A9 00
-    sta  fres                   ; $5706: 85 46
+    lda  #$00                   ; $5902: A9 00
+    sta  fres                   ; $5904: 85 46
     ; UB: if
-    lda  fl                     ; $5708: A5 3E
-    beq  loc_570F               ; $570A: F0 03
-    jmp  loc_5710               ; $570C: 4C 10 57
-loc_570F:
+    lda  fl                     ; $5906: A5 3E
+    beq  loc_590D               ; $5908: F0 03
+    jmp  loc_590E               ; $590A: 4C 0E 59
+loc_590D:
     ; UB: return
-    rts                         ; $570F: 60
-loc_5710:
+    rts                         ; $590D: 60
+loc_590E:
     ; UB: w = ...
-    lda  $C078                  ; $5710: AD 78 C0
-    sta  $02                    ; $5713: 85 02
-    lda  $C079                  ; $5715: AD 79 C0
-    sta  $03                    ; $5718: 85 03
-    lda  $02                    ; $571A: A5 02
-    sta  w                      ; $571C: 85 38
-    lda  $03                    ; $571E: A5 03
-    sta  $39                    ; $5720: 85 39
-    lda  $02                    ; $5722: A5 02
-    sta  $C078                  ; $5724: 8D 78 C0
-    lda  $03                    ; $5727: A5 03
-    sta  $C079                  ; $5729: 8D 79 C0
+    lda  $C078                  ; $590E: AD 78 C0
+    sta  $02                    ; $5911: 85 02
+    lda  $C079                  ; $5913: AD 79 C0
+    sta  $03                    ; $5916: 85 03
+    lda  $02                    ; $5918: A5 02
+    sta  w                      ; $591A: 85 38
+    lda  $03                    ; $591C: A5 03
+    sta  $39                    ; $591E: 85 39
+    lda  $02                    ; $5920: A5 02
+    sta  $C078                  ; $5922: 8D 78 C0
+    lda  $03                    ; $5925: A5 03
+    sta  $C079                  ; $5927: 8D 79 C0
     ; UB: n = ...
-    lda  cx                     ; $572C: A5 2C
-    clc                         ; $572E: 18
-    adc  #$01                   ; $572F: 69 01
-    sta  n                      ; $5731: 85 36
+    lda  cx                     ; $592A: A5 2C
+    clc                         ; $592C: 18
+    adc  #$01                   ; $592D: 69 01
+    sta  n                      ; $592F: 85 36
     ; UB: if
-    lda  $1A                    ; $5733: A5 1A
-    beq  loc_573A               ; $5735: F0 03
-    jmp  loc_574F               ; $5737: 4C 4F 57
-loc_573A:
+    lda  $1A                    ; $5931: A5 1A
+    beq  loc_5938               ; $5933: F0 03
+    jmp  loc_594D               ; $5935: 4C 4D 59
+loc_5938:
     ; UB: if
-    lda  cx                     ; $573A: A5 2C
-    beq  loc_5741               ; $573C: F0 03
-    jmp  loc_5748               ; $573E: 4C 48 57
-loc_5741:
+    lda  cx                     ; $5938: A5 2C
+    beq  loc_593F               ; $593A: F0 03
+    jmp  loc_5946               ; $593C: 4C 46 59
+loc_593F:
     ; UB: n = ...
-    lda  #$FF                   ; $5741: A9 FF
-    sta  n                      ; $5743: 85 36
-    jmp  loc_574F               ; $5745: 4C 4F 57
-loc_5748:
+    lda  #$FF                   ; $593F: A9 FF
+    sta  n                      ; $5941: 85 36
+    jmp  loc_594D               ; $5943: 4C 4D 59
+loc_5946:
     ; UB: n = ...
-    lda  cx                     ; $5748: A5 2C
-    sec                         ; $574A: 38
-    sbc  #$01                   ; $574B: E9 01
-    sta  n                      ; $574D: 85 36
-loc_574F:
+    lda  cx                     ; $5946: A5 2C
+    sec                         ; $5948: 38
+    sbc  #$01                   ; $5949: E9 01
+    sta  n                      ; $594B: 85 36
+loc_594D:
     ; UB: t = ...
-    lda  $C074                  ; $574F: AD 74 C0
-    sta  $02                    ; $5752: 85 02
-    lda  $C075                  ; $5754: AD 75 C0
-    sta  $03                    ; $5757: 85 03
-    lda  #$00                   ; $5759: A9 00
-    sta  $02                    ; $575B: 85 02
-    lda  #$00                   ; $575D: A9 00
-    sta  $03                    ; $575F: 85 03
-    lda  $02                    ; $5761: A5 02
-    sta  $C074                  ; $5763: 8D 74 C0
-    lda  $03                    ; $5766: A5 03
-    sta  $C075                  ; $5768: 8D 75 C0
+    lda  $C074                  ; $594D: AD 74 C0
+    sta  $02                    ; $5950: 85 02
+    lda  $C075                  ; $5952: AD 75 C0
+    sta  $03                    ; $5955: 85 03
+    lda  #$00                   ; $5957: A9 00
+    sta  $02                    ; $5959: 85 02
+    lda  #$00                   ; $595B: A9 00
+    sta  $03                    ; $595D: 85 03
+    lda  $02                    ; $595F: A5 02
+    sta  $C074                  ; $5961: 8D 74 C0
+    lda  $03                    ; $5964: A5 03
+    sta  $C075                  ; $5966: 8D 75 C0
     ; UB: while loop
-    jmp  loc_5877               ; $576B: 4C 77 58
-loc_576E:
+    jmp  loc_5A75               ; $5969: 4C 75 5A
+loc_596C:
     ; UB: call get_line
-    lda  w                      ; $576E: A5 38
-    sta  $1E                    ; $5770: 85 1E
-    lda  $39                    ; $5772: A5 39
-    sta  $1F                    ; $5774: 85 1F
-    jsr  get_line               ; $5776: 20 4B 24
+    lda  w                      ; $596C: A5 38
+    sta  $1E                    ; $596E: 85 1E
+    lda  $39                    ; $5970: A5 39
+    sta  $1F                    ; $5972: 85 1F
+    jsr  get_line               ; $5974: 20 4B 24
     ; UB: if
-    lda  $1A                    ; $5779: A5 1A
-    cmp  #$01                   ; $577B: C9 01
-    beq  loc_5782               ; $577D: F0 03
-    jmp  loc_57EB               ; $577F: 4C EB 57
-loc_5782:
+    lda  $1A                    ; $5977: A5 1A
+    cmp  #$01                   ; $5979: C9 01
+    beq  loc_5980               ; $597B: F0 03
+    jmp  loc_59E9               ; $597D: 4C E9 59
+loc_5980:
     ; UB: fp = ...
-    lda  n                      ; $5782: A5 36
-    sta  fp                     ; $5784: 85 40
+    lda  n                      ; $5980: A5 36
+    sta  fp                     ; $5982: 85 40
     ; UB: while loop
-    jmp  loc_57A9               ; $5786: 4C A9 57
-loc_5789:
+    jmp  loc_59A7               ; $5984: 4C A7 59
+loc_5987:
     ; UB: if
-    lda  fp                     ; $5789: A5 40
-    sta  $1C                    ; $578B: 85 1C
-    jsr  match_at               ; $578D: 20 58 56
-    cmp  #$01                   ; $5790: C9 01
-    beq  loc_5797               ; $5792: F0 03
-    jmp  loc_57A7               ; $5794: 4C A7 57
-loc_5797:
+    lda  fp                     ; $5987: A5 40
+    sta  $1C                    ; $5989: 85 1C
+    jsr  match_at               ; $598B: 20 56 58
+    cmp  #$01                   ; $598E: C9 01
+    beq  loc_5995               ; $5990: F0 03
+    jmp  loc_59A5               ; $5992: 4C A5 59
+loc_5995:
     ; UB: call found_at
-    lda  w                      ; $5797: A5 38
-    sta  $1C                    ; $5799: 85 1C
-    lda  $39                    ; $579B: A5 39
-    sta  $1D                    ; $579D: 85 1D
-    jsr  found_at               ; $579F: 20 AD 58
+    lda  w                      ; $5995: A5 38
+    sta  $1C                    ; $5997: 85 1C
+    lda  $39                    ; $5999: A5 39
+    sta  $1D                    ; $599B: 85 1D
+    jsr  found_at               ; $599D: 20 AB 5A
     ; UB: fres = ...
-    lda  #$01                   ; $57A2: A9 01
-    sta  fres                   ; $57A4: 85 46
+    lda  #$01                   ; $59A0: A9 01
+    sta  fres                   ; $59A2: 85 46
     ; UB: return
-    rts                         ; $57A6: 60
-loc_57A7:
+    rts                         ; $59A4: 60
+loc_59A5:
     ; UB: inc
-    inc  fp                     ; $57A7: E6 40
-loc_57A9:
-    lda  fp                     ; $57A9: A5 40
-    clc                         ; $57AB: 18
-    adc  fl                     ; $57AC: 65 3E
-    cmp  #$51                   ; $57AE: C9 51
-    bcc  loc_5789               ; $57B0: 90 D7
+    inc  fp                     ; $59A5: E6 40
+loc_59A7:
+    lda  fp                     ; $59A7: A5 40
+    clc                         ; $59A9: 18
+    adc  fl                     ; $59AA: 65 3E
+    cmp  #$51                   ; $59AC: C9 51
+    bcc  loc_5987               ; $59AE: 90 D7
     ; UB: inc
-    inc  w                      ; $57B2: E6 38
-    bne  loc_57B8               ; $57B4: D0 02
-    inc  $39                    ; $57B6: E6 39
-loc_57B8:
+    inc  w                      ; $59B0: E6 38
+    bne  loc_59B6               ; $59B2: D0 02
+    inc  $39                    ; $59B4: E6 39
+loc_59B6:
     ; UB: if
-    lda  w                      ; $57B8: A5 38
-    sta  $50                    ; $57BA: 85 50
-    lda  $39                    ; $57BC: A5 39
-    sta  $51                    ; $57BE: 85 51
-    lda  $A70A                  ; $57C0: AD 0A A7
-    sta  $52                    ; $57C3: 85 52
-    lda  $A70B                  ; $57C5: AD 0B A7
-    sta  $53                    ; $57C8: 85 53
-    lda  $50                    ; $57CA: A5 50
-    cmp  $52                    ; $57CC: C5 52
-    lda  $51                    ; $57CE: A5 51
-    sbc  $53                    ; $57D0: E5 53
-    lda  #$00                   ; $57D2: A9 00
-    rol  a                      ; $57D4: 2A
-    cmp  #$00                   ; $57D5: C9 00
-    bne  loc_57DC               ; $57D7: D0 03
-    jmp  loc_57E4               ; $57D9: 4C E4 57
-loc_57DC:
+    lda  w                      ; $59B6: A5 38
+    sta  $50                    ; $59B8: 85 50
+    lda  $39                    ; $59BA: A5 39
+    sta  $51                    ; $59BC: 85 51
+    lda  $A70A                  ; $59BE: AD 0A A7
+    sta  $52                    ; $59C1: 85 52
+    lda  $A70B                  ; $59C3: AD 0B A7
+    sta  $53                    ; $59C6: 85 53
+    lda  $50                    ; $59C8: A5 50
+    cmp  $52                    ; $59CA: C5 52
+    lda  $51                    ; $59CC: A5 51
+    sbc  $53                    ; $59CE: E5 53
+    lda  #$00                   ; $59D0: A9 00
+    rol  a                      ; $59D2: 2A
+    cmp  #$00                   ; $59D3: C9 00
+    bne  loc_59DA               ; $59D5: D0 03
+    jmp  loc_59E2               ; $59D7: 4C E2 59
+loc_59DA:
     ; UB: w = ...
-    lda  #$00                   ; $57DC: A9 00
-    sta  w                      ; $57DE: 85 38
-    lda  #$00                   ; $57E0: A9 00
-    sta  $39                    ; $57E2: 85 39
-loc_57E4:
+    lda  #$00                   ; $59DA: A9 00
+    sta  w                      ; $59DC: 85 38
+    lda  #$00                   ; $59DE: A9 00
+    sta  $39                    ; $59E0: 85 39
+loc_59E2:
     ; UB: n = ...
-    lda  #$00                   ; $57E4: A9 00
-    sta  n                      ; $57E6: 85 36
-    jmp  loc_585D               ; $57E8: 4C 5D 58
-loc_57EB:
+    lda  #$00                   ; $59E2: A9 00
+    sta  n                      ; $59E4: 85 36
+    jmp  loc_5A5B               ; $59E6: 4C 5B 5A
+loc_59E9:
     ; UB: fp = ...
-    lda  n                      ; $57EB: A5 36
-    sta  fp                     ; $57ED: 85 40
+    lda  n                      ; $59E9: A5 36
+    sta  fp                     ; $59EB: 85 40
     ; UB: if
-    lda  #$50                   ; $57EF: A9 50
-    sec                         ; $57F1: 38
-    sbc  fl                     ; $57F2: E5 3E
-    cmp  fp                     ; $57F4: C5 40
-    bcc  loc_57FB               ; $57F6: 90 03
-    jmp  loc_5802               ; $57F8: 4C 02 58
-loc_57FB:
+    lda  #$50                   ; $59ED: A9 50
+    sec                         ; $59EF: 38
+    sbc  fl                     ; $59F0: E5 3E
+    cmp  fp                     ; $59F2: C5 40
+    bcc  loc_59F9               ; $59F4: 90 03
+    jmp  loc_5A00               ; $59F6: 4C 00 5A
+loc_59F9:
     ; UB: fp = ...
-    lda  #$50                   ; $57FB: A9 50
-    sec                         ; $57FD: 38
-    sbc  fl                     ; $57FE: E5 3E
-    sta  fp                     ; $5800: 85 40
-loc_5802:
+    lda  #$50                   ; $59F9: A9 50
+    sec                         ; $59FB: 38
+    sbc  fl                     ; $59FC: E5 3E
+    sta  fp                     ; $59FE: 85 40
+loc_5A00:
     ; UB: if
-    lda  n                      ; $5802: A5 36
-    cmp  #$FF                   ; $5804: C9 FF
-    bne  loc_580B               ; $5806: D0 03
-    jmp  loc_5838               ; $5808: 4C 38 58
-loc_580B:
+    lda  n                      ; $5A00: A5 36
+    cmp  #$FF                   ; $5A02: C9 FF
+    bne  loc_5A09               ; $5A04: D0 03
+    jmp  loc_5A36               ; $5A06: 4C 36 5A
+loc_5A09:
     ; UB: loop
     ; UB: if
-    lda  fp                     ; $580B: A5 40
-    sta  $1C                    ; $580D: 85 1C
-    jsr  match_at               ; $580F: 20 58 56
-    cmp  #$01                   ; $5812: C9 01
-    beq  loc_5819               ; $5814: F0 03
-    jmp  loc_5829               ; $5816: 4C 29 58
-loc_5819:
+    lda  fp                     ; $5A09: A5 40
+    sta  $1C                    ; $5A0B: 85 1C
+    jsr  match_at               ; $5A0D: 20 56 58
+    cmp  #$01                   ; $5A10: C9 01
+    beq  loc_5A17               ; $5A12: F0 03
+    jmp  loc_5A27               ; $5A14: 4C 27 5A
+loc_5A17:
     ; UB: call found_at
-    lda  w                      ; $5819: A5 38
-    sta  $1C                    ; $581B: 85 1C
-    lda  $39                    ; $581D: A5 39
-    sta  $1D                    ; $581F: 85 1D
-    jsr  found_at               ; $5821: 20 AD 58
+    lda  w                      ; $5A17: A5 38
+    sta  $1C                    ; $5A19: 85 1C
+    lda  $39                    ; $5A1B: A5 39
+    sta  $1D                    ; $5A1D: 85 1D
+    jsr  found_at               ; $5A1F: 20 AB 5A
     ; UB: fres = ...
-    lda  #$01                   ; $5824: A9 01
-    sta  fres                   ; $5826: 85 46
+    lda  #$01                   ; $5A22: A9 01
+    sta  fres                   ; $5A24: 85 46
     ; UB: return
-    rts                         ; $5828: 60
-loc_5829:
+    rts                         ; $5A26: 60
+loc_5A27:
     ; UB: if
-    lda  fp                     ; $5829: A5 40
-    beq  loc_5830               ; $582B: F0 03
-    jmp  loc_5833               ; $582D: 4C 33 58
-loc_5830:
+    lda  fp                     ; $5A27: A5 40
+    beq  loc_5A2E               ; $5A29: F0 03
+    jmp  loc_5A31               ; $5A2B: 4C 31 5A
+loc_5A2E:
     ; UB: break
-    jmp  loc_5838               ; $5830: 4C 38 58
-loc_5833:
+    jmp  loc_5A36               ; $5A2E: 4C 36 5A
+loc_5A31:
     ; UB: dec
-    dec  fp                     ; $5833: C6 40
-    jmp  loc_580B               ; $5835: 4C 0B 58
-loc_5838:
+    dec  fp                     ; $5A31: C6 40
+    jmp  loc_5A09               ; $5A33: 4C 09 5A
+loc_5A36:
     ; UB: if
-    lda  w                      ; $5838: A5 38
-    cmp  #$00                   ; $583A: C9 00
-    bne  loc_5842               ; $583C: D0 04
-    lda  $39                    ; $583E: A5 39
-    cmp  #$00                   ; $5840: C9 00
-loc_5842:
-    beq  loc_5847               ; $5842: F0 03
-    jmp  loc_5851               ; $5844: 4C 51 58
-loc_5847:
+    lda  w                      ; $5A36: A5 38
+    cmp  #$00                   ; $5A38: C9 00
+    bne  loc_5A40               ; $5A3A: D0 04
+    lda  $39                    ; $5A3C: A5 39
+    cmp  #$00                   ; $5A3E: C9 00
+loc_5A40:
+    beq  loc_5A45               ; $5A40: F0 03
+    jmp  loc_5A4F               ; $5A42: 4C 4F 5A
+loc_5A45:
     ; UB: w = ...
-    lda  $A70A                  ; $5847: AD 0A A7
-    sta  w                      ; $584A: 85 38
-    lda  $A70B                  ; $584C: AD 0B A7
-    sta  $39                    ; $584F: 85 39
-loc_5851:
+    lda  $A70A                  ; $5A45: AD 0A A7
+    sta  w                      ; $5A48: 85 38
+    lda  $A70B                  ; $5A4A: AD 0B A7
+    sta  $39                    ; $5A4D: 85 39
+loc_5A4F:
     ; UB: dec
-    lda  w                      ; $5851: A5 38
-    bne  loc_5857               ; $5853: D0 02
-    dec  $39                    ; $5855: C6 39
-loc_5857:
-    dec  w                      ; $5857: C6 38
+    lda  w                      ; $5A4F: A5 38
+    bne  loc_5A55               ; $5A51: D0 02
+    dec  $39                    ; $5A53: C6 39
+loc_5A55:
+    dec  w                      ; $5A55: C6 38
     ; UB: n = ...
-    lda  #$50                   ; $5859: A9 50
-    sta  n                      ; $585B: 85 36
-loc_585D:
+    lda  #$50                   ; $5A57: A9 50
+    sta  n                      ; $5A59: 85 36
+loc_5A5B:
     ; UB: inc
-    lda  $C074                  ; $585D: AD 74 C0
-    sta  $02                    ; $5860: 85 02
-    lda  $C075                  ; $5862: AD 75 C0
-    sta  $03                    ; $5865: 85 03
-    inc  $02                    ; $5867: E6 02
-    bne  loc_586D               ; $5869: D0 02
-    inc  $03                    ; $586B: E6 03
-loc_586D:
-    lda  $02                    ; $586D: A5 02
-    sta  $C074                  ; $586F: 8D 74 C0
-    lda  $03                    ; $5872: A5 03
-    sta  $C075                  ; $5874: 8D 75 C0
-loc_5877:
-    lda  $C074                  ; $5877: AD 74 C0
-    sta  $02                    ; $587A: 85 02
-    lda  $C075                  ; $587C: AD 75 C0
-    sta  $03                    ; $587F: 85 03
-    lda  $02                    ; $5881: A5 02
-    sta  $50                    ; $5883: 85 50
-    lda  $03                    ; $5885: A5 03
-    sta  $51                    ; $5887: 85 51
-    lda  $A70A                  ; $5889: AD 0A A7
-    sta  $52                    ; $588C: 85 52
-    lda  $A70B                  ; $588E: AD 0B A7
-    sta  $53                    ; $5891: 85 53
-    lda  $52                    ; $5893: A5 52
-    cmp  $50                    ; $5895: C5 50
-    lda  $53                    ; $5897: A5 53
-    sbc  $51                    ; $5899: E5 51
-    lda  #$00                   ; $589B: A9 00
-    rol  a                      ; $589D: 2A
-    cmp  #$01                   ; $589E: C9 01
-    bne  loc_58A5               ; $58A0: D0 03
-    jmp  loc_576E               ; $58A2: 4C 6E 57
-loc_58A5:
+    lda  $C074                  ; $5A5B: AD 74 C0
+    sta  $02                    ; $5A5E: 85 02
+    lda  $C075                  ; $5A60: AD 75 C0
+    sta  $03                    ; $5A63: 85 03
+    inc  $02                    ; $5A65: E6 02
+    bne  loc_5A6B               ; $5A67: D0 02
+    inc  $03                    ; $5A69: E6 03
+loc_5A6B:
+    lda  $02                    ; $5A6B: A5 02
+    sta  $C074                  ; $5A6D: 8D 74 C0
+    lda  $03                    ; $5A70: A5 03
+    sta  $C075                  ; $5A72: 8D 75 C0
+loc_5A75:
+    lda  $C074                  ; $5A75: AD 74 C0
+    sta  $02                    ; $5A78: 85 02
+    lda  $C075                  ; $5A7A: AD 75 C0
+    sta  $03                    ; $5A7D: 85 03
+    lda  $02                    ; $5A7F: A5 02
+    sta  $50                    ; $5A81: 85 50
+    lda  $03                    ; $5A83: A5 03
+    sta  $51                    ; $5A85: 85 51
+    lda  $A70A                  ; $5A87: AD 0A A7
+    sta  $52                    ; $5A8A: 85 52
+    lda  $A70B                  ; $5A8C: AD 0B A7
+    sta  $53                    ; $5A8F: 85 53
+    lda  $52                    ; $5A91: A5 52
+    cmp  $50                    ; $5A93: C5 50
+    lda  $53                    ; $5A95: A5 53
+    sbc  $51                    ; $5A97: E5 51
+    lda  #$00                   ; $5A99: A9 00
+    rol  a                      ; $5A9B: 2A
+    cmp  #$01                   ; $5A9C: C9 01
+    bne  loc_5AA3               ; $5A9E: D0 03
+    jmp  loc_596C               ; $5AA0: 4C 6C 59
+loc_5AA3:
     ; UB: call say
-    lda  #$C8                   ; $58A5: A9 C8
-    sta  $1C                    ; $58A7: 85 1C
-    jsr  say                    ; $58A9: 20 16 23
-    rts                         ; $58AC: 60
+    lda  #$C8                   ; $5AA3: A9 C8
+    sta  $1C                    ; $5AA5: 85 1C
+    jsr  say                    ; $5AA7: 20 16 23
+    rts                         ; $5AAA: 60
 found_at:
     ; UB: sub found_at
     ; UB: al = ...
-    lda  $C032                  ; $58AD: AD 32 C0
-    sta  $02                    ; $58B0: 85 02
-    lda  $C033                  ; $58B2: AD 33 C0
-    sta  $03                    ; $58B5: 85 03
-    lda  $1C                    ; $58B7: A5 1C
-    sta  $02                    ; $58B9: 85 02
-    lda  $1D                    ; $58BB: A5 1D
-    sta  $03                    ; $58BD: 85 03
-    lda  $02                    ; $58BF: A5 02
-    sta  $C032                  ; $58C1: 8D 32 C0
-    lda  $03                    ; $58C4: A5 03
-    sta  $C033                  ; $58C6: 8D 33 C0
+    lda  $C030                  ; $5AAB: AD 30 C0
+    sta  $02                    ; $5AAE: 85 02
+    lda  $C031                  ; $5AB0: AD 31 C0
+    sta  $03                    ; $5AB3: 85 03
+    lda  $1C                    ; $5AB5: A5 1C
+    sta  $02                    ; $5AB7: 85 02
+    lda  $1D                    ; $5AB9: A5 1D
+    sta  $03                    ; $5ABB: 85 03
+    lda  $02                    ; $5ABD: A5 02
+    sta  $C030                  ; $5ABF: 8D 30 C0
+    lda  $03                    ; $5AC2: A5 03
+    sta  $C031                  ; $5AC4: 8D 31 C0
     ; UB: ac = ...
-    lda  fp                     ; $58C9: A5 40
-    sta  ac                     ; $58CB: 85 3C
+    lda  fp                     ; $5AC7: A5 40
+    sta  ac                     ; $5AC9: 85 3C
     ; UB: selon = ...
-    lda  $C040                  ; $58CD: AD 40 C0
-    sta  $02                    ; $58D0: 85 02
-    lda  $C041                  ; $58D2: AD 41 C0
-    sta  $03                    ; $58D5: 85 03
-    lda  #$01                   ; $58D7: A9 01
-    sta  $02                    ; $58D9: 85 02
-    lda  $02                    ; $58DB: A5 02
-    sta  $C040                  ; $58DD: 8D 40 C0
-    lda  $03                    ; $58E0: A5 03
-    sta  $C041                  ; $58E2: 8D 41 C0
+    lda  $C03E                  ; $5ACB: AD 3E C0
+    sta  $02                    ; $5ACE: 85 02
+    lda  $C03F                  ; $5AD0: AD 3F C0
+    sta  $03                    ; $5AD3: 85 03
+    lda  #$01                   ; $5AD5: A9 01
+    sta  $02                    ; $5AD7: 85 02
+    lda  $02                    ; $5AD9: A5 02
+    sta  $C03E                  ; $5ADB: 8D 3E C0
+    lda  $03                    ; $5ADE: A5 03
+    sta  $C03F                  ; $5AE0: 8D 3F C0
     ; UB: marking = ...
-    lda  $C038                  ; $58E5: AD 38 C0
-    sta  $02                    ; $58E8: 85 02
-    lda  $C039                  ; $58EA: AD 39 C0
-    sta  $03                    ; $58ED: 85 03
-    lda  #$00                   ; $58EF: A9 00
-    sta  $02                    ; $58F1: 85 02
-    lda  $02                    ; $58F3: A5 02
-    sta  $C038                  ; $58F5: 8D 38 C0
-    lda  $03                    ; $58F8: A5 03
-    sta  $C039                  ; $58FA: 8D 39 C0
+    lda  $C036                  ; $5AE3: AD 36 C0
+    sta  $02                    ; $5AE6: 85 02
+    lda  $C037                  ; $5AE8: AD 37 C0
+    sta  $03                    ; $5AEB: 85 03
+    lda  #$00                   ; $5AED: A9 00
+    sta  $02                    ; $5AEF: 85 02
+    lda  $02                    ; $5AF1: A5 02
+    sta  $C036                  ; $5AF3: 8D 36 C0
+    lda  $03                    ; $5AF6: A5 03
+    sta  $C037                  ; $5AF8: 8D 37 C0
     ; UB: cx = ...
-    lda  fp                     ; $58FD: A5 40
-    clc                         ; $58FF: 18
-    adc  fl                     ; $5900: 65 3E
-    sta  cx                     ; $5902: 85 2C
+    lda  fp                     ; $5AFB: A5 40
+    clc                         ; $5AFD: 18
+    adc  fl                     ; $5AFE: 65 3E
+    sta  cx                     ; $5B00: 85 2C
     ; UB: if
-    cmp  #$50                   ; $5904: C9 50
-    bcs  loc_590B               ; $5906: B0 03
-    jmp  loc_590F               ; $5908: 4C 0F 59
-loc_590B:
+    cmp  #$50                   ; $5B02: C9 50
+    bcs  loc_5B09               ; $5B04: B0 03
+    jmp  loc_5B0D               ; $5B06: 4C 0D 5B
+loc_5B09:
     ; UB: cx = ...
-    lda  #$4F                   ; $590B: A9 4F
-    sta  cx                     ; $590D: 85 2C
-loc_590F:
+    lda  #$4F                   ; $5B09: A9 4F
+    sta  cx                     ; $5B0B: 85 2C
+loc_5B0D:
     ; UB: call goto_line
-    lda  $1C                    ; $590F: A5 1C
-    sta  $1E                    ; $5911: 85 1E
-    lda  $1D                    ; $5913: A5 1D
-    sta  $1F                    ; $5915: 85 1F
-    jsr  goto_line              ; $5917: 20 85 29
-    rts                         ; $591A: 60
+    lda  $1C                    ; $5B0D: A5 1C
+    sta  $1E                    ; $5B0F: 85 1E
+    lda  $1D                    ; $5B11: A5 1D
+    sta  $1F                    ; $5B13: 85 1F
+    jsr  goto_line              ; $5B15: 20 85 29
+    rts                         ; $5B18: 60
 do_find:
     ; UB: sub do_find
     ; UB: call prompt
-    lda  #$DC                   ; $591B: A9 DC
-    sta  $1C                    ; $591D: 85 1C
-    lda  #$02                   ; $591F: A9 02
-    sta  $1E                    ; $5921: 85 1E
-    jsr  prompt                 ; $5923: 20 8A 49
+    lda  #$DC                   ; $5B19: A9 DC
+    sta  $1C                    ; $5B1B: 85 1C
+    lda  #$02                   ; $5B1D: A9 02
+    sta  $1E                    ; $5B1F: 85 1E
+    jsr  prompt                 ; $5B21: 20 8A 49
     ; UB: if
-    lda  n                      ; $5926: A5 36
-    beq  loc_592D               ; $5928: F0 03
-    jmp  loc_592E               ; $592A: 4C 2E 59
-loc_592D:
+    lda  n                      ; $5B24: A5 36
+    beq  loc_5B2B               ; $5B26: F0 03
+    jmp  loc_5B2C               ; $5B28: 4C 2C 5B
+loc_5B2B:
     ; UB: return
-    rts                         ; $592D: 60
-loc_592E:
+    rts                         ; $5B2B: 60
+loc_5B2C:
     ; UB: fl = ...
-    lda  n                      ; $592E: A5 36
-    sta  fl                     ; $5930: 85 3E
+    lda  n                      ; $5B2C: A5 36
+    sta  fl                     ; $5B2E: 85 3E
     ; UB: memcopy
-    lda  #$40                   ; $5932: A9 40
-    sta  $50                    ; $5934: 85 50
-    lda  #$A7                   ; $5936: A9 A7
-    sta  $51                    ; $5938: 85 51
-    lda  #$00                   ; $593A: A9 00
-    sta  $52                    ; $593C: 85 52
-    lda  #$C2                   ; $593E: A9 C2
-    sta  $53                    ; $5940: 85 53
-    lda  n                      ; $5942: A5 36
-    sta  $55                    ; $5944: 85 55
-    lda  #$00                   ; $5946: A9 00
-    sta  $54                    ; $5948: 85 54
-    ldx  $54                    ; $594A: A6 54
-    beq  loc_595E               ; $594C: F0 10
-loc_594E:
-    ldy  #$00                   ; $594E: A0 00
-loc_5950:
-    lda  ($50),y                ; $5950: B1 50
-    sta  ($52),y                ; $5952: 91 52
-    iny                         ; $5954: C8
-    bne  loc_5950               ; $5955: D0 F9
-    inc  $51                    ; $5957: E6 51
-    inc  $53                    ; $5959: E6 53
-    dex                         ; $595B: CA
-    bne  loc_594E               ; $595C: D0 F0
-loc_595E:
-    ldx  $55                    ; $595E: A6 55
-    beq  loc_596C               ; $5960: F0 0A
-    ldy  #$00                   ; $5962: A0 00
-loc_5964:
-    lda  ($50),y                ; $5964: B1 50
-    sta  ($52),y                ; $5966: 91 52
-    iny                         ; $5968: C8
-    dex                         ; $5969: CA
-    bne  loc_5964               ; $596A: D0 F8
-loc_596C:
+    lda  #$40                   ; $5B30: A9 40
+    sta  $50                    ; $5B32: 85 50
+    lda  #$A7                   ; $5B34: A9 A7
+    sta  $51                    ; $5B36: 85 51
+    lda  #$00                   ; $5B38: A9 00
+    sta  $52                    ; $5B3A: 85 52
+    lda  #$C2                   ; $5B3C: A9 C2
+    sta  $53                    ; $5B3E: 85 53
+    lda  n                      ; $5B40: A5 36
+    sta  $55                    ; $5B42: 85 55
+    lda  #$00                   ; $5B44: A9 00
+    sta  $54                    ; $5B46: 85 54
+    ldx  $54                    ; $5B48: A6 54
+    beq  loc_5B5C               ; $5B4A: F0 10
+loc_5B4C:
+    ldy  #$00                   ; $5B4C: A0 00
+loc_5B4E:
+    lda  ($50),y                ; $5B4E: B1 50
+    sta  ($52),y                ; $5B50: 91 52
+    iny                         ; $5B52: C8
+    bne  loc_5B4E               ; $5B53: D0 F9
+    inc  $51                    ; $5B55: E6 51
+    inc  $53                    ; $5B57: E6 53
+    dex                         ; $5B59: CA
+    bne  loc_5B4C               ; $5B5A: D0 F0
+loc_5B5C:
+    ldx  $55                    ; $5B5C: A6 55
+    beq  loc_5B6A               ; $5B5E: F0 0A
+    ldy  #$00                   ; $5B60: A0 00
+loc_5B62:
+    lda  ($50),y                ; $5B62: B1 50
+    sta  ($52),y                ; $5B64: 91 52
+    iny                         ; $5B66: C8
+    dex                         ; $5B67: CA
+    bne  loc_5B62               ; $5B68: D0 F8
+loc_5B6A:
     ; UB: call find
-    lda  #$01                   ; $596C: A9 01
-    sta  $1A                    ; $596E: 85 1A
-    jsr  find                   ; $5970: 20 01 57
-    rts                         ; $5973: 60
+    lda  #$01                   ; $5B6A: A9 01
+    sta  $1A                    ; $5B6C: 85 1A
+    jsr  find                   ; $5B6E: 20 FF 58
+    rts                         ; $5B71: 60
 do_replace:
     ; UB: sub do_replace
     ; UB: call prompt
-    lda  #$DC                   ; $5974: A9 DC
-    sta  $1C                    ; $5976: 85 1C
-    lda  #$02                   ; $5978: A9 02
-    sta  $1E                    ; $597A: 85 1E
-    jsr  prompt                 ; $597C: 20 8A 49
+    lda  #$DC                   ; $5B72: A9 DC
+    sta  $1C                    ; $5B74: 85 1C
+    lda  #$02                   ; $5B76: A9 02
+    sta  $1E                    ; $5B78: 85 1E
+    jsr  prompt                 ; $5B7A: 20 8A 49
     ; UB: if
-    lda  n                      ; $597F: A5 36
-    beq  loc_5986               ; $5981: F0 03
-    jmp  loc_5987               ; $5983: 4C 87 59
-loc_5986:
+    lda  n                      ; $5B7D: A5 36
+    beq  loc_5B84               ; $5B7F: F0 03
+    jmp  loc_5B85               ; $5B81: 4C 85 5B
+loc_5B84:
     ; UB: return
-    rts                         ; $5986: 60
-loc_5987:
+    rts                         ; $5B84: 60
+loc_5B85:
     ; UB: fl = ...
-    lda  n                      ; $5987: A5 36
-    sta  fl                     ; $5989: 85 3E
+    lda  n                      ; $5B85: A5 36
+    sta  fl                     ; $5B87: 85 3E
     ; UB: memcopy
-    lda  #$40                   ; $598B: A9 40
-    sta  $50                    ; $598D: 85 50
-    lda  #$A7                   ; $598F: A9 A7
-    sta  $51                    ; $5991: 85 51
-    lda  #$00                   ; $5993: A9 00
-    sta  $52                    ; $5995: 85 52
-    lda  #$C2                   ; $5997: A9 C2
-    sta  $53                    ; $5999: 85 53
-    lda  n                      ; $599B: A5 36
-    sta  $55                    ; $599D: 85 55
-    lda  #$00                   ; $599F: A9 00
-    sta  $54                    ; $59A1: 85 54
-    ldx  $54                    ; $59A3: A6 54
-    beq  loc_59B7               ; $59A5: F0 10
-loc_59A7:
-    ldy  #$00                   ; $59A7: A0 00
-loc_59A9:
-    lda  ($50),y                ; $59A9: B1 50
-    sta  ($52),y                ; $59AB: 91 52
-    iny                         ; $59AD: C8
-    bne  loc_59A9               ; $59AE: D0 F9
-    inc  $51                    ; $59B0: E6 51
-    inc  $53                    ; $59B2: E6 53
-    dex                         ; $59B4: CA
-    bne  loc_59A7               ; $59B5: D0 F0
-loc_59B7:
-    ldx  $55                    ; $59B7: A6 55
-    beq  loc_59C5               ; $59B9: F0 0A
-    ldy  #$00                   ; $59BB: A0 00
-loc_59BD:
-    lda  ($50),y                ; $59BD: B1 50
-    sta  ($52),y                ; $59BF: 91 52
-    iny                         ; $59C1: C8
-    dex                         ; $59C2: CA
-    bne  loc_59BD               ; $59C3: D0 F8
-loc_59C5:
+    lda  #$40                   ; $5B89: A9 40
+    sta  $50                    ; $5B8B: 85 50
+    lda  #$A7                   ; $5B8D: A9 A7
+    sta  $51                    ; $5B8F: 85 51
+    lda  #$00                   ; $5B91: A9 00
+    sta  $52                    ; $5B93: 85 52
+    lda  #$C2                   ; $5B95: A9 C2
+    sta  $53                    ; $5B97: 85 53
+    lda  n                      ; $5B99: A5 36
+    sta  $55                    ; $5B9B: 85 55
+    lda  #$00                   ; $5B9D: A9 00
+    sta  $54                    ; $5B9F: 85 54
+    ldx  $54                    ; $5BA1: A6 54
+    beq  loc_5BB5               ; $5BA3: F0 10
+loc_5BA5:
+    ldy  #$00                   ; $5BA5: A0 00
+loc_5BA7:
+    lda  ($50),y                ; $5BA7: B1 50
+    sta  ($52),y                ; $5BA9: 91 52
+    iny                         ; $5BAB: C8
+    bne  loc_5BA7               ; $5BAC: D0 F9
+    inc  $51                    ; $5BAE: E6 51
+    inc  $53                    ; $5BB0: E6 53
+    dex                         ; $5BB2: CA
+    bne  loc_5BA5               ; $5BB3: D0 F0
+loc_5BB5:
+    ldx  $55                    ; $5BB5: A6 55
+    beq  loc_5BC3               ; $5BB7: F0 0A
+    ldy  #$00                   ; $5BB9: A0 00
+loc_5BBB:
+    lda  ($50),y                ; $5BBB: B1 50
+    sta  ($52),y                ; $5BBD: 91 52
+    iny                         ; $5BBF: C8
+    dex                         ; $5BC0: CA
+    bne  loc_5BBB               ; $5BC1: D0 F8
+loc_5BC3:
     ; UB: call prompt
-    lda  #$DD                   ; $59C5: A9 DD
-    sta  $1C                    ; $59C7: 85 1C
-    lda  #$00                   ; $59C9: A9 00
-    sta  $1E                    ; $59CB: 85 1E
-    jsr  prompt                 ; $59CD: 20 8A 49
+    lda  #$DD                   ; $5BC3: A9 DD
+    sta  $1C                    ; $5BC5: 85 1C
+    lda  #$00                   ; $5BC7: A9 00
+    sta  $1E                    ; $5BC9: 85 1E
+    jsr  prompt                 ; $5BCB: 20 8A 49
     ; UB: rl = ...
-    lda  $C072                  ; $59D0: AD 72 C0
-    sta  $02                    ; $59D3: 85 02
-    lda  $C073                  ; $59D5: AD 73 C0
-    sta  $03                    ; $59D8: 85 03
-    lda  n                      ; $59DA: A5 36
-    sta  $02                    ; $59DC: 85 02
-    lda  $02                    ; $59DE: A5 02
-    sta  $C072                  ; $59E0: 8D 72 C0
-    lda  $03                    ; $59E3: A5 03
-    sta  $C073                  ; $59E5: 8D 73 C0
+    lda  $C072                  ; $5BCE: AD 72 C0
+    sta  $02                    ; $5BD1: 85 02
+    lda  $C073                  ; $5BD3: AD 73 C0
+    sta  $03                    ; $5BD6: 85 03
+    lda  n                      ; $5BD8: A5 36
+    sta  $02                    ; $5BDA: 85 02
+    lda  $02                    ; $5BDC: A5 02
+    sta  $C072                  ; $5BDE: 8D 72 C0
+    lda  $03                    ; $5BE1: A5 03
+    sta  $C073                  ; $5BE3: 8D 73 C0
     ; UB: memcopy
-    lda  #$40                   ; $59E8: A9 40
-    sta  $50                    ; $59EA: 85 50
-    lda  #$A7                   ; $59EC: A9 A7
-    sta  $51                    ; $59EE: 85 51
-    lda  #$20                   ; $59F0: A9 20
-    sta  $52                    ; $59F2: 85 52
-    lda  #$C2                   ; $59F4: A9 C2
-    sta  $53                    ; $59F6: 85 53
-    lda  n                      ; $59F8: A5 36
-    sta  $55                    ; $59FA: 85 55
-    lda  #$00                   ; $59FC: A9 00
-    sta  $54                    ; $59FE: 85 54
-    ldx  $54                    ; $5A00: A6 54
-    beq  loc_5A14               ; $5A02: F0 10
-loc_5A04:
-    ldy  #$00                   ; $5A04: A0 00
-loc_5A06:
-    lda  ($50),y                ; $5A06: B1 50
-    sta  ($52),y                ; $5A08: 91 52
-    iny                         ; $5A0A: C8
-    bne  loc_5A06               ; $5A0B: D0 F9
-    inc  $51                    ; $5A0D: E6 51
-    inc  $53                    ; $5A0F: E6 53
-    dex                         ; $5A11: CA
-    bne  loc_5A04               ; $5A12: D0 F0
-loc_5A14:
-    ldx  $55                    ; $5A14: A6 55
-    beq  loc_5A22               ; $5A16: F0 0A
-    ldy  #$00                   ; $5A18: A0 00
-loc_5A1A:
-    lda  ($50),y                ; $5A1A: B1 50
-    sta  ($52),y                ; $5A1C: 91 52
-    iny                         ; $5A1E: C8
-    dex                         ; $5A1F: CA
-    bne  loc_5A1A               ; $5A20: D0 F8
-loc_5A22:
+    lda  #$40                   ; $5BE6: A9 40
+    sta  $50                    ; $5BE8: 85 50
+    lda  #$A7                   ; $5BEA: A9 A7
+    sta  $51                    ; $5BEC: 85 51
+    lda  #$20                   ; $5BEE: A9 20
+    sta  $52                    ; $5BF0: 85 52
+    lda  #$C2                   ; $5BF2: A9 C2
+    sta  $53                    ; $5BF4: 85 53
+    lda  n                      ; $5BF6: A5 36
+    sta  $55                    ; $5BF8: 85 55
+    lda  #$00                   ; $5BFA: A9 00
+    sta  $54                    ; $5BFC: 85 54
+    ldx  $54                    ; $5BFE: A6 54
+    beq  loc_5C12               ; $5C00: F0 10
+loc_5C02:
+    ldy  #$00                   ; $5C02: A0 00
+loc_5C04:
+    lda  ($50),y                ; $5C04: B1 50
+    sta  ($52),y                ; $5C06: 91 52
+    iny                         ; $5C08: C8
+    bne  loc_5C04               ; $5C09: D0 F9
+    inc  $51                    ; $5C0B: E6 51
+    inc  $53                    ; $5C0D: E6 53
+    dex                         ; $5C0F: CA
+    bne  loc_5C02               ; $5C10: D0 F0
+loc_5C12:
+    ldx  $55                    ; $5C12: A6 55
+    beq  loc_5C20               ; $5C14: F0 0A
+    ldy  #$00                   ; $5C16: A0 00
+loc_5C18:
+    lda  ($50),y                ; $5C18: B1 50
+    sta  ($52),y                ; $5C1A: 91 52
+    iny                         ; $5C1C: C8
+    dex                         ; $5C1D: CA
+    bne  loc_5C18               ; $5C1E: D0 F8
+loc_5C20:
     ; UB: w2 = ...
-    lda  $C07A                  ; $5A22: AD 7A C0
-    sta  $02                    ; $5A25: 85 02
-    lda  $C07B                  ; $5A27: AD 7B C0
-    sta  $03                    ; $5A2A: 85 03
-    lda  #$00                   ; $5A2C: A9 00
-    sta  $02                    ; $5A2E: 85 02
-    lda  #$00                   ; $5A30: A9 00
-    sta  $03                    ; $5A32: 85 03
-    lda  $02                    ; $5A34: A5 02
-    sta  $C07A                  ; $5A36: 8D 7A C0
-    lda  $03                    ; $5A39: A5 03
-    sta  $C07B                  ; $5A3B: 8D 7B C0
+    lda  $C07A                  ; $5C20: AD 7A C0
+    sta  $02                    ; $5C23: 85 02
+    lda  $C07B                  ; $5C25: AD 7B C0
+    sta  $03                    ; $5C28: 85 03
+    lda  #$00                   ; $5C2A: A9 00
+    sta  $02                    ; $5C2C: 85 02
+    lda  #$00                   ; $5C2E: A9 00
+    sta  $03                    ; $5C30: 85 03
+    lda  $02                    ; $5C32: A5 02
+    sta  $C07A                  ; $5C34: 8D 7A C0
+    lda  $03                    ; $5C37: A5 03
+    sta  $C07B                  ; $5C39: 8D 7B C0
     ; UB: kk = ...
-    lda  #$00                   ; $5A3E: A9 00
-    sta  kk                     ; $5A40: 85 2E
-loc_5A42:
+    lda  #$00                   ; $5C3C: A9 00
+    sta  kk                     ; $5C3E: 85 2E
+loc_5C40:
     ; UB: loop
     ; UB: call find
-    lda  #$01                   ; $5A42: A9 01
-    sta  $1A                    ; $5A44: 85 1A
-    jsr  find                   ; $5A46: 20 01 57
+    lda  #$01                   ; $5C40: A9 01
+    sta  $1A                    ; $5C42: 85 1A
+    jsr  find                   ; $5C44: 20 FF 58
     ; UB: if
-    lda  fres                   ; $5A49: A5 46
-    beq  loc_5A50               ; $5A4B: F0 03
-    jmp  loc_5A53               ; $5A4D: 4C 53 5A
-loc_5A50:
+    lda  fres                   ; $5C47: A5 46
+    beq  loc_5C4E               ; $5C49: F0 03
+    jmp  loc_5C51               ; $5C4B: 4C 51 5C
+loc_5C4E:
     ; UB: break
-    jmp  loc_5C14               ; $5A50: 4C 14 5C
-loc_5A53:
+    jmp  loc_5E12               ; $5C4E: 4C 12 5E
+loc_5C51:
     ; UB: if
-    lda  kk                     ; $5A53: A5 2E
-    cmp  #$41                   ; $5A55: C9 41
-    bne  loc_5A5C               ; $5A57: D0 03
-    jmp  loc_5AE4               ; $5A59: 4C E4 5A
-loc_5A5C:
+    lda  kk                     ; $5C51: A5 2E
+    cmp  #$41                   ; $5C53: C9 41
+    bne  loc_5C5A               ; $5C55: D0 03
+    jmp  loc_5CE2               ; $5C57: 4C E2 5C
+loc_5C5A:
     ; UB: call say
-    lda  #$CC                   ; $5A5C: A9 CC
-    sta  $1C                    ; $5A5E: 85 1C
-    jsr  say                    ; $5A60: 20 16 23
+    lda  #$CC                   ; $5C5A: A9 CC
+    sta  $1C                    ; $5C5C: 85 1C
+    jsr  say                    ; $5C5E: 20 16 23
     ; UB: call status
-    jsr  status                 ; $5A63: 20 F4 1F
-loc_5A66:
+    jsr  status                 ; $5C61: 20 F4 1F
+loc_5C64:
     ; UB: loop
     ; UB: call event
-    jsr  event                  ; $5A66: 20 36 48
+    jsr  event                  ; $5C64: 20 36 48
     ; UB: if
-    lda  kk                     ; $5A69: A5 2E
-    cmp  #$59                   ; $5A6B: C9 59
-    bne  loc_5A72               ; $5A6D: D0 03
-    jmp  loc_5A8D               ; $5A6F: 4C 8D 5A
-loc_5A72:
-    lda  kk                     ; $5A72: A5 2E
-    cmp  #$4E                   ; $5A74: C9 4E
-    bne  loc_5A7B               ; $5A76: D0 03
-    jmp  loc_5A8D               ; $5A78: 4C 8D 5A
-loc_5A7B:
-    lda  kk                     ; $5A7B: A5 2E
-    cmp  #$41                   ; $5A7D: C9 41
-    bne  loc_5A84               ; $5A7F: D0 03
-    jmp  loc_5A8D               ; $5A81: 4C 8D 5A
-loc_5A84:
-    lda  kk                     ; $5A84: A5 2E
-    cmp  #$03                   ; $5A86: C9 03
-    beq  loc_5A8D               ; $5A88: F0 03
-    jmp  loc_5A90               ; $5A8A: 4C 90 5A
-loc_5A8D:
+    lda  kk                     ; $5C67: A5 2E
+    cmp  #$59                   ; $5C69: C9 59
+    bne  loc_5C70               ; $5C6B: D0 03
+    jmp  loc_5C8B               ; $5C6D: 4C 8B 5C
+loc_5C70:
+    lda  kk                     ; $5C70: A5 2E
+    cmp  #$4E                   ; $5C72: C9 4E
+    bne  loc_5C79               ; $5C74: D0 03
+    jmp  loc_5C8B               ; $5C76: 4C 8B 5C
+loc_5C79:
+    lda  kk                     ; $5C79: A5 2E
+    cmp  #$41                   ; $5C7B: C9 41
+    bne  loc_5C82               ; $5C7D: D0 03
+    jmp  loc_5C8B               ; $5C7F: 4C 8B 5C
+loc_5C82:
+    lda  kk                     ; $5C82: A5 2E
+    cmp  #$03                   ; $5C84: C9 03
+    beq  loc_5C8B               ; $5C86: F0 03
+    jmp  loc_5C8E               ; $5C88: 4C 8E 5C
+loc_5C8B:
     ; UB: break
-    jmp  loc_5AD8               ; $5A8D: 4C D8 5A
-loc_5A90:
+    jmp  loc_5CD6               ; $5C8B: 4C D6 5C
+loc_5C8E:
     ; UB: if
-    lda  kk                     ; $5A90: A5 2E
-    cmp  #$D9                   ; $5A92: C9 D9
-    beq  loc_5A99               ; $5A94: F0 03
-    jmp  loc_5A9D               ; $5A96: 4C 9D 5A
-loc_5A99:
+    lda  kk                     ; $5C8E: A5 2E
+    cmp  #$D9                   ; $5C90: C9 D9
+    beq  loc_5C97               ; $5C92: F0 03
+    jmp  loc_5C9B               ; $5C94: 4C 9B 5C
+loc_5C97:
     ; UB: kk = ...
-    lda  #$59                   ; $5A99: A9 59
-    sta  kk                     ; $5A9B: 85 2E
-loc_5A9D:
+    lda  #$59                   ; $5C97: A9 59
+    sta  kk                     ; $5C99: 85 2E
+loc_5C9B:
     ; UB: if
-    lda  kk                     ; $5A9D: A5 2E
-    cmp  #$CE                   ; $5A9F: C9 CE
-    beq  loc_5AA6               ; $5AA1: F0 03
-    jmp  loc_5AAA               ; $5AA3: 4C AA 5A
-loc_5AA6:
+    lda  kk                     ; $5C9B: A5 2E
+    cmp  #$CE                   ; $5C9D: C9 CE
+    beq  loc_5CA4               ; $5C9F: F0 03
+    jmp  loc_5CA8               ; $5CA1: 4C A8 5C
+loc_5CA4:
     ; UB: kk = ...
-    lda  #$4E                   ; $5AA6: A9 4E
-    sta  kk                     ; $5AA8: 85 2E
-loc_5AAA:
+    lda  #$4E                   ; $5CA4: A9 4E
+    sta  kk                     ; $5CA6: 85 2E
+loc_5CA8:
     ; UB: if
-    lda  kk                     ; $5AAA: A5 2E
-    cmp  #$C1                   ; $5AAC: C9 C1
-    beq  loc_5AB3               ; $5AAE: F0 03
-    jmp  loc_5AB7               ; $5AB0: 4C B7 5A
-loc_5AB3:
+    lda  kk                     ; $5CA8: A5 2E
+    cmp  #$C1                   ; $5CAA: C9 C1
+    beq  loc_5CB1               ; $5CAC: F0 03
+    jmp  loc_5CB5               ; $5CAE: 4C B5 5C
+loc_5CB1:
     ; UB: kk = ...
-    lda  #$41                   ; $5AB3: A9 41
-    sta  kk                     ; $5AB5: 85 2E
-loc_5AB7:
+    lda  #$41                   ; $5CB1: A9 41
+    sta  kk                     ; $5CB3: 85 2E
+loc_5CB5:
     ; UB: if
-    lda  kk                     ; $5AB7: A5 2E
-    cmp  #$59                   ; $5AB9: C9 59
-    bne  loc_5AC0               ; $5ABB: D0 03
-    jmp  loc_5AD2               ; $5ABD: 4C D2 5A
-loc_5AC0:
-    lda  kk                     ; $5AC0: A5 2E
-    cmp  #$4E                   ; $5AC2: C9 4E
-    bne  loc_5AC9               ; $5AC4: D0 03
-    jmp  loc_5AD2               ; $5AC6: 4C D2 5A
-loc_5AC9:
-    lda  kk                     ; $5AC9: A5 2E
-    cmp  #$41                   ; $5ACB: C9 41
-    beq  loc_5AD2               ; $5ACD: F0 03
-    jmp  loc_5AD5               ; $5ACF: 4C D5 5A
-loc_5AD2:
+    lda  kk                     ; $5CB5: A5 2E
+    cmp  #$59                   ; $5CB7: C9 59
+    bne  loc_5CBE               ; $5CB9: D0 03
+    jmp  loc_5CD0               ; $5CBB: 4C D0 5C
+loc_5CBE:
+    lda  kk                     ; $5CBE: A5 2E
+    cmp  #$4E                   ; $5CC0: C9 4E
+    bne  loc_5CC7               ; $5CC2: D0 03
+    jmp  loc_5CD0               ; $5CC4: 4C D0 5C
+loc_5CC7:
+    lda  kk                     ; $5CC7: A5 2E
+    cmp  #$41                   ; $5CC9: C9 41
+    beq  loc_5CD0               ; $5CCB: F0 03
+    jmp  loc_5CD3               ; $5CCD: 4C D3 5C
+loc_5CD0:
     ; UB: break
-    jmp  loc_5AD8               ; $5AD2: 4C D8 5A
-loc_5AD5:
-    jmp  loc_5A66               ; $5AD5: 4C 66 5A
-loc_5AD8:
+    jmp  loc_5CD6               ; $5CD0: 4C D6 5C
+loc_5CD3:
+    jmp  loc_5C64               ; $5CD3: 4C 64 5C
+loc_5CD6:
     ; UB: if
-    lda  kk                     ; $5AD8: A5 2E
-    cmp  #$03                   ; $5ADA: C9 03
-    beq  loc_5AE1               ; $5ADC: F0 03
-    jmp  loc_5AE4               ; $5ADE: 4C E4 5A
-loc_5AE1:
+    lda  kk                     ; $5CD6: A5 2E
+    cmp  #$03                   ; $5CD8: C9 03
+    beq  loc_5CDF               ; $5CDA: F0 03
+    jmp  loc_5CE2               ; $5CDC: 4C E2 5C
+loc_5CDF:
     ; UB: break
-    jmp  loc_5C14               ; $5AE1: 4C 14 5C
-loc_5AE4:
+    jmp  loc_5E12               ; $5CDF: 4C 12 5E
+loc_5CE2:
     ; UB: if
-    lda  kk                     ; $5AE4: A5 2E
-    cmp  #$59                   ; $5AE6: C9 59
-    bne  loc_5AED               ; $5AE8: D0 03
-    jmp  loc_5AF6               ; $5AEA: 4C F6 5A
-loc_5AED:
-    lda  kk                     ; $5AED: A5 2E
-    cmp  #$41                   ; $5AEF: C9 41
-    beq  loc_5AF6               ; $5AF1: F0 03
-    jmp  loc_5C11               ; $5AF3: 4C 11 5C
-loc_5AF6:
+    lda  kk                     ; $5CE2: A5 2E
+    cmp  #$59                   ; $5CE4: C9 59
+    bne  loc_5CEB               ; $5CE6: D0 03
+    jmp  loc_5CF4               ; $5CE8: 4C F4 5C
+loc_5CEB:
+    lda  kk                     ; $5CEB: A5 2E
+    cmp  #$41                   ; $5CED: C9 41
+    beq  loc_5CF4               ; $5CEF: F0 03
+    jmp  loc_5E0F               ; $5CF1: 4C 0F 5E
+loc_5CF4:
     ; UB: call sel_clear
-    jsr  sel_clear              ; $5AF6: 20 10 30
+    jsr  sel_clear              ; $5CF4: 20 10 30
     ; UB: call touch
-    jsr  touch                  ; $5AF9: 20 0C 27
+    jsr  touch                  ; $5CF7: 20 0C 27
     ; UB: i = ...
-    lda  #$00                   ; $5AFC: A9 00
-    sta  i                      ; $5AFE: 85 32
+    lda  #$00                   ; $5CFA: A9 00
+    sta  i                      ; $5CFC: 85 32
     ; UB: while loop
-    jmp  loc_5B0F               ; $5B00: 4C 0F 5B
-loc_5B03:
+    jmp  loc_5D0D               ; $5CFE: 4C 0D 5D
+loc_5D01:
     ; UB: poke
-    lda  ac                     ; $5B03: A5 3C
-    sta  $A702                  ; $5B05: 8D 02 A7
+    lda  ac                     ; $5D01: A5 3C
+    sta  $A702                  ; $5D03: 8D 02 A7
     ; UB: sys
-    lda  cy                     ; $5B08: A5 2A
-    jsr  loc_8851               ; $5B0A: 20 51 88
+    lda  cy                     ; $5D06: A5 2A
+    jsr  loc_8851               ; $5D08: 20 51 88
     ; UB: inc
-    inc  i                      ; $5B0D: E6 32
-loc_5B0F:
-    lda  i                      ; $5B0F: A5 32
-    cmp  fl                     ; $5B11: C5 3E
-    bcc  loc_5B03               ; $5B13: 90 EE
+    inc  i                      ; $5D0B: E6 32
+loc_5D0D:
+    lda  i                      ; $5D0D: A5 32
+    cmp  fl                     ; $5D0F: C5 3E
+    bcc  loc_5D01               ; $5D11: 90 EE
     ; UB: i = ...
-    lda  #$00                   ; $5B15: A9 00
-    sta  i                      ; $5B17: 85 32
+    lda  #$00                   ; $5D13: A9 00
+    sta  i                      ; $5D15: 85 32
     ; UB: while loop
-    jmp  loc_5BB4               ; $5B19: 4C B4 5B
-loc_5B1C:
+    jmp  loc_5DB2               ; $5D17: 4C B2 5D
+loc_5D1A:
     ; UB: poke
-    lda  ac                     ; $5B1C: A5 3C
-    clc                         ; $5B1E: 18
-    adc  i                      ; $5B1F: 65 32
-    sta  $A702                  ; $5B21: 8D 02 A7
+    lda  ac                     ; $5D1A: A5 3C
+    clc                         ; $5D1C: 18
+    adc  i                      ; $5D1D: 65 32
+    sta  $A702                  ; $5D1F: 8D 02 A7
     ; UB: sys
-    lda  cy                     ; $5B24: A5 2A
-    jsr  loc_884E               ; $5B26: 20 4E 88
+    lda  cy                     ; $5D22: A5 2A
+    jsr  loc_884E               ; $5D24: 20 4E 88
     ; UB: poke
-    lda  i                      ; $5B29: A5 32
-    tay                         ; $5B2B: A8
-    lda  $C220,y                ; $5B2C: B9 20 C2
-    sta  $50                    ; $5B2F: 85 50
-    lda  cy                     ; $5B31: A5 2A
-    sta  $26                    ; $5B33: 85 26
-    lda  #$00                   ; $5B35: A9 00
-    sta  $27                    ; $5B37: 85 27
-    lda  $50                    ; $5B39: A5 50
-    pha                         ; $5B3B: 48
-    lda  $51                    ; $5B3C: A5 51
-    pha                         ; $5B3E: 48
-    lda  $52                    ; $5B3F: A5 52
-    pha                         ; $5B41: 48
-    lda  $53                    ; $5B42: A5 53
-    pha                         ; $5B44: 48
-    lda  $54                    ; $5B45: A5 54
-    pha                         ; $5B47: 48
-    lda  $55                    ; $5B48: A5 55
-    pha                         ; $5B4A: 48
-    lda  $56                    ; $5B4B: A5 56
-    pha                         ; $5B4D: 48
-    lda  $57                    ; $5B4E: A5 57
-    pha                         ; $5B50: 48
-    lda  $58                    ; $5B51: A5 58
-    pha                         ; $5B53: 48
-    jsr  row_addr               ; $5B54: 20 E5 10
-    pla                         ; $5B57: 68
-    sta  $58                    ; $5B58: 85 58
-    pla                         ; $5B5A: 68
-    sta  $57                    ; $5B5B: 85 57
-    pla                         ; $5B5D: 68
-    sta  $56                    ; $5B5E: 85 56
-    pla                         ; $5B60: 68
-    sta  $55                    ; $5B61: 85 55
-    pla                         ; $5B63: 68
-    sta  $54                    ; $5B64: 85 54
-    pla                         ; $5B66: 68
-    sta  $53                    ; $5B67: 85 53
-    pla                         ; $5B69: 68
-    sta  $52                    ; $5B6A: 85 52
-    pla                         ; $5B6C: 68
-    sta  $51                    ; $5B6D: 85 51
-    pla                         ; $5B6F: 68
-    sta  $50                    ; $5B70: 85 50
-    lda  $28                    ; $5B72: A5 28
-    sta  $57                    ; $5B74: 85 57
-    lda  $29                    ; $5B76: A5 29
-    sta  $58                    ; $5B78: 85 58
-    lda  $57                    ; $5B7A: A5 57
-    sta  $55                    ; $5B7C: 85 55
-    lda  $58                    ; $5B7E: A5 58
-    sta  $56                    ; $5B80: 85 56
-    lda  ac                     ; $5B82: A5 3C
-    sta  $53                    ; $5B84: 85 53
-    lda  #$00                   ; $5B86: A9 00
-    sta  $54                    ; $5B88: 85 54
-    clc                         ; $5B8A: 18
-    lda  $53                    ; $5B8B: A5 53
-    adc  $55                    ; $5B8D: 65 55
-    sta  $53                    ; $5B8F: 85 53
-    lda  $54                    ; $5B91: A5 54
-    adc  $56                    ; $5B93: 65 56
-    sta  $54                    ; $5B95: 85 54
-    lda  i                      ; $5B97: A5 32
-    sta  $51                    ; $5B99: 85 51
-    lda  #$00                   ; $5B9B: A9 00
-    sta  $52                    ; $5B9D: 85 52
-    clc                         ; $5B9F: 18
-    lda  $51                    ; $5BA0: A5 51
-    adc  $53                    ; $5BA2: 65 53
-    sta  $51                    ; $5BA4: 85 51
-    lda  $52                    ; $5BA6: A5 52
-    adc  $54                    ; $5BA8: 65 54
-    sta  $52                    ; $5BAA: 85 52
-    ldy  #$00                   ; $5BAC: A0 00
-    lda  $50                    ; $5BAE: A5 50
-    sta  ($51),y                ; $5BB0: 91 51
+    lda  i                      ; $5D27: A5 32
+    tay                         ; $5D29: A8
+    lda  $C220,y                ; $5D2A: B9 20 C2
+    sta  $50                    ; $5D2D: 85 50
+    lda  cy                     ; $5D2F: A5 2A
+    sta  $26                    ; $5D31: 85 26
+    lda  #$00                   ; $5D33: A9 00
+    sta  $27                    ; $5D35: 85 27
+    lda  $50                    ; $5D37: A5 50
+    pha                         ; $5D39: 48
+    lda  $51                    ; $5D3A: A5 51
+    pha                         ; $5D3C: 48
+    lda  $52                    ; $5D3D: A5 52
+    pha                         ; $5D3F: 48
+    lda  $53                    ; $5D40: A5 53
+    pha                         ; $5D42: 48
+    lda  $54                    ; $5D43: A5 54
+    pha                         ; $5D45: 48
+    lda  $55                    ; $5D46: A5 55
+    pha                         ; $5D48: 48
+    lda  $56                    ; $5D49: A5 56
+    pha                         ; $5D4B: 48
+    lda  $57                    ; $5D4C: A5 57
+    pha                         ; $5D4E: 48
+    lda  $58                    ; $5D4F: A5 58
+    pha                         ; $5D51: 48
+    jsr  row_addr               ; $5D52: 20 E5 10
+    pla                         ; $5D55: 68
+    sta  $58                    ; $5D56: 85 58
+    pla                         ; $5D58: 68
+    sta  $57                    ; $5D59: 85 57
+    pla                         ; $5D5B: 68
+    sta  $56                    ; $5D5C: 85 56
+    pla                         ; $5D5E: 68
+    sta  $55                    ; $5D5F: 85 55
+    pla                         ; $5D61: 68
+    sta  $54                    ; $5D62: 85 54
+    pla                         ; $5D64: 68
+    sta  $53                    ; $5D65: 85 53
+    pla                         ; $5D67: 68
+    sta  $52                    ; $5D68: 85 52
+    pla                         ; $5D6A: 68
+    sta  $51                    ; $5D6B: 85 51
+    pla                         ; $5D6D: 68
+    sta  $50                    ; $5D6E: 85 50
+    lda  $28                    ; $5D70: A5 28
+    sta  $57                    ; $5D72: 85 57
+    lda  $29                    ; $5D74: A5 29
+    sta  $58                    ; $5D76: 85 58
+    lda  $57                    ; $5D78: A5 57
+    sta  $55                    ; $5D7A: 85 55
+    lda  $58                    ; $5D7C: A5 58
+    sta  $56                    ; $5D7E: 85 56
+    lda  ac                     ; $5D80: A5 3C
+    sta  $53                    ; $5D82: 85 53
+    lda  #$00                   ; $5D84: A9 00
+    sta  $54                    ; $5D86: 85 54
+    clc                         ; $5D88: 18
+    lda  $53                    ; $5D89: A5 53
+    adc  $55                    ; $5D8B: 65 55
+    sta  $53                    ; $5D8D: 85 53
+    lda  $54                    ; $5D8F: A5 54
+    adc  $56                    ; $5D91: 65 56
+    sta  $54                    ; $5D93: 85 54
+    lda  i                      ; $5D95: A5 32
+    sta  $51                    ; $5D97: 85 51
+    lda  #$00                   ; $5D99: A9 00
+    sta  $52                    ; $5D9B: 85 52
+    clc                         ; $5D9D: 18
+    lda  $51                    ; $5D9E: A5 51
+    adc  $53                    ; $5DA0: 65 53
+    sta  $51                    ; $5DA2: 85 51
+    lda  $52                    ; $5DA4: A5 52
+    adc  $54                    ; $5DA6: 65 54
+    sta  $52                    ; $5DA8: 85 52
+    ldy  #$00                   ; $5DAA: A0 00
+    lda  $50                    ; $5DAC: A5 50
+    sta  ($51),y                ; $5DAE: 91 51
     ; UB: inc
-    inc  i                      ; $5BB2: E6 32
-loc_5BB4:
-    lda  $C072                  ; $5BB4: AD 72 C0
-    sta  $02                    ; $5BB7: 85 02
-    lda  $C073                  ; $5BB9: AD 73 C0
-    sta  $03                    ; $5BBC: 85 03
-    lda  i                      ; $5BBE: A5 32
-    cmp  $02                    ; $5BC0: C5 02
-    bcs  loc_5BC7               ; $5BC2: B0 03
-    jmp  loc_5B1C               ; $5BC4: 4C 1C 5B
-loc_5BC7:
+    inc  i                      ; $5DB0: E6 32
+loc_5DB2:
+    lda  $C072                  ; $5DB2: AD 72 C0
+    sta  $02                    ; $5DB5: 85 02
+    lda  $C073                  ; $5DB7: AD 73 C0
+    sta  $03                    ; $5DBA: 85 03
+    lda  i                      ; $5DBC: A5 32
+    cmp  $02                    ; $5DBE: C5 02
+    bcs  loc_5DC5               ; $5DC0: B0 03
+    jmp  loc_5D1A               ; $5DC2: 4C 1A 5D
+loc_5DC5:
     ; UB: cx = ...
-    lda  $C072                  ; $5BC7: AD 72 C0
-    sta  $02                    ; $5BCA: 85 02
-    lda  $C073                  ; $5BCC: AD 73 C0
-    sta  $03                    ; $5BCF: 85 03
-    lda  ac                     ; $5BD1: A5 3C
-    clc                         ; $5BD3: 18
-    adc  $02                    ; $5BD4: 65 02
-    sta  cx                     ; $5BD6: 85 2C
-    lda  $02                    ; $5BD8: A5 02
-    sta  $C072                  ; $5BDA: 8D 72 C0
-    lda  $03                    ; $5BDD: A5 03
-    sta  $C073                  ; $5BDF: 8D 73 C0
+    lda  $C072                  ; $5DC5: AD 72 C0
+    sta  $02                    ; $5DC8: 85 02
+    lda  $C073                  ; $5DCA: AD 73 C0
+    sta  $03                    ; $5DCD: 85 03
+    lda  ac                     ; $5DCF: A5 3C
+    clc                         ; $5DD1: 18
+    adc  $02                    ; $5DD2: 65 02
+    sta  cx                     ; $5DD4: 85 2C
+    lda  $02                    ; $5DD6: A5 02
+    sta  $C072                  ; $5DD8: 8D 72 C0
+    lda  $03                    ; $5DDB: A5 03
+    sta  $C073                  ; $5DDD: 8D 73 C0
     ; UB: if
-    lda  cx                     ; $5BE2: A5 2C
-    cmp  #$01                   ; $5BE4: C9 01
-    bcs  loc_5BEB               ; $5BE6: B0 03
-    jmp  loc_5BED               ; $5BE8: 4C ED 5B
-loc_5BEB:
+    lda  cx                     ; $5DE0: A5 2C
+    cmp  #$01                   ; $5DE2: C9 01
+    bcs  loc_5DE9               ; $5DE4: B0 03
+    jmp  loc_5DEB               ; $5DE6: 4C EB 5D
+loc_5DE9:
     ; UB: dec
-    dec  cx                     ; $5BEB: C6 2C
-loc_5BED:
+    dec  cx                     ; $5DE9: C6 2C
+loc_5DEB:
     ; UB: call commit
-    jsr  commit                 ; $5BED: 20 F4 23
+    jsr  commit                 ; $5DEB: 20 F4 23
     ; UB: call draw
-    lda  cy                     ; $5BF0: A5 2A
-    sta  $22                    ; $5BF2: 85 22
-    jsr  draw                   ; $5BF4: 20 83 16
+    lda  cy                     ; $5DEE: A5 2A
+    sta  $22                    ; $5DF0: 85 22
+    jsr  draw                   ; $5DF2: 20 83 16
     ; UB: inc
-    lda  $C07A                  ; $5BF7: AD 7A C0
-    sta  $02                    ; $5BFA: 85 02
-    lda  $C07B                  ; $5BFC: AD 7B C0
-    sta  $03                    ; $5BFF: 85 03
-    inc  $02                    ; $5C01: E6 02
-    bne  loc_5C07               ; $5C03: D0 02
-    inc  $03                    ; $5C05: E6 03
-loc_5C07:
-    lda  $02                    ; $5C07: A5 02
-    sta  $C07A                  ; $5C09: 8D 7A C0
-    lda  $03                    ; $5C0C: A5 03
-    sta  $C07B                  ; $5C0E: 8D 7B C0
-loc_5C11:
-    jmp  loc_5A42               ; $5C11: 4C 42 5A
-loc_5C14:
+    lda  $C07A                  ; $5DF5: AD 7A C0
+    sta  $02                    ; $5DF8: 85 02
+    lda  $C07B                  ; $5DFA: AD 7B C0
+    sta  $03                    ; $5DFD: 85 03
+    inc  $02                    ; $5DFF: E6 02
+    bne  loc_5E05               ; $5E01: D0 02
+    inc  $03                    ; $5E03: E6 03
+loc_5E05:
+    lda  $02                    ; $5E05: A5 02
+    sta  $C07A                  ; $5E07: 8D 7A C0
+    lda  $03                    ; $5E0A: A5 03
+    sta  $C07B                  ; $5E0C: 8D 7B C0
+loc_5E0F:
+    jmp  loc_5C40               ; $5E0F: 4C 40 5C
+loc_5E12:
     ; UB: call sel_clear
-    jsr  sel_clear              ; $5C14: 20 10 30
+    jsr  sel_clear              ; $5E12: 20 10 30
     ; UB: call redraw_rows
-    jsr  redraw_rows            ; $5C17: 20 E2 16
+    jsr  redraw_rows            ; $5E15: 20 E2 16
     ; UB: call say_num
-    lda  $C07A                  ; $5C1A: AD 7A C0
-    sta  $02                    ; $5C1D: 85 02
-    lda  $C07B                  ; $5C1F: AD 7B C0
-    sta  $03                    ; $5C22: 85 03
-    lda  #$CD                   ; $5C24: A9 CD
-    sta  $1C                    ; $5C26: 85 1C
-    lda  $02                    ; $5C28: A5 02
-    sta  $1E                    ; $5C2A: 85 1E
-    lda  $03                    ; $5C2C: A5 03
-    sta  $1F                    ; $5C2E: 85 1F
-    jsr  say_num                ; $5C30: 20 77 23
-    rts                         ; $5C33: 60
+    lda  $C07A                  ; $5E18: AD 7A C0
+    sta  $02                    ; $5E1B: 85 02
+    lda  $C07B                  ; $5E1D: AD 7B C0
+    sta  $03                    ; $5E20: 85 03
+    lda  #$CD                   ; $5E22: A9 CD
+    sta  $1C                    ; $5E24: 85 1C
+    lda  $02                    ; $5E26: A5 02
+    sta  $1E                    ; $5E28: 85 1E
+    lda  $03                    ; $5E2A: A5 03
+    sta  $1F                    ; $5E2C: 85 1F
+    jsr  say_num                ; $5E2E: 20 77 23
+    rts                         ; $5E31: 60
 word_at:
     ; UB: sub word_at
     ; UB: call commit
-    jsr  commit                 ; $5C34: 20 F4 23
+    jsr  commit                 ; $5E32: 20 F4 23
     ; UB: call get_line
-    lda  $C078                  ; $5C37: AD 78 C0
-    sta  $02                    ; $5C3A: 85 02
-    lda  $C079                  ; $5C3C: AD 79 C0
-    sta  $03                    ; $5C3F: 85 03
-    lda  $02                    ; $5C41: A5 02
-    sta  $1E                    ; $5C43: 85 1E
-    lda  $03                    ; $5C45: A5 03
-    sta  $1F                    ; $5C47: 85 1F
-    jsr  get_line               ; $5C49: 20 4B 24
+    lda  $C078                  ; $5E35: AD 78 C0
+    sta  $02                    ; $5E38: 85 02
+    lda  $C079                  ; $5E3A: AD 79 C0
+    sta  $03                    ; $5E3D: 85 03
+    lda  $02                    ; $5E3F: A5 02
+    sta  $1E                    ; $5E41: 85 1E
+    lda  $03                    ; $5E43: A5 03
+    sta  $1F                    ; $5E45: 85 1F
+    jsr  get_line               ; $5E47: 20 4B 24
     ; UB: fp = ...
-    lda  cx                     ; $5C4C: A5 2C
-    sta  fp                     ; $5C4E: 85 40
+    lda  cx                     ; $5E4A: A5 2C
+    sta  fp                     ; $5E4C: 85 40
     ; UB: while loop
-    jmp  loc_5C55               ; $5C50: 4C 55 5C
-loc_5C53:
+    jmp  loc_5E53               ; $5E4E: 4C 53 5E
+loc_5E51:
     ; UB: dec
-    dec  fp                     ; $5C53: C6 40
-loc_5C55:
-    lda  fp                     ; $5C55: A5 40
-    cmp  #$01                   ; $5C57: C9 01
-    lda  #$00                   ; $5C59: A9 00
-    rol  a                      ; $5C5B: 2A
-    sta  $50                    ; $5C5C: 85 50
-    lda  fp                     ; $5C5E: A5 40
-    sta  $51                    ; $5C60: 85 51
-    lda  #$00                   ; $5C62: A9 00
-    sta  $52                    ; $5C64: 85 52
-    clc                         ; $5C66: 18
-    lda  $51                    ; $5C67: A5 51
-    adc  #$80                   ; $5C69: 69 80
-    sta  $51                    ; $5C6B: 85 51
-    lda  $52                    ; $5C6D: A5 52
-    adc  #$A7                   ; $5C6F: 69 A7
-    sta  $52                    ; $5C71: 85 52
-    sec                         ; $5C73: 38
-    lda  $51                    ; $5C74: A5 51
-    sbc  #$01                   ; $5C76: E9 01
-    sta  $51                    ; $5C78: 85 51
-    bcs  loc_5C7E               ; $5C7A: B0 02
-    dec  $52                    ; $5C7C: C6 52
-loc_5C7E:
-    ldy  #$00                   ; $5C7E: A0 00
-    lda  ($51),y                ; $5C80: B1 51
-    sta  $1A                    ; $5C82: 85 1A
-    lda  $50                    ; $5C84: A5 50
-    pha                         ; $5C86: 48
-    lda  $51                    ; $5C87: A5 51
-    pha                         ; $5C89: 48
-    lda  $52                    ; $5C8A: A5 52
-    pha                         ; $5C8C: 48
-    jsr  is_name                ; $5C8D: 20 61 5D
-    tax                         ; $5C90: AA
-    pla                         ; $5C91: 68
-    sta  $52                    ; $5C92: 85 52
-    pla                         ; $5C94: 68
-    sta  $51                    ; $5C95: 85 51
-    pla                         ; $5C97: 68
-    sta  $50                    ; $5C98: 85 50
-    txa                         ; $5C9A: 8A
-    cmp  #$01                   ; $5C9B: C9 01
-    bne  loc_5CA3               ; $5C9D: D0 04
-    lda  #$01                   ; $5C9F: A9 01
-    bne  loc_5CA5               ; $5CA1: D0 02
-loc_5CA3:
-    lda  #$00                   ; $5CA3: A9 00
-loc_5CA5:
-    and  $50                    ; $5CA5: 25 50
-    cmp  #$01                   ; $5CA7: C9 01
-    beq  loc_5C53               ; $5CA9: F0 A8
+    dec  fp                     ; $5E51: C6 40
+loc_5E53:
+    lda  fp                     ; $5E53: A5 40
+    cmp  #$01                   ; $5E55: C9 01
+    lda  #$00                   ; $5E57: A9 00
+    rol  a                      ; $5E59: 2A
+    sta  $50                    ; $5E5A: 85 50
+    lda  fp                     ; $5E5C: A5 40
+    sta  $51                    ; $5E5E: 85 51
+    lda  #$00                   ; $5E60: A9 00
+    sta  $52                    ; $5E62: 85 52
+    clc                         ; $5E64: 18
+    lda  $51                    ; $5E65: A5 51
+    adc  #$80                   ; $5E67: 69 80
+    sta  $51                    ; $5E69: 85 51
+    lda  $52                    ; $5E6B: A5 52
+    adc  #$A7                   ; $5E6D: 69 A7
+    sta  $52                    ; $5E6F: 85 52
+    sec                         ; $5E71: 38
+    lda  $51                    ; $5E72: A5 51
+    sbc  #$01                   ; $5E74: E9 01
+    sta  $51                    ; $5E76: 85 51
+    bcs  loc_5E7C               ; $5E78: B0 02
+    dec  $52                    ; $5E7A: C6 52
+loc_5E7C:
+    ldy  #$00                   ; $5E7C: A0 00
+    lda  ($51),y                ; $5E7E: B1 51
+    sta  $1A                    ; $5E80: 85 1A
+    lda  $50                    ; $5E82: A5 50
+    pha                         ; $5E84: 48
+    lda  $51                    ; $5E85: A5 51
+    pha                         ; $5E87: 48
+    lda  $52                    ; $5E88: A5 52
+    pha                         ; $5E8A: 48
+    jsr  is_name                ; $5E8B: 20 5F 5F
+    tax                         ; $5E8E: AA
+    pla                         ; $5E8F: 68
+    sta  $52                    ; $5E90: 85 52
+    pla                         ; $5E92: 68
+    sta  $51                    ; $5E93: 85 51
+    pla                         ; $5E95: 68
+    sta  $50                    ; $5E96: 85 50
+    txa                         ; $5E98: 8A
+    cmp  #$01                   ; $5E99: C9 01
+    bne  loc_5EA1               ; $5E9B: D0 04
+    lda  #$01                   ; $5E9D: A9 01
+    bne  loc_5EA3               ; $5E9F: D0 02
+loc_5EA1:
+    lda  #$00                   ; $5EA1: A9 00
+loc_5EA3:
+    and  $50                    ; $5EA3: 25 50
+    cmp  #$01                   ; $5EA5: C9 01
+    beq  loc_5E51               ; $5EA7: F0 A8
     ; UB: fl = ...
-    lda  #$00                   ; $5CAB: A9 00
-    sta  fl                     ; $5CAD: 85 3E
+    lda  #$00                   ; $5EA9: A9 00
+    sta  fl                     ; $5EAB: 85 3E
     ; UB: while loop
-    jmp  loc_5CEC               ; $5CAF: 4C EC 5C
-loc_5CB2:
+    jmp  loc_5EEA               ; $5EAD: 4C EA 5E
+loc_5EB0:
     ; UB: poke
-    lda  fp                     ; $5CB2: A5 40
-    sta  $52                    ; $5CB4: 85 52
-    lda  #$00                   ; $5CB6: A9 00
-    sta  $53                    ; $5CB8: 85 53
-    clc                         ; $5CBA: 18
-    lda  $52                    ; $5CBB: A5 52
-    adc  #$80                   ; $5CBD: 69 80
-    sta  $52                    ; $5CBF: 85 52
-    lda  $53                    ; $5CC1: A5 53
-    adc  #$A7                   ; $5CC3: 69 A7
-    sta  $53                    ; $5CC5: 85 53
-    lda  fl                     ; $5CC7: A5 3E
-    sta  $50                    ; $5CC9: 85 50
-    lda  #$00                   ; $5CCB: A9 00
-    sta  $51                    ; $5CCD: 85 51
-    clc                         ; $5CCF: 18
-    lda  $50                    ; $5CD0: A5 50
-    adc  $52                    ; $5CD2: 65 52
-    sta  $50                    ; $5CD4: 85 50
-    lda  $51                    ; $5CD6: A5 51
-    adc  $53                    ; $5CD8: 65 53
-    sta  $51                    ; $5CDA: 85 51
-    ldy  #$00                   ; $5CDC: A0 00
-    lda  ($50),y                ; $5CDE: B1 50
-    sta  $54                    ; $5CE0: 85 54
-    lda  fl                     ; $5CE2: A5 3E
-    tay                         ; $5CE4: A8
-    lda  $54                    ; $5CE5: A5 54
-    sta  $C200,y                ; $5CE7: 99 00 C2
+    lda  fp                     ; $5EB0: A5 40
+    sta  $52                    ; $5EB2: 85 52
+    lda  #$00                   ; $5EB4: A9 00
+    sta  $53                    ; $5EB6: 85 53
+    clc                         ; $5EB8: 18
+    lda  $52                    ; $5EB9: A5 52
+    adc  #$80                   ; $5EBB: 69 80
+    sta  $52                    ; $5EBD: 85 52
+    lda  $53                    ; $5EBF: A5 53
+    adc  #$A7                   ; $5EC1: 69 A7
+    sta  $53                    ; $5EC3: 85 53
+    lda  fl                     ; $5EC5: A5 3E
+    sta  $50                    ; $5EC7: 85 50
+    lda  #$00                   ; $5EC9: A9 00
+    sta  $51                    ; $5ECB: 85 51
+    clc                         ; $5ECD: 18
+    lda  $50                    ; $5ECE: A5 50
+    adc  $52                    ; $5ED0: 65 52
+    sta  $50                    ; $5ED2: 85 50
+    lda  $51                    ; $5ED4: A5 51
+    adc  $53                    ; $5ED6: 65 53
+    sta  $51                    ; $5ED8: 85 51
+    ldy  #$00                   ; $5EDA: A0 00
+    lda  ($50),y                ; $5EDC: B1 50
+    sta  $54                    ; $5EDE: 85 54
+    lda  fl                     ; $5EE0: A5 3E
+    tay                         ; $5EE2: A8
+    lda  $54                    ; $5EE3: A5 54
+    sta  $C200,y                ; $5EE5: 99 00 C2
     ; UB: inc
-    inc  fl                     ; $5CEA: E6 3E
-loc_5CEC:
-    lda  fp                     ; $5CEC: A5 40
-    clc                         ; $5CEE: 18
-    adc  fl                     ; $5CEF: 65 3E
-    cmp  #$50                   ; $5CF1: C9 50
-    lda  #$00                   ; $5CF3: A9 00
-    rol  a                      ; $5CF5: 2A
-    eor  #$01                   ; $5CF6: 49 01
-    sta  $50                    ; $5CF8: 85 50
-    lda  fp                     ; $5CFA: A5 40
-    sta  $53                    ; $5CFC: 85 53
-    lda  #$00                   ; $5CFE: A9 00
-    sta  $54                    ; $5D00: 85 54
-    clc                         ; $5D02: 18
-    lda  $53                    ; $5D03: A5 53
-    adc  #$80                   ; $5D05: 69 80
-    sta  $53                    ; $5D07: 85 53
-    lda  $54                    ; $5D09: A5 54
-    adc  #$A7                   ; $5D0B: 69 A7
-    sta  $54                    ; $5D0D: 85 54
-    lda  fl                     ; $5D0F: A5 3E
-    sta  $51                    ; $5D11: 85 51
-    lda  #$00                   ; $5D13: A9 00
-    sta  $52                    ; $5D15: 85 52
-    clc                         ; $5D17: 18
-    lda  $51                    ; $5D18: A5 51
-    adc  $53                    ; $5D1A: 65 53
-    sta  $51                    ; $5D1C: 85 51
-    lda  $52                    ; $5D1E: A5 52
-    adc  $54                    ; $5D20: 65 54
-    sta  $52                    ; $5D22: 85 52
-    ldy  #$00                   ; $5D24: A0 00
-    lda  ($51),y                ; $5D26: B1 51
-    sta  $1A                    ; $5D28: 85 1A
-    lda  $50                    ; $5D2A: A5 50
-    pha                         ; $5D2C: 48
-    lda  $51                    ; $5D2D: A5 51
-    pha                         ; $5D2F: 48
-    lda  $52                    ; $5D30: A5 52
-    pha                         ; $5D32: 48
-    lda  $53                    ; $5D33: A5 53
-    pha                         ; $5D35: 48
-    lda  $54                    ; $5D36: A5 54
-    pha                         ; $5D38: 48
-    jsr  is_name                ; $5D39: 20 61 5D
-    tax                         ; $5D3C: AA
-    pla                         ; $5D3D: 68
-    sta  $54                    ; $5D3E: 85 54
-    pla                         ; $5D40: 68
-    sta  $53                    ; $5D41: 85 53
-    pla                         ; $5D43: 68
-    sta  $52                    ; $5D44: 85 52
-    pla                         ; $5D46: 68
-    sta  $51                    ; $5D47: 85 51
-    pla                         ; $5D49: 68
-    sta  $50                    ; $5D4A: 85 50
-    txa                         ; $5D4C: 8A
-    cmp  #$01                   ; $5D4D: C9 01
-    bne  loc_5D55               ; $5D4F: D0 04
-    lda  #$01                   ; $5D51: A9 01
-    bne  loc_5D57               ; $5D53: D0 02
-loc_5D55:
-    lda  #$00                   ; $5D55: A9 00
-loc_5D57:
-    and  $50                    ; $5D57: 25 50
-    cmp  #$01                   ; $5D59: C9 01
-    bne  loc_5D60               ; $5D5B: D0 03
-    jmp  loc_5CB2               ; $5D5D: 4C B2 5C
-loc_5D60:
-    rts                         ; $5D60: 60
+    inc  fl                     ; $5EE8: E6 3E
+loc_5EEA:
+    lda  fp                     ; $5EEA: A5 40
+    clc                         ; $5EEC: 18
+    adc  fl                     ; $5EED: 65 3E
+    cmp  #$50                   ; $5EEF: C9 50
+    lda  #$00                   ; $5EF1: A9 00
+    rol  a                      ; $5EF3: 2A
+    eor  #$01                   ; $5EF4: 49 01
+    sta  $50                    ; $5EF6: 85 50
+    lda  fp                     ; $5EF8: A5 40
+    sta  $53                    ; $5EFA: 85 53
+    lda  #$00                   ; $5EFC: A9 00
+    sta  $54                    ; $5EFE: 85 54
+    clc                         ; $5F00: 18
+    lda  $53                    ; $5F01: A5 53
+    adc  #$80                   ; $5F03: 69 80
+    sta  $53                    ; $5F05: 85 53
+    lda  $54                    ; $5F07: A5 54
+    adc  #$A7                   ; $5F09: 69 A7
+    sta  $54                    ; $5F0B: 85 54
+    lda  fl                     ; $5F0D: A5 3E
+    sta  $51                    ; $5F0F: 85 51
+    lda  #$00                   ; $5F11: A9 00
+    sta  $52                    ; $5F13: 85 52
+    clc                         ; $5F15: 18
+    lda  $51                    ; $5F16: A5 51
+    adc  $53                    ; $5F18: 65 53
+    sta  $51                    ; $5F1A: 85 51
+    lda  $52                    ; $5F1C: A5 52
+    adc  $54                    ; $5F1E: 65 54
+    sta  $52                    ; $5F20: 85 52
+    ldy  #$00                   ; $5F22: A0 00
+    lda  ($51),y                ; $5F24: B1 51
+    sta  $1A                    ; $5F26: 85 1A
+    lda  $50                    ; $5F28: A5 50
+    pha                         ; $5F2A: 48
+    lda  $51                    ; $5F2B: A5 51
+    pha                         ; $5F2D: 48
+    lda  $52                    ; $5F2E: A5 52
+    pha                         ; $5F30: 48
+    lda  $53                    ; $5F31: A5 53
+    pha                         ; $5F33: 48
+    lda  $54                    ; $5F34: A5 54
+    pha                         ; $5F36: 48
+    jsr  is_name                ; $5F37: 20 5F 5F
+    tax                         ; $5F3A: AA
+    pla                         ; $5F3B: 68
+    sta  $54                    ; $5F3C: 85 54
+    pla                         ; $5F3E: 68
+    sta  $53                    ; $5F3F: 85 53
+    pla                         ; $5F41: 68
+    sta  $52                    ; $5F42: 85 52
+    pla                         ; $5F44: 68
+    sta  $51                    ; $5F45: 85 51
+    pla                         ; $5F47: 68
+    sta  $50                    ; $5F48: 85 50
+    txa                         ; $5F4A: 8A
+    cmp  #$01                   ; $5F4B: C9 01
+    bne  loc_5F53               ; $5F4D: D0 04
+    lda  #$01                   ; $5F4F: A9 01
+    bne  loc_5F55               ; $5F51: D0 02
+loc_5F53:
+    lda  #$00                   ; $5F53: A9 00
+loc_5F55:
+    and  $50                    ; $5F55: 25 50
+    cmp  #$01                   ; $5F57: C9 01
+    bne  loc_5F5E               ; $5F59: D0 03
+    jmp  loc_5EB0               ; $5F5B: 4C B0 5E
+loc_5F5E:
+    rts                         ; $5F5E: 60
 is_name:
     ; UB: fn is_name
     ; UB: c = ...
-    lda  $1A                    ; $5D61: A5 1A
-    sta  $1E                    ; $5D63: 85 1E
-    jsr  lower                  ; $5D65: 20 3C 56
-    sta  $1A                    ; $5D68: 85 1A
+    lda  $1A                    ; $5F5F: A5 1A
+    sta  $1E                    ; $5F61: 85 1E
+    jsr  lower                  ; $5F63: 20 3A 58
+    sta  $1A                    ; $5F66: 85 1A
     ; UB: if
-    lda  $1A                    ; $5D6A: A5 1A
-    cmp  #$61                   ; $5D6C: C9 61
-    bcs  loc_5D73               ; $5D6E: B0 03
-    jmp  loc_5D7F               ; $5D70: 4C 7F 5D
-loc_5D73:
-    lda  $1A                    ; $5D73: A5 1A
-    cmp  #$7B                   ; $5D75: C9 7B
-    bcc  loc_5D7C               ; $5D77: 90 03
-    jmp  loc_5D7F               ; $5D79: 4C 7F 5D
-loc_5D7C:
+    lda  $1A                    ; $5F68: A5 1A
+    cmp  #$61                   ; $5F6A: C9 61
+    bcs  loc_5F71               ; $5F6C: B0 03
+    jmp  loc_5F7D               ; $5F6E: 4C 7D 5F
+loc_5F71:
+    lda  $1A                    ; $5F71: A5 1A
+    cmp  #$7B                   ; $5F73: C9 7B
+    bcc  loc_5F7A               ; $5F75: 90 03
+    jmp  loc_5F7D               ; $5F77: 4C 7D 5F
+loc_5F7A:
     ; UB: return
-    lda  #$01                   ; $5D7C: A9 01
-    rts                         ; $5D7E: 60
-loc_5D7F:
+    lda  #$01                   ; $5F7A: A9 01
+    rts                         ; $5F7C: 60
+loc_5F7D:
     ; UB: if
-    lda  $1A                    ; $5D7F: A5 1A
-    cmp  #$30                   ; $5D81: C9 30
-    bcs  loc_5D88               ; $5D83: B0 03
-    jmp  loc_5D94               ; $5D85: 4C 94 5D
-loc_5D88:
-    lda  $1A                    ; $5D88: A5 1A
-    cmp  #$3A                   ; $5D8A: C9 3A
-    bcc  loc_5D91               ; $5D8C: 90 03
-    jmp  loc_5D94               ; $5D8E: 4C 94 5D
-loc_5D91:
+    lda  $1A                    ; $5F7D: A5 1A
+    cmp  #$30                   ; $5F7F: C9 30
+    bcs  loc_5F86               ; $5F81: B0 03
+    jmp  loc_5F92               ; $5F83: 4C 92 5F
+loc_5F86:
+    lda  $1A                    ; $5F86: A5 1A
+    cmp  #$3A                   ; $5F88: C9 3A
+    bcc  loc_5F8F               ; $5F8A: 90 03
+    jmp  loc_5F92               ; $5F8C: 4C 92 5F
+loc_5F8F:
     ; UB: return
-    lda  #$01                   ; $5D91: A9 01
-    rts                         ; $5D93: 60
-loc_5D94:
+    lda  #$01                   ; $5F8F: A9 01
+    rts                         ; $5F91: 60
+loc_5F92:
     ; UB: if
-    lda  $1A                    ; $5D94: A5 1A
-    cmp  #$5F                   ; $5D96: C9 5F
-    bne  loc_5D9D               ; $5D98: D0 03
-    jmp  loc_5DA6               ; $5D9A: 4C A6 5D
-loc_5D9D:
-    lda  $1A                    ; $5D9D: A5 1A
-    cmp  #$24                   ; $5D9F: C9 24
-    beq  loc_5DA6               ; $5DA1: F0 03
-    jmp  loc_5DA9               ; $5DA3: 4C A9 5D
-loc_5DA6:
+    lda  $1A                    ; $5F92: A5 1A
+    cmp  #$5F                   ; $5F94: C9 5F
+    bne  loc_5F9B               ; $5F96: D0 03
+    jmp  loc_5FA4               ; $5F98: 4C A4 5F
+loc_5F9B:
+    lda  $1A                    ; $5F9B: A5 1A
+    cmp  #$24                   ; $5F9D: C9 24
+    beq  loc_5FA4               ; $5F9F: F0 03
+    jmp  loc_5FA7               ; $5FA1: 4C A7 5F
+loc_5FA4:
     ; UB: return
-    lda  #$01                   ; $5DA6: A9 01
-    rts                         ; $5DA8: 60
-loc_5DA9:
+    lda  #$01                   ; $5FA4: A9 01
+    rts                         ; $5FA6: 60
+loc_5FA7:
     ; UB: return
-    lda  #$00                   ; $5DA9: A9 00
-    rts                         ; $5DAB: 60
-    rts                         ; $5DAC: 60
+    lda  #$00                   ; $5FA7: A9 00
+    rts                         ; $5FA9: 60
+    rts                         ; $5FAA: 60
 definition:
     ; UB: sub definition
     ; UB: call word_at
-    jsr  word_at                ; $5DAD: 20 34 5C
+    jsr  word_at                ; $5FAB: 20 32 5E
     ; UB: if
-    lda  fl                     ; $5DB0: A5 3E
-    beq  loc_5DB7               ; $5DB2: F0 03
-    jmp  loc_5DB8               ; $5DB4: 4C B8 5D
-loc_5DB7:
+    lda  fl                     ; $5FAE: A5 3E
+    beq  loc_5FB5               ; $5FB0: F0 03
+    jmp  loc_5FB6               ; $5FB2: 4C B6 5F
+loc_5FB5:
     ; UB: return
-    rts                         ; $5DB7: 60
-loc_5DB8:
+    rts                         ; $5FB5: 60
+loc_5FB6:
     ; UB: w = ...
-    lda  #$00                   ; $5DB8: A9 00
-    sta  w                      ; $5DBA: 85 38
-    lda  #$00                   ; $5DBC: A9 00
-    sta  $39                    ; $5DBE: 85 39
+    lda  #$00                   ; $5FB6: A9 00
+    sta  w                      ; $5FB8: 85 38
+    lda  #$00                   ; $5FBA: A9 00
+    sta  $39                    ; $5FBC: 85 39
     ; UB: while loop
-    jmp  loc_5F04               ; $5DC0: 4C 04 5F
-loc_5DC3:
+    jmp  loc_6102               ; $5FBE: 4C 02 61
+loc_5FC1:
     ; UB: call get_line
-    lda  w                      ; $5DC3: A5 38
-    sta  $1E                    ; $5DC5: 85 1E
-    lda  $39                    ; $5DC7: A5 39
-    sta  $1F                    ; $5DC9: 85 1F
-    jsr  get_line               ; $5DCB: 20 4B 24
+    lda  w                      ; $5FC1: A5 38
+    sta  $1E                    ; $5FC3: 85 1E
+    lda  $39                    ; $5FC5: A5 39
+    sta  $1F                    ; $5FC7: 85 1F
+    jsr  get_line               ; $5FC9: 20 4B 24
     ; UB: fp = ...
-    lda  #$00                   ; $5DCE: A9 00
-    sta  fp                     ; $5DD0: 85 40
+    lda  #$00                   ; $5FCC: A9 00
+    sta  fp                     ; $5FCE: 85 40
     ; UB: while loop
-    jmp  loc_5DD7               ; $5DD2: 4C D7 5D
-loc_5DD5:
+    jmp  loc_5FD5               ; $5FD0: 4C D5 5F
+loc_5FD3:
     ; UB: inc
-    inc  fp                     ; $5DD5: E6 40
-loc_5DD7:
-    lda  fp                     ; $5DD7: A5 40
-    cmp  #$50                   ; $5DD9: C9 50
-    lda  #$00                   ; $5DDB: A9 00
-    rol  a                      ; $5DDD: 2A
-    eor  #$01                   ; $5DDE: 49 01
-    sta  $50                    ; $5DE0: 85 50
-    lda  fp                     ; $5DE2: A5 40
-    tay                         ; $5DE4: A8
-    lda  $A780,y                ; $5DE5: B9 80 A7
-    cmp  #$20                   ; $5DE8: C9 20
-    bne  loc_5DF0               ; $5DEA: D0 04
-    lda  #$01                   ; $5DEC: A9 01
-    bne  loc_5DF2               ; $5DEE: D0 02
-loc_5DF0:
-    lda  #$00                   ; $5DF0: A9 00
-loc_5DF2:
-    and  $50                    ; $5DF2: 25 50
-    cmp  #$01                   ; $5DF4: C9 01
-    beq  loc_5DD5               ; $5DF6: F0 DD
+    inc  fp                     ; $5FD3: E6 40
+loc_5FD5:
+    lda  fp                     ; $5FD5: A5 40
+    cmp  #$50                   ; $5FD7: C9 50
+    lda  #$00                   ; $5FD9: A9 00
+    rol  a                      ; $5FDB: 2A
+    eor  #$01                   ; $5FDC: 49 01
+    sta  $50                    ; $5FDE: 85 50
+    lda  fp                     ; $5FE0: A5 40
+    tay                         ; $5FE2: A8
+    lda  $A780,y                ; $5FE3: B9 80 A7
+    cmp  #$20                   ; $5FE6: C9 20
+    bne  loc_5FEE               ; $5FE8: D0 04
+    lda  #$01                   ; $5FEA: A9 01
+    bne  loc_5FF0               ; $5FEC: D0 02
+loc_5FEE:
+    lda  #$00                   ; $5FEE: A9 00
+loc_5FF0:
+    and  $50                    ; $5FF0: 25 50
+    cmp  #$01                   ; $5FF2: C9 01
+    beq  loc_5FD3               ; $5FF4: F0 DD
     ; UB: n = ...
-    lda  fp                     ; $5DF8: A5 40
-    sta  n                      ; $5DFA: 85 36
+    lda  fp                     ; $5FF6: A5 40
+    sta  n                      ; $5FF8: 85 36
     ; UB: while loop
-    jmp  loc_5E01               ; $5DFC: 4C 01 5E
-loc_5DFF:
+    jmp  loc_5FFF               ; $5FFA: 4C FF 5F
+loc_5FFD:
     ; UB: inc
-    inc  n                      ; $5DFF: E6 36
-loc_5E01:
-    lda  n                      ; $5E01: A5 36
-    cmp  #$50                   ; $5E03: C9 50
-    lda  #$00                   ; $5E05: A9 00
-    rol  a                      ; $5E07: 2A
-    eor  #$01                   ; $5E08: 49 01
-    sta  $50                    ; $5E0A: 85 50
-    lda  n                      ; $5E0C: A5 36
-    tay                         ; $5E0E: A8
-    lda  $A780,y                ; $5E0F: B9 80 A7
-    sta  $1A                    ; $5E12: 85 1A
-    lda  $50                    ; $5E14: A5 50
-    pha                         ; $5E16: 48
-    jsr  is_name                ; $5E17: 20 61 5D
-    tax                         ; $5E1A: AA
-    pla                         ; $5E1B: 68
-    sta  $50                    ; $5E1C: 85 50
-    txa                         ; $5E1E: 8A
-    cmp  #$01                   ; $5E1F: C9 01
-    bne  loc_5E27               ; $5E21: D0 04
-    lda  #$01                   ; $5E23: A9 01
-    bne  loc_5E29               ; $5E25: D0 02
-loc_5E27:
-    lda  #$00                   ; $5E27: A9 00
-loc_5E29:
-    and  $50                    ; $5E29: 25 50
-    cmp  #$01                   ; $5E2B: C9 01
-    beq  loc_5DFF               ; $5E2D: F0 D0
+    inc  n                      ; $5FFD: E6 36
+loc_5FFF:
+    lda  n                      ; $5FFF: A5 36
+    cmp  #$50                   ; $6001: C9 50
+    lda  #$00                   ; $6003: A9 00
+    rol  a                      ; $6005: 2A
+    eor  #$01                   ; $6006: 49 01
+    sta  $50                    ; $6008: 85 50
+    lda  n                      ; $600A: A5 36
+    tay                         ; $600C: A8
+    lda  $A780,y                ; $600D: B9 80 A7
+    sta  $1A                    ; $6010: 85 1A
+    lda  $50                    ; $6012: A5 50
+    pha                         ; $6014: 48
+    jsr  is_name                ; $6015: 20 5F 5F
+    tax                         ; $6018: AA
+    pla                         ; $6019: 68
+    sta  $50                    ; $601A: 85 50
+    txa                         ; $601C: 8A
+    cmp  #$01                   ; $601D: C9 01
+    bne  loc_6025               ; $601F: D0 04
+    lda  #$01                   ; $6021: A9 01
+    bne  loc_6027               ; $6023: D0 02
+loc_6025:
+    lda  #$00                   ; $6025: A9 00
+loc_6027:
+    and  $50                    ; $6027: 25 50
+    cmp  #$01                   ; $6029: C9 01
+    beq  loc_5FFD               ; $602B: F0 D0
     ; UB: if
-    lda  fp                     ; $5E2F: A5 40
-    sta  $1A                    ; $5E31: 85 1A
-    lda  n                      ; $5E33: A5 36
-    sec                         ; $5E35: 38
-    sbc  fp                     ; $5E36: E5 40
-    sta  $1C                    ; $5E38: 85 1C
-    jsr  def_word               ; $5E3A: 20 32 5F
-    cmp  #$01                   ; $5E3D: C9 01
-    beq  loc_5E44               ; $5E3F: F0 03
-    jmp  loc_5EFE               ; $5E41: 4C FE 5E
-loc_5E44:
+    lda  fp                     ; $602D: A5 40
+    sta  $1A                    ; $602F: 85 1A
+    lda  n                      ; $6031: A5 36
+    sec                         ; $6033: 38
+    sbc  fp                     ; $6034: E5 40
+    sta  $1C                    ; $6036: 85 1C
+    jsr  def_word               ; $6038: 20 30 61
+    cmp  #$01                   ; $603B: C9 01
+    beq  loc_6042               ; $603D: F0 03
+    jmp  loc_60FC               ; $603F: 4C FC 60
+loc_6042:
     ; UB: while loop
-    jmp  loc_5E49               ; $5E44: 4C 49 5E
-loc_5E47:
+    jmp  loc_6047               ; $6042: 4C 47 60
+loc_6045:
     ; UB: inc
-    inc  n                      ; $5E47: E6 36
-loc_5E49:
-    lda  n                      ; $5E49: A5 36
-    cmp  #$50                   ; $5E4B: C9 50
-    lda  #$00                   ; $5E4D: A9 00
-    rol  a                      ; $5E4F: 2A
-    eor  #$01                   ; $5E50: 49 01
-    sta  $50                    ; $5E52: 85 50
-    lda  n                      ; $5E54: A5 36
-    tay                         ; $5E56: A8
-    lda  $A780,y                ; $5E57: B9 80 A7
-    cmp  #$20                   ; $5E5A: C9 20
-    bne  loc_5E62               ; $5E5C: D0 04
-    lda  #$01                   ; $5E5E: A9 01
-    bne  loc_5E64               ; $5E60: D0 02
-loc_5E62:
-    lda  #$00                   ; $5E62: A9 00
-loc_5E64:
-    and  $50                    ; $5E64: 25 50
-    cmp  #$01                   ; $5E66: C9 01
-    beq  loc_5E47               ; $5E68: F0 DD
+    inc  n                      ; $6045: E6 36
+loc_6047:
+    lda  n                      ; $6047: A5 36
+    cmp  #$50                   ; $6049: C9 50
+    lda  #$00                   ; $604B: A9 00
+    rol  a                      ; $604D: 2A
+    eor  #$01                   ; $604E: 49 01
+    sta  $50                    ; $6050: 85 50
+    lda  n                      ; $6052: A5 36
+    tay                         ; $6054: A8
+    lda  $A780,y                ; $6055: B9 80 A7
+    cmp  #$20                   ; $6058: C9 20
+    bne  loc_6060               ; $605A: D0 04
+    lda  #$01                   ; $605C: A9 01
+    bne  loc_6062               ; $605E: D0 02
+loc_6060:
+    lda  #$00                   ; $6060: A9 00
+loc_6062:
+    and  $50                    ; $6062: 25 50
+    cmp  #$01                   ; $6064: C9 01
+    beq  loc_6045               ; $6066: F0 DD
     ; UB: if
-    lda  n                      ; $5E6A: A5 36
-    sta  $1C                    ; $5E6C: 85 1C
-    lda  $50                    ; $5E6E: A5 50
-    pha                         ; $5E70: 48
-    jsr  match_at               ; $5E71: 20 58 56
-    tax                         ; $5E74: AA
-    pla                         ; $5E75: 68
-    sta  $50                    ; $5E76: 85 50
-    txa                         ; $5E78: 8A
-    cmp  #$01                   ; $5E79: C9 01
-    bne  loc_5E81               ; $5E7B: D0 04
-    lda  #$01                   ; $5E7D: A9 01
-    bne  loc_5E83               ; $5E7F: D0 02
-loc_5E81:
-    lda  #$00                   ; $5E81: A9 00
-loc_5E83:
-    sta  $50                    ; $5E83: 85 50
-    lda  n                      ; $5E85: A5 36
-    sta  $53                    ; $5E87: 85 53
-    lda  #$00                   ; $5E89: A9 00
-    sta  $54                    ; $5E8B: 85 54
-    clc                         ; $5E8D: 18
-    lda  $53                    ; $5E8E: A5 53
-    adc  #$80                   ; $5E90: 69 80
-    sta  $53                    ; $5E92: 85 53
-    lda  $54                    ; $5E94: A5 54
-    adc  #$A7                   ; $5E96: 69 A7
-    sta  $54                    ; $5E98: 85 54
-    lda  fl                     ; $5E9A: A5 3E
-    sta  $51                    ; $5E9C: 85 51
-    lda  #$00                   ; $5E9E: A9 00
-    sta  $52                    ; $5EA0: 85 52
-    clc                         ; $5EA2: 18
-    lda  $51                    ; $5EA3: A5 51
-    adc  $53                    ; $5EA5: 65 53
-    sta  $51                    ; $5EA7: 85 51
-    lda  $52                    ; $5EA9: A5 52
-    adc  $54                    ; $5EAB: 65 54
-    sta  $52                    ; $5EAD: 85 52
-    ldy  #$00                   ; $5EAF: A0 00
-    lda  ($51),y                ; $5EB1: B1 51
-    sta  $1A                    ; $5EB3: 85 1A
-    lda  $50                    ; $5EB5: A5 50
-    pha                         ; $5EB7: 48
-    lda  $51                    ; $5EB8: A5 51
-    pha                         ; $5EBA: 48
-    lda  $52                    ; $5EBB: A5 52
-    pha                         ; $5EBD: 48
-    lda  $53                    ; $5EBE: A5 53
-    pha                         ; $5EC0: 48
-    lda  $54                    ; $5EC1: A5 54
-    pha                         ; $5EC3: 48
-    jsr  is_name                ; $5EC4: 20 61 5D
-    tax                         ; $5EC7: AA
-    pla                         ; $5EC8: 68
-    sta  $54                    ; $5EC9: 85 54
-    pla                         ; $5ECB: 68
-    sta  $53                    ; $5ECC: 85 53
-    pla                         ; $5ECE: 68
-    sta  $52                    ; $5ECF: 85 52
-    pla                         ; $5ED1: 68
-    sta  $51                    ; $5ED2: 85 51
-    pla                         ; $5ED4: 68
-    sta  $50                    ; $5ED5: 85 50
-    txa                         ; $5ED7: 8A
-    cmp  #$00                   ; $5ED8: C9 00
-    bne  loc_5EE0               ; $5EDA: D0 04
-    lda  #$01                   ; $5EDC: A9 01
-    bne  loc_5EE2               ; $5EDE: D0 02
-loc_5EE0:
-    lda  #$00                   ; $5EE0: A9 00
-loc_5EE2:
-    and  $50                    ; $5EE2: 25 50
-    cmp  #$00                   ; $5EE4: C9 00
-    bne  loc_5EEB               ; $5EE6: D0 03
-    jmp  loc_5EFE               ; $5EE8: 4C FE 5E
-loc_5EEB:
+    lda  n                      ; $6068: A5 36
+    sta  $1C                    ; $606A: 85 1C
+    lda  $50                    ; $606C: A5 50
+    pha                         ; $606E: 48
+    jsr  match_at               ; $606F: 20 56 58
+    tax                         ; $6072: AA
+    pla                         ; $6073: 68
+    sta  $50                    ; $6074: 85 50
+    txa                         ; $6076: 8A
+    cmp  #$01                   ; $6077: C9 01
+    bne  loc_607F               ; $6079: D0 04
+    lda  #$01                   ; $607B: A9 01
+    bne  loc_6081               ; $607D: D0 02
+loc_607F:
+    lda  #$00                   ; $607F: A9 00
+loc_6081:
+    sta  $50                    ; $6081: 85 50
+    lda  n                      ; $6083: A5 36
+    sta  $53                    ; $6085: 85 53
+    lda  #$00                   ; $6087: A9 00
+    sta  $54                    ; $6089: 85 54
+    clc                         ; $608B: 18
+    lda  $53                    ; $608C: A5 53
+    adc  #$80                   ; $608E: 69 80
+    sta  $53                    ; $6090: 85 53
+    lda  $54                    ; $6092: A5 54
+    adc  #$A7                   ; $6094: 69 A7
+    sta  $54                    ; $6096: 85 54
+    lda  fl                     ; $6098: A5 3E
+    sta  $51                    ; $609A: 85 51
+    lda  #$00                   ; $609C: A9 00
+    sta  $52                    ; $609E: 85 52
+    clc                         ; $60A0: 18
+    lda  $51                    ; $60A1: A5 51
+    adc  $53                    ; $60A3: 65 53
+    sta  $51                    ; $60A5: 85 51
+    lda  $52                    ; $60A7: A5 52
+    adc  $54                    ; $60A9: 65 54
+    sta  $52                    ; $60AB: 85 52
+    ldy  #$00                   ; $60AD: A0 00
+    lda  ($51),y                ; $60AF: B1 51
+    sta  $1A                    ; $60B1: 85 1A
+    lda  $50                    ; $60B3: A5 50
+    pha                         ; $60B5: 48
+    lda  $51                    ; $60B6: A5 51
+    pha                         ; $60B8: 48
+    lda  $52                    ; $60B9: A5 52
+    pha                         ; $60BB: 48
+    lda  $53                    ; $60BC: A5 53
+    pha                         ; $60BE: 48
+    lda  $54                    ; $60BF: A5 54
+    pha                         ; $60C1: 48
+    jsr  is_name                ; $60C2: 20 5F 5F
+    tax                         ; $60C5: AA
+    pla                         ; $60C6: 68
+    sta  $54                    ; $60C7: 85 54
+    pla                         ; $60C9: 68
+    sta  $53                    ; $60CA: 85 53
+    pla                         ; $60CC: 68
+    sta  $52                    ; $60CD: 85 52
+    pla                         ; $60CF: 68
+    sta  $51                    ; $60D0: 85 51
+    pla                         ; $60D2: 68
+    sta  $50                    ; $60D3: 85 50
+    txa                         ; $60D5: 8A
+    cmp  #$00                   ; $60D6: C9 00
+    bne  loc_60DE               ; $60D8: D0 04
+    lda  #$01                   ; $60DA: A9 01
+    bne  loc_60E0               ; $60DC: D0 02
+loc_60DE:
+    lda  #$00                   ; $60DE: A9 00
+loc_60E0:
+    and  $50                    ; $60E0: 25 50
+    cmp  #$00                   ; $60E2: C9 00
+    bne  loc_60E9               ; $60E4: D0 03
+    jmp  loc_60FC               ; $60E6: 4C FC 60
+loc_60E9:
     ; UB: call sel_clear
-    jsr  sel_clear              ; $5EEB: 20 10 30
+    jsr  sel_clear              ; $60E9: 20 10 30
     ; UB: cx = ...
-    lda  n                      ; $5EEE: A5 36
-    sta  cx                     ; $5EF0: 85 2C
+    lda  n                      ; $60EC: A5 36
+    sta  cx                     ; $60EE: 85 2C
     ; UB: call move_to
-    lda  w                      ; $5EF2: A5 38
-    sta  $1A                    ; $5EF4: 85 1A
-    lda  $39                    ; $5EF6: A5 39
-    sta  $1B                    ; $5EF8: 85 1B
-    jsr  move_to                ; $5EFA: 20 3A 18
+    lda  w                      ; $60F0: A5 38
+    sta  $1A                    ; $60F2: 85 1A
+    lda  $39                    ; $60F4: A5 39
+    sta  $1B                    ; $60F6: 85 1B
+    jsr  move_to                ; $60F8: 20 3A 18
     ; UB: return
-    rts                         ; $5EFD: 60
-loc_5EFE:
+    rts                         ; $60FB: 60
+loc_60FC:
     ; UB: inc
-    inc  w                      ; $5EFE: E6 38
-    bne  loc_5F04               ; $5F00: D0 02
-    inc  $39                    ; $5F02: E6 39
-loc_5F04:
-    lda  w                      ; $5F04: A5 38
-    sta  $50                    ; $5F06: 85 50
-    lda  $39                    ; $5F08: A5 39
-    sta  $51                    ; $5F0A: 85 51
-    lda  $A70A                  ; $5F0C: AD 0A A7
-    sta  $52                    ; $5F0F: 85 52
-    lda  $A70B                  ; $5F11: AD 0B A7
-    sta  $53                    ; $5F14: 85 53
-    lda  $50                    ; $5F16: A5 50
-    cmp  $52                    ; $5F18: C5 52
-    lda  $51                    ; $5F1A: A5 51
-    sbc  $53                    ; $5F1C: E5 53
-    lda  #$00                   ; $5F1E: A9 00
-    rol  a                      ; $5F20: 2A
-    eor  #$01                   ; $5F21: 49 01
-    cmp  #$01                   ; $5F23: C9 01
-    bne  loc_5F2A               ; $5F25: D0 03
-    jmp  loc_5DC3               ; $5F27: 4C C3 5D
-loc_5F2A:
+    inc  w                      ; $60FC: E6 38
+    bne  loc_6102               ; $60FE: D0 02
+    inc  $39                    ; $6100: E6 39
+loc_6102:
+    lda  w                      ; $6102: A5 38
+    sta  $50                    ; $6104: 85 50
+    lda  $39                    ; $6106: A5 39
+    sta  $51                    ; $6108: 85 51
+    lda  $A70A                  ; $610A: AD 0A A7
+    sta  $52                    ; $610D: 85 52
+    lda  $A70B                  ; $610F: AD 0B A7
+    sta  $53                    ; $6112: 85 53
+    lda  $50                    ; $6114: A5 50
+    cmp  $52                    ; $6116: C5 52
+    lda  $51                    ; $6118: A5 51
+    sbc  $53                    ; $611A: E5 53
+    lda  #$00                   ; $611C: A9 00
+    rol  a                      ; $611E: 2A
+    eor  #$01                   ; $611F: 49 01
+    cmp  #$01                   ; $6121: C9 01
+    bne  loc_6128               ; $6123: D0 03
+    jmp  loc_5FC1               ; $6125: 4C C1 5F
+loc_6128:
     ; UB: call say
-    lda  #$CF                   ; $5F2A: A9 CF
-    sta  $1C                    ; $5F2C: 85 1C
-    jsr  say                    ; $5F2E: 20 16 23
-    rts                         ; $5F31: 60
+    lda  #$CF                   ; $6128: A9 CF
+    sta  $1C                    ; $612A: 85 1C
+    jsr  say                    ; $612C: 20 16 23
+    rts                         ; $612F: 60
 def_word:
     ; UB: fn def_word
     ; UB: if
-    lda  $1C                    ; $5F32: A5 1C
-    cmp  #$03                   ; $5F34: C9 03
-    bne  loc_5F3C               ; $5F36: D0 04
-    lda  #$01                   ; $5F38: A9 01
-    bne  loc_5F3E               ; $5F3A: D0 02
-loc_5F3C:
-    lda  #$00                   ; $5F3C: A9 00
-loc_5F3E:
-    sta  $51                    ; $5F3E: 85 51
-    lda  $1A                    ; $5F40: A5 1A
-    tay                         ; $5F42: A8
-    lda  $A780,y                ; $5F43: B9 80 A7
-    sta  $1E                    ; $5F46: 85 1E
-    lda  $50                    ; $5F48: A5 50
-    pha                         ; $5F4A: 48
-    lda  $51                    ; $5F4B: A5 51
-    pha                         ; $5F4D: 48
-    jsr  lower                  ; $5F4E: 20 3C 56
-    tax                         ; $5F51: AA
-    pla                         ; $5F52: 68
-    sta  $51                    ; $5F53: 85 51
-    pla                         ; $5F55: 68
-    sta  $50                    ; $5F56: 85 50
-    txa                         ; $5F58: 8A
-    cmp  #$73                   ; $5F59: C9 73
-    bne  loc_5F61               ; $5F5B: D0 04
-    lda  #$01                   ; $5F5D: A9 01
-    bne  loc_5F63               ; $5F5F: D0 02
-loc_5F61:
-    lda  #$00                   ; $5F61: A9 00
-loc_5F63:
-    and  $51                    ; $5F63: 25 51
-    sta  $50                    ; $5F65: 85 50
-    lda  $1A                    ; $5F67: A5 1A
-    sta  $52                    ; $5F69: 85 52
-    lda  #$00                   ; $5F6B: A9 00
-    sta  $53                    ; $5F6D: 85 53
-    clc                         ; $5F6F: 18
-    lda  $52                    ; $5F70: A5 52
-    adc  #$80                   ; $5F72: 69 80
-    sta  $52                    ; $5F74: 85 52
-    lda  $53                    ; $5F76: A5 53
-    adc  #$A7                   ; $5F78: 69 A7
-    sta  $53                    ; $5F7A: 85 53
-    clc                         ; $5F7C: 18
-    lda  $52                    ; $5F7D: A5 52
-    adc  #$01                   ; $5F7F: 69 01
-    sta  $52                    ; $5F81: 85 52
-    bcc  loc_5F87               ; $5F83: 90 02
-    inc  $53                    ; $5F85: E6 53
-loc_5F87:
-    ldy  #$00                   ; $5F87: A0 00
-    lda  ($52),y                ; $5F89: B1 52
-    sta  $1E                    ; $5F8B: 85 1E
-    lda  $50                    ; $5F8D: A5 50
-    pha                         ; $5F8F: 48
-    lda  $51                    ; $5F90: A5 51
-    pha                         ; $5F92: 48
-    lda  $52                    ; $5F93: A5 52
-    pha                         ; $5F95: 48
-    lda  $53                    ; $5F96: A5 53
-    pha                         ; $5F98: 48
-    jsr  lower                  ; $5F99: 20 3C 56
-    tax                         ; $5F9C: AA
-    pla                         ; $5F9D: 68
-    sta  $53                    ; $5F9E: 85 53
-    pla                         ; $5FA0: 68
-    sta  $52                    ; $5FA1: 85 52
-    pla                         ; $5FA3: 68
-    sta  $51                    ; $5FA4: 85 51
-    pla                         ; $5FA6: 68
-    sta  $50                    ; $5FA7: 85 50
-    txa                         ; $5FA9: 8A
-    cmp  #$75                   ; $5FAA: C9 75
-    bne  loc_5FB2               ; $5FAC: D0 04
-    lda  #$01                   ; $5FAE: A9 01
-    bne  loc_5FB4               ; $5FB0: D0 02
-loc_5FB2:
-    lda  #$00                   ; $5FB2: A9 00
-loc_5FB4:
-    and  $50                    ; $5FB4: 25 50
-    cmp  #$00                   ; $5FB6: C9 00
-    bne  loc_5FBD               ; $5FB8: D0 03
-    jmp  loc_5FC0               ; $5FBA: 4C C0 5F
-loc_5FBD:
-    ; UB: return
-    lda  #$01                   ; $5FBD: A9 01
-    rts                         ; $5FBF: 60
-loc_5FC0:
-    ; UB: if
-    lda  $1C                    ; $5FC0: A5 1C
-    cmp  #$02                   ; $5FC2: C9 02
-    bne  loc_5FCA               ; $5FC4: D0 04
-    lda  #$01                   ; $5FC6: A9 01
-    bne  loc_5FCC               ; $5FC8: D0 02
-loc_5FCA:
-    lda  #$00                   ; $5FCA: A9 00
-loc_5FCC:
-    sta  $51                    ; $5FCC: 85 51
-    lda  $1A                    ; $5FCE: A5 1A
-    tay                         ; $5FD0: A8
-    lda  $A780,y                ; $5FD1: B9 80 A7
-    sta  $1E                    ; $5FD4: 85 1E
-    lda  $50                    ; $5FD6: A5 50
-    pha                         ; $5FD8: 48
-    lda  $51                    ; $5FD9: A5 51
-    pha                         ; $5FDB: 48
-    jsr  lower                  ; $5FDC: 20 3C 56
-    tax                         ; $5FDF: AA
-    pla                         ; $5FE0: 68
-    sta  $51                    ; $5FE1: 85 51
-    pla                         ; $5FE3: 68
-    sta  $50                    ; $5FE4: 85 50
-    txa                         ; $5FE6: 8A
-    cmp  #$66                   ; $5FE7: C9 66
-    bne  loc_5FEF               ; $5FE9: D0 04
-    lda  #$01                   ; $5FEB: A9 01
-    bne  loc_5FF1               ; $5FED: D0 02
-loc_5FEF:
-    lda  #$00                   ; $5FEF: A9 00
-loc_5FF1:
-    and  $51                    ; $5FF1: 25 51
-    sta  $50                    ; $5FF3: 85 50
-    lda  $1A                    ; $5FF5: A5 1A
-    sta  $52                    ; $5FF7: 85 52
-    lda  #$00                   ; $5FF9: A9 00
-    sta  $53                    ; $5FFB: 85 53
-    clc                         ; $5FFD: 18
-    lda  $52                    ; $5FFE: A5 52
-    adc  #$80                   ; $6000: 69 80
-    sta  $52                    ; $6002: 85 52
-    lda  $53                    ; $6004: A5 53
-    adc  #$A7                   ; $6006: 69 A7
-    sta  $53                    ; $6008: 85 53
-    clc                         ; $600A: 18
-    lda  $52                    ; $600B: A5 52
-    adc  #$01                   ; $600D: 69 01
-    sta  $52                    ; $600F: 85 52
-    bcc  loc_6015               ; $6011: 90 02
-    inc  $53                    ; $6013: E6 53
-loc_6015:
-    ldy  #$00                   ; $6015: A0 00
-    lda  ($52),y                ; $6017: B1 52
-    sta  $1E                    ; $6019: 85 1E
-    lda  $50                    ; $601B: A5 50
-    pha                         ; $601D: 48
-    lda  $51                    ; $601E: A5 51
-    pha                         ; $6020: 48
-    lda  $52                    ; $6021: A5 52
-    pha                         ; $6023: 48
-    lda  $53                    ; $6024: A5 53
-    pha                         ; $6026: 48
-    jsr  lower                  ; $6027: 20 3C 56
-    tax                         ; $602A: AA
-    pla                         ; $602B: 68
-    sta  $53                    ; $602C: 85 53
-    pla                         ; $602E: 68
-    sta  $52                    ; $602F: 85 52
-    pla                         ; $6031: 68
-    sta  $51                    ; $6032: 85 51
-    pla                         ; $6034: 68
-    sta  $50                    ; $6035: 85 50
-    txa                         ; $6037: 8A
-    cmp  #$6E                   ; $6038: C9 6E
-    bne  loc_6040               ; $603A: D0 04
-    lda  #$01                   ; $603C: A9 01
-    bne  loc_6042               ; $603E: D0 02
-loc_6040:
-    lda  #$00                   ; $6040: A9 00
-loc_6042:
-    and  $50                    ; $6042: 25 50
-    cmp  #$00                   ; $6044: C9 00
-    bne  loc_604B               ; $6046: D0 03
-    jmp  loc_604E               ; $6048: 4C 4E 60
-loc_604B:
-    ; UB: return
-    lda  #$01                   ; $604B: A9 01
-    rts                         ; $604D: 60
-loc_604E:
-    ; UB: if
-    lda  $1C                    ; $604E: A5 1C
-    cmp  #$08                   ; $6050: C9 08
-    bne  loc_6058               ; $6052: D0 04
-    lda  #$01                   ; $6054: A9 01
-    bne  loc_605A               ; $6056: D0 02
-loc_6058:
-    lda  #$00                   ; $6058: A9 00
-loc_605A:
-    sta  $51                    ; $605A: 85 51
-    lda  $1A                    ; $605C: A5 1A
-    tay                         ; $605E: A8
-    lda  $A780,y                ; $605F: B9 80 A7
-    sta  $1E                    ; $6062: 85 1E
-    lda  $50                    ; $6064: A5 50
-    pha                         ; $6066: 48
-    lda  $51                    ; $6067: A5 51
-    pha                         ; $6069: 48
-    jsr  lower                  ; $606A: 20 3C 56
-    tax                         ; $606D: AA
-    pla                         ; $606E: 68
-    sta  $51                    ; $606F: 85 51
-    pla                         ; $6071: 68
-    sta  $50                    ; $6072: 85 50
-    txa                         ; $6074: 8A
-    cmp  #$66                   ; $6075: C9 66
-    bne  loc_607D               ; $6077: D0 04
-    lda  #$01                   ; $6079: A9 01
-    bne  loc_607F               ; $607B: D0 02
-loc_607D:
-    lda  #$00                   ; $607D: A9 00
-loc_607F:
-    and  $51                    ; $607F: 25 51
-    sta  $50                    ; $6081: 85 50
-    lda  $1A                    ; $6083: A5 1A
-    sta  $52                    ; $6085: 85 52
-    lda  #$00                   ; $6087: A9 00
-    sta  $53                    ; $6089: 85 53
-    clc                         ; $608B: 18
-    lda  $52                    ; $608C: A5 52
-    adc  #$80                   ; $608E: 69 80
-    sta  $52                    ; $6090: 85 52
-    lda  $53                    ; $6092: A5 53
-    adc  #$A7                   ; $6094: 69 A7
-    sta  $53                    ; $6096: 85 53
-    clc                         ; $6098: 18
-    lda  $52                    ; $6099: A5 52
-    adc  #$01                   ; $609B: 69 01
-    sta  $52                    ; $609D: 85 52
-    bcc  loc_60A3               ; $609F: 90 02
-    inc  $53                    ; $60A1: E6 53
-loc_60A3:
-    ldy  #$00                   ; $60A3: A0 00
-    lda  ($52),y                ; $60A5: B1 52
-    sta  $1E                    ; $60A7: 85 1E
-    lda  $50                    ; $60A9: A5 50
-    pha                         ; $60AB: 48
-    lda  $51                    ; $60AC: A5 51
-    pha                         ; $60AE: 48
-    lda  $52                    ; $60AF: A5 52
-    pha                         ; $60B1: 48
-    lda  $53                    ; $60B2: A5 53
-    pha                         ; $60B4: 48
-    jsr  lower                  ; $60B5: 20 3C 56
-    tax                         ; $60B8: AA
-    pla                         ; $60B9: 68
-    sta  $53                    ; $60BA: 85 53
-    pla                         ; $60BC: 68
-    sta  $52                    ; $60BD: 85 52
-    pla                         ; $60BF: 68
-    sta  $51                    ; $60C0: 85 51
-    pla                         ; $60C2: 68
-    sta  $50                    ; $60C3: 85 50
-    txa                         ; $60C5: 8A
-    cmp  #$75                   ; $60C6: C9 75
-    bne  loc_60CE               ; $60C8: D0 04
-    lda  #$01                   ; $60CA: A9 01
-    bne  loc_60D0               ; $60CC: D0 02
-loc_60CE:
-    lda  #$00                   ; $60CE: A9 00
-loc_60D0:
-    and  $50                    ; $60D0: 25 50
-    cmp  #$00                   ; $60D2: C9 00
-    bne  loc_60D9               ; $60D4: D0 03
-    jmp  loc_60DC               ; $60D6: 4C DC 60
-loc_60D9:
-    ; UB: return
-    lda  #$01                   ; $60D9: A9 01
-    rts                         ; $60DB: 60
-loc_60DC:
-    ; UB: if
-    lda  $1C                    ; $60DC: A5 1C
-    cmp  #$05                   ; $60DE: C9 05
-    bne  loc_60E6               ; $60E0: D0 04
-    lda  #$01                   ; $60E2: A9 01
-    bne  loc_60E8               ; $60E4: D0 02
-loc_60E6:
-    lda  #$00                   ; $60E6: A9 00
-loc_60E8:
-    sta  $51                    ; $60E8: 85 51
-    lda  $1A                    ; $60EA: A5 1A
-    tay                         ; $60EC: A8
-    lda  $A780,y                ; $60ED: B9 80 A7
-    sta  $1E                    ; $60F0: 85 1E
-    lda  $50                    ; $60F2: A5 50
-    pha                         ; $60F4: 48
-    lda  $51                    ; $60F5: A5 51
-    pha                         ; $60F7: 48
-    jsr  lower                  ; $60F8: 20 3C 56
-    tax                         ; $60FB: AA
-    pla                         ; $60FC: 68
-    sta  $51                    ; $60FD: 85 51
-    pla                         ; $60FF: 68
-    sta  $50                    ; $6100: 85 50
-    txa                         ; $6102: 8A
-    cmp  #$6C                   ; $6103: C9 6C
-    bne  loc_610B               ; $6105: D0 04
-    lda  #$01                   ; $6107: A9 01
-    bne  loc_610D               ; $6109: D0 02
-loc_610B:
-    lda  #$00                   ; $610B: A9 00
-loc_610D:
-    and  $51                    ; $610D: 25 51
-    sta  $50                    ; $610F: 85 50
-    lda  $1A                    ; $6111: A5 1A
-    sta  $52                    ; $6113: 85 52
-    lda  #$00                   ; $6115: A9 00
-    sta  $53                    ; $6117: 85 53
-    clc                         ; $6119: 18
-    lda  $52                    ; $611A: A5 52
-    adc  #$80                   ; $611C: 69 80
-    sta  $52                    ; $611E: 85 52
-    lda  $53                    ; $6120: A5 53
-    adc  #$A7                   ; $6122: 69 A7
-    sta  $53                    ; $6124: 85 53
-    clc                         ; $6126: 18
-    lda  $52                    ; $6127: A5 52
-    adc  #$01                   ; $6129: 69 01
-    sta  $52                    ; $612B: 85 52
-    bcc  loc_6131               ; $612D: 90 02
-    inc  $53                    ; $612F: E6 53
-loc_6131:
-    ldy  #$00                   ; $6131: A0 00
-    lda  ($52),y                ; $6133: B1 52
-    sta  $1E                    ; $6135: 85 1E
-    lda  $50                    ; $6137: A5 50
-    pha                         ; $6139: 48
-    lda  $51                    ; $613A: A5 51
-    pha                         ; $613C: 48
-    lda  $52                    ; $613D: A5 52
-    pha                         ; $613F: 48
-    lda  $53                    ; $6140: A5 53
-    pha                         ; $6142: 48
-    jsr  lower                  ; $6143: 20 3C 56
-    tax                         ; $6146: AA
-    pla                         ; $6147: 68
-    sta  $53                    ; $6148: 85 53
-    pla                         ; $614A: 68
-    sta  $52                    ; $614B: 85 52
-    pla                         ; $614D: 68
-    sta  $51                    ; $614E: 85 51
+    lda  $1C                    ; $6130: A5 1C
+    cmp  #$03                   ; $6132: C9 03
+    bne  loc_613A               ; $6134: D0 04
+    lda  #$01                   ; $6136: A9 01
+    bne  loc_613C               ; $6138: D0 02
+loc_613A:
+    lda  #$00                   ; $613A: A9 00
+loc_613C:
+    sta  $51                    ; $613C: 85 51
+    lda  $1A                    ; $613E: A5 1A
+    tay                         ; $6140: A8
+    lda  $A780,y                ; $6141: B9 80 A7
+    sta  $1E                    ; $6144: 85 1E
+    lda  $50                    ; $6146: A5 50
+    pha                         ; $6148: 48
+    lda  $51                    ; $6149: A5 51
+    pha                         ; $614B: 48
+    jsr  lower                  ; $614C: 20 3A 58
+    tax                         ; $614F: AA
     pla                         ; $6150: 68
-    sta  $50                    ; $6151: 85 50
-    txa                         ; $6153: 8A
-    cmp  #$61                   ; $6154: C9 61
-    bne  loc_615C               ; $6156: D0 04
-    lda  #$01                   ; $6158: A9 01
-    bne  loc_615E               ; $615A: D0 02
-loc_615C:
-    lda  #$00                   ; $615C: A9 00
-loc_615E:
-    and  $50                    ; $615E: 25 50
-    cmp  #$00                   ; $6160: C9 00
-    bne  loc_6167               ; $6162: D0 03
-loc_6164:
-    jmp  loc_616A               ; $6164: 4C 6A 61
-loc_6167:
-    ; UB: return
-    lda  #$01                   ; $6167: A9 01
-    rts                         ; $6169: 60
-loc_616A:
-    ; UB: if
-    lda  $1C                    ; $616A: A5 1C
-loc_616C:
-    cmp  #$05                   ; $616C: C9 05
+    sta  $51                    ; $6151: 85 51
+    pla                         ; $6153: 68
+    sta  $50                    ; $6154: 85 50
+    txa                         ; $6156: 8A
+    cmp  #$73                   ; $6157: C9 73
+    bne  loc_615F               ; $6159: D0 04
+    lda  #$01                   ; $615B: A9 01
+    bne  loc_6161               ; $615D: D0 02
+loc_615F:
+    lda  #$00                   ; $615F: A9 00
+loc_6161:
+    and  $51                    ; $6161: 25 51
+    sta  $50                    ; $6163: 85 50
+    lda  $1A                    ; $6165: A5 1A
+    sta  $52                    ; $6167: 85 52
+    lda  #$00                   ; $6169: A9 00
+    sta  $53                    ; $616B: 85 53
+loc_616D:
+    clc                         ; $616D: 18
 loc_616E:
-    bne  loc_6174               ; $616E: D0 04
-    lda  #$01                   ; $6170: A9 01
-    bne  loc_6176               ; $6172: D0 02
-loc_6174:
-    lda  #$00                   ; $6174: A9 00
+    lda  $52                    ; $616E: A5 52
+    adc  #$80                   ; $6170: 69 80
+    sta  $52                    ; $6172: 85 52
+    lda  $53                    ; $6174: A5 53
 loc_6176:
-    sta  $51                    ; $6176: 85 51
-    lda  $1A                    ; $6178: A5 1A
-    tay                         ; $617A: A8
-    lda  $A780,y                ; $617B: B9 80 A7
-    sta  $1E                    ; $617E: 85 1E
-    lda  $50                    ; $6180: A5 50
-    pha                         ; $6182: 48
-    lda  $51                    ; $6183: A5 51
-    pha                         ; $6185: 48
-    jsr  lower                  ; $6186: 20 3C 56
-    tax                         ; $6189: AA
-    pla                         ; $618A: 68
-    sta  $51                    ; $618B: 85 51
-    pla                         ; $618D: 68
-    sta  $50                    ; $618E: 85 50
-    txa                         ; $6190: 8A
-    cmp  #$63                   ; $6191: C9 63
-    bne  loc_6199               ; $6193: D0 04
-    lda  #$01                   ; $6195: A9 01
-    bne  loc_619B               ; $6197: D0 02
-loc_6199:
-    lda  #$00                   ; $6199: A9 00
-loc_619B:
-    and  $51                    ; $619B: 25 51
-    sta  $50                    ; $619D: 85 50
-    lda  $1A                    ; $619F: A5 1A
-    sta  $52                    ; $61A1: 85 52
-    lda  #$00                   ; $61A3: A9 00
-    sta  $53                    ; $61A5: 85 53
-    clc                         ; $61A7: 18
-    lda  $52                    ; $61A8: A5 52
-    adc  #$80                   ; $61AA: 69 80
-    sta  $52                    ; $61AC: 85 52
-    lda  $53                    ; $61AE: A5 53
-    adc  #$A7                   ; $61B0: 69 A7
-    sta  $53                    ; $61B2: 85 53
-    clc                         ; $61B4: 18
-    lda  $52                    ; $61B5: A5 52
-    adc  #$01                   ; $61B7: 69 01
-    sta  $52                    ; $61B9: 85 52
-    bcc  loc_61BF               ; $61BB: 90 02
-    inc  $53                    ; $61BD: E6 53
-loc_61BF:
-    ldy  #$00                   ; $61BF: A0 00
-    lda  ($52),y                ; $61C1: B1 52
-    sta  $1E                    ; $61C3: 85 1E
-    lda  $50                    ; $61C5: A5 50
-    pha                         ; $61C7: 48
-    lda  $51                    ; $61C8: A5 51
-    pha                         ; $61CA: 48
-    lda  $52                    ; $61CB: A5 52
-    pha                         ; $61CD: 48
-    lda  $53                    ; $61CE: A5 53
-    pha                         ; $61D0: 48
-    jsr  lower                  ; $61D1: 20 3C 56
-    tax                         ; $61D4: AA
-    pla                         ; $61D5: 68
-    sta  $53                    ; $61D6: 85 53
-    pla                         ; $61D8: 68
-    sta  $52                    ; $61D9: 85 52
-    pla                         ; $61DB: 68
-    sta  $51                    ; $61DC: 85 51
+    adc  #$A7                   ; $6176: 69 A7
+    sta  $53                    ; $6178: 85 53
+    clc                         ; $617A: 18
+    lda  $52                    ; $617B: A5 52
+    adc  #$01                   ; $617D: 69 01
+    sta  $52                    ; $617F: 85 52
+    bcc  loc_6185               ; $6181: 90 02
+    inc  $53                    ; $6183: E6 53
+loc_6185:
+    ldy  #$00                   ; $6185: A0 00
+    lda  ($52),y                ; $6187: B1 52
+    sta  $1E                    ; $6189: 85 1E
+    lda  $50                    ; $618B: A5 50
+    pha                         ; $618D: 48
+    lda  $51                    ; $618E: A5 51
+    pha                         ; $6190: 48
+    lda  $52                    ; $6191: A5 52
+    pha                         ; $6193: 48
+    lda  $53                    ; $6194: A5 53
+    pha                         ; $6196: 48
+    jsr  lower                  ; $6197: 20 3A 58
+    tax                         ; $619A: AA
+    pla                         ; $619B: 68
+    sta  $53                    ; $619C: 85 53
+    pla                         ; $619E: 68
+    sta  $52                    ; $619F: 85 52
+    pla                         ; $61A1: 68
+    sta  $51                    ; $61A2: 85 51
+    pla                         ; $61A4: 68
+    sta  $50                    ; $61A5: 85 50
+    txa                         ; $61A7: 8A
+    cmp  #$75                   ; $61A8: C9 75
+    bne  loc_61B0               ; $61AA: D0 04
+    lda  #$01                   ; $61AC: A9 01
+    bne  loc_61B2               ; $61AE: D0 02
+loc_61B0:
+    lda  #$00                   ; $61B0: A9 00
+loc_61B2:
+    and  $50                    ; $61B2: 25 50
+    cmp  #$00                   ; $61B4: C9 00
+    bne  loc_61BB               ; $61B6: D0 03
+    jmp  loc_61BE               ; $61B8: 4C BE 61
+loc_61BB:
+    ; UB: return
+    lda  #$01                   ; $61BB: A9 01
+    rts                         ; $61BD: 60
+loc_61BE:
+    ; UB: if
+    lda  $1C                    ; $61BE: A5 1C
+    cmp  #$02                   ; $61C0: C9 02
+    bne  loc_61C8               ; $61C2: D0 04
+    lda  #$01                   ; $61C4: A9 01
+    bne  loc_61CA               ; $61C6: D0 02
+loc_61C8:
+    lda  #$00                   ; $61C8: A9 00
+loc_61CA:
+    sta  $51                    ; $61CA: 85 51
+    lda  $1A                    ; $61CC: A5 1A
+    tay                         ; $61CE: A8
+    lda  $A780,y                ; $61CF: B9 80 A7
+    sta  $1E                    ; $61D2: 85 1E
+    lda  $50                    ; $61D4: A5 50
+    pha                         ; $61D6: 48
+    lda  $51                    ; $61D7: A5 51
+    pha                         ; $61D9: 48
+    jsr  lower                  ; $61DA: 20 3A 58
+    tax                         ; $61DD: AA
     pla                         ; $61DE: 68
-    sta  $50                    ; $61DF: 85 50
-    txa                         ; $61E1: 8A
-    cmp  #$6F                   ; $61E2: C9 6F
-    bne  loc_61EA               ; $61E4: D0 04
-    lda  #$01                   ; $61E6: A9 01
-    bne  loc_61EC               ; $61E8: D0 02
-loc_61EA:
-    lda  #$00                   ; $61EA: A9 00
-loc_61EC:
-    and  $50                    ; $61EC: 25 50
-    cmp  #$00                   ; $61EE: C9 00
-    bne  loc_61F5               ; $61F0: D0 03
-    jmp  loc_61F8               ; $61F2: 4C F8 61
-loc_61F5:
+    sta  $51                    ; $61DF: 85 51
+    pla                         ; $61E1: 68
+    sta  $50                    ; $61E2: 85 50
+    txa                         ; $61E4: 8A
+    cmp  #$66                   ; $61E5: C9 66
+    bne  loc_61ED               ; $61E7: D0 04
+    lda  #$01                   ; $61E9: A9 01
+    bne  loc_61EF               ; $61EB: D0 02
+loc_61ED:
+    lda  #$00                   ; $61ED: A9 00
+loc_61EF:
+    and  $51                    ; $61EF: 25 51
+    sta  $50                    ; $61F1: 85 50
+    lda  $1A                    ; $61F3: A5 1A
+    sta  $52                    ; $61F5: 85 52
+    lda  #$00                   ; $61F7: A9 00
+    sta  $53                    ; $61F9: 85 53
+    clc                         ; $61FB: 18
+    lda  $52                    ; $61FC: A5 52
+    adc  #$80                   ; $61FE: 69 80
+    sta  $52                    ; $6200: 85 52
+    lda  $53                    ; $6202: A5 53
+    adc  #$A7                   ; $6204: 69 A7
+    sta  $53                    ; $6206: 85 53
+    clc                         ; $6208: 18
+    lda  $52                    ; $6209: A5 52
+    adc  #$01                   ; $620B: 69 01
+    sta  $52                    ; $620D: 85 52
+    bcc  loc_6213               ; $620F: 90 02
+    inc  $53                    ; $6211: E6 53
+loc_6213:
+    ldy  #$00                   ; $6213: A0 00
+    lda  ($52),y                ; $6215: B1 52
+    sta  $1E                    ; $6217: 85 1E
+    lda  $50                    ; $6219: A5 50
+    pha                         ; $621B: 48
+    lda  $51                    ; $621C: A5 51
+    pha                         ; $621E: 48
+    lda  $52                    ; $621F: A5 52
+    pha                         ; $6221: 48
+    lda  $53                    ; $6222: A5 53
+    pha                         ; $6224: 48
+    jsr  lower                  ; $6225: 20 3A 58
+    tax                         ; $6228: AA
+    pla                         ; $6229: 68
+    sta  $53                    ; $622A: 85 53
+    pla                         ; $622C: 68
+    sta  $52                    ; $622D: 85 52
+    pla                         ; $622F: 68
+    sta  $51                    ; $6230: 85 51
+    pla                         ; $6232: 68
+    sta  $50                    ; $6233: 85 50
+    txa                         ; $6235: 8A
+    cmp  #$6E                   ; $6236: C9 6E
+    bne  loc_623E               ; $6238: D0 04
+    lda  #$01                   ; $623A: A9 01
+    bne  loc_6240               ; $623C: D0 02
+loc_623E:
+    lda  #$00                   ; $623E: A9 00
+loc_6240:
+    and  $50                    ; $6240: 25 50
+    cmp  #$00                   ; $6242: C9 00
+    bne  loc_6249               ; $6244: D0 03
+    jmp  loc_624C               ; $6246: 4C 4C 62
+loc_6249:
     ; UB: return
-    lda  #$01                   ; $61F5: A9 01
-    rts                         ; $61F7: 60
-loc_61F8:
+    lda  #$01                   ; $6249: A9 01
+    rts                         ; $624B: 60
+loc_624C:
     ; UB: if
-    lda  $1C                    ; $61F8: A5 1C
-    cmp  #$03                   ; $61FA: C9 03
-    bne  loc_6202               ; $61FC: D0 04
-    lda  #$01                   ; $61FE: A9 01
-    bne  loc_6204               ; $6200: D0 02
-loc_6202:
-    lda  #$00                   ; $6202: A9 00
-loc_6204:
-    sta  $51                    ; $6204: 85 51
-    lda  $1A                    ; $6206: A5 1A
-    tay                         ; $6208: A8
-    lda  $A780,y                ; $6209: B9 80 A7
-    sta  $1E                    ; $620C: 85 1E
-    lda  $50                    ; $620E: A5 50
-    pha                         ; $6210: 48
-    lda  $51                    ; $6211: A5 51
-    pha                         ; $6213: 48
-    jsr  lower                  ; $6214: 20 3C 56
-    tax                         ; $6217: AA
-    pla                         ; $6218: 68
-    sta  $51                    ; $6219: 85 51
-    pla                         ; $621B: 68
-    sta  $50                    ; $621C: 85 50
-    txa                         ; $621E: 8A
-    cmp  #$76                   ; $621F: C9 76
-    bne  loc_6227               ; $6221: D0 04
-    lda  #$01                   ; $6223: A9 01
-    bne  loc_6229               ; $6225: D0 02
-loc_6227:
-    lda  #$00                   ; $6227: A9 00
-loc_6229:
-    and  $51                    ; $6229: 25 51
-    sta  $50                    ; $622B: 85 50
-    lda  $1A                    ; $622D: A5 1A
-    sta  $52                    ; $622F: 85 52
-    lda  #$00                   ; $6231: A9 00
-    sta  $53                    ; $6233: 85 53
-    clc                         ; $6235: 18
-    lda  $52                    ; $6236: A5 52
-    adc  #$80                   ; $6238: 69 80
-    sta  $52                    ; $623A: 85 52
-    lda  $53                    ; $623C: A5 53
-    adc  #$A7                   ; $623E: 69 A7
-    sta  $53                    ; $6240: 85 53
-    clc                         ; $6242: 18
-    lda  $52                    ; $6243: A5 52
-    adc  #$01                   ; $6245: 69 01
-    sta  $52                    ; $6247: 85 52
-    bcc  loc_624D               ; $6249: 90 02
-    inc  $53                    ; $624B: E6 53
-loc_624D:
-    ldy  #$00                   ; $624D: A0 00
-    lda  ($52),y                ; $624F: B1 52
-    sta  $1E                    ; $6251: 85 1E
-    lda  $50                    ; $6253: A5 50
-    pha                         ; $6255: 48
-    lda  $51                    ; $6256: A5 51
-    pha                         ; $6258: 48
-    lda  $52                    ; $6259: A5 52
-    pha                         ; $625B: 48
-    lda  $53                    ; $625C: A5 53
-    pha                         ; $625E: 48
-    jsr  lower                  ; $625F: 20 3C 56
-    tax                         ; $6262: AA
-    pla                         ; $6263: 68
-    sta  $53                    ; $6264: 85 53
-    pla                         ; $6266: 68
-    sta  $52                    ; $6267: 85 52
-    pla                         ; $6269: 68
-    sta  $51                    ; $626A: 85 51
+    lda  $1C                    ; $624C: A5 1C
+    cmp  #$08                   ; $624E: C9 08
+    bne  loc_6256               ; $6250: D0 04
+    lda  #$01                   ; $6252: A9 01
+    bne  loc_6258               ; $6254: D0 02
+loc_6256:
+    lda  #$00                   ; $6256: A9 00
+loc_6258:
+    sta  $51                    ; $6258: 85 51
+    lda  $1A                    ; $625A: A5 1A
+    tay                         ; $625C: A8
+    lda  $A780,y                ; $625D: B9 80 A7
+    sta  $1E                    ; $6260: 85 1E
+    lda  $50                    ; $6262: A5 50
+    pha                         ; $6264: 48
+    lda  $51                    ; $6265: A5 51
+    pha                         ; $6267: 48
+    jsr  lower                  ; $6268: 20 3A 58
+loc_626B:
+    tax                         ; $626B: AA
     pla                         ; $626C: 68
-    sta  $50                    ; $626D: 85 50
-    txa                         ; $626F: 8A
-    cmp  #$61                   ; $6270: C9 61
-    bne  loc_6278               ; $6272: D0 04
-    lda  #$01                   ; $6274: A9 01
-    bne  loc_627A               ; $6276: D0 02
-loc_6278:
-    lda  #$00                   ; $6278: A9 00
-loc_627A:
-    and  $50                    ; $627A: 25 50
-    cmp  #$00                   ; $627C: C9 00
-    bne  loc_6283               ; $627E: D0 03
-    jmp  loc_6286               ; $6280: 4C 86 62
-loc_6283:
+    sta  $51                    ; $626D: 85 51
+    pla                         ; $626F: 68
+    sta  $50                    ; $6270: 85 50
+    txa                         ; $6272: 8A
+    cmp  #$66                   ; $6273: C9 66
+loc_6275:
+    bne  loc_627B               ; $6275: D0 04
+    lda  #$01                   ; $6277: A9 01
+    bne  loc_627D               ; $6279: D0 02
+loc_627B:
+    lda  #$00                   ; $627B: A9 00
+loc_627D:
+    and  $51                    ; $627D: 25 51
+    sta  $50                    ; $627F: 85 50
+    lda  $1A                    ; $6281: A5 1A
+    sta  $52                    ; $6283: 85 52
+    lda  #$00                   ; $6285: A9 00
+    sta  $53                    ; $6287: 85 53
+    clc                         ; $6289: 18
+    lda  $52                    ; $628A: A5 52
+    adc  #$80                   ; $628C: 69 80
+    sta  $52                    ; $628E: 85 52
+    lda  $53                    ; $6290: A5 53
+    adc  #$A7                   ; $6292: 69 A7
+    sta  $53                    ; $6294: 85 53
+    clc                         ; $6296: 18
+    lda  $52                    ; $6297: A5 52
+    adc  #$01                   ; $6299: 69 01
+    sta  $52                    ; $629B: 85 52
+    bcc  loc_62A1               ; $629D: 90 02
+    inc  $53                    ; $629F: E6 53
+loc_62A1:
+    ldy  #$00                   ; $62A1: A0 00
+    lda  ($52),y                ; $62A3: B1 52
+    sta  $1E                    ; $62A5: 85 1E
+    lda  $50                    ; $62A7: A5 50
+    pha                         ; $62A9: 48
+    lda  $51                    ; $62AA: A5 51
+    pha                         ; $62AC: 48
+    lda  $52                    ; $62AD: A5 52
+    pha                         ; $62AF: 48
+    lda  $53                    ; $62B0: A5 53
+    pha                         ; $62B2: 48
+    jsr  lower                  ; $62B3: 20 3A 58
+    tax                         ; $62B6: AA
+    pla                         ; $62B7: 68
+    sta  $53                    ; $62B8: 85 53
+    pla                         ; $62BA: 68
+    sta  $52                    ; $62BB: 85 52
+    pla                         ; $62BD: 68
+    sta  $51                    ; $62BE: 85 51
+    pla                         ; $62C0: 68
+    sta  $50                    ; $62C1: 85 50
+    txa                         ; $62C3: 8A
+    cmp  #$75                   ; $62C4: C9 75
+    bne  loc_62CC               ; $62C6: D0 04
+    lda  #$01                   ; $62C8: A9 01
+    bne  loc_62CE               ; $62CA: D0 02
+loc_62CC:
+    lda  #$00                   ; $62CC: A9 00
+loc_62CE:
+    and  $50                    ; $62CE: 25 50
+    cmp  #$00                   ; $62D0: C9 00
+    bne  loc_62D7               ; $62D2: D0 03
+    jmp  loc_62DA               ; $62D4: 4C DA 62
+loc_62D7:
     ; UB: return
-    lda  #$01                   ; $6283: A9 01
-    rts                         ; $6285: 60
-loc_6286:
+    lda  #$01                   ; $62D7: A9 01
+    rts                         ; $62D9: 60
+loc_62DA:
     ; UB: if
-    lda  $1C                    ; $6286: A5 1C
-    cmp  #$03                   ; $6288: C9 03
-    bne  loc_6290               ; $628A: D0 04
-    lda  #$01                   ; $628C: A9 01
-    bne  loc_6292               ; $628E: D0 02
-loc_6290:
-    lda  #$00                   ; $6290: A9 00
-loc_6292:
-    sta  $51                    ; $6292: 85 51
-    lda  $1A                    ; $6294: A5 1A
-    tay                         ; $6296: A8
-    lda  $A780,y                ; $6297: B9 80 A7
-    sta  $1E                    ; $629A: 85 1E
-    lda  $50                    ; $629C: A5 50
-    pha                         ; $629E: 48
-    lda  $51                    ; $629F: A5 51
-    pha                         ; $62A1: 48
-    jsr  lower                  ; $62A2: 20 3C 56
-    tax                         ; $62A5: AA
-    pla                         ; $62A6: 68
-    sta  $51                    ; $62A7: 85 51
-    pla                         ; $62A9: 68
-    sta  $50                    ; $62AA: 85 50
-    txa                         ; $62AC: 8A
-    cmp  #$64                   ; $62AD: C9 64
-    bne  loc_62B5               ; $62AF: D0 04
-    lda  #$01                   ; $62B1: A9 01
-    bne  loc_62B7               ; $62B3: D0 02
-loc_62B5:
-    lda  #$00                   ; $62B5: A9 00
-loc_62B7:
-    and  $51                    ; $62B7: 25 51
-    sta  $50                    ; $62B9: 85 50
-    lda  $1A                    ; $62BB: A5 1A
-    sta  $52                    ; $62BD: 85 52
-    lda  #$00                   ; $62BF: A9 00
-    sta  $53                    ; $62C1: 85 53
-    clc                         ; $62C3: 18
-    lda  $52                    ; $62C4: A5 52
-    adc  #$80                   ; $62C6: 69 80
-    sta  $52                    ; $62C8: 85 52
-    lda  $53                    ; $62CA: A5 53
-    adc  #$A7                   ; $62CC: 69 A7
-    sta  $53                    ; $62CE: 85 53
-    clc                         ; $62D0: 18
-    lda  $52                    ; $62D1: A5 52
-    adc  #$01                   ; $62D3: 69 01
-    sta  $52                    ; $62D5: 85 52
-    bcc  loc_62DB               ; $62D7: 90 02
-    inc  $53                    ; $62D9: E6 53
-loc_62DB:
-    ldy  #$00                   ; $62DB: A0 00
-    lda  ($52),y                ; $62DD: B1 52
-    sta  $1E                    ; $62DF: 85 1E
-    lda  $50                    ; $62E1: A5 50
-    pha                         ; $62E3: 48
-    lda  $51                    ; $62E4: A5 51
-    pha                         ; $62E6: 48
-    lda  $52                    ; $62E7: A5 52
-    pha                         ; $62E9: 48
-    lda  $53                    ; $62EA: A5 53
-    pha                         ; $62EC: 48
-    jsr  lower                  ; $62ED: 20 3C 56
-    tax                         ; $62F0: AA
-    pla                         ; $62F1: 68
-    sta  $53                    ; $62F2: 85 53
-    pla                         ; $62F4: 68
-    sta  $52                    ; $62F5: 85 52
-    pla                         ; $62F7: 68
-    sta  $51                    ; $62F8: 85 51
+    lda  $1C                    ; $62DA: A5 1C
+    cmp  #$05                   ; $62DC: C9 05
+    bne  loc_62E4               ; $62DE: D0 04
+    lda  #$01                   ; $62E0: A9 01
+    bne  loc_62E6               ; $62E2: D0 02
+loc_62E4:
+    lda  #$00                   ; $62E4: A9 00
+loc_62E6:
+    sta  $51                    ; $62E6: 85 51
+    lda  $1A                    ; $62E8: A5 1A
+    tay                         ; $62EA: A8
+    lda  $A780,y                ; $62EB: B9 80 A7
+    sta  $1E                    ; $62EE: 85 1E
+    lda  $50                    ; $62F0: A5 50
+    pha                         ; $62F2: 48
+    lda  $51                    ; $62F3: A5 51
+    pha                         ; $62F5: 48
+    jsr  lower                  ; $62F6: 20 3A 58
+    tax                         ; $62F9: AA
     pla                         ; $62FA: 68
-    sta  $50                    ; $62FB: 85 50
-    txa                         ; $62FD: 8A
-    cmp  #$69                   ; $62FE: C9 69
-    bne  loc_6306               ; $6300: D0 04
-    lda  #$01                   ; $6302: A9 01
-    bne  loc_6308               ; $6304: D0 02
-loc_6306:
-    lda  #$00                   ; $6306: A9 00
-loc_6308:
-    and  $50                    ; $6308: 25 50
-    cmp  #$00                   ; $630A: C9 00
-    bne  loc_6311               ; $630C: D0 03
-    jmp  loc_6314               ; $630E: 4C 14 63
-loc_6311:
+    sta  $51                    ; $62FB: 85 51
+    pla                         ; $62FD: 68
+    sta  $50                    ; $62FE: 85 50
+    txa                         ; $6300: 8A
+    cmp  #$6C                   ; $6301: C9 6C
+    bne  loc_6309               ; $6303: D0 04
+    lda  #$01                   ; $6305: A9 01
+    bne  loc_630B               ; $6307: D0 02
+loc_6309:
+    lda  #$00                   ; $6309: A9 00
+loc_630B:
+    and  $51                    ; $630B: 25 51
+    sta  $50                    ; $630D: 85 50
+    lda  $1A                    ; $630F: A5 1A
+    sta  $52                    ; $6311: 85 52
+    lda  #$00                   ; $6313: A9 00
+    sta  $53                    ; $6315: 85 53
+    clc                         ; $6317: 18
+    lda  $52                    ; $6318: A5 52
+    adc  #$80                   ; $631A: 69 80
+    sta  $52                    ; $631C: 85 52
+    lda  $53                    ; $631E: A5 53
+    adc  #$A7                   ; $6320: 69 A7
+    sta  $53                    ; $6322: 85 53
+    clc                         ; $6324: 18
+    lda  $52                    ; $6325: A5 52
+    adc  #$01                   ; $6327: 69 01
+    sta  $52                    ; $6329: 85 52
+    bcc  loc_632F               ; $632B: 90 02
+    inc  $53                    ; $632D: E6 53
+loc_632F:
+    ldy  #$00                   ; $632F: A0 00
+    lda  ($52),y                ; $6331: B1 52
+    sta  $1E                    ; $6333: 85 1E
+    lda  $50                    ; $6335: A5 50
+    pha                         ; $6337: 48
+    lda  $51                    ; $6338: A5 51
+    pha                         ; $633A: 48
+    lda  $52                    ; $633B: A5 52
+    pha                         ; $633D: 48
+    lda  $53                    ; $633E: A5 53
+    pha                         ; $6340: 48
+    jsr  lower                  ; $6341: 20 3A 58
+    tax                         ; $6344: AA
+    pla                         ; $6345: 68
+    sta  $53                    ; $6346: 85 53
+    pla                         ; $6348: 68
+    sta  $52                    ; $6349: 85 52
+    pla                         ; $634B: 68
+    sta  $51                    ; $634C: 85 51
+    pla                         ; $634E: 68
+    sta  $50                    ; $634F: 85 50
+    txa                         ; $6351: 8A
+    cmp  #$61                   ; $6352: C9 61
+    bne  loc_635A               ; $6354: D0 04
+    lda  #$01                   ; $6356: A9 01
+    bne  loc_635C               ; $6358: D0 02
+loc_635A:
+    lda  #$00                   ; $635A: A9 00
+loc_635C:
+    and  $50                    ; $635C: 25 50
+    cmp  #$00                   ; $635E: C9 00
+    bne  loc_6365               ; $6360: D0 03
+    jmp  loc_6368               ; $6362: 4C 68 63
+loc_6365:
     ; UB: return
-    lda  #$01                   ; $6311: A9 01
-    rts                         ; $6313: 60
-loc_6314:
+    lda  #$01                   ; $6365: A9 01
+    rts                         ; $6367: 60
+loc_6368:
+    ; UB: if
+    lda  $1C                    ; $6368: A5 1C
+    cmp  #$05                   ; $636A: C9 05
+    bne  loc_6372               ; $636C: D0 04
+    lda  #$01                   ; $636E: A9 01
+    bne  loc_6374               ; $6370: D0 02
+loc_6372:
+    lda  #$00                   ; $6372: A9 00
+loc_6374:
+    sta  $51                    ; $6374: 85 51
+    lda  $1A                    ; $6376: A5 1A
+    tay                         ; $6378: A8
+    lda  $A780,y                ; $6379: B9 80 A7
+    sta  $1E                    ; $637C: 85 1E
+    lda  $50                    ; $637E: A5 50
+    pha                         ; $6380: 48
+    lda  $51                    ; $6381: A5 51
+    pha                         ; $6383: 48
+    jsr  lower                  ; $6384: 20 3A 58
+    tax                         ; $6387: AA
+    pla                         ; $6388: 68
+    sta  $51                    ; $6389: 85 51
+    pla                         ; $638B: 68
+    sta  $50                    ; $638C: 85 50
+    txa                         ; $638E: 8A
+    cmp  #$63                   ; $638F: C9 63
+    bne  loc_6397               ; $6391: D0 04
+    lda  #$01                   ; $6393: A9 01
+    bne  loc_6399               ; $6395: D0 02
+loc_6397:
+    lda  #$00                   ; $6397: A9 00
+loc_6399:
+    and  $51                    ; $6399: 25 51
+    sta  $50                    ; $639B: 85 50
+    lda  $1A                    ; $639D: A5 1A
+    sta  $52                    ; $639F: 85 52
+    lda  #$00                   ; $63A1: A9 00
+    sta  $53                    ; $63A3: 85 53
+    clc                         ; $63A5: 18
+    lda  $52                    ; $63A6: A5 52
+    adc  #$80                   ; $63A8: 69 80
+    sta  $52                    ; $63AA: 85 52
+    lda  $53                    ; $63AC: A5 53
+    adc  #$A7                   ; $63AE: 69 A7
+    sta  $53                    ; $63B0: 85 53
+    clc                         ; $63B2: 18
+    lda  $52                    ; $63B3: A5 52
+    adc  #$01                   ; $63B5: 69 01
+    sta  $52                    ; $63B7: 85 52
+    bcc  loc_63BD               ; $63B9: 90 02
+    inc  $53                    ; $63BB: E6 53
+loc_63BD:
+    ldy  #$00                   ; $63BD: A0 00
+    lda  ($52),y                ; $63BF: B1 52
+    sta  $1E                    ; $63C1: 85 1E
+    lda  $50                    ; $63C3: A5 50
+    pha                         ; $63C5: 48
+    lda  $51                    ; $63C6: A5 51
+    pha                         ; $63C8: 48
+    lda  $52                    ; $63C9: A5 52
+    pha                         ; $63CB: 48
+    lda  $53                    ; $63CC: A5 53
+    pha                         ; $63CE: 48
+    jsr  lower                  ; $63CF: 20 3A 58
+    tax                         ; $63D2: AA
+    pla                         ; $63D3: 68
+    sta  $53                    ; $63D4: 85 53
+    pla                         ; $63D6: 68
+    sta  $52                    ; $63D7: 85 52
+    pla                         ; $63D9: 68
+    sta  $51                    ; $63DA: 85 51
+    pla                         ; $63DC: 68
+    sta  $50                    ; $63DD: 85 50
+    txa                         ; $63DF: 8A
+    cmp  #$6F                   ; $63E0: C9 6F
+    bne  loc_63E8               ; $63E2: D0 04
+    lda  #$01                   ; $63E4: A9 01
+    bne  loc_63EA               ; $63E6: D0 02
+loc_63E8:
+    lda  #$00                   ; $63E8: A9 00
+loc_63EA:
+    and  $50                    ; $63EA: 25 50
+    cmp  #$00                   ; $63EC: C9 00
+    bne  loc_63F3               ; $63EE: D0 03
+    jmp  loc_63F6               ; $63F0: 4C F6 63
+loc_63F3:
     ; UB: return
-    lda  #$00                   ; $6314: A9 00
-    rts                         ; $6316: 60
-    rts                         ; $6317: 60
+    lda  #$01                   ; $63F3: A9 01
+    rts                         ; $63F5: 60
+loc_63F6:
+    ; UB: if
+    lda  $1C                    ; $63F6: A5 1C
+    cmp  #$03                   ; $63F8: C9 03
+    bne  loc_6400               ; $63FA: D0 04
+    lda  #$01                   ; $63FC: A9 01
+    bne  loc_6402               ; $63FE: D0 02
+loc_6400:
+    lda  #$00                   ; $6400: A9 00
+loc_6402:
+    sta  $51                    ; $6402: 85 51
+    lda  $1A                    ; $6404: A5 1A
+    tay                         ; $6406: A8
+    lda  $A780,y                ; $6407: B9 80 A7
+    sta  $1E                    ; $640A: 85 1E
+    lda  $50                    ; $640C: A5 50
+    pha                         ; $640E: 48
+    lda  $51                    ; $640F: A5 51
+    pha                         ; $6411: 48
+    jsr  lower                  ; $6412: 20 3A 58
+    tax                         ; $6415: AA
+    pla                         ; $6416: 68
+    sta  $51                    ; $6417: 85 51
+    pla                         ; $6419: 68
+    sta  $50                    ; $641A: 85 50
+    txa                         ; $641C: 8A
+    cmp  #$76                   ; $641D: C9 76
+    bne  loc_6425               ; $641F: D0 04
+    lda  #$01                   ; $6421: A9 01
+    bne  loc_6427               ; $6423: D0 02
+loc_6425:
+    lda  #$00                   ; $6425: A9 00
+loc_6427:
+    and  $51                    ; $6427: 25 51
+    sta  $50                    ; $6429: 85 50
+    lda  $1A                    ; $642B: A5 1A
+    sta  $52                    ; $642D: 85 52
+    lda  #$00                   ; $642F: A9 00
+    sta  $53                    ; $6431: 85 53
+    clc                         ; $6433: 18
+    lda  $52                    ; $6434: A5 52
+    adc  #$80                   ; $6436: 69 80
+    sta  $52                    ; $6438: 85 52
+    lda  $53                    ; $643A: A5 53
+    adc  #$A7                   ; $643C: 69 A7
+    sta  $53                    ; $643E: 85 53
+    clc                         ; $6440: 18
+    lda  $52                    ; $6441: A5 52
+    adc  #$01                   ; $6443: 69 01
+    sta  $52                    ; $6445: 85 52
+    bcc  loc_644B               ; $6447: 90 02
+    inc  $53                    ; $6449: E6 53
+loc_644B:
+    ldy  #$00                   ; $644B: A0 00
+    lda  ($52),y                ; $644D: B1 52
+    sta  $1E                    ; $644F: 85 1E
+    lda  $50                    ; $6451: A5 50
+    pha                         ; $6453: 48
+    lda  $51                    ; $6454: A5 51
+    pha                         ; $6456: 48
+    lda  $52                    ; $6457: A5 52
+    pha                         ; $6459: 48
+    lda  $53                    ; $645A: A5 53
+    pha                         ; $645C: 48
+    jsr  lower                  ; $645D: 20 3A 58
+    tax                         ; $6460: AA
+    pla                         ; $6461: 68
+    sta  $53                    ; $6462: 85 53
+    pla                         ; $6464: 68
+    sta  $52                    ; $6465: 85 52
+    pla                         ; $6467: 68
+    sta  $51                    ; $6468: 85 51
+    pla                         ; $646A: 68
+    sta  $50                    ; $646B: 85 50
+    txa                         ; $646D: 8A
+    cmp  #$61                   ; $646E: C9 61
+    bne  loc_6476               ; $6470: D0 04
+    lda  #$01                   ; $6472: A9 01
+    bne  loc_6478               ; $6474: D0 02
+loc_6476:
+    lda  #$00                   ; $6476: A9 00
+loc_6478:
+    and  $50                    ; $6478: 25 50
+    cmp  #$00                   ; $647A: C9 00
+    bne  loc_6481               ; $647C: D0 03
+    jmp  loc_6484               ; $647E: 4C 84 64
+loc_6481:
+    ; UB: return
+    lda  #$01                   ; $6481: A9 01
+    rts                         ; $6483: 60
+loc_6484:
+    ; UB: if
+    lda  $1C                    ; $6484: A5 1C
+    cmp  #$03                   ; $6486: C9 03
+    bne  loc_648E               ; $6488: D0 04
+    lda  #$01                   ; $648A: A9 01
+    bne  loc_6490               ; $648C: D0 02
+loc_648E:
+    lda  #$00                   ; $648E: A9 00
+loc_6490:
+    sta  $51                    ; $6490: 85 51
+    lda  $1A                    ; $6492: A5 1A
+    tay                         ; $6494: A8
+    lda  $A780,y                ; $6495: B9 80 A7
+    sta  $1E                    ; $6498: 85 1E
+    lda  $50                    ; $649A: A5 50
+    pha                         ; $649C: 48
+    lda  $51                    ; $649D: A5 51
+    pha                         ; $649F: 48
+    jsr  lower                  ; $64A0: 20 3A 58
+    tax                         ; $64A3: AA
+    pla                         ; $64A4: 68
+    sta  $51                    ; $64A5: 85 51
+    pla                         ; $64A7: 68
+    sta  $50                    ; $64A8: 85 50
+    txa                         ; $64AA: 8A
+    cmp  #$64                   ; $64AB: C9 64
+    bne  loc_64B3               ; $64AD: D0 04
+    lda  #$01                   ; $64AF: A9 01
+    bne  loc_64B5               ; $64B1: D0 02
+loc_64B3:
+    lda  #$00                   ; $64B3: A9 00
+loc_64B5:
+    and  $51                    ; $64B5: 25 51
+    sta  $50                    ; $64B7: 85 50
+    lda  $1A                    ; $64B9: A5 1A
+    sta  $52                    ; $64BB: 85 52
+    lda  #$00                   ; $64BD: A9 00
+    sta  $53                    ; $64BF: 85 53
+    clc                         ; $64C1: 18
+    lda  $52                    ; $64C2: A5 52
+    adc  #$80                   ; $64C4: 69 80
+    sta  $52                    ; $64C6: 85 52
+    lda  $53                    ; $64C8: A5 53
+    adc  #$A7                   ; $64CA: 69 A7
+    sta  $53                    ; $64CC: 85 53
+    clc                         ; $64CE: 18
+    lda  $52                    ; $64CF: A5 52
+    adc  #$01                   ; $64D1: 69 01
+    sta  $52                    ; $64D3: 85 52
+    bcc  loc_64D9               ; $64D5: 90 02
+    inc  $53                    ; $64D7: E6 53
+loc_64D9:
+    ldy  #$00                   ; $64D9: A0 00
+    lda  ($52),y                ; $64DB: B1 52
+    sta  $1E                    ; $64DD: 85 1E
+    lda  $50                    ; $64DF: A5 50
+    pha                         ; $64E1: 48
+    lda  $51                    ; $64E2: A5 51
+    pha                         ; $64E4: 48
+    lda  $52                    ; $64E5: A5 52
+    pha                         ; $64E7: 48
+    lda  $53                    ; $64E8: A5 53
+    pha                         ; $64EA: 48
+    jsr  lower                  ; $64EB: 20 3A 58
+    tax                         ; $64EE: AA
+    pla                         ; $64EF: 68
+    sta  $53                    ; $64F0: 85 53
+    pla                         ; $64F2: 68
+    sta  $52                    ; $64F3: 85 52
+    pla                         ; $64F5: 68
+    sta  $51                    ; $64F6: 85 51
+    pla                         ; $64F8: 68
+    sta  $50                    ; $64F9: 85 50
+    txa                         ; $64FB: 8A
+    cmp  #$69                   ; $64FC: C9 69
+    bne  loc_6504               ; $64FE: D0 04
+loc_6500:
+    lda  #$01                   ; $6500: A9 01
+    bne  loc_6506               ; $6502: D0 02
+loc_6504:
+    lda  #$00                   ; $6504: A9 00
+loc_6506:
+    and  $50                    ; $6506: 25 50
+    cmp  #$00                   ; $6508: C9 00
+    bne  loc_650F               ; $650A: D0 03
+    jmp  loc_6512               ; $650C: 4C 12 65
+loc_650F:
+    ; UB: return
+    lda  #$01                   ; $650F: A9 01
+    rts                         ; $6511: 60
+loc_6512:
+    ; UB: return
+    lda  #$00                   ; $6512: A9 00
+    rts                         ; $6514: 60
+    rts                         ; $6515: 60
 help_draw:
     ; UB: sub help_draw
     ; UB: i = ...
-    lda  #$00                   ; $6318: A9 00
-    sta  i                      ; $631A: 85 32
+    lda  #$00                   ; $6516: A9 00
+    sta  i                      ; $6518: 85 32
     ; UB: while loop
-    jmp  loc_64BB               ; $631C: 4C BB 64
-loc_631F:
+    jmp  loc_66B9               ; $651A: 4C B9 66
+loc_651D:
     ; UB: w = ...
-    lda  i                      ; $631F: A5 32
-    sta  $50                    ; $6321: 85 50
-    clc                         ; $6323: 18
-    lda  htop                   ; $6324: A5 48
-    adc  $50                    ; $6326: 65 50
-    sta  w                      ; $6328: 85 38
-    lda  $49                    ; $632A: A5 49
-    adc  #$00                   ; $632C: 69 00
-    sta  $39                    ; $632E: 85 39
+    lda  i                      ; $651D: A5 32
+    sta  $50                    ; $651F: 85 50
+    clc                         ; $6521: 18
+    lda  htop                   ; $6522: A5 48
+    adc  $50                    ; $6524: 65 50
+    sta  w                      ; $6526: 85 38
+    lda  $49                    ; $6528: A5 49
+    adc  #$00                   ; $652A: 69 00
+    sta  $39                    ; $652C: 85 39
     ; UB: sys
-    lda  i                      ; $6330: A5 32
-    jsr  loc_8806               ; $6332: 20 06 88
+    lda  i                      ; $652E: A5 32
+    jsr  loc_8806               ; $6530: 20 06 88
     ; UB: if
-    lda  $C064                  ; $6335: AD 64 C0
-    sta  $02                    ; $6338: 85 02
-    lda  $C065                  ; $633A: AD 65 C0
-    sta  $03                    ; $633D: 85 03
-    lda  w                      ; $633F: A5 38
-    sta  $50                    ; $6341: 85 50
-    lda  $39                    ; $6343: A5 39
-    sta  $51                    ; $6345: 85 51
-    lda  $02                    ; $6347: A5 02
-    sta  $52                    ; $6349: 85 52
-    lda  $03                    ; $634B: A5 03
-    sta  $53                    ; $634D: 85 53
-    lda  $50                    ; $634F: A5 50
-    cmp  $52                    ; $6351: C5 52
-    lda  $51                    ; $6353: A5 51
-    sbc  $53                    ; $6355: E5 53
-    lda  #$00                   ; $6357: A9 00
-    rol  a                      ; $6359: 2A
-    eor  #$01                   ; $635A: 49 01
-    cmp  #$00                   ; $635C: C9 00
-    bne  loc_6363               ; $635E: D0 03
-    jmp  loc_64B2               ; $6360: 4C B2 64
-loc_6363:
+    lda  $C062                  ; $6533: AD 62 C0
+    sta  $02                    ; $6536: 85 02
+    lda  $C063                  ; $6538: AD 63 C0
+    sta  $03                    ; $653B: 85 03
+    lda  w                      ; $653D: A5 38
+    sta  $50                    ; $653F: 85 50
+    lda  $39                    ; $6541: A5 39
+    sta  $51                    ; $6543: 85 51
+    lda  $02                    ; $6545: A5 02
+    sta  $52                    ; $6547: 85 52
+    lda  $03                    ; $6549: A5 03
+    sta  $53                    ; $654B: 85 53
+    lda  $50                    ; $654D: A5 50
+    cmp  $52                    ; $654F: C5 52
+    lda  $51                    ; $6551: A5 51
+    sbc  $53                    ; $6553: E5 53
+    lda  #$00                   ; $6555: A9 00
+    rol  a                      ; $6557: 2A
+    eor  #$01                   ; $6558: 49 01
+    cmp  #$00                   ; $655A: C9 00
+    bne  loc_6561               ; $655C: D0 03
+    jmp  loc_66B0               ; $655E: 4C B0 66
+loc_6561:
     ; UB: reu
-    lda  #$00                   ; $6363: A9 00
-    sta  $DF02                  ; $6365: 8D 02 DF
-    lda  #$C1                   ; $6368: A9 C1
-    sta  $DF03                  ; $636A: 8D 03 DF
-    lda  w                      ; $636D: A5 38
-    sta  $50                    ; $636F: 85 50
-    lda  $39                    ; $6371: A5 39
-    sta  $51                    ; $6373: 85 51
-    asl  $50                    ; $6375: 06 50
-    rol  $51                    ; $6377: 26 51
-    clc                         ; $6379: 18
-    lda  $50                    ; $637A: A5 50
-    adc  #$C1                   ; $637C: 69 C1
-    sta  $50                    ; $637E: 85 50
-    lda  $51                    ; $6380: A5 51
-    adc  #$8D                   ; $6382: 69 8D
-    sta  $51                    ; $6384: 85 51
-    lda  $50                    ; $6386: A5 50
-    sta  $DF04                  ; $6388: 8D 04 DF
-    lda  $51                    ; $638B: A5 51
-    sta  $DF05                  ; $638D: 8D 05 DF
-    lda  #$05                   ; $6390: A9 05
-    sta  $DF06                  ; $6392: 8D 06 DF
-    lda  #$04                   ; $6395: A9 04
-    sta  $DF07                  ; $6397: 8D 07 DF
-    lda  #$00                   ; $639A: A9 00
-    sta  $DF08                  ; $639C: 8D 08 DF
-    lda  #$B1                   ; $639F: A9 B1
-    sta  $DF01                  ; $63A1: 8D 01 DF
+    lda  #$00                   ; $6561: A9 00
+    sta  $DF02                  ; $6563: 8D 02 DF
+    lda  #$C1                   ; $6566: A9 C1
+loc_6568:
+    sta  $DF03                  ; $6568: 8D 03 DF
+    lda  w                      ; $656B: A5 38
+loc_656D:
+    sta  $50                    ; $656D: 85 50
+    lda  $39                    ; $656F: A5 39
+    sta  $51                    ; $6571: 85 51
+loc_6573:
+    asl  $50                    ; $6573: 06 50
+    rol  $51                    ; $6575: 26 51
+    clc                         ; $6577: 18
+    lda  $50                    ; $6578: A5 50
+    adc  #$C1                   ; $657A: 69 C1
+    sta  $50                    ; $657C: 85 50
+    lda  $51                    ; $657E: A5 51
+    adc  #$8D                   ; $6580: 69 8D
+    sta  $51                    ; $6582: 85 51
+    lda  $50                    ; $6584: A5 50
+    sta  $DF04                  ; $6586: 8D 04 DF
+    lda  $51                    ; $6589: A5 51
+    sta  $DF05                  ; $658B: 8D 05 DF
+    lda  #$05                   ; $658E: A9 05
+    sta  $DF06                  ; $6590: 8D 06 DF
+    lda  #$04                   ; $6593: A9 04
+    sta  $DF07                  ; $6595: 8D 07 DF
+    lda  #$00                   ; $6598: A9 00
+    sta  $DF08                  ; $659A: 8D 08 DF
+    lda  #$B1                   ; $659D: A9 B1
+    sta  $DF01                  ; $659F: 8D 01 DF
     ; UB: w = ...
-    lda  $C102                  ; $63A4: AD 02 C1
-    sta  w                      ; $63A7: 85 38
-    lda  $C103                  ; $63A9: AD 03 C1
-    sta  $39                    ; $63AC: 85 39
-    lda  w                      ; $63AE: A5 38
-    and  #$FF                   ; $63B0: 29 FF
-    sta  w                      ; $63B2: 85 38
-    lda  $39                    ; $63B4: A5 39
-    and  #$7F                   ; $63B6: 29 7F
-    sta  $39                    ; $63B8: 85 39
-    lda  $C100                  ; $63BA: AD 00 C1
-    sta  $50                    ; $63BD: 85 50
-    lda  $C101                  ; $63BF: AD 01 C1
-    sta  $51                    ; $63C2: 85 51
-    lda  $50                    ; $63C4: A5 50
-    and  #$FF                   ; $63C6: 29 FF
-    sta  $50                    ; $63C8: 85 50
-    lda  $51                    ; $63CA: A5 51
-    and  #$7F                   ; $63CC: 29 7F
-    sta  $51                    ; $63CE: 85 51
-    sec                         ; $63D0: 38
-    lda  w                      ; $63D1: A5 38
-    sbc  $50                    ; $63D3: E5 50
-    sta  w                      ; $63D5: 85 38
-    lda  $39                    ; $63D7: A5 39
-    sbc  $51                    ; $63D9: E5 51
-    sta  $39                    ; $63DB: 85 39
+    lda  $C102                  ; $65A2: AD 02 C1
+    sta  w                      ; $65A5: 85 38
+    lda  $C103                  ; $65A7: AD 03 C1
+    sta  $39                    ; $65AA: 85 39
+    lda  w                      ; $65AC: A5 38
+    and  #$FF                   ; $65AE: 29 FF
+    sta  w                      ; $65B0: 85 38
+    lda  $39                    ; $65B2: A5 39
+    and  #$7F                   ; $65B4: 29 7F
+    sta  $39                    ; $65B6: 85 39
+    lda  $C100                  ; $65B8: AD 00 C1
+    sta  $50                    ; $65BB: 85 50
+    lda  $C101                  ; $65BD: AD 01 C1
+    sta  $51                    ; $65C0: 85 51
+    lda  $50                    ; $65C2: A5 50
+    and  #$FF                   ; $65C4: 29 FF
+    sta  $50                    ; $65C6: 85 50
+    lda  $51                    ; $65C8: A5 51
+    and  #$7F                   ; $65CA: 29 7F
+    sta  $51                    ; $65CC: 85 51
+    sec                         ; $65CE: 38
+    lda  w                      ; $65CF: A5 38
+    sbc  $50                    ; $65D1: E5 50
+    sta  w                      ; $65D3: 85 38
+    lda  $39                    ; $65D5: A5 39
+    sbc  $51                    ; $65D7: E5 51
+    sta  $39                    ; $65D9: 85 39
     ; UB: w2 = ...
-    lda  $C07A                  ; $63DD: AD 7A C0
-    sta  $02                    ; $63E0: 85 02
-    lda  $C07B                  ; $63E2: AD 7B C0
-    sta  $03                    ; $63E5: 85 03
-    lda  i                      ; $63E7: A5 32
-    sta  $26                    ; $63E9: 85 26
-    lda  #$00                   ; $63EB: A9 00
-    sta  $27                    ; $63ED: 85 27
-    jsr  row_addr               ; $63EF: 20 E5 10
-    lda  $28                    ; $63F2: A5 28
-    sta  $02                    ; $63F4: 85 02
-    lda  $29                    ; $63F6: A5 29
-    sta  $03                    ; $63F8: 85 03
-    lda  $02                    ; $63FA: A5 02
-    sta  $C07A                  ; $63FC: 8D 7A C0
-    lda  $03                    ; $63FF: A5 03
-    sta  $C07B                  ; $6401: 8D 7B C0
+    lda  $C07A                  ; $65DB: AD 7A C0
+    sta  $02                    ; $65DE: 85 02
+    lda  $C07B                  ; $65E0: AD 7B C0
+    sta  $03                    ; $65E3: 85 03
+    lda  i                      ; $65E5: A5 32
+    sta  $26                    ; $65E7: 85 26
+    lda  #$00                   ; $65E9: A9 00
+    sta  $27                    ; $65EB: 85 27
+    jsr  row_addr               ; $65ED: 20 E5 10
+    lda  $28                    ; $65F0: A5 28
+    sta  $02                    ; $65F2: 85 02
+    lda  $29                    ; $65F4: A5 29
+    sta  $03                    ; $65F6: 85 03
+    lda  $02                    ; $65F8: A5 02
+    sta  $C07A                  ; $65FA: 8D 7A C0
+    lda  $03                    ; $65FD: A5 03
+    sta  $C07B                  ; $65FF: 8D 7B C0
     ; UB: if
-    lda  $C101                  ; $6404: AD 01 C1
-    cmp  #$80                   ; $6407: C9 80
-    bcs  loc_640E               ; $6409: B0 03
-    jmp  loc_642F               ; $640B: 4C 2F 64
-loc_640E:
+    lda  $C101                  ; $6602: AD 01 C1
+    cmp  #$80                   ; $6605: C9 80
+    bcs  loc_660C               ; $6607: B0 03
+    jmp  loc_662D               ; $6609: 4C 2D 66
+loc_660C:
     ; UB: w2 = ...
-    lda  $C07A                  ; $640E: AD 7A C0
-    sta  $02                    ; $6411: 85 02
-    lda  $C07B                  ; $6413: AD 7B C0
-    sta  $03                    ; $6416: 85 03
-    clc                         ; $6418: 18
-    lda  $02                    ; $6419: A5 02
-    adc  #$02                   ; $641B: 69 02
-    sta  $02                    ; $641D: 85 02
-    lda  $03                    ; $641F: A5 03
-    adc  #$00                   ; $6421: 69 00
-    sta  $03                    ; $6423: 85 03
-    lda  $02                    ; $6425: A5 02
-    sta  $C07A                  ; $6427: 8D 7A C0
-    lda  $03                    ; $642A: A5 03
-    sta  $C07B                  ; $642C: 8D 7B C0
-loc_642F:
+    lda  $C07A                  ; $660C: AD 7A C0
+    sta  $02                    ; $660F: 85 02
+    lda  $C07B                  ; $6611: AD 7B C0
+    sta  $03                    ; $6614: 85 03
+    clc                         ; $6616: 18
+    lda  $02                    ; $6617: A5 02
+    adc  #$02                   ; $6619: 69 02
+    sta  $02                    ; $661B: 85 02
+    lda  $03                    ; $661D: A5 03
+    adc  #$00                   ; $661F: 69 00
+    sta  $03                    ; $6621: 85 03
+    lda  $02                    ; $6623: A5 02
+    sta  $C07A                  ; $6625: 8D 7A C0
+    lda  $03                    ; $6628: A5 03
+    sta  $C07B                  ; $662A: 8D 7B C0
+loc_662D:
     ; UB: if
-    lda  w                      ; $642F: A5 38
-    sta  $50                    ; $6431: 85 50
-    lda  $39                    ; $6433: A5 39
-    sta  $51                    ; $6435: 85 51
-    lda  #$00                   ; $6437: A9 00
-    sta  $52                    ; $6439: 85 52
-    lda  #$00                   ; $643B: A9 00
-    sta  $53                    ; $643D: 85 53
-    lda  $52                    ; $643F: A5 52
-    cmp  $50                    ; $6441: C5 50
-    lda  $53                    ; $6443: A5 53
-    sbc  $51                    ; $6445: E5 51
-    lda  #$00                   ; $6447: A9 00
-    rol  a                      ; $6449: 2A
-    eor  #$01                   ; $644A: 49 01
-    cmp  #$00                   ; $644C: C9 00
-    bne  loc_6453               ; $644E: D0 03
-    jmp  loc_64B2               ; $6450: 4C B2 64
-loc_6453:
+    lda  w                      ; $662D: A5 38
+    sta  $50                    ; $662F: 85 50
+    lda  $39                    ; $6631: A5 39
+    sta  $51                    ; $6633: 85 51
+    lda  #$00                   ; $6635: A9 00
+    sta  $52                    ; $6637: 85 52
+    lda  #$00                   ; $6639: A9 00
+    sta  $53                    ; $663B: 85 53
+    lda  $52                    ; $663D: A5 52
+    cmp  $50                    ; $663F: C5 50
+    lda  $53                    ; $6641: A5 53
+    sbc  $51                    ; $6643: E5 51
+    lda  #$00                   ; $6645: A9 00
+    rol  a                      ; $6647: 2A
+    eor  #$01                   ; $6648: 49 01
+    cmp  #$00                   ; $664A: C9 00
+    bne  loc_6651               ; $664C: D0 03
+    jmp  loc_66B0               ; $664E: 4C B0 66
+loc_6651:
     ; UB: reu
-    lda  $C07A                  ; $6453: AD 7A C0
-    sta  $02                    ; $6456: 85 02
-    lda  $C07B                  ; $6458: AD 7B C0
-    sta  $03                    ; $645B: 85 03
-    lda  $02                    ; $645D: A5 02
-    sta  $DF02                  ; $645F: 8D 02 DF
-    lda  $03                    ; $6462: A5 03
-    sta  $DF03                  ; $6464: 8D 03 DF
-    lda  $C100                  ; $6467: AD 00 C1
-    sta  $50                    ; $646A: 85 50
-    lda  $C101                  ; $646C: AD 01 C1
-    sta  $51                    ; $646F: 85 51
-    lda  $50                    ; $6471: A5 50
-    and  #$FF                   ; $6473: 29 FF
-    sta  $50                    ; $6475: 85 50
-    lda  $51                    ; $6477: A5 51
-    and  #$7F                   ; $6479: 29 7F
-    sta  $51                    ; $647B: 85 51
-    clc                         ; $647D: 18
-    lda  $50                    ; $647E: A5 50
-    adc  #$C1                   ; $6480: 69 C1
-    sta  $50                    ; $6482: 85 50
-    lda  $51                    ; $6484: A5 51
-    adc  #$8D                   ; $6486: 69 8D
-    sta  $51                    ; $6488: 85 51
-    lda  $50                    ; $648A: A5 50
-    sta  $DF04                  ; $648C: 8D 04 DF
-    lda  $51                    ; $648F: A5 51
-    sta  $DF05                  ; $6491: 8D 05 DF
-    lda  #$05                   ; $6494: A9 05
-    sta  $DF06                  ; $6496: 8D 06 DF
-    lda  w                      ; $6499: A5 38
-    sta  $DF07                  ; $649B: 8D 07 DF
-    lda  $39                    ; $649E: A5 39
-    sta  $DF08                  ; $64A0: 8D 08 DF
-    lda  #$B1                   ; $64A3: A9 B1
-    sta  $DF01                  ; $64A5: 8D 01 DF
-    lda  $02                    ; $64A8: A5 02
-    sta  $C07A                  ; $64AA: 8D 7A C0
-    lda  $03                    ; $64AD: A5 03
-    sta  $C07B                  ; $64AF: 8D 7B C0
-loc_64B2:
+    lda  $C07A                  ; $6651: AD 7A C0
+    sta  $02                    ; $6654: 85 02
+    lda  $C07B                  ; $6656: AD 7B C0
+    sta  $03                    ; $6659: 85 03
+    lda  $02                    ; $665B: A5 02
+    sta  $DF02                  ; $665D: 8D 02 DF
+    lda  $03                    ; $6660: A5 03
+    sta  $DF03                  ; $6662: 8D 03 DF
+    lda  $C100                  ; $6665: AD 00 C1
+    sta  $50                    ; $6668: 85 50
+    lda  $C101                  ; $666A: AD 01 C1
+    sta  $51                    ; $666D: 85 51
+loc_666F:
+    lda  $50                    ; $666F: A5 50
+    and  #$FF                   ; $6671: 29 FF
+    sta  $50                    ; $6673: 85 50
+    lda  $51                    ; $6675: A5 51
+    and  #$7F                   ; $6677: 29 7F
+    sta  $51                    ; $6679: 85 51
+    clc                         ; $667B: 18
+    lda  $50                    ; $667C: A5 50
+    adc  #$C1                   ; $667E: 69 C1
+    sta  $50                    ; $6680: 85 50
+    lda  $51                    ; $6682: A5 51
+    adc  #$8D                   ; $6684: 69 8D
+    sta  $51                    ; $6686: 85 51
+    lda  $50                    ; $6688: A5 50
+    sta  $DF04                  ; $668A: 8D 04 DF
+    lda  $51                    ; $668D: A5 51
+    sta  $DF05                  ; $668F: 8D 05 DF
+    lda  #$05                   ; $6692: A9 05
+    sta  $DF06                  ; $6694: 8D 06 DF
+    lda  w                      ; $6697: A5 38
+    sta  $DF07                  ; $6699: 8D 07 DF
+    lda  $39                    ; $669C: A5 39
+    sta  $DF08                  ; $669E: 8D 08 DF
+    lda  #$B1                   ; $66A1: A9 B1
+    sta  $DF01                  ; $66A3: 8D 01 DF
+    lda  $02                    ; $66A6: A5 02
+    sta  $C07A                  ; $66A8: 8D 7A C0
+    lda  $03                    ; $66AB: A5 03
+    sta  $C07B                  ; $66AD: 8D 7B C0
+loc_66B0:
     ; UB: call draw
-    lda  i                      ; $64B2: A5 32
-    sta  $22                    ; $64B4: 85 22
-    jsr  draw                   ; $64B6: 20 83 16
+    lda  i                      ; $66B0: A5 32
+    sta  $22                    ; $66B2: 85 22
+    jsr  draw                   ; $66B4: 20 83 16
     ; UB: inc
-    inc  i                      ; $64B9: E6 32
-loc_64BB:
-    lda  i                      ; $64BB: A5 32
-    cmp  #$17                   ; $64BD: C9 17
-    bcs  loc_64C4               ; $64BF: B0 03
-    jmp  loc_631F               ; $64C1: 4C 1F 63
-loc_64C4:
-    rts                         ; $64C4: 60
+    inc  i                      ; $66B7: E6 32
+loc_66B9:
+    lda  i                      ; $66B9: A5 32
+    cmp  #$17                   ; $66BB: C9 17
+    bcs  loc_66C2               ; $66BD: B0 03
+    jmp  loc_651D               ; $66BF: 4C 1D 65
+loc_66C2:
+    rts                         ; $66C2: 60
 help:
     ; UB: sub help
     ; UB: call commit
-    jsr  commit                 ; $64C5: 20 F4 23
+    jsr  commit                 ; $66C3: 20 F4 23
     ; UB: call sel_clear
-    jsr  sel_clear              ; $64C8: 20 10 30
+    jsr  sel_clear              ; $66C6: 20 10 30
     ; UB: if
-    lda  $C064                  ; $64CB: AD 64 C0
-    sta  $02                    ; $64CE: 85 02
-    lda  $C065                  ; $64D0: AD 65 C0
-    sta  $03                    ; $64D3: 85 03
-    lda  $02                    ; $64D5: A5 02
-    cmp  #$00                   ; $64D7: C9 00
-    bne  loc_64DF               ; $64D9: D0 04
-    lda  $03                    ; $64DB: A5 03
-    cmp  #$00                   ; $64DD: C9 00
-loc_64DF:
-    beq  loc_64E4               ; $64DF: F0 03
-    jmp  loc_64EC               ; $64E1: 4C EC 64
-loc_64E4:
+    lda  $C062                  ; $66C9: AD 62 C0
+    sta  $02                    ; $66CC: 85 02
+    lda  $C063                  ; $66CE: AD 63 C0
+    sta  $03                    ; $66D1: 85 03
+    lda  $02                    ; $66D3: A5 02
+    cmp  #$00                   ; $66D5: C9 00
+    bne  loc_66DD               ; $66D7: D0 04
+    lda  $03                    ; $66D9: A5 03
+    cmp  #$00                   ; $66DB: C9 00
+loc_66DD:
+    beq  loc_66E2               ; $66DD: F0 03
+    jmp  loc_66EA               ; $66DF: 4C EA 66
+loc_66E2:
     ; UB: call say
-    lda  #$D4                   ; $64E4: A9 D4
-    sta  $1C                    ; $64E6: 85 1C
-    jsr  say                    ; $64E8: 20 16 23
+    lda  #$D4                   ; $66E2: A9 D4
+    sta  $1C                    ; $66E4: 85 1C
+    jsr  say                    ; $66E6: 20 16 23
     ; UB: return
-    rts                         ; $64EB: 60
-loc_64EC:
+    rts                         ; $66E9: 60
+loc_66EA:
     ; UB: poke
-    lda  #$01                   ; $64EC: A9 01
-    sta  $8CCF                  ; $64EE: 8D CF 8C
+    lda  #$01                   ; $66EA: A9 01
+    sta  $8CCF                  ; $66EC: 8D CF 8C
     ; UB: poke
-    lda  #$FF                   ; $64F1: A9 FF
-    sta  $A709                  ; $64F3: 8D 09 A7
+    lda  #$FF                   ; $66EF: A9 FF
+    sta  $A709                  ; $66F1: 8D 09 A7
     ; UB: poke16
-    lda  #$00                   ; $64F6: A9 00
-    sta  $50                    ; $64F8: 85 50
-    lda  #$00                   ; $64FA: A9 00
-    sta  $51                    ; $64FC: 85 51
-    lda  $50                    ; $64FE: A5 50
-loc_6500:
-    sta  $A7D2                  ; $6500: 8D D2 A7
-    lda  $51                    ; $6503: A5 51
-    sta  $A7D3                  ; $6505: 8D D3 A7
+    lda  #$00                   ; $66F4: A9 00
+    sta  $50                    ; $66F6: 85 50
+    lda  #$00                   ; $66F8: A9 00
+    sta  $51                    ; $66FA: 85 51
+    lda  $50                    ; $66FC: A5 50
+    sta  $A7D2                  ; $66FE: 8D D2 A7
+    lda  $51                    ; $6701: A5 51
+    sta  $A7D3                  ; $6703: 8D D3 A7
     ; UB: htop = ...
-    lda  $C010                  ; $6508: AD 10 C0
-    sta  $02                    ; $650B: 85 02
-    lda  $C011                  ; $650D: AD 11 C0
-    sta  $03                    ; $6510: 85 03
-    lda  $02                    ; $6512: A5 02
-    sta  htop                   ; $6514: 85 48
-    lda  $03                    ; $6516: A5 03
-    sta  $49                    ; $6518: 85 49
-    lda  $02                    ; $651A: A5 02
-    sta  $C010                  ; $651C: 8D 10 C0
-    lda  $03                    ; $651F: A5 03
-    sta  $C011                  ; $6521: 8D 11 C0
+    lda  $C00E                  ; $6706: AD 0E C0
+    sta  $02                    ; $6709: 85 02
+    lda  $C00F                  ; $670B: AD 0F C0
+    sta  $03                    ; $670E: 85 03
+    lda  $02                    ; $6710: A5 02
+    sta  htop                   ; $6712: 85 48
+    lda  $03                    ; $6714: A5 03
+    sta  $49                    ; $6716: 85 49
+    lda  $02                    ; $6718: A5 02
+    sta  $C00E                  ; $671A: 8D 0E C0
+    lda  $03                    ; $671D: A5 03
+    sta  $C00F                  ; $671F: 8D 0F C0
     ; UB: if
-    lda  $C064                  ; $6524: AD 64 C0
-    sta  $02                    ; $6527: 85 02
-    lda  $C065                  ; $6529: AD 65 C0
-    sta  $03                    ; $652C: 85 03
-    lda  htop                   ; $652E: A5 48
-    sta  $50                    ; $6530: 85 50
-    lda  $49                    ; $6532: A5 49
-    sta  $51                    ; $6534: 85 51
-    clc                         ; $6536: 18
-    lda  $50                    ; $6537: A5 50
-    adc  #$17                   ; $6539: 69 17
-    sta  $50                    ; $653B: 85 50
-    bcc  loc_6541               ; $653D: 90 02
-    inc  $51                    ; $653F: E6 51
-loc_6541:
-    lda  $02                    ; $6541: A5 02
-    sta  $52                    ; $6543: 85 52
-    lda  $03                    ; $6545: A5 03
-    sta  $53                    ; $6547: 85 53
-    lda  $52                    ; $6549: A5 52
-    cmp  $50                    ; $654B: C5 50
-    lda  $53                    ; $654D: A5 53
-    sbc  $51                    ; $654F: E5 51
-    lda  #$00                   ; $6551: A9 00
-    rol  a                      ; $6553: 2A
-    eor  #$01                   ; $6554: 49 01
-    cmp  #$00                   ; $6556: C9 00
-    bne  loc_655D               ; $6558: D0 03
-    jmp  loc_6565               ; $655A: 4C 65 65
-loc_655D:
+    lda  $C062                  ; $6722: AD 62 C0
+    sta  $02                    ; $6725: 85 02
+    lda  $C063                  ; $6727: AD 63 C0
+    sta  $03                    ; $672A: 85 03
+    lda  htop                   ; $672C: A5 48
+    sta  $50                    ; $672E: 85 50
+    lda  $49                    ; $6730: A5 49
+    sta  $51                    ; $6732: 85 51
+    clc                         ; $6734: 18
+    lda  $50                    ; $6735: A5 50
+    adc  #$17                   ; $6737: 69 17
+    sta  $50                    ; $6739: 85 50
+    bcc  loc_673F               ; $673B: 90 02
+    inc  $51                    ; $673D: E6 51
+loc_673F:
+    lda  $02                    ; $673F: A5 02
+    sta  $52                    ; $6741: 85 52
+    lda  $03                    ; $6743: A5 03
+    sta  $53                    ; $6745: 85 53
+    lda  $52                    ; $6747: A5 52
+    cmp  $50                    ; $6749: C5 50
+    lda  $53                    ; $674B: A5 53
+    sbc  $51                    ; $674D: E5 51
+    lda  #$00                   ; $674F: A9 00
+    rol  a                      ; $6751: 2A
+    eor  #$01                   ; $6752: 49 01
+    cmp  #$00                   ; $6754: C9 00
+    bne  loc_675B               ; $6756: D0 03
+    jmp  loc_6763               ; $6758: 4C 63 67
+loc_675B:
     ; UB: htop = ...
-    lda  #$00                   ; $655D: A9 00
-    sta  htop                   ; $655F: 85 48
-    lda  #$00                   ; $6561: A9 00
-    sta  $49                    ; $6563: 85 49
-loc_6565:
+    lda  #$00                   ; $675B: A9 00
+    sta  htop                   ; $675D: 85 48
+    lda  #$00                   ; $675F: A9 00
+    sta  $49                    ; $6761: 85 49
+loc_6763:
     ; UB: hstart = ...
-    lda  $C010                  ; $6565: AD 10 C0
-loc_6568:
-    sta  $02                    ; $6568: 85 02
-    lda  $C011                  ; $656A: AD 11 C0
-loc_656D:
-    sta  $03                    ; $656D: 85 03
-    lda  #$00                   ; $656F: A9 00
-    sta  $02                    ; $6571: 85 02
-loc_6573:
-    lda  #$00                   ; $6573: A9 00
-    sta  $03                    ; $6575: 85 03
-    lda  $02                    ; $6577: A5 02
-    sta  $C010                  ; $6579: 8D 10 C0
-    lda  $03                    ; $657C: A5 03
-    sta  $C011                  ; $657E: 8D 11 C0
+    lda  $C00E                  ; $6763: AD 0E C0
+    sta  $02                    ; $6766: 85 02
+    lda  $C00F                  ; $6768: AD 0F C0
+    sta  $03                    ; $676B: 85 03
+    lda  #$00                   ; $676D: A9 00
+    sta  $02                    ; $676F: 85 02
+    lda  #$00                   ; $6771: A9 00
+    sta  $03                    ; $6773: 85 03
+    lda  $02                    ; $6775: A5 02
+    sta  $C00E                  ; $6777: 8D 0E C0
+    lda  $03                    ; $677A: A5 03
+    sta  $C00F                  ; $677C: 8D 0F C0
     ; UB: hs = ...
-    lda  $C046                  ; $6581: AD 46 C0
-    sta  $02                    ; $6584: 85 02
-    lda  $C047                  ; $6586: AD 47 C0
-    sta  $03                    ; $6589: 85 03
-    lda  #$00                   ; $658B: A9 00
-    sta  $02                    ; $658D: 85 02
-    lda  $02                    ; $658F: A5 02
-    sta  $C046                  ; $6591: 8D 46 C0
-    lda  $03                    ; $6594: A5 03
-    sta  $C047                  ; $6596: 8D 47 C0
+    lda  $C044                  ; $677F: AD 44 C0
+    sta  $02                    ; $6782: 85 02
+    lda  $C045                  ; $6784: AD 45 C0
+    sta  $03                    ; $6787: 85 03
+    lda  #$00                   ; $6789: A9 00
+    sta  $02                    ; $678B: 85 02
+    lda  $02                    ; $678D: A5 02
+    sta  $C044                  ; $678F: 8D 44 C0
+    lda  $03                    ; $6792: A5 03
+    sta  $C045                  ; $6794: 8D 45 C0
     ; UB: poke
-    lda  #$00                   ; $6599: A9 00
-    sta  $A7D7                  ; $659B: 8D D7 A7
+    lda  #$00                   ; $6797: A9 00
+    sta  $A7D7                  ; $6799: 8D D7 A7
     ; UB: poke
-    lda  #$FF                   ; $659E: A9 FF
-    sta  $A7D4                  ; $65A0: 8D D4 A7
+    lda  #$FF                   ; $679C: A9 FF
+    sta  $A7D4                  ; $679E: 8D D4 A7
     ; UB: poke
-    lda  #$FF                   ; $65A3: A9 FF
-    sta  $A7D5                  ; $65A5: 8D D5 A7
+    lda  #$FF                   ; $67A1: A9 FF
+    sta  $A7D5                  ; $67A3: 8D D5 A7
     ; UB: call say
-    lda  #$D1                   ; $65A8: A9 D1
-    sta  $1C                    ; $65AA: 85 1C
-    jsr  say                    ; $65AC: 20 16 23
+    lda  #$D1                   ; $67A6: A9 D1
+    sta  $1C                    ; $67A8: 85 1C
+    jsr  say                    ; $67AA: 20 16 23
     ; UB: call status
-    jsr  status                 ; $65AF: 20 F4 1F
-loc_65B2:
+    jsr  status                 ; $67AD: 20 F4 1F
+loc_67B0:
     ; UB: loop
     ; UB: call help_draw
-    jsr  help_draw              ; $65B2: 20 18 63
+    jsr  help_draw              ; $67B0: 20 16 65
     ; UB: call event
-    jsr  event                  ; $65B5: 20 36 48
+    jsr  event                  ; $67B3: 20 36 48
     ; UB: if
-    lda  kk                     ; $65B8: A5 2E
-    cmp  #$03                   ; $65BA: C9 03
-    bne  loc_65C1               ; $65BC: D0 03
-    jmp  loc_65DC               ; $65BE: 4C DC 65
-loc_65C1:
-    lda  kk                     ; $65C1: A5 2E
-    cmp  #$89                   ; $65C3: C9 89
-    bne  loc_65CA               ; $65C5: D0 03
-    jmp  loc_65DC               ; $65C7: 4C DC 65
-loc_65CA:
-    lda  kk                     ; $65CA: A5 2E
-    cmp  #$0D                   ; $65CC: C9 0D
-    bne  loc_65D3               ; $65CE: D0 03
-    jmp  loc_65DC               ; $65D0: 4C DC 65
-loc_65D3:
-    lda  kk                     ; $65D3: A5 2E
-    cmp  #$FA                   ; $65D5: C9 FA
-    beq  loc_65DC               ; $65D7: F0 03
-    jmp  loc_65DF               ; $65D9: 4C DF 65
-loc_65DC:
+    lda  kk                     ; $67B6: A5 2E
+    cmp  #$03                   ; $67B8: C9 03
+    bne  loc_67BF               ; $67BA: D0 03
+    jmp  loc_67DA               ; $67BC: 4C DA 67
+loc_67BF:
+    lda  kk                     ; $67BF: A5 2E
+    cmp  #$89                   ; $67C1: C9 89
+    bne  loc_67C8               ; $67C3: D0 03
+    jmp  loc_67DA               ; $67C5: 4C DA 67
+loc_67C8:
+    lda  kk                     ; $67C8: A5 2E
+    cmp  #$0D                   ; $67CA: C9 0D
+    bne  loc_67D1               ; $67CC: D0 03
+    jmp  loc_67DA               ; $67CE: 4C DA 67
+loc_67D1:
+    lda  kk                     ; $67D1: A5 2E
+    cmp  #$FA                   ; $67D3: C9 FA
+    beq  loc_67DA               ; $67D5: F0 03
+    jmp  loc_67DD               ; $67D7: 4C DD 67
+loc_67DA:
     ; UB: break
-    jmp  loc_674D               ; $65DC: 4C 4D 67
-loc_65DF:
+    jmp  loc_694B               ; $67DA: 4C 4B 69
+loc_67DD:
     ; UB: if
-    lda  $C064                  ; $65DF: AD 64 C0
-    sta  $02                    ; $65E2: 85 02
-    lda  $C065                  ; $65E4: AD 65 C0
-    sta  $03                    ; $65E7: 85 03
-    lda  kk                     ; $65E9: A5 2E
-    cmp  #$11                   ; $65EB: C9 11
-    beq  loc_65F2               ; $65ED: F0 03
-    jmp  loc_6627               ; $65EF: 4C 27 66
-loc_65F2:
-    lda  htop                   ; $65F2: A5 48
-    sta  $50                    ; $65F4: 85 50
-    lda  $49                    ; $65F6: A5 49
-    sta  $51                    ; $65F8: 85 51
-    clc                         ; $65FA: 18
-    lda  $50                    ; $65FB: A5 50
-    adc  #$17                   ; $65FD: 69 17
-    sta  $50                    ; $65FF: 85 50
-    bcc  loc_6605               ; $6601: 90 02
-    inc  $51                    ; $6603: E6 51
-loc_6605:
-    lda  $02                    ; $6605: A5 02
-    sta  $52                    ; $6607: 85 52
-    lda  $03                    ; $6609: A5 03
-    sta  $53                    ; $660B: 85 53
-    lda  $50                    ; $660D: A5 50
-    cmp  $52                    ; $660F: C5 52
-    lda  $51                    ; $6611: A5 51
-    sbc  $53                    ; $6613: E5 53
-    lda  #$00                   ; $6615: A9 00
-    rol  a                      ; $6617: 2A
-    eor  #$01                   ; $6618: 49 01
-    cmp  #$00                   ; $661A: C9 00
-    bne  loc_6621               ; $661C: D0 03
-    jmp  loc_6627               ; $661E: 4C 27 66
-loc_6621:
+    lda  $C062                  ; $67DD: AD 62 C0
+    sta  $02                    ; $67E0: 85 02
+    lda  $C063                  ; $67E2: AD 63 C0
+    sta  $03                    ; $67E5: 85 03
+    lda  kk                     ; $67E7: A5 2E
+    cmp  #$11                   ; $67E9: C9 11
+    beq  loc_67F0               ; $67EB: F0 03
+    jmp  loc_6825               ; $67ED: 4C 25 68
+loc_67F0:
+    lda  htop                   ; $67F0: A5 48
+    sta  $50                    ; $67F2: 85 50
+    lda  $49                    ; $67F4: A5 49
+    sta  $51                    ; $67F6: 85 51
+    clc                         ; $67F8: 18
+    lda  $50                    ; $67F9: A5 50
+    adc  #$17                   ; $67FB: 69 17
+    sta  $50                    ; $67FD: 85 50
+    bcc  loc_6803               ; $67FF: 90 02
+    inc  $51                    ; $6801: E6 51
+loc_6803:
+    lda  $02                    ; $6803: A5 02
+    sta  $52                    ; $6805: 85 52
+    lda  $03                    ; $6807: A5 03
+    sta  $53                    ; $6809: 85 53
+    lda  $50                    ; $680B: A5 50
+    cmp  $52                    ; $680D: C5 52
+    lda  $51                    ; $680F: A5 51
+    sbc  $53                    ; $6811: E5 53
+    lda  #$00                   ; $6813: A9 00
+    rol  a                      ; $6815: 2A
+    eor  #$01                   ; $6816: 49 01
+    cmp  #$00                   ; $6818: C9 00
+    bne  loc_681F               ; $681A: D0 03
+    jmp  loc_6825               ; $681C: 4C 25 68
+loc_681F:
     ; UB: inc
-    inc  htop                   ; $6621: E6 48
-    bne  loc_6627               ; $6623: D0 02
-    inc  $49                    ; $6625: E6 49
-loc_6627:
+    inc  htop                   ; $681F: E6 48
+    bne  loc_6825               ; $6821: D0 02
+    inc  $49                    ; $6823: E6 49
+loc_6825:
     ; UB: if
-    lda  kk                     ; $6627: A5 2E
-    cmp  #$91                   ; $6629: C9 91
-    beq  loc_6630               ; $662B: F0 03
-    jmp  loc_665C               ; $662D: 4C 5C 66
-loc_6630:
-    lda  htop                   ; $6630: A5 48
-    sta  $50                    ; $6632: 85 50
-    lda  $49                    ; $6634: A5 49
-    sta  $51                    ; $6636: 85 51
-    lda  #$00                   ; $6638: A9 00
-    sta  $52                    ; $663A: 85 52
-    lda  #$00                   ; $663C: A9 00
-    sta  $53                    ; $663E: 85 53
-    lda  $52                    ; $6640: A5 52
-    cmp  $50                    ; $6642: C5 50
-    lda  $53                    ; $6644: A5 53
-    sbc  $51                    ; $6646: E5 51
-    lda  #$00                   ; $6648: A9 00
-    rol  a                      ; $664A: 2A
-    eor  #$01                   ; $664B: 49 01
-    cmp  #$00                   ; $664D: C9 00
-    bne  loc_6654               ; $664F: D0 03
-    jmp  loc_665C               ; $6651: 4C 5C 66
-loc_6654:
+    lda  kk                     ; $6825: A5 2E
+    cmp  #$91                   ; $6827: C9 91
+    beq  loc_682E               ; $6829: F0 03
+    jmp  loc_685A               ; $682B: 4C 5A 68
+loc_682E:
+    lda  htop                   ; $682E: A5 48
+    sta  $50                    ; $6830: 85 50
+    lda  $49                    ; $6832: A5 49
+    sta  $51                    ; $6834: 85 51
+    lda  #$00                   ; $6836: A9 00
+    sta  $52                    ; $6838: 85 52
+    lda  #$00                   ; $683A: A9 00
+    sta  $53                    ; $683C: 85 53
+    lda  $52                    ; $683E: A5 52
+    cmp  $50                    ; $6840: C5 50
+    lda  $53                    ; $6842: A5 53
+    sbc  $51                    ; $6844: E5 51
+    lda  #$00                   ; $6846: A9 00
+    rol  a                      ; $6848: 2A
+    eor  #$01                   ; $6849: 49 01
+    cmp  #$00                   ; $684B: C9 00
+    bne  loc_6852               ; $684D: D0 03
+    jmp  loc_685A               ; $684F: 4C 5A 68
+loc_6852:
     ; UB: dec
-    lda  htop                   ; $6654: A5 48
-    bne  loc_665A               ; $6656: D0 02
-    dec  $49                    ; $6658: C6 49
-loc_665A:
-    dec  htop                   ; $665A: C6 48
-loc_665C:
+    lda  htop                   ; $6852: A5 48
+    bne  loc_6858               ; $6854: D0 02
+    dec  $49                    ; $6856: C6 49
+loc_6858:
+    dec  htop                   ; $6858: C6 48
+loc_685A:
     ; UB: if
-    lda  kk                     ; $665C: A5 2E
-    cmp  #$8B                   ; $665E: C9 8B
-    beq  loc_6665               ; $6660: F0 03
-    jmp  loc_6705               ; $6662: 4C 05 67
-loc_6665:
+    lda  kk                     ; $685A: A5 2E
+    cmp  #$8B                   ; $685C: C9 8B
+    beq  loc_6863               ; $685E: F0 03
+    jmp  loc_6903               ; $6860: 4C 03 69
+loc_6863:
     ; UB: htop = ...
-    clc                         ; $6665: 18
-    lda  htop                   ; $6666: A5 48
-    adc  #$17                   ; $6668: 69 17
-    sta  htop                   ; $666A: 85 48
-    lda  $49                    ; $666C: A5 49
-    adc  #$00                   ; $666E: 69 00
-    sta  $49                    ; $6670: 85 49
+    clc                         ; $6863: 18
+    lda  htop                   ; $6864: A5 48
+    adc  #$17                   ; $6866: 69 17
+    sta  htop                   ; $6868: 85 48
+    lda  $49                    ; $686A: A5 49
+    adc  #$00                   ; $686C: 69 00
+    sta  $49                    ; $686E: 85 49
     ; UB: if
-    lda  $C064                  ; $6672: AD 64 C0
-    sta  $02                    ; $6675: 85 02
-    lda  $C065                  ; $6677: AD 65 C0
-    sta  $03                    ; $667A: 85 03
-    lda  htop                   ; $667C: A5 48
-    sta  $50                    ; $667E: 85 50
-    lda  $49                    ; $6680: A5 49
-    sta  $51                    ; $6682: 85 51
-    clc                         ; $6684: 18
-    lda  $50                    ; $6685: A5 50
-    adc  #$17                   ; $6687: 69 17
-    sta  $50                    ; $6689: 85 50
-    bcc  loc_668F               ; $668B: 90 02
-    inc  $51                    ; $668D: E6 51
-loc_668F:
-    lda  $02                    ; $668F: A5 02
-    sta  $52                    ; $6691: 85 52
-    lda  $03                    ; $6693: A5 03
-    sta  $53                    ; $6695: 85 53
-    lda  $52                    ; $6697: A5 52
-    cmp  $50                    ; $6699: C5 50
-    lda  $53                    ; $669B: A5 53
-    sbc  $51                    ; $669D: E5 51
-    lda  #$00                   ; $669F: A9 00
-    rol  a                      ; $66A1: 2A
-    eor  #$01                   ; $66A2: 49 01
-    cmp  #$00                   ; $66A4: C9 00
-    bne  loc_66AB               ; $66A6: D0 03
-    jmp  loc_6705               ; $66A8: 4C 05 67
-loc_66AB:
+    lda  $C062                  ; $6870: AD 62 C0
+    sta  $02                    ; $6873: 85 02
+    lda  $C063                  ; $6875: AD 63 C0
+    sta  $03                    ; $6878: 85 03
+    lda  htop                   ; $687A: A5 48
+    sta  $50                    ; $687C: 85 50
+    lda  $49                    ; $687E: A5 49
+    sta  $51                    ; $6880: 85 51
+    clc                         ; $6882: 18
+    lda  $50                    ; $6883: A5 50
+    adc  #$17                   ; $6885: 69 17
+    sta  $50                    ; $6887: 85 50
+    bcc  loc_688D               ; $6889: 90 02
+    inc  $51                    ; $688B: E6 51
+loc_688D:
+    lda  $02                    ; $688D: A5 02
+    sta  $52                    ; $688F: 85 52
+    lda  $03                    ; $6891: A5 03
+    sta  $53                    ; $6893: 85 53
+    lda  $52                    ; $6895: A5 52
+    cmp  $50                    ; $6897: C5 50
+    lda  $53                    ; $6899: A5 53
+    sbc  $51                    ; $689B: E5 51
+    lda  #$00                   ; $689D: A9 00
+    rol  a                      ; $689F: 2A
+    eor  #$01                   ; $68A0: 49 01
+    cmp  #$00                   ; $68A2: C9 00
+    bne  loc_68A9               ; $68A4: D0 03
+    jmp  loc_6903               ; $68A6: 4C 03 69
+loc_68A9:
     ; UB: if
-    lda  $C064                  ; $66AB: AD 64 C0
-    sta  $02                    ; $66AE: 85 02
-    lda  $C065                  ; $66B0: AD 65 C0
-    sta  $03                    ; $66B3: 85 03
-    lda  $02                    ; $66B5: A5 02
-    sta  $50                    ; $66B7: 85 50
-    lda  $03                    ; $66B9: A5 03
-    sta  $51                    ; $66BB: 85 51
-    lda  #$17                   ; $66BD: A9 17
-    sta  $52                    ; $66BF: 85 52
-    lda  #$00                   ; $66C1: A9 00
-    sta  $53                    ; $66C3: 85 53
-    lda  $52                    ; $66C5: A5 52
-    cmp  $50                    ; $66C7: C5 50
-    lda  $53                    ; $66C9: A5 53
-    sbc  $51                    ; $66CB: E5 51
-    lda  #$00                   ; $66CD: A9 00
-    rol  a                      ; $66CF: 2A
-    eor  #$01                   ; $66D0: 49 01
-    cmp  #$00                   ; $66D2: C9 00
-    bne  loc_66D9               ; $66D4: D0 03
-    jmp  loc_66FD               ; $66D6: 4C FD 66
-loc_66D9:
+    lda  $C062                  ; $68A9: AD 62 C0
+    sta  $02                    ; $68AC: 85 02
+    lda  $C063                  ; $68AE: AD 63 C0
+    sta  $03                    ; $68B1: 85 03
+    lda  $02                    ; $68B3: A5 02
+    sta  $50                    ; $68B5: 85 50
+    lda  $03                    ; $68B7: A5 03
+    sta  $51                    ; $68B9: 85 51
+    lda  #$17                   ; $68BB: A9 17
+    sta  $52                    ; $68BD: 85 52
+    lda  #$00                   ; $68BF: A9 00
+    sta  $53                    ; $68C1: 85 53
+    lda  $52                    ; $68C3: A5 52
+    cmp  $50                    ; $68C5: C5 50
+    lda  $53                    ; $68C7: A5 53
+    sbc  $51                    ; $68C9: E5 51
+    lda  #$00                   ; $68CB: A9 00
+    rol  a                      ; $68CD: 2A
+    eor  #$01                   ; $68CE: 49 01
+    cmp  #$00                   ; $68D0: C9 00
+    bne  loc_68D7               ; $68D2: D0 03
+    jmp  loc_68FB               ; $68D4: 4C FB 68
+loc_68D7:
     ; UB: htop = ...
-    lda  $C064                  ; $66D9: AD 64 C0
-    sta  $02                    ; $66DC: 85 02
-    lda  $C065                  ; $66DE: AD 65 C0
-    sta  $03                    ; $66E1: 85 03
-    sec                         ; $66E3: 38
-    lda  $02                    ; $66E4: A5 02
-    sbc  #$17                   ; $66E6: E9 17
-    sta  htop                   ; $66E8: 85 48
-    lda  $03                    ; $66EA: A5 03
-    sbc  #$00                   ; $66EC: E9 00
-    sta  $49                    ; $66EE: 85 49
-    lda  $02                    ; $66F0: A5 02
-    sta  $C064                  ; $66F2: 8D 64 C0
-    lda  $03                    ; $66F5: A5 03
-    sta  $C065                  ; $66F7: 8D 65 C0
-    jmp  loc_6705               ; $66FA: 4C 05 67
-loc_66FD:
+    lda  $C062                  ; $68D7: AD 62 C0
+    sta  $02                    ; $68DA: 85 02
+    lda  $C063                  ; $68DC: AD 63 C0
+    sta  $03                    ; $68DF: 85 03
+    sec                         ; $68E1: 38
+    lda  $02                    ; $68E2: A5 02
+    sbc  #$17                   ; $68E4: E9 17
+    sta  htop                   ; $68E6: 85 48
+    lda  $03                    ; $68E8: A5 03
+    sbc  #$00                   ; $68EA: E9 00
+    sta  $49                    ; $68EC: 85 49
+    lda  $02                    ; $68EE: A5 02
+    sta  $C062                  ; $68F0: 8D 62 C0
+    lda  $03                    ; $68F3: A5 03
+    sta  $C063                  ; $68F5: 8D 63 C0
+    jmp  loc_6903               ; $68F8: 4C 03 69
+loc_68FB:
     ; UB: htop = ...
-    lda  #$00                   ; $66FD: A9 00
-    sta  htop                   ; $66FF: 85 48
-    lda  #$00                   ; $6701: A9 00
-    sta  $49                    ; $6703: 85 49
-loc_6705:
+    lda  #$00                   ; $68FB: A9 00
+    sta  htop                   ; $68FD: 85 48
+    lda  #$00                   ; $68FF: A9 00
+    sta  $49                    ; $6901: 85 49
+loc_6903:
     ; UB: if
-    lda  kk                     ; $6705: A5 2E
-    cmp  #$87                   ; $6707: C9 87
-    beq  loc_670E               ; $6709: F0 03
-    jmp  loc_674A               ; $670B: 4C 4A 67
-loc_670E:
+    lda  kk                     ; $6903: A5 2E
+    cmp  #$87                   ; $6905: C9 87
+    beq  loc_690C               ; $6907: F0 03
+    jmp  loc_6948               ; $6909: 4C 48 69
+loc_690C:
     ; UB: if
-    lda  htop                   ; $670E: A5 48
-    sta  $50                    ; $6710: 85 50
-    lda  $49                    ; $6712: A5 49
-    sta  $51                    ; $6714: 85 51
-    lda  #$17                   ; $6716: A9 17
-    sta  $52                    ; $6718: 85 52
-    lda  #$00                   ; $671A: A9 00
-    sta  $53                    ; $671C: 85 53
-    lda  $52                    ; $671E: A5 52
-    cmp  $50                    ; $6720: C5 50
-    lda  $53                    ; $6722: A5 53
-    sbc  $51                    ; $6724: E5 51
-    lda  #$00                   ; $6726: A9 00
-    rol  a                      ; $6728: 2A
-    eor  #$01                   ; $6729: 49 01
-    cmp  #$00                   ; $672B: C9 00
-    bne  loc_6732               ; $672D: D0 03
-    jmp  loc_6742               ; $672F: 4C 42 67
-loc_6732:
+    lda  htop                   ; $690C: A5 48
+    sta  $50                    ; $690E: 85 50
+    lda  $49                    ; $6910: A5 49
+    sta  $51                    ; $6912: 85 51
+    lda  #$17                   ; $6914: A9 17
+    sta  $52                    ; $6916: 85 52
+    lda  #$00                   ; $6918: A9 00
+    sta  $53                    ; $691A: 85 53
+    lda  $52                    ; $691C: A5 52
+    cmp  $50                    ; $691E: C5 50
+    lda  $53                    ; $6920: A5 53
+    sbc  $51                    ; $6922: E5 51
+    lda  #$00                   ; $6924: A9 00
+    rol  a                      ; $6926: 2A
+    eor  #$01                   ; $6927: 49 01
+    cmp  #$00                   ; $6929: C9 00
+    bne  loc_6930               ; $692B: D0 03
+    jmp  loc_6940               ; $692D: 4C 40 69
+loc_6930:
     ; UB: htop = ...
-    sec                         ; $6732: 38
-    lda  htop                   ; $6733: A5 48
-    sbc  #$17                   ; $6735: E9 17
-    sta  htop                   ; $6737: 85 48
-    lda  $49                    ; $6739: A5 49
-    sbc  #$00                   ; $673B: E9 00
-    sta  $49                    ; $673D: 85 49
-    jmp  loc_674A               ; $673F: 4C 4A 67
-loc_6742:
+    sec                         ; $6930: 38
+    lda  htop                   ; $6931: A5 48
+    sbc  #$17                   ; $6933: E9 17
+    sta  htop                   ; $6935: 85 48
+    lda  $49                    ; $6937: A5 49
+    sbc  #$00                   ; $6939: E9 00
+    sta  $49                    ; $693B: 85 49
+    jmp  loc_6948               ; $693D: 4C 48 69
+loc_6940:
     ; UB: htop = ...
-    lda  #$00                   ; $6742: A9 00
-    sta  htop                   ; $6744: 85 48
-    lda  #$00                   ; $6746: A9 00
-    sta  $49                    ; $6748: 85 49
-loc_674A:
-    jmp  loc_65B2               ; $674A: 4C B2 65
-loc_674D:
+    lda  #$00                   ; $6940: A9 00
+    sta  htop                   ; $6942: 85 48
+    lda  #$00                   ; $6944: A9 00
+    sta  $49                    ; $6946: 85 49
+loc_6948:
+    jmp  loc_67B0               ; $6948: 4C B0 67
+loc_694B:
     ; UB: poke
-    lda  #$00                   ; $674D: A9 00
-    sta  $8CCF                  ; $674F: 8D CF 8C
+    lda  #$00                   ; $694B: A9 00
+    sta  $8CCF                  ; $694D: 8D CF 8C
     ; UB: call say
-    lda  #$00                   ; $6752: A9 00
-    sta  $1C                    ; $6754: 85 1C
-    jsr  say                    ; $6756: 20 16 23
+    lda  #$00                   ; $6950: A9 00
+    sta  $1C                    ; $6952: 85 1C
+    jsr  say                    ; $6954: 20 16 23
     ; UB: call fix_hscroll
-    jsr  fix_hscroll            ; $6759: 20 C1 1A
+    jsr  fix_hscroll            ; $6957: 20 C1 1A
     ; UB: call redraw_from
-    lda  #$00                   ; $675C: A9 00
-    sta  $20                    ; $675E: 85 20
-    jsr  redraw_from            ; $6760: 20 89 16
-    rts                         ; $6763: 60
+    lda  #$00                   ; $695A: A9 00
+    sta  $20                    ; $695C: 85 20
+    jsr  redraw_from            ; $695E: 20 89 16
+    rts                         ; $6961: 60
 splash:
     ; UB: sub splash
     ; UB: if
-    lda  $C064                  ; $6764: AD 64 C0
-    sta  $02                    ; $6767: 85 02
-    lda  $C065                  ; $6769: AD 65 C0
-    sta  $03                    ; $676C: 85 03
-    lda  $02                    ; $676E: A5 02
-    cmp  #$00                   ; $6770: C9 00
-    bne  loc_6778               ; $6772: D0 04
-    lda  $03                    ; $6774: A5 03
-    cmp  #$00                   ; $6776: C9 00
-loc_6778:
-    beq  loc_677D               ; $6778: F0 03
-    jmp  loc_677E               ; $677A: 4C 7E 67
-loc_677D:
+    lda  $C062                  ; $6962: AD 62 C0
+    sta  $02                    ; $6965: 85 02
+    lda  $C063                  ; $6967: AD 63 C0
+    sta  $03                    ; $696A: 85 03
+loc_696C:
+    lda  $02                    ; $696C: A5 02
+    cmp  #$00                   ; $696E: C9 00
+    bne  loc_6976               ; $6970: D0 04
+    lda  $03                    ; $6972: A5 03
+    cmp  #$00                   ; $6974: C9 00
+loc_6976:
+    beq  loc_697B               ; $6976: F0 03
+    jmp  loc_697C               ; $6978: 4C 7C 69
+loc_697B:
     ; UB: return
-    rts                         ; $677D: 60
-loc_677E:
+    rts                         ; $697B: 60
+loc_697C:
     ; UB: reu
-    lda  #$40                   ; $677E: A9 40
-    sta  $DF02                  ; $6780: 8D 02 DF
-    lda  #$C2                   ; $6783: A9 C2
-    sta  $DF03                  ; $6785: 8D 03 DF
-    lda  #$01                   ; $6788: A9 01
-    sta  $DF04                  ; $678A: 8D 04 DF
-    lda  #$83                   ; $678D: A9 83
-    sta  $DF05                  ; $678F: 8D 05 DF
-    lda  #$05                   ; $6792: A9 05
-    sta  $DF06                  ; $6794: 8D 06 DF
-    lda  #$B8                   ; $6797: A9 B8
-    sta  $DF07                  ; $6799: 8D 07 DF
-    lda  #$01                   ; $679C: A9 01
-    sta  $DF08                  ; $679E: 8D 08 DF
-    lda  #$B1                   ; $67A1: A9 B1
-    sta  $DF01                  ; $67A3: 8D 01 DF
+    lda  #$40                   ; $697C: A9 40
+    sta  $DF02                  ; $697E: 8D 02 DF
+    lda  #$C2                   ; $6981: A9 C2
+    sta  $DF03                  ; $6983: 8D 03 DF
+    lda  #$01                   ; $6986: A9 01
+    sta  $DF04                  ; $6988: 8D 04 DF
+    lda  #$83                   ; $698B: A9 83
+    sta  $DF05                  ; $698D: 8D 05 DF
+    lda  #$05                   ; $6990: A9 05
+    sta  $DF06                  ; $6992: 8D 06 DF
+    lda  #$B8                   ; $6995: A9 B8
+    sta  $DF07                  ; $6997: 8D 07 DF
+    lda  #$01                   ; $699A: A9 01
+    sta  $DF08                  ; $699C: 8D 08 DF
+    lda  #$B1                   ; $699F: A9 B1
+    sta  $DF01                  ; $69A1: 8D 01 DF
     ; UB: poke
-    lda  #$28                   ; $67A6: A9 28
-    sta  $8CD0                  ; $67A8: 8D D0 8C
+    lda  #$28                   ; $69A4: A9 28
+    sta  $8CD0                  ; $69A6: 8D D0 8C
     ; UB: mbx = ...
-    lda  $C06A                  ; $67AB: AD 6A C0
-    sta  $02                    ; $67AE: 85 02
-    lda  $C06B                  ; $67B0: AD 6B C0
-    sta  $03                    ; $67B3: 85 03
-    lda  #$14                   ; $67B5: A9 14
-    sta  $02                    ; $67B7: 85 02
-    lda  $02                    ; $67B9: A5 02
-    sta  $C06A                  ; $67BB: 8D 6A C0
-    lda  $03                    ; $67BE: A5 03
-    sta  $C06B                  ; $67C0: 8D 6B C0
+    lda  $C06A                  ; $69A9: AD 6A C0
+    sta  $02                    ; $69AC: 85 02
+    lda  $C06B                  ; $69AE: AD 6B C0
+    sta  $03                    ; $69B1: 85 03
+    lda  #$14                   ; $69B3: A9 14
+    sta  $02                    ; $69B5: 85 02
+    lda  $02                    ; $69B7: A5 02
+    sta  $C06A                  ; $69B9: 8D 6A C0
+    lda  $03                    ; $69BC: A5 03
+    sta  $C06B                  ; $69BE: 8D 6B C0
     ; UB: mby = ...
-    lda  #$05                   ; $67C3: A9 05
-    sta  mby                    ; $67C5: 85 42
+    lda  #$05                   ; $69C1: A9 05
+    sta  mby                    ; $69C3: 85 42
     ; UB: bn = ...
-    lda  $C06E                  ; $67C7: AD 6E C0
-    sta  $02                    ; $67CA: 85 02
-    lda  $C06F                  ; $67CC: AD 6F C0
-    sta  $03                    ; $67CF: 85 03
-    lda  #$0B                   ; $67D1: A9 0B
-    sta  $02                    ; $67D3: 85 02
-    lda  $02                    ; $67D5: A5 02
-    sta  $C06E                  ; $67D7: 8D 6E C0
-    lda  $03                    ; $67DA: A5 03
-    sta  $C06F                  ; $67DC: 8D 6F C0
+    lda  $C06E                  ; $69C5: AD 6E C0
+    sta  $02                    ; $69C8: 85 02
+    lda  $C06F                  ; $69CA: AD 6F C0
+    sta  $03                    ; $69CD: 85 03
+    lda  #$0B                   ; $69CF: A9 0B
+    sta  $02                    ; $69D1: 85 02
+    lda  $02                    ; $69D3: A5 02
+    sta  $C06E                  ; $69D5: 8D 6E C0
+    lda  $03                    ; $69D8: A5 03
+    sta  $C06F                  ; $69DA: 8D 6F C0
     ; UB: poke
-    lda  #$0A                   ; $67DF: A9 0A
-    sta  $8CCA                  ; $67E1: 8D CA 8C
+    lda  #$0A                   ; $69DD: A9 0A
+    sta  $8CCA                  ; $69DF: 8D CA 8C
     ; UB: poke
-    lda  #$1D                   ; $67E4: A9 1D
-    sta  $8CCB                  ; $67E6: 8D CB 8C
+    lda  #$1D                   ; $69E2: A9 1D
+    sta  $8CCB                  ; $69E4: 8D CB 8C
     ; UB: poke
-    lda  mby                    ; $67E9: A5 42
-    sta  $8CCC                  ; $67EB: 8D CC 8C
+    lda  mby                    ; $69E7: A5 42
+    sta  $8CCC                  ; $69E9: 8D CC 8C
     ; UB: poke
-    lda  $C06E                  ; $67EE: AD 6E C0
-    sta  $02                    ; $67F1: 85 02
-    lda  $C06F                  ; $67F3: AD 6F C0
-    sta  $03                    ; $67F6: 85 03
-    lda  mby                    ; $67F8: A5 42
-    clc                         ; $67FA: 18
-    adc  $02                    ; $67FB: 65 02
-    sec                         ; $67FD: 38
-    sbc  #$01                   ; $67FE: E9 01
-    sta  $8CCD                  ; $6800: 8D CD 8C
-    lda  $02                    ; $6803: A5 02
-    sta  $C06E                  ; $6805: 8D 6E C0
-    lda  $03                    ; $6808: A5 03
-    sta  $C06F                  ; $680A: 8D 6F C0
+    lda  $C06E                  ; $69EC: AD 6E C0
+    sta  $02                    ; $69EF: 85 02
+    lda  $C06F                  ; $69F1: AD 6F C0
+    sta  $03                    ; $69F4: 85 03
+    lda  mby                    ; $69F6: A5 42
+    clc                         ; $69F8: 18
+    adc  $02                    ; $69F9: 65 02
+    sec                         ; $69FB: 38
+    sbc  #$01                   ; $69FC: E9 01
+    sta  $8CCD                  ; $69FE: 8D CD 8C
+    lda  $02                    ; $6A01: A5 02
+    sta  $C06E                  ; $6A03: 8D 6E C0
+    lda  $03                    ; $6A06: A5 03
+    sta  $C06F                  ; $6A08: 8D 6F C0
     ; UB: poke
-    lda  mby                    ; $680D: A5 42
-    clc                         ; $680F: 18
-    adc  #$07                   ; $6810: 69 07
-    sta  $8CCE                  ; $6812: 8D CE 8C
+    lda  mby                    ; $6A0B: A5 42
+    clc                         ; $6A0D: 18
+    adc  #$07                   ; $6A0E: 69 07
+    sta  $8CCE                  ; $6A10: 8D CE 8C
     ; UB: poke
-    lda  #$FF                   ; $6815: A9 FF
-    sta  $A709                  ; $6817: 8D 09 A7
+    lda  #$FF                   ; $6A13: A9 FF
+    sta  $A709                  ; $6A15: 8D 09 A7
     ; UB: i = ...
-    lda  #$00                   ; $681A: A9 00
-    sta  i                      ; $681C: 85 32
+    lda  #$00                   ; $6A18: A9 00
+    sta  i                      ; $6A1A: 85 32
     ; UB: while loop
-    jmp  loc_682D               ; $681E: 4C 2D 68
-loc_6821:
+    jmp  loc_6A2B               ; $6A1C: 4C 2B 6A
+loc_6A1F:
     ; UB: call draw
-    lda  mby                    ; $6821: A5 42
-    clc                         ; $6823: 18
-    adc  i                      ; $6824: 65 32
-    sta  $22                    ; $6826: 85 22
-    jsr  draw                   ; $6828: 20 83 16
+    lda  mby                    ; $6A1F: A5 42
+    clc                         ; $6A21: 18
+    adc  i                      ; $6A22: 65 32
+    sta  $22                    ; $6A24: 85 22
+    jsr  draw                   ; $6A26: 20 83 16
     ; UB: inc
-    inc  i                      ; $682B: E6 32
-loc_682D:
-    lda  $C06E                  ; $682D: AD 6E C0
-    sta  $02                    ; $6830: 85 02
-    lda  $C06F                  ; $6832: AD 6F C0
-    sta  $03                    ; $6835: 85 03
-    lda  i                      ; $6837: A5 32
-    cmp  $02                    ; $6839: C5 02
-    bcc  loc_6821               ; $683B: 90 E4
+    inc  i                      ; $6A29: E6 32
+loc_6A2B:
+    lda  $C06E                  ; $6A2B: AD 6E C0
+    sta  $02                    ; $6A2E: 85 02
+    lda  $C06F                  ; $6A30: AD 6F C0
+    sta  $03                    ; $6A33: 85 03
+    lda  i                      ; $6A35: A5 32
+    cmp  $02                    ; $6A37: C5 02
+    bcc  loc_6A1F               ; $6A39: 90 E4
     ; UB: i = ...
-    lda  #$00                   ; $683D: A9 00
-    sta  i                      ; $683F: 85 32
+    lda  #$00                   ; $6A3B: A9 00
+    sta  i                      ; $6A3D: 85 32
     ; UB: while loop
-    jmp  loc_68F1               ; $6841: 4C F1 68
-loc_6844:
+    jmp  loc_6AEF               ; $6A3F: 4C EF 6A
+loc_6A42:
     ; UB: reu
-    lda  #$40                   ; $6844: A9 40
-    sta  $52                    ; $6846: 85 52
-    lda  #$01                   ; $6848: A9 01
-    sta  $53                    ; $684A: 85 53
-    lda  mby                    ; $684C: A5 42
-    clc                         ; $684E: 18
-    adc  #$01                   ; $684F: 69 01
-    clc                         ; $6851: 18
-    adc  i                      ; $6852: 65 32
-    sta  $54                    ; $6854: 85 54
-    lda  #$00                   ; $6856: A9 00
-    sta  $50                    ; $6858: 85 50
-    sta  $51                    ; $685A: 85 51
-    ldx  #$08                   ; $685C: A2 08
-loc_685E:
-    lsr  $54                    ; $685E: 46 54
-    bcc  loc_686F               ; $6860: 90 0D
-    clc                         ; $6862: 18
-    lda  $50                    ; $6863: A5 50
-    adc  $52                    ; $6865: 65 52
-    sta  $50                    ; $6867: 85 50
-    lda  $51                    ; $6869: A5 51
-    adc  $53                    ; $686B: 65 53
-    sta  $51                    ; $686D: 85 51
-loc_686F:
-    asl  $52                    ; $686F: 06 52
-    rol  $53                    ; $6871: 26 53
-    dex                         ; $6873: CA
-loc_6874:
-    bne  loc_685E               ; $6874: D0 E8
-    clc                         ; $6876: 18
-loc_6877:
-    lda  $50                    ; $6877: A5 50
-    adc  #$00                   ; $6879: 69 00
-    sta  $50                    ; $687B: 85 50
-    lda  $51                    ; $687D: A5 51
-    adc  #$E0                   ; $687F: 69 E0
-    sta  $51                    ; $6881: 85 51
-    clc                         ; $6883: 18
-    lda  $50                    ; $6884: A5 50
-    adc  #$50                   ; $6886: 69 50
-    sta  $50                    ; $6888: 85 50
-    bcc  loc_688E               ; $688A: 90 02
-    inc  $51                    ; $688C: E6 51
-loc_688E:
-    lda  $50                    ; $688E: A5 50
-    sta  $DF02                  ; $6890: 8D 02 DF
-    lda  $51                    ; $6893: A5 51
-    sta  $DF03                  ; $6895: 8D 03 DF
-    lda  i                      ; $6898: A5 32
-    sta  $57                    ; $689A: 85 57
-    lda  #$00                   ; $689C: A9 00
-    sta  $58                    ; $689E: 85 58
-    lda  #$A0                   ; $68A0: A9 A0
-    sta  $59                    ; $68A2: 85 59
-    lda  #$00                   ; $68A4: A9 00
-    sta  $55                    ; $68A6: 85 55
-    sta  $56                    ; $68A8: 85 56
-    ldx  #$08                   ; $68AA: A2 08
-loc_68AC:
-    lsr  $59                    ; $68AC: 46 59
-    bcc  loc_68BD               ; $68AE: 90 0D
-    clc                         ; $68B0: 18
-    lda  $55                    ; $68B1: A5 55
-    adc  $57                    ; $68B3: 65 57
-    sta  $55                    ; $68B5: 85 55
-    lda  $56                    ; $68B7: A5 56
-    adc  $58                    ; $68B9: 65 58
-    sta  $56                    ; $68BB: 85 56
-loc_68BD:
-    asl  $57                    ; $68BD: 06 57
-    rol  $58                    ; $68BF: 26 58
-    dex                         ; $68C1: CA
-    bne  loc_68AC               ; $68C2: D0 E8
-    clc                         ; $68C4: 18
-    lda  $55                    ; $68C5: A5 55
-    adc  #$63                   ; $68C7: 69 63
-    sta  $55                    ; $68C9: 85 55
-    lda  $56                    ; $68CB: A5 56
-    adc  #$B1                   ; $68CD: 69 B1
-    sta  $56                    ; $68CF: 85 56
-    lda  $55                    ; $68D1: A5 55
-    sta  $DF04                  ; $68D3: 8D 04 DF
-    lda  $56                    ; $68D6: A5 56
-    sta  $DF05                  ; $68D8: 8D 05 DF
-    lda  #$05                   ; $68DB: A9 05
-    sta  $DF06                  ; $68DD: 8D 06 DF
-    lda  #$A0                   ; $68E0: A9 A0
-    sta  $DF07                  ; $68E2: 8D 07 DF
-    lda  #$00                   ; $68E5: A9 00
-    sta  $DF08                  ; $68E7: 8D 08 DF
-    lda  #$B1                   ; $68EA: A9 B1
-    sta  $DF01                  ; $68EC: 8D 01 DF
+    lda  #$40                   ; $6A42: A9 40
+    sta  $52                    ; $6A44: 85 52
+    lda  #$01                   ; $6A46: A9 01
+    sta  $53                    ; $6A48: 85 53
+    lda  mby                    ; $6A4A: A5 42
+    clc                         ; $6A4C: 18
+    adc  #$01                   ; $6A4D: 69 01
+    clc                         ; $6A4F: 18
+    adc  i                      ; $6A50: 65 32
+    sta  $54                    ; $6A52: 85 54
+    lda  #$00                   ; $6A54: A9 00
+    sta  $50                    ; $6A56: 85 50
+    sta  $51                    ; $6A58: 85 51
+    ldx  #$08                   ; $6A5A: A2 08
+loc_6A5C:
+    lsr  $54                    ; $6A5C: 46 54
+    bcc  loc_6A6D               ; $6A5E: 90 0D
+    clc                         ; $6A60: 18
+    lda  $50                    ; $6A61: A5 50
+    adc  $52                    ; $6A63: 65 52
+    sta  $50                    ; $6A65: 85 50
+    lda  $51                    ; $6A67: A5 51
+    adc  $53                    ; $6A69: 65 53
+    sta  $51                    ; $6A6B: 85 51
+loc_6A6D:
+    asl  $52                    ; $6A6D: 06 52
+    rol  $53                    ; $6A6F: 26 53
+    dex                         ; $6A71: CA
+    bne  loc_6A5C               ; $6A72: D0 E8
+    clc                         ; $6A74: 18
+    lda  $50                    ; $6A75: A5 50
+    adc  #$00                   ; $6A77: 69 00
+    sta  $50                    ; $6A79: 85 50
+    lda  $51                    ; $6A7B: A5 51
+    adc  #$E0                   ; $6A7D: 69 E0
+    sta  $51                    ; $6A7F: 85 51
+    clc                         ; $6A81: 18
+    lda  $50                    ; $6A82: A5 50
+    adc  #$50                   ; $6A84: 69 50
+    sta  $50                    ; $6A86: 85 50
+    bcc  loc_6A8C               ; $6A88: 90 02
+    inc  $51                    ; $6A8A: E6 51
+loc_6A8C:
+    lda  $50                    ; $6A8C: A5 50
+    sta  $DF02                  ; $6A8E: 8D 02 DF
+    lda  $51                    ; $6A91: A5 51
+    sta  $DF03                  ; $6A93: 8D 03 DF
+    lda  i                      ; $6A96: A5 32
+    sta  $57                    ; $6A98: 85 57
+    lda  #$00                   ; $6A9A: A9 00
+    sta  $58                    ; $6A9C: 85 58
+    lda  #$A0                   ; $6A9E: A9 A0
+    sta  $59                    ; $6AA0: 85 59
+    lda  #$00                   ; $6AA2: A9 00
+    sta  $55                    ; $6AA4: 85 55
+    sta  $56                    ; $6AA6: 85 56
+    ldx  #$08                   ; $6AA8: A2 08
+loc_6AAA:
+    lsr  $59                    ; $6AAA: 46 59
+    bcc  loc_6ABB               ; $6AAC: 90 0D
+    clc                         ; $6AAE: 18
+    lda  $55                    ; $6AAF: A5 55
+    adc  $57                    ; $6AB1: 65 57
+    sta  $55                    ; $6AB3: 85 55
+    lda  $56                    ; $6AB5: A5 56
+    adc  $58                    ; $6AB7: 65 58
+    sta  $56                    ; $6AB9: 85 56
+loc_6ABB:
+    asl  $57                    ; $6ABB: 06 57
+    rol  $58                    ; $6ABD: 26 58
+    dex                         ; $6ABF: CA
+    bne  loc_6AAA               ; $6AC0: D0 E8
+    clc                         ; $6AC2: 18
+    lda  $55                    ; $6AC3: A5 55
+    adc  #$36                   ; $6AC5: 69 36
+    sta  $55                    ; $6AC7: 85 55
+    lda  $56                    ; $6AC9: A5 56
+    adc  #$B3                   ; $6ACB: 69 B3
+    sta  $56                    ; $6ACD: 85 56
+    lda  $55                    ; $6ACF: A5 55
+    sta  $DF04                  ; $6AD1: 8D 04 DF
+    lda  $56                    ; $6AD4: A5 56
+    sta  $DF05                  ; $6AD6: 8D 05 DF
+    lda  #$05                   ; $6AD9: A9 05
+    sta  $DF06                  ; $6ADB: 8D 06 DF
+    lda  #$A0                   ; $6ADE: A9 A0
+    sta  $DF07                  ; $6AE0: 8D 07 DF
+    lda  #$00                   ; $6AE3: A9 00
+    sta  $DF08                  ; $6AE5: 8D 08 DF
+    lda  #$B1                   ; $6AE8: A9 B1
+    sta  $DF01                  ; $6AEA: 8D 01 DF
     ; UB: inc
-    inc  i                      ; $68EF: E6 32
-loc_68F1:
-    lda  i                      ; $68F1: A5 32
-    cmp  #$05                   ; $68F3: C9 05
-    bcs  loc_68FA               ; $68F5: B0 03
-    jmp  loc_6844               ; $68F7: 4C 44 68
-loc_68FA:
+    inc  i                      ; $6AED: E6 32
+loc_6AEF:
+    lda  i                      ; $6AEF: A5 32
+    cmp  #$05                   ; $6AF1: C9 05
+    bcs  loc_6AF8               ; $6AF3: B0 03
+    jmp  loc_6A42               ; $6AF5: 4C 42 6A
+loc_6AF8:
     ; UB: call logo_colours
-    jsr  logo_colours           ; $68FA: 20 4F 69
+    jsr  logo_colours           ; $6AF8: 20 4D 6B
     ; UB: call status
-    jsr  status                 ; $68FD: 20 F4 1F
+    jsr  status                 ; $6AFB: 20 F4 1F
     ; UB: call event
-    jsr  event                  ; $6900: 20 36 48
+    jsr  event                  ; $6AFE: 20 36 48
     ; UB: if
-    lda  kk                     ; $6903: A5 2E
-    cmp  #$FA                   ; $6905: C9 FA
-    bcs  loc_690C               ; $6907: B0 03
-    jmp  loc_6924               ; $6909: 4C 24 69
-loc_690C:
+    lda  kk                     ; $6B01: A5 2E
+    cmp  #$FA                   ; $6B03: C9 FA
+    bcs  loc_6B0A               ; $6B05: B0 03
+    jmp  loc_6B22               ; $6B07: 4C 22 6B
+loc_6B0A:
     ; UB: mdown = ...
-    lda  $C060                  ; $690C: AD 60 C0
-    sta  $02                    ; $690F: 85 02
-    lda  $C061                  ; $6911: AD 61 C0
-    sta  $03                    ; $6914: 85 03
-    lda  #$01                   ; $6916: A9 01
-    sta  $02                    ; $6918: 85 02
-    lda  $02                    ; $691A: A5 02
-    sta  $C060                  ; $691C: 8D 60 C0
-    lda  $03                    ; $691F: A5 03
-    sta  $C061                  ; $6921: 8D 61 C0
-loc_6924:
+    lda  $C05E                  ; $6B0A: AD 5E C0
+    sta  $02                    ; $6B0D: 85 02
+    lda  $C05F                  ; $6B0F: AD 5F C0
+    sta  $03                    ; $6B12: 85 03
+    lda  #$01                   ; $6B14: A9 01
+    sta  $02                    ; $6B16: 85 02
+    lda  $02                    ; $6B18: A5 02
+    sta  $C05E                  ; $6B1A: 8D 5E C0
+    lda  $03                    ; $6B1D: A5 03
+    sta  $C05F                  ; $6B1F: 8D 5F C0
+loc_6B22:
     ; UB: call menu_close_box
-    jsr  menu_close_box         ; $6924: 20 91 71
+    jsr  menu_close_box         ; $6B22: 20 8F 73
     ; UB: poke
-    lda  #$14                   ; $6927: A9 14
-    sta  $8CD0                  ; $6929: 8D D0 8C
+    lda  #$14                   ; $6B25: A9 14
+    sta  $8CD0                  ; $6B27: 8D D0 8C
     ; UB: if
-    lda  kk                     ; $692C: A5 2E
-    cmp  #$03                   ; $692E: C9 03
-    bne  loc_6935               ; $6930: D0 03
-    jmp  loc_694E               ; $6932: 4C 4E 69
-loc_6935:
-    lda  kk                     ; $6935: A5 2E
-    cmp  #$0D                   ; $6937: C9 0D
-    bne  loc_693E               ; $6939: D0 03
-    jmp  loc_694E               ; $693B: 4C 4E 69
-loc_693E:
-    lda  kk                     ; $693E: A5 2E
-    cmp  #$FA                   ; $6940: C9 FA
-    bcc  loc_6947               ; $6942: 90 03
-    jmp  loc_694E               ; $6944: 4C 4E 69
-loc_6947:
+    lda  kk                     ; $6B2A: A5 2E
+    cmp  #$03                   ; $6B2C: C9 03
+    bne  loc_6B33               ; $6B2E: D0 03
+    jmp  loc_6B4C               ; $6B30: 4C 4C 6B
+loc_6B33:
+    lda  kk                     ; $6B33: A5 2E
+    cmp  #$0D                   ; $6B35: C9 0D
+    bne  loc_6B3C               ; $6B37: D0 03
+    jmp  loc_6B4C               ; $6B39: 4C 4C 6B
+loc_6B3C:
+    lda  kk                     ; $6B3C: A5 2E
+    cmp  #$FA                   ; $6B3E: C9 FA
+    bcc  loc_6B45               ; $6B40: 90 03
+    jmp  loc_6B4C               ; $6B42: 4C 4C 6B
+loc_6B45:
     ; UB: call key
-    lda  kk                     ; $6947: A5 2E
-    sta  $12                    ; $6949: 85 12
-    jsr  key                    ; $694B: 20 04 B8
-loc_694E:
-    rts                         ; $694E: 60
+    lda  kk                     ; $6B45: A5 2E
+    sta  $12                    ; $6B47: 85 12
+    jsr  key                    ; $6B49: 20 04 B8
+loc_6B4C:
+    rts                         ; $6B4C: 60
 logo_colours:
     ; UB: sub logo_colours
     ; UB: asm { ... }
-    php                         ; $694F: 08
-    sei                         ; $6950: 78
-loc_6951:
-    lda  #$34                   ; $6951: A9 34
-    sta  $01                    ; $6953: 85 01
-    ldy  #$04                   ; $6955: A0 04
-loc_6957:
-    lda  $6979,y                ; $6957: B9 79 69
-    sta  $6969                  ; $695A: 8D 69 69
-    lda  $697E,y                ; $695D: B9 7E 69
-    sta  $696A                  ; $6960: 8D 6A 69
-    lda  $6983,y                ; $6963: B9 83 69
-loc_6966:
-    ldx  #$13                   ; $6966: A2 13
-loc_6968:
-    sta  $D000,x                ; $6968: 9D 00 D0
-    dex                         ; $696B: CA
-loc_696C:
-    bpl  loc_6968               ; $696C: 10 FA
-    dey                         ; $696E: 88
-    bpl  loc_6957               ; $696F: 10 E6
-    lda  #$36                   ; $6971: A9 36
-    sta  $01                    ; $6973: 85 01
-    plp                         ; $6975: 28
-    jmp  loc_6988               ; $6976: 4C 88 69
-    .byte $FA              ; $6979
-    .byte $22              ; $697A
-    lsr  a                      ; $697B: 4A
-    .byte $72              ; $697C
-    txs                         ; $697D: 9A
-    bne  loc_6951               ; $697E: D0 D1
-    cmp  ($D1),y                ; $6980: D1 D1
-    cmp  ($A6),y                ; $6982: D1 A6
-    ror  $D6,x                  ; $6984: 76 D6
-    rol  $E6,x                  ; $6986: 36 E6
-loc_6988:
-    rts                         ; $6988: 60
+    php                         ; $6B4D: 08
+    sei                         ; $6B4E: 78
+loc_6B4F:
+    lda  #$34                   ; $6B4F: A9 34
+    sta  $01                    ; $6B51: 85 01
+    ldy  #$04                   ; $6B53: A0 04
+loc_6B55:
+    lda  $6B77,y                ; $6B55: B9 77 6B
+    sta  $6B67                  ; $6B58: 8D 67 6B
+    lda  $6B7C,y                ; $6B5B: B9 7C 6B
+    sta  $6B68                  ; $6B5E: 8D 68 6B
+    lda  $6B81,y                ; $6B61: B9 81 6B
+    ldx  #$13                   ; $6B64: A2 13
+loc_6B66:
+    sta  $D000,x                ; $6B66: 9D 00 D0
+    dex                         ; $6B69: CA
+    bpl  loc_6B66               ; $6B6A: 10 FA
+    dey                         ; $6B6C: 88
+    bpl  loc_6B55               ; $6B6D: 10 E6
+    lda  #$36                   ; $6B6F: A9 36
+    sta  $01                    ; $6B71: 85 01
+    plp                         ; $6B73: 28
+    jmp  loc_6B86               ; $6B74: 4C 86 6B
+    .byte $FA              ; $6B77
+    .byte $22              ; $6B78
+    lsr  a                      ; $6B79: 4A
+    .byte $72              ; $6B7A
+    txs                         ; $6B7B: 9A
+    bne  loc_6B4F               ; $6B7C: D0 D1
+    cmp  ($D1),y                ; $6B7E: D1 D1
+    cmp  ($A6),y                ; $6B80: D1 A6
+    ror  $D6,x                  ; $6B82: 76 D6
+    rol  $E6,x                  ; $6B84: 36 E6
+loc_6B86:
+    rts                         ; $6B86: 60
 menu_count:
     ; UB: fn menu_count
     ; UB: if
-    lda  $1A                    ; $6989: A5 1A
-    beq  loc_6990               ; $698B: F0 03
-    jmp  loc_6993               ; $698D: 4C 93 69
-loc_6990:
+    lda  $1A                    ; $6B87: A5 1A
+    beq  loc_6B8E               ; $6B89: F0 03
+    jmp  loc_6B91               ; $6B8B: 4C 91 6B
+loc_6B8E:
     ; UB: return
-    lda  #$06                   ; $6990: A9 06
-    rts                         ; $6992: 60
-loc_6993:
+    lda  #$06                   ; $6B8E: A9 06
+    rts                         ; $6B90: 60
+loc_6B91:
     ; UB: if
-    lda  $1A                    ; $6993: A5 1A
-    cmp  #$01                   ; $6995: C9 01
-    beq  loc_699C               ; $6997: F0 03
-    jmp  loc_699F               ; $6999: 4C 9F 69
-loc_699C:
+    lda  $1A                    ; $6B91: A5 1A
+    cmp  #$01                   ; $6B93: C9 01
+    beq  loc_6B9A               ; $6B95: F0 03
+    jmp  loc_6B9D               ; $6B97: 4C 9D 6B
+loc_6B9A:
     ; UB: return
-    lda  #$09                   ; $699C: A9 09
-    rts                         ; $699E: 60
-loc_699F:
+    lda  #$09                   ; $6B9A: A9 09
+    rts                         ; $6B9C: 60
+loc_6B9D:
     ; UB: if
-    lda  $1A                    ; $699F: A5 1A
-    cmp  #$02                   ; $69A1: C9 02
-    beq  loc_69A8               ; $69A3: F0 03
-    jmp  loc_69AB               ; $69A5: 4C AB 69
-loc_69A8:
+    lda  $1A                    ; $6B9D: A5 1A
+    cmp  #$02                   ; $6B9F: C9 02
+    beq  loc_6BA6               ; $6BA1: F0 03
+    jmp  loc_6BA9               ; $6BA3: 4C A9 6B
+loc_6BA6:
     ; UB: return
-    lda  #$06                   ; $69A8: A9 06
-    rts                         ; $69AA: 60
-loc_69AB:
+    lda  #$06                   ; $6BA6: A9 06
+    rts                         ; $6BA8: 60
+loc_6BA9:
     ; UB: if
-    lda  $1A                    ; $69AB: A5 1A
-    cmp  #$03                   ; $69AD: C9 03
-    beq  loc_69B4               ; $69AF: F0 03
-    jmp  loc_69B7               ; $69B1: 4C B7 69
-loc_69B4:
+    lda  $1A                    ; $6BA9: A5 1A
+    cmp  #$03                   ; $6BAB: C9 03
+    beq  loc_6BB2               ; $6BAD: F0 03
+    jmp  loc_6BB5               ; $6BAF: 4C B5 6B
+loc_6BB2:
     ; UB: return
-    lda  #$04                   ; $69B4: A9 04
-    rts                         ; $69B6: 60
-loc_69B7:
+    lda  #$04                   ; $6BB2: A9 04
+    rts                         ; $6BB4: 60
+loc_6BB5:
     ; UB: if
-    lda  $1A                    ; $69B7: A5 1A
-    cmp  #$04                   ; $69B9: C9 04
-    beq  loc_69C0               ; $69BB: F0 03
-    jmp  loc_69C3               ; $69BD: 4C C3 69
-loc_69C0:
+    lda  $1A                    ; $6BB5: A5 1A
+    cmp  #$04                   ; $6BB7: C9 04
+    beq  loc_6BBE               ; $6BB9: F0 03
+    jmp  loc_6BC1               ; $6BBB: 4C C1 6B
+loc_6BBE:
     ; UB: return
-    lda  #$03                   ; $69C0: A9 03
-    rts                         ; $69C2: 60
-loc_69C3:
+    lda  #$03                   ; $6BBE: A9 03
+    rts                         ; $6BC0: 60
+loc_6BC1:
     ; UB: return
-    lda  #$08                   ; $69C3: A9 08
-    rts                         ; $69C5: 60
-    rts                         ; $69C6: 60
+    lda  #$08                   ; $6BC1: A9 08
+    rts                         ; $6BC3: 60
+    rts                         ; $6BC4: 60
 menu_cmd:
     ; UB: fn menu_cmd
     ; UB: if
-    lda  $18                    ; $69C7: A5 18
-    cmp  #$05                   ; $69C9: C9 05
-    beq  loc_69D0               ; $69CB: F0 03
-    jmp  loc_6A25               ; $69CD: 4C 25 6A
-loc_69D0:
+    lda  $18                    ; $6BC5: A5 18
+    cmp  #$05                   ; $6BC7: C9 05
+    beq  loc_6BCE               ; $6BC9: F0 03
+    jmp  loc_6C23               ; $6BCB: 4C 23 6C
+loc_6BCE:
     ; UB: if
-    lda  $1A                    ; $69D0: A5 1A
-    beq  loc_69D7               ; $69D2: F0 03
-    jmp  loc_69DA               ; $69D4: 4C DA 69
-loc_69D7:
+    lda  $1A                    ; $6BCE: A5 1A
+    beq  loc_6BD5               ; $6BD0: F0 03
+    jmp  loc_6BD8               ; $6BD2: 4C D8 6B
+loc_6BD5:
     ; UB: return
-    lda  #$0B                   ; $69D7: A9 0B
-    rts                         ; $69D9: 60
-loc_69DA:
+    lda  #$0B                   ; $6BD5: A9 0B
+    rts                         ; $6BD7: 60
+loc_6BD8:
     ; UB: if
-    lda  $1A                    ; $69DA: A5 1A
-    cmp  #$01                   ; $69DC: C9 01
-    beq  loc_69E3               ; $69DE: F0 03
-    jmp  loc_69E6               ; $69E0: 4C E6 69
-loc_69E3:
+    lda  $1A                    ; $6BD8: A5 1A
+    cmp  #$01                   ; $6BDA: C9 01
+    beq  loc_6BE1               ; $6BDC: F0 03
+    jmp  loc_6BE4               ; $6BDE: 4C E4 6B
+loc_6BE1:
     ; UB: return
-    lda  #$0C                   ; $69E3: A9 0C
-    rts                         ; $69E5: 60
-loc_69E6:
+    lda  #$0C                   ; $6BE1: A9 0C
+    rts                         ; $6BE3: 60
+loc_6BE4:
     ; UB: if
-    lda  $1A                    ; $69E6: A5 1A
-    cmp  #$02                   ; $69E8: C9 02
-    beq  loc_69EF               ; $69EA: F0 03
-    jmp  loc_69F2               ; $69EC: 4C F2 69
-loc_69EF:
+    lda  $1A                    ; $6BE4: A5 1A
+    cmp  #$02                   ; $6BE6: C9 02
+    beq  loc_6BED               ; $6BE8: F0 03
+    jmp  loc_6BF0               ; $6BEA: 4C F0 6B
+loc_6BED:
     ; UB: return
-    lda  #$0D                   ; $69EF: A9 0D
-    rts                         ; $69F1: 60
-loc_69F2:
+    lda  #$0D                   ; $6BED: A9 0D
+    rts                         ; $6BEF: 60
+loc_6BF0:
     ; UB: if
-    lda  $1A                    ; $69F2: A5 1A
-    cmp  #$03                   ; $69F4: C9 03
-    beq  loc_69FB               ; $69F6: F0 03
-    jmp  loc_69FE               ; $69F8: 4C FE 69
-loc_69FB:
+    lda  $1A                    ; $6BF0: A5 1A
+    cmp  #$03                   ; $6BF2: C9 03
+    beq  loc_6BF9               ; $6BF4: F0 03
+    jmp  loc_6BFC               ; $6BF6: 4C FC 6B
+loc_6BF9:
     ; UB: return
-    lda  #$0E                   ; $69FB: A9 0E
-    rts                         ; $69FD: 60
-loc_69FE:
+    lda  #$0E                   ; $6BF9: A9 0E
+    rts                         ; $6BFB: 60
+loc_6BFC:
     ; UB: if
-    lda  $1A                    ; $69FE: A5 1A
-    cmp  #$04                   ; $6A00: C9 04
-    beq  loc_6A07               ; $6A02: F0 03
-    jmp  loc_6A0A               ; $6A04: 4C 0A 6A
-loc_6A07:
+    lda  $1A                    ; $6BFC: A5 1A
+    cmp  #$04                   ; $6BFE: C9 04
+loc_6C00:
+    beq  loc_6C05               ; $6C00: F0 03
+    jmp  loc_6C08               ; $6C02: 4C 08 6C
+loc_6C05:
     ; UB: return
-    lda  #$0F                   ; $6A07: A9 0F
-    rts                         ; $6A09: 60
-loc_6A0A:
+    lda  #$0F                   ; $6C05: A9 0F
+    rts                         ; $6C07: 60
+loc_6C08:
     ; UB: if
-    lda  $1A                    ; $6A0A: A5 1A
-    cmp  #$05                   ; $6A0C: C9 05
-    beq  loc_6A13               ; $6A0E: F0 03
-    jmp  loc_6A16               ; $6A10: 4C 16 6A
-loc_6A13:
+    lda  $1A                    ; $6C08: A5 1A
+    cmp  #$05                   ; $6C0A: C9 05
+    beq  loc_6C11               ; $6C0C: F0 03
+    jmp  loc_6C14               ; $6C0E: 4C 14 6C
+loc_6C11:
     ; UB: return
-    lda  #$15                   ; $6A13: A9 15
-    rts                         ; $6A15: 60
-loc_6A16:
+    lda  #$15                   ; $6C11: A9 15
+    rts                         ; $6C13: 60
+loc_6C14:
     ; UB: if
-    lda  $1A                    ; $6A16: A5 1A
-    cmp  #$06                   ; $6A18: C9 06
-    beq  loc_6A1F               ; $6A1A: F0 03
-    jmp  loc_6A22               ; $6A1C: 4C 22 6A
-loc_6A1F:
+    lda  $1A                    ; $6C14: A5 1A
+    cmp  #$06                   ; $6C16: C9 06
+    beq  loc_6C1D               ; $6C18: F0 03
+    jmp  loc_6C20               ; $6C1A: 4C 20 6C
+loc_6C1D:
     ; UB: return
-    lda  #$1A                   ; $6A1F: A9 1A
-    rts                         ; $6A21: 60
-loc_6A22:
+    lda  #$1A                   ; $6C1D: A9 1A
+    rts                         ; $6C1F: 60
+loc_6C20:
     ; UB: return
-    lda  #$1F                   ; $6A22: A9 1F
-    rts                         ; $6A24: 60
-loc_6A25:
+    lda  #$1F                   ; $6C20: A9 1F
+    rts                         ; $6C22: 60
+loc_6C23:
     ; UB: return
-    lda  $18                    ; $6A25: A5 18
-    sta  $50                    ; $6A27: 85 50
-    asl  a                      ; $6A29: 0A
-    asl  a                      ; $6A2A: 0A
-    clc                         ; $6A2B: 18
-    adc  $50                    ; $6A2C: 65 50
-    asl  a                      ; $6A2E: 0A
-    clc                         ; $6A2F: 18
-    adc  $1A                    ; $6A30: 65 1A
-    clc                         ; $6A32: 18
-    adc  #$01                   ; $6A33: 69 01
-    rts                         ; $6A35: 60
-    rts                         ; $6A36: 60
+    lda  $18                    ; $6C23: A5 18
+    sta  $50                    ; $6C25: 85 50
+    asl  a                      ; $6C27: 0A
+    asl  a                      ; $6C28: 0A
+    clc                         ; $6C29: 18
+    adc  $50                    ; $6C2A: 65 50
+    asl  a                      ; $6C2C: 0A
+    clc                         ; $6C2D: 18
+    adc  $1A                    ; $6C2E: 65 1A
+    clc                         ; $6C30: 18
+    adc  #$01                   ; $6C31: 69 01
+    rts                         ; $6C33: 60
+    rts                         ; $6C34: 60
 cmd_text:
     ; UB: sub cmd_text
     ; UB: if
-    lda  $C018                  ; $6A37: AD 18 C0
-    sta  $02                    ; $6A3A: 85 02
-    lda  $C019                  ; $6A3C: AD 19 C0
-    sta  $03                    ; $6A3F: 85 03
-    lda  $02                    ; $6A41: A5 02
-    beq  loc_6A48               ; $6A43: F0 03
-    jmp  loc_6A49               ; $6A45: 4C 49 6A
-loc_6A48:
+    lda  $C016                  ; $6C35: AD 16 C0
+    sta  $02                    ; $6C38: 85 02
+    lda  $C017                  ; $6C3A: AD 17 C0
+    sta  $03                    ; $6C3D: 85 03
+    lda  $02                    ; $6C3F: A5 02
+    beq  loc_6C46               ; $6C41: F0 03
+    jmp  loc_6C47               ; $6C43: 4C 47 6C
+loc_6C46:
     ; UB: return
-    rts                         ; $6A48: 60
-loc_6A49:
+    rts                         ; $6C46: 60
+loc_6C47:
     ; UB: reu
-    lda  $1A                    ; $6A49: A5 1A
-    sta  $52                    ; $6A4B: 85 52
-    lda  #$00                   ; $6A4D: A9 00
-    sta  $53                    ; $6A4F: 85 53
-    lda  #$14                   ; $6A51: A9 14
-    sta  $54                    ; $6A53: 85 54
-    lda  #$00                   ; $6A55: A9 00
-    sta  $50                    ; $6A57: 85 50
-    sta  $51                    ; $6A59: 85 51
-    ldx  #$08                   ; $6A5B: A2 08
-loc_6A5D:
-    lsr  $54                    ; $6A5D: 46 54
-    bcc  loc_6A6E               ; $6A5F: 90 0D
-    clc                         ; $6A61: 18
-    lda  $50                    ; $6A62: A5 50
-    adc  $52                    ; $6A64: 65 52
-    sta  $50                    ; $6A66: 85 50
-    lda  $51                    ; $6A68: A5 51
-    adc  $53                    ; $6A6A: 65 53
-    sta  $51                    ; $6A6C: 85 51
-loc_6A6E:
-    asl  $52                    ; $6A6E: 06 52
-    rol  $53                    ; $6A70: 26 53
-    dex                         ; $6A72: CA
-    bne  loc_6A5D               ; $6A73: D0 E8
-    clc                         ; $6A75: 18
-    lda  $50                    ; $6A76: A5 50
-    adc  #$40                   ; $6A78: 69 40
-    sta  $50                    ; $6A7A: 85 50
-    lda  $51                    ; $6A7C: A5 51
-    adc  #$C2                   ; $6A7E: 69 C2
-    sta  $51                    ; $6A80: 85 51
-    lda  $50                    ; $6A82: A5 50
-    sta  $DF02                  ; $6A84: 8D 02 DF
-    lda  $51                    ; $6A87: A5 51
-    sta  $DF03                  ; $6A89: 8D 03 DF
-    lda  $18                    ; $6A8C: A5 18
-    sta  $57                    ; $6A8E: 85 57
-    lda  #$00                   ; $6A90: A9 00
-    sta  $58                    ; $6A92: 85 58
-    lda  #$14                   ; $6A94: A9 14
-    sta  $59                    ; $6A96: 85 59
-    lda  #$00                   ; $6A98: A9 00
-    sta  $55                    ; $6A9A: 85 55
-    sta  $56                    ; $6A9C: 85 56
-    ldx  #$08                   ; $6A9E: A2 08
-loc_6AA0:
-    lsr  $59                    ; $6AA0: 46 59
-    bcc  loc_6AB1               ; $6AA2: 90 0D
-    clc                         ; $6AA4: 18
-    lda  $55                    ; $6AA5: A5 55
-    adc  $57                    ; $6AA7: 65 57
-    sta  $55                    ; $6AA9: 85 55
-    lda  $56                    ; $6AAB: A5 56
-    adc  $58                    ; $6AAD: 65 58
-    sta  $56                    ; $6AAF: 85 56
-loc_6AB1:
-    asl  $57                    ; $6AB1: 06 57
-    rol  $58                    ; $6AB3: 26 58
-    dex                         ; $6AB5: CA
-    bne  loc_6AA0               ; $6AB6: D0 E8
-    clc                         ; $6AB8: 18
-    lda  $55                    ; $6AB9: A5 55
-    adc  #$01                   ; $6ABB: 69 01
-    sta  $55                    ; $6ABD: 85 55
-    lda  $56                    ; $6ABF: A5 56
-    adc  #$85                   ; $6AC1: 69 85
-    sta  $56                    ; $6AC3: 85 56
-    lda  $55                    ; $6AC5: A5 55
-    sta  $DF04                  ; $6AC7: 8D 04 DF
-    lda  $56                    ; $6ACA: A5 56
-    sta  $DF05                  ; $6ACC: 8D 05 DF
-    lda  #$05                   ; $6ACF: A9 05
-    sta  $DF06                  ; $6AD1: 8D 06 DF
-    lda  #$14                   ; $6AD4: A9 14
-    sta  $DF07                  ; $6AD6: 8D 07 DF
-    lda  #$00                   ; $6AD9: A9 00
-    sta  $DF08                  ; $6ADB: 8D 08 DF
-    lda  #$B1                   ; $6ADE: A9 B1
-    sta  $DF01                  ; $6AE0: 8D 01 DF
-    rts                         ; $6AE3: 60
+    lda  $1A                    ; $6C47: A5 1A
+    sta  $52                    ; $6C49: 85 52
+    lda  #$00                   ; $6C4B: A9 00
+    sta  $53                    ; $6C4D: 85 53
+    lda  #$14                   ; $6C4F: A9 14
+    sta  $54                    ; $6C51: 85 54
+    lda  #$00                   ; $6C53: A9 00
+    sta  $50                    ; $6C55: 85 50
+    sta  $51                    ; $6C57: 85 51
+    ldx  #$08                   ; $6C59: A2 08
+loc_6C5B:
+    lsr  $54                    ; $6C5B: 46 54
+    bcc  loc_6C6C               ; $6C5D: 90 0D
+    clc                         ; $6C5F: 18
+    lda  $50                    ; $6C60: A5 50
+    adc  $52                    ; $6C62: 65 52
+    sta  $50                    ; $6C64: 85 50
+    lda  $51                    ; $6C66: A5 51
+    adc  $53                    ; $6C68: 65 53
+    sta  $51                    ; $6C6A: 85 51
+loc_6C6C:
+    asl  $52                    ; $6C6C: 06 52
+    rol  $53                    ; $6C6E: 26 53
+    dex                         ; $6C70: CA
+    bne  loc_6C5B               ; $6C71: D0 E8
+    clc                         ; $6C73: 18
+    lda  $50                    ; $6C74: A5 50
+    adc  #$40                   ; $6C76: 69 40
+    sta  $50                    ; $6C78: 85 50
+    lda  $51                    ; $6C7A: A5 51
+    adc  #$C2                   ; $6C7C: 69 C2
+    sta  $51                    ; $6C7E: 85 51
+    lda  $50                    ; $6C80: A5 50
+    sta  $DF02                  ; $6C82: 8D 02 DF
+    lda  $51                    ; $6C85: A5 51
+    sta  $DF03                  ; $6C87: 8D 03 DF
+    lda  $18                    ; $6C8A: A5 18
+    sta  $57                    ; $6C8C: 85 57
+    lda  #$00                   ; $6C8E: A9 00
+    sta  $58                    ; $6C90: 85 58
+    lda  #$14                   ; $6C92: A9 14
+    sta  $59                    ; $6C94: 85 59
+    lda  #$00                   ; $6C96: A9 00
+    sta  $55                    ; $6C98: 85 55
+    sta  $56                    ; $6C9A: 85 56
+    ldx  #$08                   ; $6C9C: A2 08
+loc_6C9E:
+    lsr  $59                    ; $6C9E: 46 59
+    bcc  loc_6CAF               ; $6CA0: 90 0D
+    clc                         ; $6CA2: 18
+    lda  $55                    ; $6CA3: A5 55
+    adc  $57                    ; $6CA5: 65 57
+    sta  $55                    ; $6CA7: 85 55
+    lda  $56                    ; $6CA9: A5 56
+    adc  $58                    ; $6CAB: 65 58
+    sta  $56                    ; $6CAD: 85 56
+loc_6CAF:
+    asl  $57                    ; $6CAF: 06 57
+    rol  $58                    ; $6CB1: 26 58
+    dex                         ; $6CB3: CA
+    bne  loc_6C9E               ; $6CB4: D0 E8
+    clc                         ; $6CB6: 18
+    lda  $55                    ; $6CB7: A5 55
+    adc  #$01                   ; $6CB9: 69 01
+    sta  $55                    ; $6CBB: 85 55
+    lda  $56                    ; $6CBD: A5 56
+    adc  #$85                   ; $6CBF: 69 85
+    sta  $56                    ; $6CC1: 85 56
+    lda  $55                    ; $6CC3: A5 55
+    sta  $DF04                  ; $6CC5: 8D 04 DF
+    lda  $56                    ; $6CC8: A5 56
+    sta  $DF05                  ; $6CCA: 8D 05 DF
+    lda  #$05                   ; $6CCD: A9 05
+    sta  $DF06                  ; $6CCF: 8D 06 DF
+    lda  #$14                   ; $6CD2: A9 14
+    sta  $DF07                  ; $6CD4: 8D 07 DF
+    lda  #$00                   ; $6CD7: A9 00
+    sta  $DF08                  ; $6CD9: 8D 08 DF
+    lda  #$B1                   ; $6CDC: A9 B1
+    sta  $DF01                  ; $6CDE: 8D 01 DF
+    rts                         ; $6CE1: 60
 menu_draw:
     ; UB: sub menu_draw
     ; UB: call draw_bar
-    jsr  draw_bar               ; $6AE4: 20 E7 1B
+    jsr  draw_bar               ; $6CE2: 20 E7 1B
     ; UB: i = ...
-    lda  #$00                   ; $6AE7: A9 00
-    sta  i                      ; $6AE9: 85 32
+    lda  #$00                   ; $6CE5: A9 00
+    sta  i                      ; $6CE7: 85 32
     ; UB: while loop
-    jmp  loc_6B71               ; $6AEB: 4C 71 6B
-loc_6AEE:
+    jmp  loc_6D6F               ; $6CE9: 4C 6F 6D
+loc_6CEC:
     ; UB: fill
-    lda  i                      ; $6AEE: A5 32
-    sta  $55                    ; $6AF0: 85 55
-    lda  #$00                   ; $6AF2: A9 00
-    sta  $56                    ; $6AF4: 85 56
-    lda  #$14                   ; $6AF6: A9 14
-    sta  $57                    ; $6AF8: 85 57
-    lda  #$00                   ; $6AFA: A9 00
-    sta  $50                    ; $6AFC: 85 50
-    sta  $51                    ; $6AFE: 85 51
-    ldx  #$08                   ; $6B00: A2 08
-loc_6B02:
-    lsr  $57                    ; $6B02: 46 57
-    bcc  loc_6B13               ; $6B04: 90 0D
-    clc                         ; $6B06: 18
-    lda  $50                    ; $6B07: A5 50
-    adc  $55                    ; $6B09: 65 55
-    sta  $50                    ; $6B0B: 85 50
-    lda  $51                    ; $6B0D: A5 51
-    adc  $56                    ; $6B0F: 65 56
-    sta  $51                    ; $6B11: 85 51
-loc_6B13:
-    asl  $55                    ; $6B13: 06 55
-    rol  $56                    ; $6B15: 26 56
-    dex                         ; $6B17: CA
-    bne  loc_6B02               ; $6B18: D0 E8
-    clc                         ; $6B1A: 18
-    lda  $50                    ; $6B1B: A5 50
-    adc  #$40                   ; $6B1D: 69 40
-    sta  $50                    ; $6B1F: 85 50
-    lda  $51                    ; $6B21: A5 51
-    adc  #$C2                   ; $6B23: 69 C2
-    sta  $51                    ; $6B25: 85 51
-    lda  #$00                   ; $6B27: A9 00
-    sta  $52                    ; $6B29: 85 52
-    lda  #$14                   ; $6B2B: A9 14
-    sta  $53                    ; $6B2D: 85 53
-    lda  #$20                   ; $6B2F: A9 20
-    sta  $54                    ; $6B31: 85 54
-    lda  $54                    ; $6B33: A5 54
-    ldx  $52                    ; $6B35: A6 52
-    beq  loc_6B45               ; $6B37: F0 0C
-loc_6B39:
-    ldy  #$00                   ; $6B39: A0 00
-loc_6B3B:
-    sta  ($50),y                ; $6B3B: 91 50
-    iny                         ; $6B3D: C8
-    bne  loc_6B3B               ; $6B3E: D0 FB
-    inc  $51                    ; $6B40: E6 51
-    dex                         ; $6B42: CA
-    bne  loc_6B39               ; $6B43: D0 F4
-loc_6B45:
-    ldx  $53                    ; $6B45: A6 53
-    beq  loc_6B51               ; $6B47: F0 08
-    ldy  #$00                   ; $6B49: A0 00
-loc_6B4B:
-    sta  ($50),y                ; $6B4B: 91 50
-    iny                         ; $6B4D: C8
-    dex                         ; $6B4E: CA
-    bne  loc_6B4B               ; $6B4F: D0 FA
-loc_6B51:
+    lda  i                      ; $6CEC: A5 32
+    sta  $55                    ; $6CEE: 85 55
+    lda  #$00                   ; $6CF0: A9 00
+    sta  $56                    ; $6CF2: 85 56
+    lda  #$14                   ; $6CF4: A9 14
+    sta  $57                    ; $6CF6: 85 57
+    lda  #$00                   ; $6CF8: A9 00
+    sta  $50                    ; $6CFA: 85 50
+    sta  $51                    ; $6CFC: 85 51
+    ldx  #$08                   ; $6CFE: A2 08
+loc_6D00:
+    lsr  $57                    ; $6D00: 46 57
+    bcc  loc_6D11               ; $6D02: 90 0D
+    clc                         ; $6D04: 18
+    lda  $50                    ; $6D05: A5 50
+    adc  $55                    ; $6D07: 65 55
+    sta  $50                    ; $6D09: 85 50
+    lda  $51                    ; $6D0B: A5 51
+    adc  $56                    ; $6D0D: 65 56
+    sta  $51                    ; $6D0F: 85 51
+loc_6D11:
+    asl  $55                    ; $6D11: 06 55
+    rol  $56                    ; $6D13: 26 56
+    dex                         ; $6D15: CA
+    bne  loc_6D00               ; $6D16: D0 E8
+    clc                         ; $6D18: 18
+    lda  $50                    ; $6D19: A5 50
+    adc  #$40                   ; $6D1B: 69 40
+    sta  $50                    ; $6D1D: 85 50
+    lda  $51                    ; $6D1F: A5 51
+    adc  #$C2                   ; $6D21: 69 C2
+    sta  $51                    ; $6D23: 85 51
+    lda  #$00                   ; $6D25: A9 00
+    sta  $52                    ; $6D27: 85 52
+    lda  #$14                   ; $6D29: A9 14
+    sta  $53                    ; $6D2B: 85 53
+    lda  #$20                   ; $6D2D: A9 20
+    sta  $54                    ; $6D2F: 85 54
+    lda  $54                    ; $6D31: A5 54
+    ldx  $52                    ; $6D33: A6 52
+    beq  loc_6D43               ; $6D35: F0 0C
+loc_6D37:
+    ldy  #$00                   ; $6D37: A0 00
+loc_6D39:
+    sta  ($50),y                ; $6D39: 91 50
+    iny                         ; $6D3B: C8
+    bne  loc_6D39               ; $6D3C: D0 FB
+    inc  $51                    ; $6D3E: E6 51
+    dex                         ; $6D40: CA
+    bne  loc_6D37               ; $6D41: D0 F4
+loc_6D43:
+    ldx  $53                    ; $6D43: A6 53
+    beq  loc_6D4F               ; $6D45: F0 08
+    ldy  #$00                   ; $6D47: A0 00
+loc_6D49:
+    sta  ($50),y                ; $6D49: 91 50
+    iny                         ; $6D4B: C8
+    dex                         ; $6D4C: CA
+    bne  loc_6D49               ; $6D4D: D0 FA
+loc_6D4F:
     ; UB: call cmd_text
-    lda  $C070                  ; $6B51: AD 70 C0
-    sta  $02                    ; $6B54: 85 02
-    lda  $C071                  ; $6B56: AD 71 C0
-    sta  $03                    ; $6B59: 85 03
-    lda  $02                    ; $6B5B: A5 02
-    sta  $18                    ; $6B5D: 85 18
-    lda  i                      ; $6B5F: A5 32
-    sta  $1A                    ; $6B61: 85 1A
-    jsr  menu_cmd               ; $6B63: 20 C7 69
-    sta  $18                    ; $6B66: 85 18
-    lda  i                      ; $6B68: A5 32
-    sta  $1A                    ; $6B6A: 85 1A
-    jsr  cmd_text               ; $6B6C: 20 37 6A
+    lda  $C070                  ; $6D4F: AD 70 C0
+    sta  $02                    ; $6D52: 85 02
+    lda  $C071                  ; $6D54: AD 71 C0
+    sta  $03                    ; $6D57: 85 03
+    lda  $02                    ; $6D59: A5 02
+    sta  $18                    ; $6D5B: 85 18
+    lda  i                      ; $6D5D: A5 32
+    sta  $1A                    ; $6D5F: 85 1A
+    jsr  menu_cmd               ; $6D61: 20 C5 6B
+    sta  $18                    ; $6D64: 85 18
+    lda  i                      ; $6D66: A5 32
+    sta  $1A                    ; $6D68: 85 1A
+    jsr  cmd_text               ; $6D6A: 20 35 6C
     ; UB: inc
-    inc  i                      ; $6B6F: E6 32
-loc_6B71:
-    lda  $C06E                  ; $6B71: AD 6E C0
-    sta  $02                    ; $6B74: 85 02
-    lda  $C06F                  ; $6B76: AD 6F C0
-    sta  $03                    ; $6B79: 85 03
-    lda  i                      ; $6B7B: A5 32
-    cmp  $02                    ; $6B7D: C5 02
-    bcs  loc_6B84               ; $6B7F: B0 03
-    jmp  loc_6AEE               ; $6B81: 4C EE 6A
-loc_6B84:
+    inc  i                      ; $6D6D: E6 32
+loc_6D6F:
+    lda  $C06E                  ; $6D6F: AD 6E C0
+    sta  $02                    ; $6D72: 85 02
+    lda  $C06F                  ; $6D74: AD 6F C0
+    sta  $03                    ; $6D77: 85 03
+    lda  i                      ; $6D79: A5 32
+    cmp  $02                    ; $6D7B: C5 02
+    bcs  loc_6D82               ; $6D7D: B0 03
+    jmp  loc_6CEC               ; $6D7F: 4C EC 6C
+loc_6D82:
     ; UB: poke
-    lda  $C06A                  ; $6B84: AD 6A C0
-    sta  $02                    ; $6B87: 85 02
-    lda  $C06B                  ; $6B89: AD 6B C0
-    sta  $03                    ; $6B8C: 85 03
-    lda  $02                    ; $6B8E: A5 02
-    lsr  a                      ; $6B90: 4A
-    sta  $8CCA                  ; $6B91: 8D CA 8C
-    lda  $02                    ; $6B94: A5 02
-    sta  $C06A                  ; $6B96: 8D 6A C0
-    lda  $03                    ; $6B99: A5 03
-    sta  $C06B                  ; $6B9B: 8D 6B C0
+    lda  $C06A                  ; $6D82: AD 6A C0
+    sta  $02                    ; $6D85: 85 02
+    lda  $C06B                  ; $6D87: AD 6B C0
+    sta  $03                    ; $6D8A: 85 03
+    lda  $02                    ; $6D8C: A5 02
+    lsr  a                      ; $6D8E: 4A
+    sta  $8CCA                  ; $6D8F: 8D CA 8C
+    lda  $02                    ; $6D92: A5 02
+    sta  $C06A                  ; $6D94: 8D 6A C0
+    lda  $03                    ; $6D97: A5 03
+    sta  $C06B                  ; $6D99: 8D 6B C0
     ; UB: poke
-    lda  $C06A                  ; $6B9E: AD 6A C0
-    sta  $02                    ; $6BA1: 85 02
-    lda  $C06B                  ; $6BA3: AD 6B C0
-    sta  $03                    ; $6BA6: 85 03
-    lda  $02                    ; $6BA8: A5 02
-    lsr  a                      ; $6BAA: 4A
-    clc                         ; $6BAB: 18
-    adc  #$09                   ; $6BAC: 69 09
-    sta  $8CCB                  ; $6BAE: 8D CB 8C
-    lda  $02                    ; $6BB1: A5 02
-    sta  $C06A                  ; $6BB3: 8D 6A C0
-    lda  $03                    ; $6BB6: A5 03
-    sta  $C06B                  ; $6BB8: 8D 6B C0
+    lda  $C06A                  ; $6D9C: AD 6A C0
+    sta  $02                    ; $6D9F: 85 02
+    lda  $C06B                  ; $6DA1: AD 6B C0
+    sta  $03                    ; $6DA4: 85 03
+    lda  $02                    ; $6DA6: A5 02
+    lsr  a                      ; $6DA8: 4A
+    clc                         ; $6DA9: 18
+    adc  #$09                   ; $6DAA: 69 09
+    sta  $8CCB                  ; $6DAC: 8D CB 8C
+    lda  $02                    ; $6DAF: A5 02
+    sta  $C06A                  ; $6DB1: 8D 6A C0
+    lda  $03                    ; $6DB4: A5 03
+    sta  $C06B                  ; $6DB6: 8D 6B C0
     ; UB: poke
-    lda  mby                    ; $6BBB: A5 42
-    sta  $8CCC                  ; $6BBD: 8D CC 8C
+    lda  mby                    ; $6DB9: A5 42
+    sta  $8CCC                  ; $6DBB: 8D CC 8C
     ; UB: poke
-    lda  $C06E                  ; $6BC0: AD 6E C0
-    sta  $02                    ; $6BC3: 85 02
-    lda  $C06F                  ; $6BC5: AD 6F C0
-    sta  $03                    ; $6BC8: 85 03
-    lda  mby                    ; $6BCA: A5 42
-    clc                         ; $6BCC: 18
-    adc  $02                    ; $6BCD: 65 02
-    sec                         ; $6BCF: 38
-    sbc  #$01                   ; $6BD0: E9 01
-    sta  $8CCD                  ; $6BD2: 8D CD 8C
-    lda  $02                    ; $6BD5: A5 02
-    sta  $C06E                  ; $6BD7: 8D 6E C0
-    lda  $03                    ; $6BDA: A5 03
-    sta  $C06F                  ; $6BDC: 8D 6F C0
+    lda  $C06E                  ; $6DBE: AD 6E C0
+    sta  $02                    ; $6DC1: 85 02
+    lda  $C06F                  ; $6DC3: AD 6F C0
+    sta  $03                    ; $6DC6: 85 03
+    lda  mby                    ; $6DC8: A5 42
+    clc                         ; $6DCA: 18
+    adc  $02                    ; $6DCB: 65 02
+    sec                         ; $6DCD: 38
+    sbc  #$01                   ; $6DCE: E9 01
+    sta  $8CCD                  ; $6DD0: 8D CD 8C
+    lda  $02                    ; $6DD3: A5 02
+    sta  $C06E                  ; $6DD5: 8D 6E C0
+    lda  $03                    ; $6DD8: A5 03
+    sta  $C06F                  ; $6DDA: 8D 6F C0
     ; UB: poke
-    lda  $C076                  ; $6BDF: AD 76 C0
-    sta  $02                    ; $6BE2: 85 02
-    lda  $C077                  ; $6BE4: AD 77 C0
-    sta  $03                    ; $6BE7: 85 03
-    lda  mby                    ; $6BE9: A5 42
-    clc                         ; $6BEB: 18
-    adc  $02                    ; $6BEC: 65 02
-    sta  $8CCE                  ; $6BEE: 8D CE 8C
-    lda  $02                    ; $6BF1: A5 02
-    sta  $C076                  ; $6BF3: 8D 76 C0
-    lda  $03                    ; $6BF6: A5 03
-    sta  $C077                  ; $6BF8: 8D 77 C0
+    lda  $C076                  ; $6DDD: AD 76 C0
+    sta  $02                    ; $6DE0: 85 02
+    lda  $C077                  ; $6DE2: AD 77 C0
+    sta  $03                    ; $6DE5: 85 03
+    lda  mby                    ; $6DE7: A5 42
+    clc                         ; $6DE9: 18
+    adc  $02                    ; $6DEA: 65 02
+    sta  $8CCE                  ; $6DEC: 8D CE 8C
+    lda  $02                    ; $6DEF: A5 02
+    sta  $C076                  ; $6DF1: 8D 76 C0
+    lda  $03                    ; $6DF4: A5 03
+    sta  $C077                  ; $6DF6: 8D 77 C0
     ; UB: poke
-    lda  #$FF                   ; $6BFB: A9 FF
-    sta  $A709                  ; $6BFD: 8D 09 A7
-loc_6C00:
+    lda  #$FF                   ; $6DF9: A9 FF
+    sta  $A709                  ; $6DFB: 8D 09 A7
     ; UB: i = ...
-    lda  #$00                   ; $6C00: A9 00
-    sta  i                      ; $6C02: 85 32
+    lda  #$00                   ; $6DFE: A9 00
+loc_6E00:
+    sta  i                      ; $6E00: 85 32
     ; UB: while loop
-    jmp  loc_6C13               ; $6C04: 4C 13 6C
-loc_6C07:
+    jmp  loc_6E11               ; $6E02: 4C 11 6E
+loc_6E05:
     ; UB: call draw
-    lda  mby                    ; $6C07: A5 42
-    clc                         ; $6C09: 18
-    adc  i                      ; $6C0A: 65 32
-    sta  $22                    ; $6C0C: 85 22
-    jsr  draw                   ; $6C0E: 20 83 16
+    lda  mby                    ; $6E05: A5 42
+    clc                         ; $6E07: 18
+    adc  i                      ; $6E08: 65 32
+    sta  $22                    ; $6E0A: 85 22
+    jsr  draw                   ; $6E0C: 20 83 16
     ; UB: inc
-    inc  i                      ; $6C11: E6 32
-loc_6C13:
-    lda  $C06E                  ; $6C13: AD 6E C0
-    sta  $02                    ; $6C16: 85 02
-    lda  $C06F                  ; $6C18: AD 6F C0
-    sta  $03                    ; $6C1B: 85 03
-    lda  i                      ; $6C1D: A5 32
-    cmp  $02                    ; $6C1F: C5 02
-    bcc  loc_6C07               ; $6C21: 90 E4
-    rts                         ; $6C23: 60
+    inc  i                      ; $6E0F: E6 32
+loc_6E11:
+    lda  $C06E                  ; $6E11: AD 6E C0
+    sta  $02                    ; $6E14: 85 02
+    lda  $C06F                  ; $6E16: AD 6F C0
+    sta  $03                    ; $6E19: 85 03
+    lda  i                      ; $6E1B: A5 32
+    cmp  $02                    ; $6E1D: C5 02
+    bcc  loc_6E05               ; $6E1F: 90 E4
+    rts                         ; $6E21: 60
 menu_place:
     ; UB: sub menu_place
     ; UB: mopen = ...
-    lda  $C070                  ; $6C24: AD 70 C0
-    sta  $02                    ; $6C27: 85 02
-    lda  $C071                  ; $6C29: AD 71 C0
-    sta  $03                    ; $6C2C: 85 03
-    lda  $18                    ; $6C2E: A5 18
-    sta  $02                    ; $6C30: 85 02
-    lda  $02                    ; $6C32: A5 02
-    sta  $C070                  ; $6C34: 8D 70 C0
-    lda  $03                    ; $6C37: A5 03
-    sta  $C071                  ; $6C39: 8D 71 C0
+    lda  $C070                  ; $6E22: AD 70 C0
+    sta  $02                    ; $6E25: 85 02
+    lda  $C071                  ; $6E27: AD 71 C0
+    sta  $03                    ; $6E2A: 85 03
+    lda  $18                    ; $6E2C: A5 18
+    sta  $02                    ; $6E2E: 85 02
+    lda  $02                    ; $6E30: A5 02
+    sta  $C070                  ; $6E32: 8D 70 C0
+    lda  $03                    ; $6E35: A5 03
+    sta  $C071                  ; $6E37: 8D 71 C0
     ; UB: bn = ...
-    lda  $C06E                  ; $6C3C: AD 6E C0
-    sta  $02                    ; $6C3F: 85 02
-    lda  $C06F                  ; $6C41: AD 6F C0
-    sta  $03                    ; $6C44: 85 03
-    lda  $18                    ; $6C46: A5 18
-    sta  $1A                    ; $6C48: 85 1A
-    jsr  menu_count             ; $6C4A: 20 89 69
-    sta  $02                    ; $6C4D: 85 02
-    lda  $02                    ; $6C4F: A5 02
-    sta  $C06E                  ; $6C51: 8D 6E C0
-    lda  $03                    ; $6C54: A5 03
-    sta  $C06F                  ; $6C56: 8D 6F C0
+    lda  $C06E                  ; $6E3A: AD 6E C0
+    sta  $02                    ; $6E3D: 85 02
+    lda  $C06F                  ; $6E3F: AD 6F C0
+    sta  $03                    ; $6E42: 85 03
+    lda  $18                    ; $6E44: A5 18
+    sta  $1A                    ; $6E46: 85 1A
+    jsr  menu_count             ; $6E48: 20 87 6B
+    sta  $02                    ; $6E4B: 85 02
+    lda  $02                    ; $6E4D: A5 02
+    sta  $C06E                  ; $6E4F: 8D 6E C0
+    lda  $03                    ; $6E52: A5 03
+    sta  $C06F                  ; $6E54: 8D 6F C0
     ; UB: if
-    lda  $C06E                  ; $6C59: AD 6E C0
-    sta  $02                    ; $6C5C: 85 02
-    lda  $C06F                  ; $6C5E: AD 6F C0
-    sta  $03                    ; $6C61: 85 03
-loc_6C63:
-    lda  $C076                  ; $6C63: AD 76 C0
-    sta  $04                    ; $6C66: 85 04
-    lda  $C077                  ; $6C68: AD 77 C0
-    sta  $05                    ; $6C6B: 85 05
-    lda  $04                    ; $6C6D: A5 04
-    cmp  $02                    ; $6C6F: C5 02
-    bcs  loc_6C76               ; $6C71: B0 03
-    jmp  loc_6C8E               ; $6C73: 4C 8E 6C
-loc_6C76:
+    lda  $C06E                  ; $6E57: AD 6E C0
+    sta  $02                    ; $6E5A: 85 02
+    lda  $C06F                  ; $6E5C: AD 6F C0
+    sta  $03                    ; $6E5F: 85 03
+loc_6E61:
+    lda  $C076                  ; $6E61: AD 76 C0
+    sta  $04                    ; $6E64: 85 04
+    lda  $C077                  ; $6E66: AD 77 C0
+loc_6E69:
+    sta  $05                    ; $6E69: 85 05
+    lda  $04                    ; $6E6B: A5 04
+    cmp  $02                    ; $6E6D: C5 02
+loc_6E6F:
+    bcs  loc_6E74               ; $6E6F: B0 03
+    jmp  loc_6E8C               ; $6E71: 4C 8C 6E
+loc_6E74:
     ; UB: msel = ...
-    lda  $C076                  ; $6C76: AD 76 C0
-    sta  $02                    ; $6C79: 85 02
-    lda  $C077                  ; $6C7B: AD 77 C0
-    sta  $03                    ; $6C7E: 85 03
-    lda  #$00                   ; $6C80: A9 00
-    sta  $02                    ; $6C82: 85 02
-    lda  $02                    ; $6C84: A5 02
-    sta  $C076                  ; $6C86: 8D 76 C0
-    lda  $03                    ; $6C89: A5 03
-    sta  $C077                  ; $6C8B: 8D 77 C0
-loc_6C8E:
+    lda  $C076                  ; $6E74: AD 76 C0
+    sta  $02                    ; $6E77: 85 02
+    lda  $C077                  ; $6E79: AD 77 C0
+    sta  $03                    ; $6E7C: 85 03
+    lda  #$00                   ; $6E7E: A9 00
+    sta  $02                    ; $6E80: 85 02
+    lda  $02                    ; $6E82: A5 02
+    sta  $C076                  ; $6E84: 8D 76 C0
+    lda  $03                    ; $6E87: A5 03
+    sta  $C077                  ; $6E89: 8D 77 C0
+loc_6E8C:
     ; UB: if
-    lda  $18                    ; $6C8E: A5 18
-    cmp  #$05                   ; $6C90: C9 05
-    bcc  loc_6C97               ; $6C92: 90 03
-    jmp  loc_6CBD               ; $6C94: 4C BD 6C
-loc_6C97:
+    lda  $18                    ; $6E8C: A5 18
+    cmp  #$05                   ; $6E8E: C9 05
+    bcc  loc_6E95               ; $6E90: 90 03
+    jmp  loc_6EBB               ; $6E92: 4C BB 6E
+loc_6E95:
     ; UB: mbx = ...
-    lda  $C06A                  ; $6C97: AD 6A C0
-    sta  $02                    ; $6C9A: 85 02
-    lda  $C06B                  ; $6C9C: AD 6B C0
-    sta  $03                    ; $6C9F: 85 03
-    lda  $18                    ; $6CA1: A5 18
-    sta  $1C                    ; $6CA3: 85 1C
-    jsr  menu_x                 ; $6CA5: 20 99 1B
-    sec                         ; $6CA8: 38
-    sbc  #$01                   ; $6CA9: E9 01
-    and  #$FE                   ; $6CAB: 29 FE
-    sta  $02                    ; $6CAD: 85 02
-    lda  $02                    ; $6CAF: A5 02
-    sta  $C06A                  ; $6CB1: 8D 6A C0
-    lda  $03                    ; $6CB4: A5 03
-    sta  $C06B                  ; $6CB6: 8D 6B C0
+    lda  $C06A                  ; $6E95: AD 6A C0
+    sta  $02                    ; $6E98: 85 02
+    lda  $C06B                  ; $6E9A: AD 6B C0
+    sta  $03                    ; $6E9D: 85 03
+    lda  $18                    ; $6E9F: A5 18
+    sta  $1C                    ; $6EA1: 85 1C
+    jsr  menu_x                 ; $6EA3: 20 99 1B
+    sec                         ; $6EA6: 38
+    sbc  #$01                   ; $6EA7: E9 01
+    and  #$FE                   ; $6EA9: 29 FE
+    sta  $02                    ; $6EAB: 85 02
+    lda  $02                    ; $6EAD: A5 02
+    sta  $C06A                  ; $6EAF: 8D 6A C0
+    lda  $03                    ; $6EB2: A5 03
+    sta  $C06B                  ; $6EB4: 8D 6B C0
     ; UB: mby = ...
-    lda  #$00                   ; $6CB9: A9 00
-    sta  mby                    ; $6CBB: 85 42
-loc_6CBD:
-    rts                         ; $6CBD: 60
+    lda  #$00                   ; $6EB7: A9 00
+    sta  mby                    ; $6EB9: 85 42
+loc_6EBB:
+    rts                         ; $6EBB: 60
 menu_at:
     ; UB: sub menu_at
     ; UB: j = ...
-    lda  #$00                   ; $6CBE: A9 00
-    sta  j                      ; $6CC0: 85 34
+    lda  #$00                   ; $6EBC: A9 00
+    sta  j                      ; $6EBE: 85 34
     ; UB: while loop
-    jmp  loc_6D4B               ; $6CC2: 4C 4B 6D
-loc_6CC5:
+    jmp  loc_6F49               ; $6EC0: 4C 49 6F
+loc_6EC3:
     ; UB: if
-    lda  $18                    ; $6CC5: A5 18
-    clc                         ; $6CC7: 18
-    adc  #$01                   ; $6CC8: 69 01
-    sta  $51                    ; $6CCA: 85 51
-    lda  j                      ; $6CCC: A5 34
-    sta  $1C                    ; $6CCE: 85 1C
-    lda  $50                    ; $6CD0: A5 50
-    pha                         ; $6CD2: 48
-    lda  $51                    ; $6CD3: A5 51
-    pha                         ; $6CD5: 48
-    jsr  menu_x                 ; $6CD6: 20 99 1B
-    tax                         ; $6CD9: AA
-    pla                         ; $6CDA: 68
-    sta  $51                    ; $6CDB: 85 51
-    pla                         ; $6CDD: 68
-    sta  $50                    ; $6CDE: 85 50
-    txa                         ; $6CE0: 8A
-    cmp  $51                    ; $6CE1: C5 51
-    beq  loc_6CE7               ; $6CE3: F0 02
-    bcs  loc_6CEB               ; $6CE5: B0 04
-loc_6CE7:
-    lda  #$01                   ; $6CE7: A9 01
-    bne  loc_6CED               ; $6CE9: D0 02
-loc_6CEB:
-    lda  #$00                   ; $6CEB: A9 00
-loc_6CED:
-    sta  $50                    ; $6CED: 85 50
-    lda  $18                    ; $6CEF: A5 18
-    sta  $52                    ; $6CF1: 85 52
-    lda  j                      ; $6CF3: A5 34
-    sta  $1C                    ; $6CF5: 85 1C
-    lda  $50                    ; $6CF7: A5 50
-    pha                         ; $6CF9: 48
-    lda  $51                    ; $6CFA: A5 51
-    pha                         ; $6CFC: 48
-    lda  $52                    ; $6CFD: A5 52
-    pha                         ; $6CFF: 48
-    lda  $53                    ; $6D00: A5 53
-    pha                         ; $6D02: 48
-    jsr  menu_x                 ; $6D03: 20 99 1B
-    tax                         ; $6D06: AA
-    pla                         ; $6D07: 68
-    sta  $53                    ; $6D08: 85 53
-    pla                         ; $6D0A: 68
-    sta  $52                    ; $6D0B: 85 52
-    pla                         ; $6D0D: 68
-    sta  $51                    ; $6D0E: 85 51
-    pla                         ; $6D10: 68
-    sta  $50                    ; $6D11: 85 50
-    txa                         ; $6D13: 8A
-    sta  $53                    ; $6D14: 85 53
-    lda  j                      ; $6D16: A5 34
-    sta  $1C                    ; $6D18: 85 1C
-    lda  $50                    ; $6D1A: A5 50
-    pha                         ; $6D1C: 48
-    lda  $51                    ; $6D1D: A5 51
-    pha                         ; $6D1F: 48
-    lda  $52                    ; $6D20: A5 52
-    pha                         ; $6D22: 48
-    lda  $53                    ; $6D23: A5 53
-    pha                         ; $6D25: 48
-    jsr  menu_len               ; $6D26: 20 CB 1B
-    tax                         ; $6D29: AA
-    pla                         ; $6D2A: 68
-    sta  $53                    ; $6D2B: 85 53
-    pla                         ; $6D2D: 68
-    sta  $52                    ; $6D2E: 85 52
-    pla                         ; $6D30: 68
-    sta  $51                    ; $6D31: 85 51
-    pla                         ; $6D33: 68
-    sta  $50                    ; $6D34: 85 50
-    txa                         ; $6D36: 8A
-    clc                         ; $6D37: 18
-    adc  $53                    ; $6D38: 65 53
-    cmp  $52                    ; $6D3A: C5 52
-    lda  #$00                   ; $6D3C: A9 00
-    rol  a                      ; $6D3E: 2A
-    and  $50                    ; $6D3F: 25 50
-    cmp  #$00                   ; $6D41: C9 00
-    bne  loc_6D48               ; $6D43: D0 03
-    jmp  loc_6D49               ; $6D45: 4C 49 6D
-loc_6D48:
+    lda  $18                    ; $6EC3: A5 18
+    clc                         ; $6EC5: 18
+    adc  #$01                   ; $6EC6: 69 01
+    sta  $51                    ; $6EC8: 85 51
+    lda  j                      ; $6ECA: A5 34
+    sta  $1C                    ; $6ECC: 85 1C
+    lda  $50                    ; $6ECE: A5 50
+    pha                         ; $6ED0: 48
+    lda  $51                    ; $6ED1: A5 51
+    pha                         ; $6ED3: 48
+    jsr  menu_x                 ; $6ED4: 20 99 1B
+    tax                         ; $6ED7: AA
+    pla                         ; $6ED8: 68
+    sta  $51                    ; $6ED9: 85 51
+    pla                         ; $6EDB: 68
+    sta  $50                    ; $6EDC: 85 50
+    txa                         ; $6EDE: 8A
+    cmp  $51                    ; $6EDF: C5 51
+    beq  loc_6EE5               ; $6EE1: F0 02
+    bcs  loc_6EE9               ; $6EE3: B0 04
+loc_6EE5:
+    lda  #$01                   ; $6EE5: A9 01
+    bne  loc_6EEB               ; $6EE7: D0 02
+loc_6EE9:
+    lda  #$00                   ; $6EE9: A9 00
+loc_6EEB:
+    sta  $50                    ; $6EEB: 85 50
+    lda  $18                    ; $6EED: A5 18
+    sta  $52                    ; $6EEF: 85 52
+    lda  j                      ; $6EF1: A5 34
+    sta  $1C                    ; $6EF3: 85 1C
+    lda  $50                    ; $6EF5: A5 50
+    pha                         ; $6EF7: 48
+    lda  $51                    ; $6EF8: A5 51
+    pha                         ; $6EFA: 48
+    lda  $52                    ; $6EFB: A5 52
+    pha                         ; $6EFD: 48
+    lda  $53                    ; $6EFE: A5 53
+    pha                         ; $6F00: 48
+    jsr  menu_x                 ; $6F01: 20 99 1B
+    tax                         ; $6F04: AA
+    pla                         ; $6F05: 68
+    sta  $53                    ; $6F06: 85 53
+    pla                         ; $6F08: 68
+    sta  $52                    ; $6F09: 85 52
+    pla                         ; $6F0B: 68
+    sta  $51                    ; $6F0C: 85 51
+    pla                         ; $6F0E: 68
+    sta  $50                    ; $6F0F: 85 50
+    txa                         ; $6F11: 8A
+    sta  $53                    ; $6F12: 85 53
+    lda  j                      ; $6F14: A5 34
+    sta  $1C                    ; $6F16: 85 1C
+    lda  $50                    ; $6F18: A5 50
+    pha                         ; $6F1A: 48
+    lda  $51                    ; $6F1B: A5 51
+    pha                         ; $6F1D: 48
+    lda  $52                    ; $6F1E: A5 52
+    pha                         ; $6F20: 48
+    lda  $53                    ; $6F21: A5 53
+    pha                         ; $6F23: 48
+    jsr  menu_len               ; $6F24: 20 CB 1B
+    tax                         ; $6F27: AA
+    pla                         ; $6F28: 68
+    sta  $53                    ; $6F29: 85 53
+    pla                         ; $6F2B: 68
+    sta  $52                    ; $6F2C: 85 52
+    pla                         ; $6F2E: 68
+    sta  $51                    ; $6F2F: 85 51
+    pla                         ; $6F31: 68
+    sta  $50                    ; $6F32: 85 50
+    txa                         ; $6F34: 8A
+    clc                         ; $6F35: 18
+    adc  $53                    ; $6F36: 65 53
+    cmp  $52                    ; $6F38: C5 52
+    lda  #$00                   ; $6F3A: A9 00
+    rol  a                      ; $6F3C: 2A
+    and  $50                    ; $6F3D: 25 50
+    cmp  #$00                   ; $6F3F: C9 00
+    bne  loc_6F46               ; $6F41: D0 03
+    jmp  loc_6F47               ; $6F43: 4C 47 6F
+loc_6F46:
     ; UB: return
-    rts                         ; $6D48: 60
-loc_6D49:
+    rts                         ; $6F46: 60
+loc_6F47:
     ; UB: inc
-    inc  j                      ; $6D49: E6 34
-loc_6D4B:
-    lda  j                      ; $6D4B: A5 34
-    cmp  #$05                   ; $6D4D: C9 05
-    bcs  loc_6D54               ; $6D4F: B0 03
-    jmp  loc_6CC5               ; $6D51: 4C C5 6C
-loc_6D54:
+    inc  j                      ; $6F47: E6 34
+loc_6F49:
+    lda  j                      ; $6F49: A5 34
+    cmp  #$05                   ; $6F4B: C9 05
+    bcs  loc_6F52               ; $6F4D: B0 03
+    jmp  loc_6EC3               ; $6F4F: 4C C3 6E
+loc_6F52:
     ; UB: j = ...
-    lda  #$FF                   ; $6D54: A9 FF
-    sta  j                      ; $6D56: 85 34
-    rts                         ; $6D58: 60
+    lda  #$FF                   ; $6F52: A9 FF
+    sta  j                      ; $6F54: 85 34
+    rts                         ; $6F56: 60
 menu:
     ; UB: sub menu
     ; UB: call commit
-    jsr  commit                 ; $6D59: 20 F4 23
+    jsr  commit                 ; $6F57: 20 F4 23
     ; UB: call sel_update
-    jsr  sel_update             ; $6D5C: 20 93 30
+    jsr  sel_update             ; $6F5A: 20 93 30
     ; UB: msel = ...
-    lda  $C076                  ; $6D5F: AD 76 C0
-    sta  $02                    ; $6D62: 85 02
-    lda  $C077                  ; $6D64: AD 77 C0
-    sta  $03                    ; $6D67: 85 03
-    lda  #$00                   ; $6D69: A9 00
-    sta  $02                    ; $6D6B: 85 02
-    lda  $02                    ; $6D6D: A5 02
-    sta  $C076                  ; $6D6F: 8D 76 C0
-    lda  $03                    ; $6D72: A5 03
-    sta  $C077                  ; $6D74: 8D 77 C0
+    lda  $C076                  ; $6F5D: AD 76 C0
+    sta  $02                    ; $6F60: 85 02
+    lda  $C077                  ; $6F62: AD 77 C0
+    sta  $03                    ; $6F65: 85 03
+loc_6F67:
+    lda  #$00                   ; $6F67: A9 00
+    sta  $02                    ; $6F69: 85 02
+    lda  $02                    ; $6F6B: A5 02
+loc_6F6D:
+    sta  $C076                  ; $6F6D: 8D 76 C0
+    lda  $03                    ; $6F70: A5 03
+    sta  $C077                  ; $6F72: 8D 77 C0
     ; UB: if
-    lda  $16                    ; $6D77: A5 16
-    cmp  #$05                   ; $6D79: C9 05
-    beq  loc_6D80               ; $6D7B: F0 03
-    jmp  loc_6DE6               ; $6D7D: 4C E6 6D
-loc_6D80:
+    lda  $16                    ; $6F75: A5 16
+    cmp  #$05                   ; $6F77: C9 05
+    beq  loc_6F7E               ; $6F79: F0 03
+    jmp  loc_6FE4               ; $6F7B: 4C E4 6F
+loc_6F7E:
     ; UB: mbx = ...
-    lda  $C06A                  ; $6D80: AD 6A C0
-    sta  $02                    ; $6D83: 85 02
-    lda  $C06B                  ; $6D85: AD 6B C0
-    sta  $03                    ; $6D88: 85 03
-    lda  $8EA6                  ; $6D8A: AD A6 8E
-    and  #$FE                   ; $6D8D: 29 FE
-    sta  $02                    ; $6D8F: 85 02
-    lda  $02                    ; $6D91: A5 02
-    sta  $C06A                  ; $6D93: 8D 6A C0
-    lda  $03                    ; $6D96: A5 03
-    sta  $C06B                  ; $6D98: 8D 6B C0
+    lda  $C06A                  ; $6F7E: AD 6A C0
+    sta  $02                    ; $6F81: 85 02
+    lda  $C06B                  ; $6F83: AD 6B C0
+    sta  $03                    ; $6F86: 85 03
+    lda  $8EA6                  ; $6F88: AD A6 8E
+    and  #$FE                   ; $6F8B: 29 FE
+    sta  $02                    ; $6F8D: 85 02
+    lda  $02                    ; $6F8F: A5 02
+    sta  $C06A                  ; $6F91: 8D 6A C0
+    lda  $03                    ; $6F94: A5 03
+    sta  $C06B                  ; $6F96: 8D 6B C0
     ; UB: if
-    lda  $C06A                  ; $6D9B: AD 6A C0
-    sta  $02                    ; $6D9E: 85 02
-    lda  $C06B                  ; $6DA0: AD 6B C0
-    sta  $03                    ; $6DA3: 85 03
-    lda  $02                    ; $6DA5: A5 02
-    cmp  #$3B                   ; $6DA7: C9 3B
-    bcs  loc_6DAE               ; $6DA9: B0 03
-    jmp  loc_6DC6               ; $6DAB: 4C C6 6D
-loc_6DAE:
+    lda  $C06A                  ; $6F99: AD 6A C0
+    sta  $02                    ; $6F9C: 85 02
+    lda  $C06B                  ; $6F9E: AD 6B C0
+    sta  $03                    ; $6FA1: 85 03
+    lda  $02                    ; $6FA3: A5 02
+    cmp  #$3B                   ; $6FA5: C9 3B
+    bcs  loc_6FAC               ; $6FA7: B0 03
+    jmp  loc_6FC4               ; $6FA9: 4C C4 6F
+loc_6FAC:
     ; UB: mbx = ...
-    lda  $C06A                  ; $6DAE: AD 6A C0
-    sta  $02                    ; $6DB1: 85 02
-    lda  $C06B                  ; $6DB3: AD 6B C0
-    sta  $03                    ; $6DB6: 85 03
-    lda  #$3A                   ; $6DB8: A9 3A
-    sta  $02                    ; $6DBA: 85 02
-    lda  $02                    ; $6DBC: A5 02
-    sta  $C06A                  ; $6DBE: 8D 6A C0
-    lda  $03                    ; $6DC1: A5 03
-    sta  $C06B                  ; $6DC3: 8D 6B C0
-loc_6DC6:
+    lda  $C06A                  ; $6FAC: AD 6A C0
+    sta  $02                    ; $6FAF: 85 02
+    lda  $C06B                  ; $6FB1: AD 6B C0
+    sta  $03                    ; $6FB4: 85 03
+    lda  #$3A                   ; $6FB6: A9 3A
+    sta  $02                    ; $6FB8: 85 02
+    lda  $02                    ; $6FBA: A5 02
+    sta  $C06A                  ; $6FBC: 8D 6A C0
+    lda  $03                    ; $6FBF: A5 03
+    sta  $C06B                  ; $6FC1: 8D 6B C0
+loc_6FC4:
     ; UB: mby = ...
-    lda  $8EA7                  ; $6DC6: AD A7 8E
-    sta  mby                    ; $6DC9: 85 42
+    lda  $8EA7                  ; $6FC4: AD A7 8E
+    sta  mby                    ; $6FC7: 85 42
     ; UB: if
-    lda  mby                    ; $6DCB: A5 42
-    cmp  #$01                   ; $6DCD: C9 01
-    bcs  loc_6DD4               ; $6DCF: B0 03
-    jmp  loc_6DD6               ; $6DD1: 4C D6 6D
-loc_6DD4:
+    lda  mby                    ; $6FC9: A5 42
+    cmp  #$01                   ; $6FCB: C9 01
+    bcs  loc_6FD2               ; $6FCD: B0 03
+    jmp  loc_6FD4               ; $6FCF: 4C D4 6F
+loc_6FD2:
     ; UB: dec
-    dec  mby                    ; $6DD4: C6 42
-loc_6DD6:
+    dec  mby                    ; $6FD2: C6 42
+loc_6FD4:
     ; UB: if
-    lda  mby                    ; $6DD6: A5 42
-    clc                         ; $6DD8: 18
-    adc  #$08                   ; $6DD9: 69 08
-    cmp  #$18                   ; $6DDB: C9 18
-    bcs  loc_6DE2               ; $6DDD: B0 03
-    jmp  loc_6DE6               ; $6DDF: 4C E6 6D
-loc_6DE2:
+    lda  mby                    ; $6FD4: A5 42
+    clc                         ; $6FD6: 18
+    adc  #$08                   ; $6FD7: 69 08
+    cmp  #$18                   ; $6FD9: C9 18
+    bcs  loc_6FE0               ; $6FDB: B0 03
+    jmp  loc_6FE4               ; $6FDD: 4C E4 6F
+loc_6FE0:
     ; UB: mby = ...
-    lda  #$0F                   ; $6DE2: A9 0F
-    sta  mby                    ; $6DE4: 85 42
-loc_6DE6:
+    lda  #$0F                   ; $6FE0: A9 0F
+    sta  mby                    ; $6FE2: 85 42
+loc_6FE4:
     ; UB: call menu_place
-    lda  $16                    ; $6DE6: A5 16
-    sta  $18                    ; $6DE8: 85 18
-    jsr  menu_place             ; $6DEA: 20 24 6C
+    lda  $16                    ; $6FE4: A5 16
+    sta  $18                    ; $6FE6: 85 18
+    jsr  menu_place             ; $6FE8: 20 22 6E
     ; UB: mcmd = ...
-    lda  $C048                  ; $6DED: AD 48 C0
-    sta  $02                    ; $6DF0: 85 02
-    lda  $C049                  ; $6DF2: AD 49 C0
-    sta  $03                    ; $6DF5: 85 03
-    lda  #$00                   ; $6DF7: A9 00
-    sta  $02                    ; $6DF9: 85 02
-    lda  $02                    ; $6DFB: A5 02
-    sta  $C048                  ; $6DFD: 8D 48 C0
-loc_6E00:
-    lda  $03                    ; $6E00: A5 03
-    sta  $C049                  ; $6E02: 8D 49 C0
-loc_6E05:
+    lda  $C046                  ; $6FEB: AD 46 C0
+    sta  $02                    ; $6FEE: 85 02
+    lda  $C047                  ; $6FF0: AD 47 C0
+    sta  $03                    ; $6FF3: 85 03
+    lda  #$00                   ; $6FF5: A9 00
+    sta  $02                    ; $6FF7: 85 02
+    lda  $02                    ; $6FF9: A5 02
+    sta  $C046                  ; $6FFB: 8D 46 C0
+    lda  $03                    ; $6FFE: A5 03
+    sta  $C047                  ; $7000: 8D 47 C0
+loc_7003:
     ; UB: loop
     ; UB: call menu_draw
-    jsr  menu_draw              ; $6E05: 20 E4 6A
+    jsr  menu_draw              ; $7003: 20 E2 6C
     ; UB: call event
-    jsr  event                  ; $6E08: 20 36 48
+    jsr  event                  ; $7006: 20 36 48
     ; UB: if
-    lda  kk                     ; $6E0B: A5 2E
-    cmp  #$03                   ; $6E0D: C9 03
-    bne  loc_6E14               ; $6E0F: D0 03
-    jmp  loc_6E1D               ; $6E11: 4C 1D 6E
-loc_6E14:
-    lda  kk                     ; $6E14: A5 2E
-    cmp  #$85                   ; $6E16: C9 85
-    beq  loc_6E1D               ; $6E18: F0 03
-    jmp  loc_6E20               ; $6E1A: 4C 20 6E
-loc_6E1D:
+    lda  kk                     ; $7009: A5 2E
+    cmp  #$03                   ; $700B: C9 03
+    bne  loc_7012               ; $700D: D0 03
+    jmp  loc_701B               ; $700F: 4C 1B 70
+loc_7012:
+    lda  kk                     ; $7012: A5 2E
+    cmp  #$85                   ; $7014: C9 85
+    beq  loc_701B               ; $7016: F0 03
+    jmp  loc_701E               ; $7018: 4C 1E 70
+loc_701B:
     ; UB: break
-    jmp  loc_7149               ; $6E1D: 4C 49 71
-loc_6E20:
+    jmp  loc_7347               ; $701B: 4C 47 73
+loc_701E:
     ; UB: if
-    lda  kk                     ; $6E20: A5 2E
-    cmp  #$11                   ; $6E22: C9 11
-    beq  loc_6E29               ; $6E24: F0 03
-    jmp  loc_6E77               ; $6E26: 4C 77 6E
-loc_6E29:
+    lda  kk                     ; $701E: A5 2E
+    cmp  #$11                   ; $7020: C9 11
+    beq  loc_7027               ; $7022: F0 03
+    jmp  loc_7075               ; $7024: 4C 75 70
+loc_7027:
     ; UB: inc
-    lda  $C076                  ; $6E29: AD 76 C0
-    sta  $02                    ; $6E2C: 85 02
-    lda  $C077                  ; $6E2E: AD 77 C0
-    sta  $03                    ; $6E31: 85 03
-    inc  $02                    ; $6E33: E6 02
-    lda  $02                    ; $6E35: A5 02
-    sta  $C076                  ; $6E37: 8D 76 C0
-    lda  $03                    ; $6E3A: A5 03
-    sta  $C077                  ; $6E3C: 8D 77 C0
+    lda  $C076                  ; $7027: AD 76 C0
+    sta  $02                    ; $702A: 85 02
+    lda  $C077                  ; $702C: AD 77 C0
+    sta  $03                    ; $702F: 85 03
+    inc  $02                    ; $7031: E6 02
+    lda  $02                    ; $7033: A5 02
+    sta  $C076                  ; $7035: 8D 76 C0
+    lda  $03                    ; $7038: A5 03
+    sta  $C077                  ; $703A: 8D 77 C0
     ; UB: if
-    lda  $C06E                  ; $6E3F: AD 6E C0
-    sta  $02                    ; $6E42: 85 02
-    lda  $C06F                  ; $6E44: AD 6F C0
-    sta  $03                    ; $6E47: 85 03
-    lda  $C076                  ; $6E49: AD 76 C0
-    sta  $04                    ; $6E4C: 85 04
-    lda  $C077                  ; $6E4E: AD 77 C0
-    sta  $05                    ; $6E51: 85 05
-    lda  $04                    ; $6E53: A5 04
-    cmp  $02                    ; $6E55: C5 02
-    bcs  loc_6E5C               ; $6E57: B0 03
-    jmp  loc_6E74               ; $6E59: 4C 74 6E
-loc_6E5C:
+    lda  $C06E                  ; $703D: AD 6E C0
+    sta  $02                    ; $7040: 85 02
+    lda  $C06F                  ; $7042: AD 6F C0
+    sta  $03                    ; $7045: 85 03
+    lda  $C076                  ; $7047: AD 76 C0
+    sta  $04                    ; $704A: 85 04
+    lda  $C077                  ; $704C: AD 77 C0
+    sta  $05                    ; $704F: 85 05
+    lda  $04                    ; $7051: A5 04
+    cmp  $02                    ; $7053: C5 02
+    bcs  loc_705A               ; $7055: B0 03
+    jmp  loc_7072               ; $7057: 4C 72 70
+loc_705A:
     ; UB: msel = ...
-    lda  $C076                  ; $6E5C: AD 76 C0
-    sta  $02                    ; $6E5F: 85 02
-loc_6E61:
-    lda  $C077                  ; $6E61: AD 77 C0
-    sta  $03                    ; $6E64: 85 03
-    lda  #$00                   ; $6E66: A9 00
-    sta  $02                    ; $6E68: 85 02
-    lda  $02                    ; $6E6A: A5 02
-    sta  $C076                  ; $6E6C: 8D 76 C0
-loc_6E6F:
-    lda  $03                    ; $6E6F: A5 03
-    sta  $C077                  ; $6E71: 8D 77 C0
-loc_6E74:
-    jmp  loc_7146               ; $6E74: 4C 46 71
-loc_6E77:
+    lda  $C076                  ; $705A: AD 76 C0
+    sta  $02                    ; $705D: 85 02
+    lda  $C077                  ; $705F: AD 77 C0
+    sta  $03                    ; $7062: 85 03
+    lda  #$00                   ; $7064: A9 00
+    sta  $02                    ; $7066: 85 02
+    lda  $02                    ; $7068: A5 02
+    sta  $C076                  ; $706A: 8D 76 C0
+    lda  $03                    ; $706D: A5 03
+    sta  $C077                  ; $706F: 8D 77 C0
+loc_7072:
+    jmp  loc_7344               ; $7072: 4C 44 73
+loc_7075:
     ; UB: if
-    lda  kk                     ; $6E77: A5 2E
-    cmp  #$91                   ; $6E79: C9 91
-    beq  loc_6E80               ; $6E7B: F0 03
-    jmp  loc_6ED6               ; $6E7D: 4C D6 6E
-loc_6E80:
+    lda  kk                     ; $7075: A5 2E
+    cmp  #$91                   ; $7077: C9 91
+    beq  loc_707E               ; $7079: F0 03
+    jmp  loc_70D4               ; $707B: 4C D4 70
+loc_707E:
     ; UB: if
-    lda  $C076                  ; $6E80: AD 76 C0
-    sta  $02                    ; $6E83: 85 02
-    lda  $C077                  ; $6E85: AD 77 C0
-    sta  $03                    ; $6E88: 85 03
-    lda  $02                    ; $6E8A: A5 02
-    beq  loc_6E91               ; $6E8C: F0 03
-    jmp  loc_6EBD               ; $6E8E: 4C BD 6E
-loc_6E91:
+    lda  $C076                  ; $707E: AD 76 C0
+    sta  $02                    ; $7081: 85 02
+    lda  $C077                  ; $7083: AD 77 C0
+    sta  $03                    ; $7086: 85 03
+    lda  $02                    ; $7088: A5 02
+    beq  loc_708F               ; $708A: F0 03
+    jmp  loc_70BB               ; $708C: 4C BB 70
+loc_708F:
     ; UB: msel = ...
-    lda  $C06E                  ; $6E91: AD 6E C0
-    sta  $02                    ; $6E94: 85 02
-    lda  $C06F                  ; $6E96: AD 6F C0
-    sta  $03                    ; $6E99: 85 03
-    lda  $C076                  ; $6E9B: AD 76 C0
-    sta  $04                    ; $6E9E: 85 04
-    lda  $C077                  ; $6EA0: AD 77 C0
-    sta  $05                    ; $6EA3: 85 05
-    lda  $02                    ; $6EA5: A5 02
-    sta  $04                    ; $6EA7: 85 04
-    lda  $02                    ; $6EA9: A5 02
-    sta  $C06E                  ; $6EAB: 8D 6E C0
-    lda  $03                    ; $6EAE: A5 03
-    sta  $C06F                  ; $6EB0: 8D 6F C0
-    lda  $04                    ; $6EB3: A5 04
-    sta  $C076                  ; $6EB5: 8D 76 C0
-    lda  $05                    ; $6EB8: A5 05
-    sta  $C077                  ; $6EBA: 8D 77 C0
-loc_6EBD:
+    lda  $C06E                  ; $708F: AD 6E C0
+    sta  $02                    ; $7092: 85 02
+    lda  $C06F                  ; $7094: AD 6F C0
+    sta  $03                    ; $7097: 85 03
+    lda  $C076                  ; $7099: AD 76 C0
+    sta  $04                    ; $709C: 85 04
+    lda  $C077                  ; $709E: AD 77 C0
+    sta  $05                    ; $70A1: 85 05
+    lda  $02                    ; $70A3: A5 02
+    sta  $04                    ; $70A5: 85 04
+    lda  $02                    ; $70A7: A5 02
+    sta  $C06E                  ; $70A9: 8D 6E C0
+    lda  $03                    ; $70AC: A5 03
+    sta  $C06F                  ; $70AE: 8D 6F C0
+    lda  $04                    ; $70B1: A5 04
+    sta  $C076                  ; $70B3: 8D 76 C0
+    lda  $05                    ; $70B6: A5 05
+    sta  $C077                  ; $70B8: 8D 77 C0
+loc_70BB:
     ; UB: dec
-    lda  $C076                  ; $6EBD: AD 76 C0
-    sta  $02                    ; $6EC0: 85 02
-    lda  $C077                  ; $6EC2: AD 77 C0
-    sta  $03                    ; $6EC5: 85 03
-    dec  $02                    ; $6EC7: C6 02
-    lda  $02                    ; $6EC9: A5 02
-    sta  $C076                  ; $6ECB: 8D 76 C0
-    lda  $03                    ; $6ECE: A5 03
-    sta  $C077                  ; $6ED0: 8D 77 C0
-    jmp  loc_7146               ; $6ED3: 4C 46 71
-loc_6ED6:
+    lda  $C076                  ; $70BB: AD 76 C0
+    sta  $02                    ; $70BE: 85 02
+    lda  $C077                  ; $70C0: AD 77 C0
+    sta  $03                    ; $70C3: 85 03
+    dec  $02                    ; $70C5: C6 02
+    lda  $02                    ; $70C7: A5 02
+    sta  $C076                  ; $70C9: 8D 76 C0
+    lda  $03                    ; $70CC: A5 03
+    sta  $C077                  ; $70CE: 8D 77 C0
+    jmp  loc_7344               ; $70D1: 4C 44 73
+loc_70D4:
     ; UB: if
-    lda  $C070                  ; $6ED6: AD 70 C0
-    sta  $02                    ; $6ED9: 85 02
-    lda  $C071                  ; $6EDB: AD 71 C0
-    sta  $03                    ; $6EDE: 85 03
-    lda  kk                     ; $6EE0: A5 2E
-    cmp  #$1D                   ; $6EE2: C9 1D
-    beq  loc_6EE9               ; $6EE4: F0 03
-    jmp  loc_6F23               ; $6EE6: 4C 23 6F
-loc_6EE9:
-    lda  $02                    ; $6EE9: A5 02
-    cmp  #$05                   ; $6EEB: C9 05
-    bcc  loc_6EF2               ; $6EED: 90 03
-    jmp  loc_6F23               ; $6EEF: 4C 23 6F
-loc_6EF2:
+    lda  $C070                  ; $70D4: AD 70 C0
+    sta  $02                    ; $70D7: 85 02
+    lda  $C071                  ; $70D9: AD 71 C0
+    sta  $03                    ; $70DC: 85 03
+    lda  kk                     ; $70DE: A5 2E
+    cmp  #$1D                   ; $70E0: C9 1D
+    beq  loc_70E7               ; $70E2: F0 03
+    jmp  loc_7121               ; $70E4: 4C 21 71
+loc_70E7:
+    lda  $02                    ; $70E7: A5 02
+    cmp  #$05                   ; $70E9: C9 05
+    bcc  loc_70F0               ; $70EB: 90 03
+    jmp  loc_7121               ; $70ED: 4C 21 71
+loc_70F0:
     ; UB: call menu_close_box
-    jsr  menu_close_box         ; $6EF2: 20 91 71
+    jsr  menu_close_box         ; $70F0: 20 8F 73
     ; UB: call menu_place
-    lda  $C070                  ; $6EF5: AD 70 C0
-    sta  $02                    ; $6EF8: 85 02
-    lda  $C071                  ; $6EFA: AD 71 C0
-    sta  $03                    ; $6EFD: 85 03
-    lda  $02                    ; $6EFF: A5 02
-    clc                         ; $6F01: 18
-    adc  #$01                   ; $6F02: 69 01
-    sta  $50                    ; $6F04: 85 50
-    lda  #$08                   ; $6F06: A9 08
-    sta  $51                    ; $6F08: 85 51
-    lda  #$00                   ; $6F0A: A9 00
-loc_6F0C:
-    asl  $50                    ; $6F0C: 06 50
-    rol  a                      ; $6F0E: 2A
-    bcs  loc_6F15               ; $6F0F: B0 04
-    cmp  #$05                   ; $6F11: C9 05
-    bcc  loc_6F17               ; $6F13: 90 02
-loc_6F15:
-    sbc  #$05                   ; $6F15: E9 05
-loc_6F17:
-    dec  $51                    ; $6F17: C6 51
-    bne  loc_6F0C               ; $6F19: D0 F1
-    sta  $18                    ; $6F1B: 85 18
-    jsr  menu_place             ; $6F1D: 20 24 6C
-    jmp  loc_7146               ; $6F20: 4C 46 71
-loc_6F23:
+    lda  $C070                  ; $70F3: AD 70 C0
+    sta  $02                    ; $70F6: 85 02
+    lda  $C071                  ; $70F8: AD 71 C0
+    sta  $03                    ; $70FB: 85 03
+    lda  $02                    ; $70FD: A5 02
+    clc                         ; $70FF: 18
+    adc  #$01                   ; $7100: 69 01
+    sta  $50                    ; $7102: 85 50
+    lda  #$08                   ; $7104: A9 08
+    sta  $51                    ; $7106: 85 51
+    lda  #$00                   ; $7108: A9 00
+loc_710A:
+    asl  $50                    ; $710A: 06 50
+    rol  a                      ; $710C: 2A
+    bcs  loc_7113               ; $710D: B0 04
+    cmp  #$05                   ; $710F: C9 05
+    bcc  loc_7115               ; $7111: 90 02
+loc_7113:
+    sbc  #$05                   ; $7113: E9 05
+loc_7115:
+    dec  $51                    ; $7115: C6 51
+    bne  loc_710A               ; $7117: D0 F1
+    sta  $18                    ; $7119: 85 18
+    jsr  menu_place             ; $711B: 20 22 6E
+    jmp  loc_7344               ; $711E: 4C 44 73
+loc_7121:
     ; UB: if
-    lda  $C070                  ; $6F23: AD 70 C0
-    sta  $02                    ; $6F26: 85 02
-    lda  $C071                  ; $6F28: AD 71 C0
-    sta  $03                    ; $6F2B: 85 03
-    lda  kk                     ; $6F2D: A5 2E
-    cmp  #$9D                   ; $6F2F: C9 9D
-    beq  loc_6F36               ; $6F31: F0 03
-    jmp  loc_6F70               ; $6F33: 4C 70 6F
-loc_6F36:
-    lda  $02                    ; $6F36: A5 02
-    cmp  #$05                   ; $6F38: C9 05
-    bcc  loc_6F3F               ; $6F3A: 90 03
-    jmp  loc_6F70               ; $6F3C: 4C 70 6F
-loc_6F3F:
+    lda  $C070                  ; $7121: AD 70 C0
+    sta  $02                    ; $7124: 85 02
+    lda  $C071                  ; $7126: AD 71 C0
+    sta  $03                    ; $7129: 85 03
+    lda  kk                     ; $712B: A5 2E
+    cmp  #$9D                   ; $712D: C9 9D
+    beq  loc_7134               ; $712F: F0 03
+    jmp  loc_716E               ; $7131: 4C 6E 71
+loc_7134:
+    lda  $02                    ; $7134: A5 02
+    cmp  #$05                   ; $7136: C9 05
+    bcc  loc_713D               ; $7138: 90 03
+    jmp  loc_716E               ; $713A: 4C 6E 71
+loc_713D:
     ; UB: call menu_close_box
-    jsr  menu_close_box         ; $6F3F: 20 91 71
+    jsr  menu_close_box         ; $713D: 20 8F 73
     ; UB: call menu_place
-    lda  $C070                  ; $6F42: AD 70 C0
-    sta  $02                    ; $6F45: 85 02
-    lda  $C071                  ; $6F47: AD 71 C0
-    sta  $03                    ; $6F4A: 85 03
-    lda  $02                    ; $6F4C: A5 02
-    clc                         ; $6F4E: 18
-    adc  #$04                   ; $6F4F: 69 04
-    sta  $50                    ; $6F51: 85 50
-    lda  #$08                   ; $6F53: A9 08
-    sta  $51                    ; $6F55: 85 51
-    lda  #$00                   ; $6F57: A9 00
-loc_6F59:
-    asl  $50                    ; $6F59: 06 50
-    rol  a                      ; $6F5B: 2A
-    bcs  loc_6F62               ; $6F5C: B0 04
-    cmp  #$05                   ; $6F5E: C9 05
-    bcc  loc_6F64               ; $6F60: 90 02
-loc_6F62:
-    sbc  #$05                   ; $6F62: E9 05
-loc_6F64:
-    dec  $51                    ; $6F64: C6 51
-loc_6F66:
-    bne  loc_6F59               ; $6F66: D0 F1
-    sta  $18                    ; $6F68: 85 18
-    jsr  menu_place             ; $6F6A: 20 24 6C
-loc_6F6D:
-    jmp  loc_7146               ; $6F6D: 4C 46 71
-loc_6F70:
+    lda  $C070                  ; $7140: AD 70 C0
+    sta  $02                    ; $7143: 85 02
+    lda  $C071                  ; $7145: AD 71 C0
+    sta  $03                    ; $7148: 85 03
+    lda  $02                    ; $714A: A5 02
+    clc                         ; $714C: 18
+    adc  #$04                   ; $714D: 69 04
+    sta  $50                    ; $714F: 85 50
+    lda  #$08                   ; $7151: A9 08
+    sta  $51                    ; $7153: 85 51
+    lda  #$00                   ; $7155: A9 00
+loc_7157:
+    asl  $50                    ; $7157: 06 50
+    rol  a                      ; $7159: 2A
+    bcs  loc_7160               ; $715A: B0 04
+    cmp  #$05                   ; $715C: C9 05
+    bcc  loc_7162               ; $715E: 90 02
+loc_7160:
+    sbc  #$05                   ; $7160: E9 05
+loc_7162:
+    dec  $51                    ; $7162: C6 51
+    bne  loc_7157               ; $7164: D0 F1
+    sta  $18                    ; $7166: 85 18
+    jsr  menu_place             ; $7168: 20 22 6E
+    jmp  loc_7344               ; $716B: 4C 44 73
+loc_716E:
     ; UB: if
-    lda  kk                     ; $6F70: A5 2E
-    cmp  #$0D                   ; $6F72: C9 0D
-loc_6F74:
-    beq  loc_6F79               ; $6F74: F0 03
-    jmp  loc_6FC8               ; $6F76: 4C C8 6F
-loc_6F79:
+    lda  kk                     ; $716E: A5 2E
+    cmp  #$0D                   ; $7170: C9 0D
+    beq  loc_7177               ; $7172: F0 03
+    jmp  loc_71C6               ; $7174: 4C C6 71
+loc_7177:
     ; UB: mcmd = ...
-    lda  $C048                  ; $6F79: AD 48 C0
-    sta  $02                    ; $6F7C: 85 02
-    lda  $C049                  ; $6F7E: AD 49 C0
-    sta  $03                    ; $6F81: 85 03
-    lda  $C070                  ; $6F83: AD 70 C0
-    sta  $04                    ; $6F86: 85 04
-    lda  $C071                  ; $6F88: AD 71 C0
-    sta  $05                    ; $6F8B: 85 05
-    lda  $C076                  ; $6F8D: AD 76 C0
-    sta  $06                    ; $6F90: 85 06
-    lda  $C077                  ; $6F92: AD 77 C0
-    sta  $07                    ; $6F95: 85 07
-    lda  $04                    ; $6F97: A5 04
-    sta  $18                    ; $6F99: 85 18
-    lda  $06                    ; $6F9B: A5 06
-    sta  $1A                    ; $6F9D: 85 1A
-    jsr  menu_cmd               ; $6F9F: 20 C7 69
-    sta  $02                    ; $6FA2: 85 02
-    lda  $02                    ; $6FA4: A5 02
-    sta  $C048                  ; $6FA6: 8D 48 C0
-    lda  $03                    ; $6FA9: A5 03
-    sta  $C049                  ; $6FAB: 8D 49 C0
-    lda  $04                    ; $6FAE: A5 04
-    sta  $C070                  ; $6FB0: 8D 70 C0
-    lda  $05                    ; $6FB3: A5 05
-    sta  $C071                  ; $6FB5: 8D 71 C0
-    lda  $06                    ; $6FB8: A5 06
-    sta  $C076                  ; $6FBA: 8D 76 C0
-    lda  $07                    ; $6FBD: A5 07
-    sta  $C077                  ; $6FBF: 8D 77 C0
+    lda  $C046                  ; $7177: AD 46 C0
+    sta  $02                    ; $717A: 85 02
+    lda  $C047                  ; $717C: AD 47 C0
+    sta  $03                    ; $717F: 85 03
+    lda  $C070                  ; $7181: AD 70 C0
+    sta  $04                    ; $7184: 85 04
+    lda  $C071                  ; $7186: AD 71 C0
+    sta  $05                    ; $7189: 85 05
+    lda  $C076                  ; $718B: AD 76 C0
+    sta  $06                    ; $718E: 85 06
+    lda  $C077                  ; $7190: AD 77 C0
+    sta  $07                    ; $7193: 85 07
+    lda  $04                    ; $7195: A5 04
+    sta  $18                    ; $7197: 85 18
+    lda  $06                    ; $7199: A5 06
+    sta  $1A                    ; $719B: 85 1A
+    jsr  menu_cmd               ; $719D: 20 C5 6B
+    sta  $02                    ; $71A0: 85 02
+    lda  $02                    ; $71A2: A5 02
+    sta  $C046                  ; $71A4: 8D 46 C0
+    lda  $03                    ; $71A7: A5 03
+    sta  $C047                  ; $71A9: 8D 47 C0
+    lda  $04                    ; $71AC: A5 04
+    sta  $C070                  ; $71AE: 8D 70 C0
+    lda  $05                    ; $71B1: A5 05
+    sta  $C071                  ; $71B3: 8D 71 C0
+    lda  $06                    ; $71B6: A5 06
+    sta  $C076                  ; $71B8: 8D 76 C0
+    lda  $07                    ; $71BB: A5 07
+    sta  $C077                  ; $71BD: 8D 77 C0
     ; UB: break
-    jmp  loc_7149               ; $6FC2: 4C 49 71
-    jmp  loc_7146               ; $6FC5: 4C 46 71
-loc_6FC8:
+    jmp  loc_7347               ; $71C0: 4C 47 73
+    jmp  loc_7344               ; $71C3: 4C 44 73
+loc_71C6:
     ; UB: if
-    lda  kk                     ; $6FC8: A5 2E
-    cmp  #$FA                   ; $6FCA: C9 FA
-    bne  loc_6FD1               ; $6FCC: D0 03
-    jmp  loc_6FDA               ; $6FCE: 4C DA 6F
-loc_6FD1:
-    lda  kk                     ; $6FD1: A5 2E
-    cmp  #$FC                   ; $6FD3: C9 FC
-    beq  loc_6FDA               ; $6FD5: F0 03
-    jmp  loc_70C9               ; $6FD7: 4C C9 70
-loc_6FDA:
+    lda  kk                     ; $71C6: A5 2E
+    cmp  #$FA                   ; $71C8: C9 FA
+    bne  loc_71CF               ; $71CA: D0 03
+    jmp  loc_71D8               ; $71CC: 4C D8 71
+loc_71CF:
+    lda  kk                     ; $71CF: A5 2E
+    cmp  #$FC                   ; $71D1: C9 FC
+    beq  loc_71D8               ; $71D3: F0 03
+    jmp  loc_72C7               ; $71D5: 4C C7 72
+loc_71D8:
     ; UB: j = ...
-    lda  $8EA6                  ; $6FDA: AD A6 8E
-    sta  j                      ; $6FDD: 85 34
+    lda  $8EA6                  ; $71D8: AD A6 8E
+    sta  j                      ; $71DB: 85 34
     ; UB: n = ...
-    lda  $8EA7                  ; $6FDF: AD A7 8E
-    sta  n                      ; $6FE2: 85 36
+    lda  $8EA7                  ; $71DD: AD A7 8E
+    sta  n                      ; $71E0: 85 36
     ; UB: if
-    lda  n                      ; $6FE4: A5 36
-    beq  loc_6FEB               ; $6FE6: F0 03
-    jmp  loc_7036               ; $6FE8: 4C 36 70
-loc_6FEB:
+    lda  n                      ; $71E2: A5 36
+    beq  loc_71E9               ; $71E4: F0 03
+    jmp  loc_7234               ; $71E6: 4C 34 72
+loc_71E9:
     ; UB: call menu_at
-    lda  j                      ; $6FEB: A5 34
-    sta  $18                    ; $6FED: 85 18
-    jsr  menu_at                ; $6FEF: 20 BE 6C
+    lda  j                      ; $71E9: A5 34
+    sta  $18                    ; $71EB: 85 18
+    jsr  menu_at                ; $71ED: 20 BC 6E
     ; UB: if
-    lda  $C070                  ; $6FF2: AD 70 C0
-    sta  $02                    ; $6FF5: 85 02
-    lda  $C071                  ; $6FF7: AD 71 C0
-    sta  $03                    ; $6FFA: 85 03
-    lda  j                      ; $6FFC: A5 34
-    cmp  #$FF                   ; $6FFE: C9 FF
-    bne  loc_7005               ; $7000: D0 03
-    jmp  loc_700E               ; $7002: 4C 0E 70
-loc_7005:
-    lda  j                      ; $7005: A5 34
-    cmp  $02                    ; $7007: C5 02
-    beq  loc_700E               ; $7009: F0 03
-    jmp  loc_7011               ; $700B: 4C 11 70
-loc_700E:
+    lda  $C070                  ; $71F0: AD 70 C0
+    sta  $02                    ; $71F3: 85 02
+    lda  $C071                  ; $71F5: AD 71 C0
+    sta  $03                    ; $71F8: 85 03
+    lda  j                      ; $71FA: A5 34
+    cmp  #$FF                   ; $71FC: C9 FF
+    bne  loc_7203               ; $71FE: D0 03
+loc_7200:
+    jmp  loc_720C               ; $7200: 4C 0C 72
+loc_7203:
+    lda  j                      ; $7203: A5 34
+    cmp  $02                    ; $7205: C5 02
+loc_7207:
+    beq  loc_720C               ; $7207: F0 03
+    jmp  loc_720F               ; $7209: 4C 0F 72
+loc_720C:
     ; UB: break
-    jmp  loc_7149               ; $700E: 4C 49 71
-loc_7011:
+    jmp  loc_7347               ; $720C: 4C 47 73
+loc_720F:
     ; UB: call menu_close_box
-    jsr  menu_close_box         ; $7011: 20 91 71
+    jsr  menu_close_box         ; $720F: 20 8F 73
     ; UB: msel = ...
-    lda  $C076                  ; $7014: AD 76 C0
-    sta  $02                    ; $7017: 85 02
-    lda  $C077                  ; $7019: AD 77 C0
-    sta  $03                    ; $701C: 85 03
-    lda  #$00                   ; $701E: A9 00
-    sta  $02                    ; $7020: 85 02
-    lda  $02                    ; $7022: A5 02
-    sta  $C076                  ; $7024: 8D 76 C0
-    lda  $03                    ; $7027: A5 03
-    sta  $C077                  ; $7029: 8D 77 C0
+    lda  $C076                  ; $7212: AD 76 C0
+    sta  $02                    ; $7215: 85 02
+    lda  $C077                  ; $7217: AD 77 C0
+    sta  $03                    ; $721A: 85 03
+    lda  #$00                   ; $721C: A9 00
+    sta  $02                    ; $721E: 85 02
+    lda  $02                    ; $7220: A5 02
+    sta  $C076                  ; $7222: 8D 76 C0
+    lda  $03                    ; $7225: A5 03
+    sta  $C077                  ; $7227: 8D 77 C0
     ; UB: call menu_place
-    lda  j                      ; $702C: A5 34
-    sta  $18                    ; $702E: 85 18
-    jsr  menu_place             ; $7030: 20 24 6C
-    jmp  loc_70C6               ; $7033: 4C C6 70
-loc_7036:
+    lda  j                      ; $722A: A5 34
+    sta  $18                    ; $722C: 85 18
+    jsr  menu_place             ; $722E: 20 22 6E
+    jmp  loc_72C4               ; $7231: 4C C4 72
+loc_7234:
     ; UB: if
-    lda  $C06E                  ; $7036: AD 6E C0
-    sta  $02                    ; $7039: 85 02
-    lda  $C06F                  ; $703B: AD 6F C0
-    sta  $03                    ; $703E: 85 03
-    lda  $C06A                  ; $7040: AD 6A C0
-    sta  $04                    ; $7043: 85 04
-    lda  $C06B                  ; $7045: AD 6B C0
-loc_7048:
-    sta  $05                    ; $7048: 85 05
-    lda  n                      ; $704A: A5 36
-    sec                         ; $704C: 38
-    sbc  #$01                   ; $704D: E9 01
-    cmp  mby                    ; $704F: C5 42
-    bcs  loc_7056               ; $7051: B0 03
-    jmp  loc_70C3               ; $7053: 4C C3 70
-loc_7056:
-    lda  n                      ; $7056: A5 36
-    sec                         ; $7058: 38
-    sbc  #$01                   ; $7059: E9 01
-    sta  $50                    ; $705B: 85 50
-    lda  mby                    ; $705D: A5 42
-    clc                         ; $705F: 18
-    adc  $02                    ; $7060: 65 02
-    cmp  $50                    ; $7062: C5 50
-    beq  loc_7068               ; $7064: F0 02
-    bcs  loc_706B               ; $7066: B0 03
-loc_7068:
-    jmp  loc_70C3               ; $7068: 4C C3 70
-loc_706B:
-    lda  j                      ; $706B: A5 34
-    cmp  $04                    ; $706D: C5 04
-    bcs  loc_7074               ; $706F: B0 03
-    jmp  loc_70C3               ; $7071: 4C C3 70
-loc_7074:
-    lda  $04                    ; $7074: A5 04
-    clc                         ; $7076: 18
-    adc  #$14                   ; $7077: 69 14
-    cmp  j                      ; $7079: C5 34
-    beq  loc_707F               ; $707B: F0 02
-    bcs  loc_7082               ; $707D: B0 03
-loc_707F:
-    jmp  loc_70C3               ; $707F: 4C C3 70
-loc_7082:
+    lda  $C06E                  ; $7234: AD 6E C0
+    sta  $02                    ; $7237: 85 02
+    lda  $C06F                  ; $7239: AD 6F C0
+    sta  $03                    ; $723C: 85 03
+    lda  $C06A                  ; $723E: AD 6A C0
+    sta  $04                    ; $7241: 85 04
+    lda  $C06B                  ; $7243: AD 6B C0
+    sta  $05                    ; $7246: 85 05
+    lda  n                      ; $7248: A5 36
+    sec                         ; $724A: 38
+    sbc  #$01                   ; $724B: E9 01
+    cmp  mby                    ; $724D: C5 42
+    bcs  loc_7254               ; $724F: B0 03
+    jmp  loc_72C1               ; $7251: 4C C1 72
+loc_7254:
+    lda  n                      ; $7254: A5 36
+    sec                         ; $7256: 38
+    sbc  #$01                   ; $7257: E9 01
+    sta  $50                    ; $7259: 85 50
+    lda  mby                    ; $725B: A5 42
+    clc                         ; $725D: 18
+    adc  $02                    ; $725E: 65 02
+    cmp  $50                    ; $7260: C5 50
+    beq  loc_7266               ; $7262: F0 02
+    bcs  loc_7269               ; $7264: B0 03
+loc_7266:
+    jmp  loc_72C1               ; $7266: 4C C1 72
+loc_7269:
+    lda  j                      ; $7269: A5 34
+    cmp  $04                    ; $726B: C5 04
+    bcs  loc_7272               ; $726D: B0 03
+loc_726F:
+    jmp  loc_72C1               ; $726F: 4C C1 72
+loc_7272:
+    lda  $04                    ; $7272: A5 04
+    clc                         ; $7274: 18
+    adc  #$14                   ; $7275: 69 14
+    cmp  j                      ; $7277: C5 34
+    beq  loc_727D               ; $7279: F0 02
+    bcs  loc_7280               ; $727B: B0 03
+loc_727D:
+    jmp  loc_72C1               ; $727D: 4C C1 72
+loc_7280:
     ; UB: mcmd = ...
-    lda  $C048                  ; $7082: AD 48 C0
-    sta  $02                    ; $7085: 85 02
-    lda  $C049                  ; $7087: AD 49 C0
-    sta  $03                    ; $708A: 85 03
-    lda  $C070                  ; $708C: AD 70 C0
-    sta  $04                    ; $708F: 85 04
-    lda  $C071                  ; $7091: AD 71 C0
-    sta  $05                    ; $7094: 85 05
-    lda  $04                    ; $7096: A5 04
-    sta  $18                    ; $7098: 85 18
-    lda  n                      ; $709A: A5 36
-    sec                         ; $709C: 38
-    sbc  #$01                   ; $709D: E9 01
-    sec                         ; $709F: 38
-    sbc  mby                    ; $70A0: E5 42
-    sta  $1A                    ; $70A2: 85 1A
-    jsr  menu_cmd               ; $70A4: 20 C7 69
-    sta  $02                    ; $70A7: 85 02
-    lda  $02                    ; $70A9: A5 02
-    sta  $C048                  ; $70AB: 8D 48 C0
-    lda  $03                    ; $70AE: A5 03
-    sta  $C049                  ; $70B0: 8D 49 C0
-    lda  $04                    ; $70B3: A5 04
-    sta  $C070                  ; $70B5: 8D 70 C0
-    lda  $05                    ; $70B8: A5 05
-    sta  $C071                  ; $70BA: 8D 71 C0
+    lda  $C046                  ; $7280: AD 46 C0
+    sta  $02                    ; $7283: 85 02
+    lda  $C047                  ; $7285: AD 47 C0
+    sta  $03                    ; $7288: 85 03
+    lda  $C070                  ; $728A: AD 70 C0
+    sta  $04                    ; $728D: 85 04
+    lda  $C071                  ; $728F: AD 71 C0
+    sta  $05                    ; $7292: 85 05
+    lda  $04                    ; $7294: A5 04
+    sta  $18                    ; $7296: 85 18
+    lda  n                      ; $7298: A5 36
+    sec                         ; $729A: 38
+    sbc  #$01                   ; $729B: E9 01
+    sec                         ; $729D: 38
+    sbc  mby                    ; $729E: E5 42
+    sta  $1A                    ; $72A0: 85 1A
+    jsr  menu_cmd               ; $72A2: 20 C5 6B
+    sta  $02                    ; $72A5: 85 02
+    lda  $02                    ; $72A7: A5 02
+    sta  $C046                  ; $72A9: 8D 46 C0
+    lda  $03                    ; $72AC: A5 03
+    sta  $C047                  ; $72AE: 8D 47 C0
+    lda  $04                    ; $72B1: A5 04
+    sta  $C070                  ; $72B3: 8D 70 C0
+    lda  $05                    ; $72B6: A5 05
+    sta  $C071                  ; $72B8: 8D 71 C0
     ; UB: break
-    jmp  loc_7149               ; $70BD: 4C 49 71
-    jmp  loc_70C6               ; $70C0: 4C C6 70
-loc_70C3:
+    jmp  loc_7347               ; $72BB: 4C 47 73
+    jmp  loc_72C4               ; $72BE: 4C C4 72
+loc_72C1:
     ; UB: break
-    jmp  loc_7149               ; $70C3: 4C 49 71
-loc_70C6:
-    jmp  loc_7146               ; $70C6: 4C 46 71
-loc_70C9:
+    jmp  loc_7347               ; $72C1: 4C 47 73
+loc_72C4:
+    jmp  loc_7344               ; $72C4: 4C 44 73
+loc_72C7:
     ; UB: if
-    lda  kk                     ; $70C9: A5 2E
-    cmp  #$FB                   ; $70CB: C9 FB
-    beq  loc_70D2               ; $70CD: F0 03
-    jmp  loc_7146               ; $70CF: 4C 46 71
-loc_70D2:
+    lda  kk                     ; $72C7: A5 2E
+    cmp  #$FB                   ; $72C9: C9 FB
+    beq  loc_72D0               ; $72CB: F0 03
+    jmp  loc_7344               ; $72CD: 4C 44 73
+loc_72D0:
     ; UB: n = ...
-    lda  $8EA7                  ; $70D2: AD A7 8E
-    sta  n                      ; $70D5: 85 36
+    lda  $8EA7                  ; $72D0: AD A7 8E
+    sta  n                      ; $72D3: 85 36
     ; UB: j = ...
-    lda  $8EA6                  ; $70D7: AD A6 8E
-    sta  j                      ; $70DA: 85 34
+    lda  $8EA6                  ; $72D5: AD A6 8E
+    sta  j                      ; $72D8: 85 34
     ; UB: if
-    lda  $C06E                  ; $70DC: AD 6E C0
-    sta  $02                    ; $70DF: 85 02
-    lda  $C06F                  ; $70E1: AD 6F C0
-    sta  $03                    ; $70E4: 85 03
-    lda  $C06A                  ; $70E6: AD 6A C0
-    sta  $04                    ; $70E9: 85 04
-    lda  $C06B                  ; $70EB: AD 6B C0
-    sta  $05                    ; $70EE: 85 05
-    lda  n                      ; $70F0: A5 36
-    sec                         ; $70F2: 38
-    sbc  #$01                   ; $70F3: E9 01
-    cmp  mby                    ; $70F5: C5 42
-    bcs  loc_70FC               ; $70F7: B0 03
-    jmp  loc_7146               ; $70F9: 4C 46 71
-loc_70FC:
-    lda  n                      ; $70FC: A5 36
-    sec                         ; $70FE: 38
-    sbc  #$01                   ; $70FF: E9 01
-    sta  $50                    ; $7101: 85 50
-    lda  mby                    ; $7103: A5 42
-    clc                         ; $7105: 18
-    adc  $02                    ; $7106: 65 02
-    cmp  $50                    ; $7108: C5 50
-    beq  loc_710E               ; $710A: F0 02
-    bcs  loc_7111               ; $710C: B0 03
-loc_710E:
-    jmp  loc_7146               ; $710E: 4C 46 71
-loc_7111:
-    lda  j                      ; $7111: A5 34
-    cmp  $04                    ; $7113: C5 04
-    bcs  loc_711A               ; $7115: B0 03
-    jmp  loc_7146               ; $7117: 4C 46 71
-loc_711A:
-    lda  $04                    ; $711A: A5 04
-    clc                         ; $711C: 18
-    adc  #$14                   ; $711D: 69 14
-    cmp  j                      ; $711F: C5 34
-    beq  loc_7125               ; $7121: F0 02
-    bcs  loc_7128               ; $7123: B0 03
-loc_7125:
-    jmp  loc_7146               ; $7125: 4C 46 71
-loc_7128:
+    lda  $C06E                  ; $72DA: AD 6E C0
+    sta  $02                    ; $72DD: 85 02
+    lda  $C06F                  ; $72DF: AD 6F C0
+    sta  $03                    ; $72E2: 85 03
+    lda  $C06A                  ; $72E4: AD 6A C0
+    sta  $04                    ; $72E7: 85 04
+    lda  $C06B                  ; $72E9: AD 6B C0
+    sta  $05                    ; $72EC: 85 05
+    lda  n                      ; $72EE: A5 36
+    sec                         ; $72F0: 38
+    sbc  #$01                   ; $72F1: E9 01
+    cmp  mby                    ; $72F3: C5 42
+    bcs  loc_72FA               ; $72F5: B0 03
+    jmp  loc_7344               ; $72F7: 4C 44 73
+loc_72FA:
+    lda  n                      ; $72FA: A5 36
+    sec                         ; $72FC: 38
+    sbc  #$01                   ; $72FD: E9 01
+    sta  $50                    ; $72FF: 85 50
+    lda  mby                    ; $7301: A5 42
+    clc                         ; $7303: 18
+    adc  $02                    ; $7304: 65 02
+    cmp  $50                    ; $7306: C5 50
+    beq  loc_730C               ; $7308: F0 02
+    bcs  loc_730F               ; $730A: B0 03
+loc_730C:
+    jmp  loc_7344               ; $730C: 4C 44 73
+loc_730F:
+    lda  j                      ; $730F: A5 34
+    cmp  $04                    ; $7311: C5 04
+    bcs  loc_7318               ; $7313: B0 03
+    jmp  loc_7344               ; $7315: 4C 44 73
+loc_7318:
+    lda  $04                    ; $7318: A5 04
+    clc                         ; $731A: 18
+    adc  #$14                   ; $731B: 69 14
+    cmp  j                      ; $731D: C5 34
+    beq  loc_7323               ; $731F: F0 02
+    bcs  loc_7326               ; $7321: B0 03
+loc_7323:
+    jmp  loc_7344               ; $7323: 4C 44 73
+loc_7326:
     ; UB: msel = ...
-    lda  $C076                  ; $7128: AD 76 C0
-    sta  $02                    ; $712B: 85 02
-    lda  $C077                  ; $712D: AD 77 C0
-    sta  $03                    ; $7130: 85 03
-    lda  n                      ; $7132: A5 36
-    sec                         ; $7134: 38
-    sbc  #$01                   ; $7135: E9 01
-    sec                         ; $7137: 38
-    sbc  mby                    ; $7138: E5 42
-    sta  $02                    ; $713A: 85 02
-    lda  $02                    ; $713C: A5 02
-    sta  $C076                  ; $713E: 8D 76 C0
-    lda  $03                    ; $7141: A5 03
-    sta  $C077                  ; $7143: 8D 77 C0
-loc_7146:
-    jmp  loc_6E05               ; $7146: 4C 05 6E
-loc_7149:
+    lda  $C076                  ; $7326: AD 76 C0
+    sta  $02                    ; $7329: 85 02
+    lda  $C077                  ; $732B: AD 77 C0
+    sta  $03                    ; $732E: 85 03
+    lda  n                      ; $7330: A5 36
+    sec                         ; $7332: 38
+    sbc  #$01                   ; $7333: E9 01
+    sec                         ; $7335: 38
+    sbc  mby                    ; $7336: E5 42
+    sta  $02                    ; $7338: 85 02
+    lda  $02                    ; $733A: A5 02
+    sta  $C076                  ; $733C: 8D 76 C0
+    lda  $03                    ; $733F: A5 03
+    sta  $C077                  ; $7341: 8D 77 C0
+loc_7344:
+    jmp  loc_7003               ; $7344: 4C 03 70
+loc_7347:
     ; UB: call menu_close_box
-    jsr  menu_close_box         ; $7149: 20 91 71
+    jsr  menu_close_box         ; $7347: 20 8F 73
     ; UB: mopen = ...
-    lda  $C070                  ; $714C: AD 70 C0
-    sta  $02                    ; $714F: 85 02
-    lda  $C071                  ; $7151: AD 71 C0
-    sta  $03                    ; $7154: 85 03
-    lda  #$FF                   ; $7156: A9 FF
-    sta  $02                    ; $7158: 85 02
-    lda  $02                    ; $715A: A5 02
-    sta  $C070                  ; $715C: 8D 70 C0
-    lda  $03                    ; $715F: A5 03
-    sta  $C071                  ; $7161: 8D 71 C0
+    lda  $C070                  ; $734A: AD 70 C0
+    sta  $02                    ; $734D: 85 02
+    lda  $C071                  ; $734F: AD 71 C0
+    sta  $03                    ; $7352: 85 03
+    lda  #$FF                   ; $7354: A9 FF
+    sta  $02                    ; $7356: 85 02
+    lda  $02                    ; $7358: A5 02
+    sta  $C070                  ; $735A: 8D 70 C0
+    lda  $03                    ; $735D: A5 03
+    sta  $C071                  ; $735F: 8D 71 C0
     ; UB: call draw_bar
-    jsr  draw_bar               ; $7164: 20 E7 1B
+    jsr  draw_bar               ; $7362: 20 E7 1B
     ; UB: call redraw_from
-    lda  #$00                   ; $7167: A9 00
-    sta  $20                    ; $7169: 85 20
-    jsr  redraw_from            ; $716B: 20 89 16
+    lda  #$00                   ; $7365: A9 00
+    sta  $20                    ; $7367: 85 20
+    jsr  redraw_from            ; $7369: 20 89 16
     ; UB: if
-    lda  $C048                  ; $716E: AD 48 C0
-    sta  $02                    ; $7171: 85 02
-    lda  $C049                  ; $7173: AD 49 C0
-    sta  $03                    ; $7176: 85 03
-    lda  $02                    ; $7178: A5 02
-    bne  loc_717F               ; $717A: D0 03
-    jmp  loc_7190               ; $717C: 4C 90 71
-loc_717F:
+    lda  $C046                  ; $736C: AD 46 C0
+    sta  $02                    ; $736F: 85 02
+    lda  $C047                  ; $7371: AD 47 C0
+    sta  $03                    ; $7374: 85 03
+    lda  $02                    ; $7376: A5 02
+    bne  loc_737D               ; $7378: D0 03
+    jmp  loc_738E               ; $737A: 4C 8E 73
+loc_737D:
     ; UB: call run_cmd
-    lda  $C048                  ; $717F: AD 48 C0
-    sta  $02                    ; $7182: 85 02
-    lda  $C049                  ; $7184: AD 49 C0
-    sta  $03                    ; $7187: 85 03
-    lda  $02                    ; $7189: A5 02
-    sta  $18                    ; $718B: 85 18
-    jsr  run_cmd                ; $718D: 20 00 B0
-loc_7190:
-    rts                         ; $7190: 60
+    lda  $C046                  ; $737D: AD 46 C0
+    sta  $02                    ; $7380: 85 02
+    lda  $C047                  ; $7382: AD 47 C0
+    sta  $03                    ; $7385: 85 03
+    lda  $02                    ; $7387: A5 02
+    sta  $18                    ; $7389: 85 18
+    jsr  run_cmd                ; $738B: 20 00 B0
+loc_738E:
+    rts                         ; $738E: 60
 menu_close_box:
     ; UB: sub menu_close_box
     ; UB: poke
-    lda  #$00                   ; $7191: A9 00
-    sta  $8CCB                  ; $7193: 8D CB 8C
+    lda  #$00                   ; $738F: A9 00
+    sta  $8CCB                  ; $7391: 8D CB 8C
     ; UB: poke
-    lda  #$FF                   ; $7196: A9 FF
-    sta  $8CCE                  ; $7198: 8D CE 8C
+    lda  #$FF                   ; $7394: A9 FF
+    sta  $8CCE                  ; $7396: 8D CE 8C
     ; UB: call show_cursor
-    jsr  show_cursor            ; $719B: 20 78 16
+    jsr  show_cursor            ; $7399: 20 78 16
     ; UB: i = ...
-    lda  #$00                   ; $719E: A9 00
-    sta  i                      ; $71A0: 85 32
+    lda  #$00                   ; $739C: A9 00
+    sta  i                      ; $739E: 85 32
     ; UB: while loop
-    jmp  loc_71B1               ; $71A2: 4C B1 71
-loc_71A5:
+    jmp  loc_73AF               ; $73A0: 4C AF 73
+loc_73A3:
     ; UB: call draw
-    lda  mby                    ; $71A5: A5 42
-    clc                         ; $71A7: 18
-    adc  i                      ; $71A8: 65 32
-    sta  $22                    ; $71AA: 85 22
-    jsr  draw                   ; $71AC: 20 83 16
+    lda  mby                    ; $73A3: A5 42
+    clc                         ; $73A5: 18
+    adc  i                      ; $73A6: 65 32
+    sta  $22                    ; $73A8: 85 22
+    jsr  draw                   ; $73AA: 20 83 16
     ; UB: inc
-    inc  i                      ; $71AF: E6 32
-loc_71B1:
-    lda  $C06E                  ; $71B1: AD 6E C0
-    sta  $02                    ; $71B4: 85 02
-    lda  $C06F                  ; $71B6: AD 6F C0
-    sta  $03                    ; $71B9: 85 03
-    lda  i                      ; $71BB: A5 32
-    cmp  $02                    ; $71BD: C5 02
-    bcc  loc_71A5               ; $71BF: 90 E4
-    rts                         ; $71C1: 60
+    inc  i                      ; $73AD: E6 32
+loc_73AF:
+    lda  $C06E                  ; $73AF: AD 6E C0
+    sta  $02                    ; $73B2: 85 02
+    lda  $C06F                  ; $73B4: AD 6F C0
+    sta  $03                    ; $73B7: 85 03
+    lda  i                      ; $73B9: A5 32
+    cmp  $02                    ; $73BB: C5 02
+    bcc  loc_73A3               ; $73BD: 90 E4
+    rts                         ; $73BF: 60
 dir_char:
     ; UB: fn dir_char
     ; UB: if
-    lda  $1A                    ; $71C2: A5 1A
-    cmp  #$41                   ; $71C4: C9 41
-    bcs  loc_71CB               ; $71C6: B0 03
-    jmp  loc_71DA               ; $71C8: 4C DA 71
-loc_71CB:
-    lda  $1A                    ; $71CB: A5 1A
-    cmp  #$5B                   ; $71CD: C9 5B
-    bcc  loc_71D4               ; $71CF: 90 03
-    jmp  loc_71DA               ; $71D1: 4C DA 71
-loc_71D4:
+    lda  $1A                    ; $73C0: A5 1A
+    cmp  #$41                   ; $73C2: C9 41
+    bcs  loc_73C9               ; $73C4: B0 03
+    jmp  loc_73D8               ; $73C6: 4C D8 73
+loc_73C9:
+    lda  $1A                    ; $73C9: A5 1A
+    cmp  #$5B                   ; $73CB: C9 5B
+    bcc  loc_73D2               ; $73CD: 90 03
+    jmp  loc_73D8               ; $73CF: 4C D8 73
+loc_73D2:
     ; UB: return
-    lda  $1A                    ; $71D4: A5 1A
-    clc                         ; $71D6: 18
-    adc  #$20                   ; $71D7: 69 20
-    rts                         ; $71D9: 60
-loc_71DA:
+    lda  $1A                    ; $73D2: A5 1A
+    clc                         ; $73D4: 18
+    adc  #$20                   ; $73D5: 69 20
+    rts                         ; $73D7: 60
+loc_73D8:
     ; UB: if
-    lda  $1A                    ; $71DA: A5 1A
-    cmp  #$C1                   ; $71DC: C9 C1
-    bcs  loc_71E3               ; $71DE: B0 03
-    jmp  loc_71F2               ; $71E0: 4C F2 71
-loc_71E3:
-    lda  $1A                    ; $71E3: A5 1A
-    cmp  #$DB                   ; $71E5: C9 DB
-    bcc  loc_71EC               ; $71E7: 90 03
-    jmp  loc_71F2               ; $71E9: 4C F2 71
-loc_71EC:
+    lda  $1A                    ; $73D8: A5 1A
+    cmp  #$C1                   ; $73DA: C9 C1
+    bcs  loc_73E1               ; $73DC: B0 03
+    jmp  loc_73F0               ; $73DE: 4C F0 73
+loc_73E1:
+    lda  $1A                    ; $73E1: A5 1A
+    cmp  #$DB                   ; $73E3: C9 DB
+    bcc  loc_73EA               ; $73E5: 90 03
+    jmp  loc_73F0               ; $73E7: 4C F0 73
+loc_73EA:
     ; UB: return
-    lda  $1A                    ; $71EC: A5 1A
-    sec                         ; $71EE: 38
-    sbc  #$80                   ; $71EF: E9 80
-    rts                         ; $71F1: 60
-loc_71F2:
+    lda  $1A                    ; $73EA: A5 1A
+    sec                         ; $73EC: 38
+    sbc  #$80                   ; $73ED: E9 80
+    rts                         ; $73EF: 60
+loc_73F0:
     ; UB: if
-    lda  $1A                    ; $71F2: A5 1A
-    cmp  #$20                   ; $71F4: C9 20
-    bcs  loc_71FB               ; $71F6: B0 03
-    jmp  loc_7204               ; $71F8: 4C 04 72
-loc_71FB:
-    lda  $1A                    ; $71FB: A5 1A
-    cmp  #$7F                   ; $71FD: C9 7F
-    bcs  loc_7204               ; $71FF: B0 03
-    jmp  loc_7207               ; $7201: 4C 07 72
-loc_7204:
+    lda  $1A                    ; $73F0: A5 1A
+    cmp  #$20                   ; $73F2: C9 20
+    bcs  loc_73F9               ; $73F4: B0 03
+    jmp  loc_7402               ; $73F6: 4C 02 74
+loc_73F9:
+    lda  $1A                    ; $73F9: A5 1A
+    cmp  #$7F                   ; $73FB: C9 7F
+    bcs  loc_7402               ; $73FD: B0 03
+    jmp  loc_7405               ; $73FF: 4C 05 74
+loc_7402:
     ; UB: return
-    lda  #$3F                   ; $7204: A9 3F
-    rts                         ; $7206: 60
-loc_7207:
+    lda  #$3F                   ; $7402: A9 3F
+    rts                         ; $7404: 60
+loc_7405:
     ; UB: return
-    lda  $1A                    ; $7207: A5 1A
-    rts                         ; $7209: 60
-    rts                         ; $720A: 60
+    lda  $1A                    ; $7405: A5 1A
+    rts                         ; $7407: 60
+    rts                         ; $7408: 60
 read_dir:
     ; UB: sub read_dir
     ; UB: dn = ...
-    lda  #$01                   ; $720B: A9 01
-    sta  dn                     ; $720D: 85 4A
+    lda  #$01                   ; $7409: A9 01
+    sta  dn                     ; $740B: 85 4A
     ; UB: fill
-    lda  #$40                   ; $720F: A9 40
-    sta  $50                    ; $7211: 85 50
-    lda  #$C2                   ; $7213: A9 C2
-    sta  $51                    ; $7215: 85 51
-    lda  #$00                   ; $7217: A9 00
-    sta  $52                    ; $7219: 85 52
-    lda  #$14                   ; $721B: A9 14
-    sta  $53                    ; $721D: 85 53
-    lda  #$20                   ; $721F: A9 20
-    sta  $54                    ; $7221: 85 54
-    lda  $54                    ; $7223: A5 54
-    ldx  $52                    ; $7225: A6 52
-    beq  loc_7235               ; $7227: F0 0C
-loc_7229:
-    ldy  #$00                   ; $7229: A0 00
-loc_722B:
-    sta  ($50),y                ; $722B: 91 50
-    iny                         ; $722D: C8
-    bne  loc_722B               ; $722E: D0 FB
-    inc  $51                    ; $7230: E6 51
-    dex                         ; $7232: CA
-    bne  loc_7229               ; $7233: D0 F4
-loc_7235:
-    ldx  $53                    ; $7235: A6 53
-    beq  loc_7241               ; $7237: F0 08
-    ldy  #$00                   ; $7239: A0 00
-loc_723B:
-    sta  ($50),y                ; $723B: 91 50
-    iny                         ; $723D: C8
-    dex                         ; $723E: CA
-    bne  loc_723B               ; $723F: D0 FA
-loc_7241:
+    lda  #$40                   ; $740D: A9 40
+    sta  $50                    ; $740F: 85 50
+    lda  #$C2                   ; $7411: A9 C2
+    sta  $51                    ; $7413: 85 51
+    lda  #$00                   ; $7415: A9 00
+    sta  $52                    ; $7417: 85 52
+    lda  #$14                   ; $7419: A9 14
+    sta  $53                    ; $741B: 85 53
+    lda  #$20                   ; $741D: A9 20
+    sta  $54                    ; $741F: 85 54
+    lda  $54                    ; $7421: A5 54
+    ldx  $52                    ; $7423: A6 52
+    beq  loc_7433               ; $7425: F0 0C
+loc_7427:
+    ldy  #$00                   ; $7427: A0 00
+loc_7429:
+    sta  ($50),y                ; $7429: 91 50
+    iny                         ; $742B: C8
+    bne  loc_7429               ; $742C: D0 FB
+    inc  $51                    ; $742E: E6 51
+    dex                         ; $7430: CA
+    bne  loc_7427               ; $7431: D0 F4
+loc_7433:
+    ldx  $53                    ; $7433: A6 53
+    beq  loc_743F               ; $7435: F0 08
+    ldy  #$00                   ; $7437: A0 00
+loc_7439:
+    sta  ($50),y                ; $7439: 91 50
+    iny                         ; $743B: C8
+    dex                         ; $743C: CA
+    bne  loc_7439               ; $743D: D0 FA
+loc_743F:
     ; UB: call put_str
-    lda  #$00                   ; $7241: A9 00
-    sta  $20                    ; $7243: 85 20
-    lda  #$64                   ; $7245: A9 64
-    sta  $22                    ; $7247: 85 22
-    jmp  loc_725B               ; $7249: 4C 5B 72
-    jsr  loc_5428               ; $724C: 20 28 54
-    eor  $4550,y                ; $724F: 59 50 45
-    jsr  loc_2041               ; $7252: 20 41 20
-    lsr  $4D41                  ; $7255: 4E 41 4D
-    eor  $29                    ; $7258: 45 29
-    brk                         ; $725A: 00
-loc_725B:
-    lda  #$4C                   ; $725B: A9 4C
-    sta  $24                    ; $725D: 85 24
-    lda  #$72                   ; $725F: A9 72
-loc_7261:
-    sta  $25                    ; $7261: 85 25
-    jsr  put_str                ; $7263: 20 20 11
-loc_7266:
+    lda  #$00                   ; $743F: A9 00
+    sta  $20                    ; $7441: 85 20
+    lda  #$64                   ; $7443: A9 64
+    sta  $22                    ; $7445: 85 22
+    jmp  loc_7459               ; $7447: 4C 59 74
+    jsr  loc_5428               ; $744A: 20 28 54
+    eor  $4550,y                ; $744D: 59 50 45
+    jsr  loc_2041               ; $7450: 20 41 20
+    lsr  $4D41                  ; $7453: 4E 41 4D
+    eor  $29                    ; $7456: 45 29
+    brk                         ; $7458: 00
+loc_7459:
+    lda  #$4A                   ; $7459: A9 4A
+    sta  $24                    ; $745B: 85 24
+    lda  #$74                   ; $745D: A9 74
+    sta  $25                    ; $745F: 85 25
+    jsr  put_str                ; $7461: 20 20 11
     ; UB: reu
-    lda  #$40                   ; $7266: A9 40
-    sta  $DF02                  ; $7268: 8D 02 DF
-    lda  #$C2                   ; $726B: A9 C2
-    sta  $DF03                  ; $726D: 8D 03 DF
-    lda  #$00                   ; $7270: A9 00
-    sta  $DF04                  ; $7272: 8D 04 DF
-    lda  #$80                   ; $7275: A9 80
-    sta  $DF05                  ; $7277: 8D 05 DF
-    lda  #$04                   ; $727A: A9 04
-    sta  $DF06                  ; $727C: 8D 06 DF
-    lda  #$14                   ; $727F: A9 14
-    sta  $DF07                  ; $7281: 8D 07 DF
-    lda  #$00                   ; $7284: A9 00
-    sta  $DF08                  ; $7286: 8D 08 DF
-    lda  #$B0                   ; $7289: A9 B0
-    sta  $DF01                  ; $728B: 8D 01 DF
+    lda  #$40                   ; $7464: A9 40
+    sta  $DF02                  ; $7466: 8D 02 DF
+    lda  #$C2                   ; $7469: A9 C2
+    sta  $DF03                  ; $746B: 8D 03 DF
+    lda  #$00                   ; $746E: A9 00
+    sta  $DF04                  ; $7470: 8D 04 DF
+    lda  #$80                   ; $7473: A9 80
+    sta  $DF05                  ; $7475: 8D 05 DF
+    lda  #$04                   ; $7478: A9 04
+    sta  $DF06                  ; $747A: 8D 06 DF
+    lda  #$14                   ; $747D: A9 14
+    sta  $DF07                  ; $747F: 8D 07 DF
+    lda  #$00                   ; $7482: A9 00
+    sta  $DF08                  ; $7484: 8D 08 DF
+    lda  #$B0                   ; $7487: A9 B0
+    sta  $DF01                  ; $7489: 8D 01 DF
     ; UB: poke
-    lda  #$24                   ; $728E: A9 24
-    sta  $02A7                  ; $7290: 8D A7 02
+    lda  #$24                   ; $748C: A9 24
+    sta  $02A7                  ; $748E: 8D A7 02
     ; UB: n = ...
-    lda  #$01                   ; $7293: A9 01
-    sta  n                      ; $7295: 85 36
+    lda  #$01                   ; $7491: A9 01
+    sta  n                      ; $7493: 85 36
     ; UB: lbk = ...
-    lda  $C01E                  ; $7297: AD 1E C0
-    sta  $02                    ; $729A: 85 02
-    lda  $C01F                  ; $729C: AD 1F C0
-    sta  $03                    ; $729F: 85 03
-    lda  #$04                   ; $72A1: A9 04
-    sta  $02                    ; $72A3: 85 02
-    lda  $02                    ; $72A5: A5 02
-    sta  $C01E                  ; $72A7: 8D 1E C0
-    lda  $03                    ; $72AA: A5 03
-    sta  $C01F                  ; $72AC: 8D 1F C0
+    lda  $C01C                  ; $7495: AD 1C C0
+    sta  $02                    ; $7498: 85 02
+    lda  $C01D                  ; $749A: AD 1D C0
+    sta  $03                    ; $749D: 85 03
+    lda  #$04                   ; $749F: A9 04
+    sta  $02                    ; $74A1: 85 02
+    lda  $02                    ; $74A3: A5 02
+    sta  $C01C                  ; $74A5: 8D 1C C0
+    lda  $03                    ; $74A8: A5 03
+    sta  $C01D                  ; $74AA: 8D 1D C0
     ; UB: call load_bank
-    lda  #$08                   ; $72AF: A9 08
-    sta  $1A                    ; $72B1: 85 1A
-    jsr  load_bank              ; $72B3: 20 9E BA
+    lda  #$08                   ; $74AD: A9 08
+    sta  $1A                    ; $74AF: 85 1A
+    jsr  load_bank              ; $74B1: 20 9E BA
     ; UB: lbk = ...
-    lda  $C01E                  ; $72B6: AD 1E C0
-    sta  $02                    ; $72B9: 85 02
-    lda  $C01F                  ; $72BB: AD 1F C0
-    sta  $03                    ; $72BE: 85 03
-    lda  #$05                   ; $72C0: A9 05
-    sta  $02                    ; $72C2: 85 02
-    lda  $02                    ; $72C4: A5 02
-    sta  $C01E                  ; $72C6: 8D 1E C0
-    lda  $03                    ; $72C9: A5 03
-    sta  $C01F                  ; $72CB: 8D 1F C0
+    lda  $C01C                  ; $74B4: AD 1C C0
+    sta  $02                    ; $74B7: 85 02
+    lda  $C01D                  ; $74B9: AD 1D C0
+    sta  $03                    ; $74BC: 85 03
+    lda  #$05                   ; $74BE: A9 05
+    sta  $02                    ; $74C0: 85 02
+    lda  $02                    ; $74C2: A5 02
+    sta  $C01C                  ; $74C4: 8D 1C C0
+    lda  $03                    ; $74C7: A5 03
+    sta  $C01D                  ; $74C9: 8D 1D C0
     ; UB: if
-    lda  w                      ; $72CE: A5 38
-    sta  $50                    ; $72D0: 85 50
-    lda  $39                    ; $72D2: A5 39
-    sta  $51                    ; $72D4: 85 51
-    lda  #$20                   ; $72D6: A9 20
-    sta  $52                    ; $72D8: 85 52
-    lda  #$00                   ; $72DA: A9 00
-    sta  $53                    ; $72DC: 85 53
-    lda  $50                    ; $72DE: A5 50
-    cmp  $52                    ; $72E0: C5 52
-    lda  $51                    ; $72E2: A5 51
-    sbc  $53                    ; $72E4: E5 53
-    lda  #$00                   ; $72E6: A9 00
-    rol  a                      ; $72E8: 2A
-    eor  #$01                   ; $72E9: 49 01
-    cmp  #$00                   ; $72EB: C9 00
-    bne  loc_72F2               ; $72ED: D0 03
-    jmp  loc_72F3               ; $72EF: 4C F3 72
-loc_72F2:
+    lda  w                      ; $74CC: A5 38
+    sta  $50                    ; $74CE: 85 50
+    lda  $39                    ; $74D0: A5 39
+    sta  $51                    ; $74D2: 85 51
+    lda  #$20                   ; $74D4: A9 20
+    sta  $52                    ; $74D6: 85 52
+    lda  #$00                   ; $74D8: A9 00
+    sta  $53                    ; $74DA: 85 53
+    lda  $50                    ; $74DC: A5 50
+    cmp  $52                    ; $74DE: C5 52
+    lda  $51                    ; $74E0: A5 51
+    sbc  $53                    ; $74E2: E5 53
+    lda  #$00                   ; $74E4: A9 00
+    rol  a                      ; $74E6: 2A
+    eor  #$01                   ; $74E7: 49 01
+    cmp  #$00                   ; $74E9: C9 00
+    bne  loc_74F0               ; $74EB: D0 03
+    jmp  loc_74F1               ; $74ED: 4C F1 74
+loc_74F0:
     ; UB: return
-    rts                         ; $72F2: 60
-loc_72F3:
+    rts                         ; $74F0: 60
+loc_74F1:
     ; UB: dp = ...
-    lda  $C052                  ; $72F3: AD 52 C0
-    sta  $02                    ; $72F6: 85 02
-    lda  $C053                  ; $72F8: AD 53 C0
-    sta  $03                    ; $72FB: 85 03
-    lda  #$01                   ; $72FD: A9 01
-    sta  $02                    ; $72FF: 85 02
-    lda  #$08                   ; $7301: A9 08
-    sta  $03                    ; $7303: 85 03
-    lda  $02                    ; $7305: A5 02
-    sta  $C052                  ; $7307: 8D 52 C0
-    lda  $03                    ; $730A: A5 03
-    sta  $C053                  ; $730C: 8D 53 C0
+    lda  $C050                  ; $74F1: AD 50 C0
+    sta  $02                    ; $74F4: 85 02
+    lda  $C051                  ; $74F6: AD 51 C0
+    sta  $03                    ; $74F9: 85 03
+    lda  #$01                   ; $74FB: A9 01
+    sta  $02                    ; $74FD: 85 02
+    lda  #$08                   ; $74FF: A9 08
+    sta  $03                    ; $7501: 85 03
+    lda  $02                    ; $7503: A5 02
+    sta  $C050                  ; $7505: 8D 50 C0
+    lda  $03                    ; $7508: A5 03
+    sta  $C051                  ; $750A: 8D 51 C0
     ; UB: reu
-    lda  $C052                  ; $730F: AD 52 C0
-    sta  $02                    ; $7312: 85 02
-    lda  $C053                  ; $7314: AD 53 C0
-    sta  $03                    ; $7317: 85 03
-    lda  #$00                   ; $7319: A9 00
-    sta  $DF02                  ; $731B: 8D 02 DF
-    lda  #$C1                   ; $731E: A9 C1
-loc_7320:
-    sta  $DF03                  ; $7320: 8D 03 DF
-    lda  $02                    ; $7323: A5 02
-    sta  $DF04                  ; $7325: 8D 04 DF
-    lda  $03                    ; $7328: A5 03
-    sta  $DF05                  ; $732A: 8D 05 DF
-    lda  #$04                   ; $732D: A9 04
-    sta  $DF06                  ; $732F: 8D 06 DF
-    lda  #$28                   ; $7332: A9 28
-    sta  $DF07                  ; $7334: 8D 07 DF
-    lda  #$00                   ; $7337: A9 00
-    sta  $DF08                  ; $7339: 8D 08 DF
-    lda  #$B1                   ; $733C: A9 B1
-    sta  $DF01                  ; $733E: 8D 01 DF
-    lda  $02                    ; $7341: A5 02
-    sta  $C052                  ; $7343: 8D 52 C0
-    lda  $03                    ; $7346: A5 03
-    sta  $C053                  ; $7348: 8D 53 C0
-    ; UB: i = ...
-    lda  #$04                   ; $734B: A9 04
-    sta  i                      ; $734D: 85 32
-    ; UB: while loop
-    jmp  loc_7354               ; $734F: 4C 54 73
-loc_7352:
-    ; UB: inc
-    inc  i                      ; $7352: E6 32
-loc_7354:
-    lda  i                      ; $7354: A5 32
-    cmp  #$28                   ; $7356: C9 28
-    lda  #$00                   ; $7358: A9 00
-    rol  a                      ; $735A: 2A
-    eor  #$01                   ; $735B: 49 01
-    sta  $50                    ; $735D: 85 50
-    lda  i                      ; $735F: A5 32
-    tay                         ; $7361: A8
-    lda  $C100,y                ; $7362: B9 00 C1
-    cmp  #$00                   ; $7365: C9 00
-    beq  loc_736D               ; $7367: F0 04
-    lda  #$01                   ; $7369: A9 01
-    bne  loc_736F               ; $736B: D0 02
-loc_736D:
-    lda  #$00                   ; $736D: A9 00
-loc_736F:
-    and  $50                    ; $736F: 25 50
-    cmp  #$01                   ; $7371: C9 01
-    beq  loc_7352               ; $7373: F0 DD
-    ; UB: dp = ...
-    lda  $C052                  ; $7375: AD 52 C0
-    sta  $02                    ; $7378: 85 02
-    lda  $C053                  ; $737A: AD 53 C0
-    sta  $03                    ; $737D: 85 03
-    lda  $02                    ; $737F: A5 02
-    sta  $52                    ; $7381: 85 52
-    lda  $03                    ; $7383: A5 03
-    sta  $53                    ; $7385: 85 53
-    lda  i                      ; $7387: A5 32
-    sta  $50                    ; $7389: 85 50
-    lda  #$00                   ; $738B: A9 00
-    sta  $51                    ; $738D: 85 51
-    clc                         ; $738F: 18
-    lda  $50                    ; $7390: A5 50
-    adc  $52                    ; $7392: 65 52
-    sta  $50                    ; $7394: 85 50
-    lda  $51                    ; $7396: A5 51
-    adc  $53                    ; $7398: 65 53
-    sta  $51                    ; $739A: 85 51
-    clc                         ; $739C: 18
-    lda  $50                    ; $739D: A5 50
-    adc  #$01                   ; $739F: 69 01
-    sta  $50                    ; $73A1: 85 50
-    bcc  loc_73A7               ; $73A3: 90 02
-    inc  $51                    ; $73A5: E6 51
-loc_73A7:
-    lda  $50                    ; $73A7: A5 50
-    sta  $02                    ; $73A9: 85 02
-    lda  $51                    ; $73AB: A5 51
-    sta  $03                    ; $73AD: 85 03
-    lda  $02                    ; $73AF: A5 02
-    sta  $C052                  ; $73B1: 8D 52 C0
-    lda  $03                    ; $73B4: A5 03
-    sta  $C053                  ; $73B6: 8D 53 C0
-    ; UB: while loop
-    jmp  loc_7692               ; $73B9: 4C 92 76
-loc_73BC:
-    ; UB: reu
-    lda  $C052                  ; $73BC: AD 52 C0
-    sta  $02                    ; $73BF: 85 02
-    lda  $C053                  ; $73C1: AD 53 C0
-    sta  $03                    ; $73C4: 85 03
-    lda  #$00                   ; $73C6: A9 00
-    sta  $DF02                  ; $73C8: 8D 02 DF
-    lda  #$C1                   ; $73CB: A9 C1
-    sta  $DF03                  ; $73CD: 8D 03 DF
-    lda  $02                    ; $73D0: A5 02
-    sta  $DF04                  ; $73D2: 8D 04 DF
-    lda  $03                    ; $73D5: A5 03
-    sta  $DF05                  ; $73D7: 8D 05 DF
-    lda  #$04                   ; $73DA: A9 04
-    sta  $DF06                  ; $73DC: 8D 06 DF
-    lda  #$28                   ; $73DF: A9 28
-    sta  $DF07                  ; $73E1: 8D 07 DF
-    lda  #$00                   ; $73E4: A9 00
-    sta  $DF08                  ; $73E6: 8D 08 DF
-    lda  #$B1                   ; $73E9: A9 B1
-    sta  $DF01                  ; $73EB: 8D 01 DF
-    lda  $02                    ; $73EE: A5 02
-    sta  $C052                  ; $73F0: 8D 52 C0
-    lda  $03                    ; $73F3: A5 03
-    sta  $C053                  ; $73F5: 8D 53 C0
-    ; UB: if
-    lda  $C100                  ; $73F8: AD 00 C1
-    sta  $50                    ; $73FB: 85 50
-    lda  $C101                  ; $73FD: AD 01 C1
-loc_7400:
-    sta  $51                    ; $7400: 85 51
-    lda  #$00                   ; $7402: A9 00
-    sta  $52                    ; $7404: 85 52
-    lda  #$00                   ; $7406: A9 00
-    sta  $53                    ; $7408: 85 53
-    lda  $50                    ; $740A: A5 50
-    cmp  $52                    ; $740C: C5 52
-    bne  loc_741B               ; $740E: D0 0B
-    lda  $51                    ; $7410: A5 51
-    cmp  $53                    ; $7412: C5 53
-    bne  loc_741B               ; $7414: D0 05
-    lda  #$01                   ; $7416: A9 01
-    jmp  loc_741D               ; $7418: 4C 1D 74
-loc_741B:
-    lda  #$00                   ; $741B: A9 00
-loc_741D:
-    cmp  #$00                   ; $741D: C9 00
-    bne  loc_7424               ; $741F: D0 03
-    jmp  loc_7425               ; $7421: 4C 25 74
-loc_7424:
-    ; UB: return
-    rts                         ; $7424: 60
-loc_7425:
-    ; UB: i = ...
-    lda  #$04                   ; $7425: A9 04
-    sta  i                      ; $7427: 85 32
-    ; UB: while loop
-    jmp  loc_742E               ; $7429: 4C 2E 74
-loc_742C:
-    ; UB: inc
-    inc  i                      ; $742C: E6 32
-loc_742E:
-    lda  i                      ; $742E: A5 32
-    cmp  #$28                   ; $7430: C9 28
-    lda  #$00                   ; $7432: A9 00
-    rol  a                      ; $7434: 2A
-    eor  #$01                   ; $7435: 49 01
-    sta  $51                    ; $7437: 85 51
-    lda  i                      ; $7439: A5 32
-    tay                         ; $743B: A8
-    lda  $C100,y                ; $743C: B9 00 C1
-    cmp  #$22                   ; $743F: C9 22
-    beq  loc_7447               ; $7441: F0 04
-    lda  #$01                   ; $7443: A9 01
-    bne  loc_7449               ; $7445: D0 02
-loc_7447:
-    lda  #$00                   ; $7447: A9 00
-loc_7449:
-    and  $51                    ; $7449: 25 51
-    sta  $50                    ; $744B: 85 50
-    lda  i                      ; $744D: A5 32
-    tay                         ; $744F: A8
-    lda  $C100,y                ; $7450: B9 00 C1
-    cmp  #$00                   ; $7453: C9 00
-    beq  loc_745B               ; $7455: F0 04
-    lda  #$01                   ; $7457: A9 01
-    bne  loc_745D               ; $7459: D0 02
-loc_745B:
-    lda  #$00                   ; $745B: A9 00
-loc_745D:
-    and  $50                    ; $745D: 25 50
-    cmp  #$01                   ; $745F: C9 01
-    beq  loc_742C               ; $7461: F0 C9
-    ; UB: if
-    lda  i                      ; $7463: A5 32
-    cmp  #$28                   ; $7465: C9 28
-    lda  #$00                   ; $7467: A9 00
-    rol  a                      ; $7469: 2A
-    sta  $50                    ; $746A: 85 50
-    lda  i                      ; $746C: A5 32
-    tay                         ; $746E: A8
-    lda  $C100,y                ; $746F: B9 00 C1
-    cmp  #$22                   ; $7472: C9 22
-    beq  loc_747A               ; $7474: F0 04
-    lda  #$01                   ; $7476: A9 01
-    bne  loc_747C               ; $7478: D0 02
-loc_747A:
-    lda  #$00                   ; $747A: A9 00
-loc_747C:
-    ora  $50                    ; $747C: 05 50
-    cmp  #$00                   ; $747E: C9 00
-    bne  loc_7485               ; $7480: D0 03
-    jmp  loc_7486               ; $7482: 4C 86 74
-loc_7485:
-    ; UB: return
-    rts                         ; $7485: 60
-loc_7486:
-    ; UB: inc
-    inc  i                      ; $7486: E6 32
-    ; UB: fill
-    lda  #$80                   ; $7488: A9 80
-    sta  $50                    ; $748A: 85 50
-    lda  #$C1                   ; $748C: A9 C1
-    sta  $51                    ; $748E: 85 51
-    lda  #$00                   ; $7490: A9 00
-    sta  $52                    ; $7492: 85 52
-    lda  #$14                   ; $7494: A9 14
-    sta  $53                    ; $7496: 85 53
-    lda  #$20                   ; $7498: A9 20
-    sta  $54                    ; $749A: 85 54
-    lda  $54                    ; $749C: A5 54
-    ldx  $52                    ; $749E: A6 52
-    beq  loc_74AE               ; $74A0: F0 0C
-loc_74A2:
-    ldy  #$00                   ; $74A2: A0 00
-loc_74A4:
-    sta  ($50),y                ; $74A4: 91 50
-    iny                         ; $74A6: C8
-    bne  loc_74A4               ; $74A7: D0 FB
-    inc  $51                    ; $74A9: E6 51
-    dex                         ; $74AB: CA
-    bne  loc_74A2               ; $74AC: D0 F4
-loc_74AE:
-    ldx  $53                    ; $74AE: A6 53
-    beq  loc_74BA               ; $74B0: F0 08
-    ldy  #$00                   ; $74B2: A0 00
-loc_74B4:
-    sta  ($50),y                ; $74B4: 91 50
-    iny                         ; $74B6: C8
-    dex                         ; $74B7: CA
-    bne  loc_74B4               ; $74B8: D0 FA
-loc_74BA:
-    ; UB: j = ...
-    lda  #$00                   ; $74BA: A9 00
-    sta  j                      ; $74BC: 85 34
-    ; UB: while loop
-    jmp  loc_74DA               ; $74BE: 4C DA 74
-loc_74C1:
-    ; UB: poke
-    lda  i                      ; $74C1: A5 32
-    tay                         ; $74C3: A8
-    lda  $C100,y                ; $74C4: B9 00 C1
-    sta  $1A                    ; $74C7: 85 1A
-    jsr  dir_char               ; $74C9: 20 C2 71
-    sta  $50                    ; $74CC: 85 50
-    lda  j                      ; $74CE: A5 34
-    tay                         ; $74D0: A8
-    lda  $50                    ; $74D1: A5 50
-    sta  $C180,y                ; $74D3: 99 80 C1
-    ; UB: inc
-    inc  i                      ; $74D6: E6 32
-    ; UB: inc
-    inc  j                      ; $74D8: E6 34
-loc_74DA:
-    lda  i                      ; $74DA: A5 32
-    cmp  #$28                   ; $74DC: C9 28
-    lda  #$00                   ; $74DE: A9 00
-    rol  a                      ; $74E0: 2A
-    eor  #$01                   ; $74E1: 49 01
-    sta  $50                    ; $74E3: 85 50
-    lda  i                      ; $74E5: A5 32
-    tay                         ; $74E7: A8
-    lda  $C100,y                ; $74E8: B9 00 C1
-    cmp  #$22                   ; $74EB: C9 22
-    beq  loc_74F3               ; $74ED: F0 04
-    lda  #$01                   ; $74EF: A9 01
-    bne  loc_74F5               ; $74F1: D0 02
-loc_74F3:
-    lda  #$00                   ; $74F3: A9 00
-loc_74F5:
-    and  $50                    ; $74F5: 25 50
-    cmp  #$01                   ; $74F7: C9 01
-    beq  loc_74FE               ; $74F9: F0 03
-    jmp  loc_7504               ; $74FB: 4C 04 75
-loc_74FE:
-    lda  j                      ; $74FE: A5 34
-    cmp  #$10                   ; $7500: C9 10
-    bcc  loc_74C1               ; $7502: 90 BD
-loc_7504:
-    ; UB: inc
-    inc  i                      ; $7504: E6 32
-    ; UB: while loop
-    jmp  loc_750B               ; $7506: 4C 0B 75
-loc_7509:
-    ; UB: inc
-    inc  i                      ; $7509: E6 32
-loc_750B:
-    lda  i                      ; $750B: A5 32
-    cmp  #$24                   ; $750D: C9 24
-    lda  #$00                   ; $750F: A9 00
-    rol  a                      ; $7511: 2A
-    eor  #$01                   ; $7512: 49 01
-    sta  $50                    ; $7514: 85 50
-    lda  i                      ; $7516: A5 32
-    tay                         ; $7518: A8
-    lda  $C100,y                ; $7519: B9 00 C1
-    cmp  #$20                   ; $751C: C9 20
-    bne  loc_7524               ; $751E: D0 04
-    lda  #$01                   ; $7520: A9 01
-    bne  loc_7526               ; $7522: D0 02
-loc_7524:
-    lda  #$00                   ; $7524: A9 00
-loc_7526:
-    and  $50                    ; $7526: 25 50
+    lda  $C050                  ; $750D: AD 50 C0
+    sta  $02                    ; $7510: 85 02
+    lda  $C051                  ; $7512: AD 51 C0
+    sta  $03                    ; $7515: 85 03
+    lda  #$00                   ; $7517: A9 00
+    sta  $DF02                  ; $7519: 8D 02 DF
+    lda  #$C1                   ; $751C: A9 C1
+    sta  $DF03                  ; $751E: 8D 03 DF
+    lda  $02                    ; $7521: A5 02
+    sta  $DF04                  ; $7523: 8D 04 DF
+    lda  $03                    ; $7526: A5 03
 loc_7528:
-    cmp  #$01                   ; $7528: C9 01
-    beq  loc_7509               ; $752A: F0 DD
-    ; UB: if
-    lda  i                      ; $752C: A5 32
-    cmp  #$25                   ; $752E: C9 25
-    bcc  loc_7535               ; $7530: 90 03
-    jmp  loc_75B7               ; $7532: 4C B7 75
-loc_7535:
-    ; UB: poke
-    lda  i                      ; $7535: A5 32
-    tay                         ; $7537: A8
-    lda  $C100,y                ; $7538: B9 00 C1
-    sta  $1A                    ; $753B: 85 1A
-    jsr  dir_char               ; $753D: 20 C2 71
-    sta  $C191                  ; $7540: 8D 91 C1
-    ; UB: poke
-    lda  i                      ; $7543: A5 32
-    sta  $50                    ; $7545: 85 50
-    lda  #$00                   ; $7547: A9 00
-    sta  $51                    ; $7549: 85 51
-    clc                         ; $754B: 18
-    lda  $50                    ; $754C: A5 50
-    adc  #$00                   ; $754E: 69 00
-    sta  $50                    ; $7550: 85 50
-    lda  $51                    ; $7552: A5 51
-    adc  #$C1                   ; $7554: 69 C1
-    sta  $51                    ; $7556: 85 51
-    clc                         ; $7558: 18
-    lda  $50                    ; $7559: A5 50
-    adc  #$01                   ; $755B: 69 01
-    sta  $50                    ; $755D: 85 50
-    bcc  loc_7563               ; $755F: 90 02
-    inc  $51                    ; $7561: E6 51
-loc_7563:
-    ldy  #$00                   ; $7563: A0 00
-    lda  ($50),y                ; $7565: B1 50
-    sta  $1A                    ; $7567: 85 1A
-    lda  $50                    ; $7569: A5 50
-    pha                         ; $756B: 48
-    lda  $51                    ; $756C: A5 51
-    pha                         ; $756E: 48
-loc_756F:
-    jsr  dir_char               ; $756F: 20 C2 71
-    tax                         ; $7572: AA
-loc_7573:
-    pla                         ; $7573: 68
-    sta  $51                    ; $7574: 85 51
-    pla                         ; $7576: 68
-    sta  $50                    ; $7577: 85 50
-    txa                         ; $7579: 8A
-    sta  $C192                  ; $757A: 8D 92 C1
-    ; UB: poke
-    lda  i                      ; $757D: A5 32
-    sta  $50                    ; $757F: 85 50
-    lda  #$00                   ; $7581: A9 00
-    sta  $51                    ; $7583: 85 51
-    clc                         ; $7585: 18
-    lda  $50                    ; $7586: A5 50
-    adc  #$00                   ; $7588: 69 00
-    sta  $50                    ; $758A: 85 50
-    lda  $51                    ; $758C: A5 51
-    adc  #$C1                   ; $758E: 69 C1
-    sta  $51                    ; $7590: 85 51
-    clc                         ; $7592: 18
-    lda  $50                    ; $7593: A5 50
-    adc  #$02                   ; $7595: 69 02
-    sta  $50                    ; $7597: 85 50
-    bcc  loc_759D               ; $7599: 90 02
-    inc  $51                    ; $759B: E6 51
-loc_759D:
-    ldy  #$00                   ; $759D: A0 00
-    lda  ($50),y                ; $759F: B1 50
-    sta  $1A                    ; $75A1: 85 1A
-    lda  $50                    ; $75A3: A5 50
-    pha                         ; $75A5: 48
-    lda  $51                    ; $75A6: A5 51
-    pha                         ; $75A8: 48
-    jsr  dir_char               ; $75A9: 20 C2 71
-    tax                         ; $75AC: AA
-    pla                         ; $75AD: 68
-    sta  $51                    ; $75AE: 85 51
-    pla                         ; $75B0: 68
-    sta  $50                    ; $75B1: 85 50
-    txa                         ; $75B3: 8A
-    sta  $C193                  ; $75B4: 8D 93 C1
-loc_75B7:
-    ; UB: reu
-    lda  #$80                   ; $75B7: A9 80
-    sta  $DF02                  ; $75B9: 8D 02 DF
-    lda  #$C1                   ; $75BC: A9 C1
-    sta  $DF03                  ; $75BE: 8D 03 DF
-    lda  dn                     ; $75C1: A5 4A
-    sta  $52                    ; $75C3: 85 52
-    lda  #$00                   ; $75C5: A9 00
-    sta  $53                    ; $75C7: 85 53
-    lda  #$14                   ; $75C9: A9 14
-    sta  $54                    ; $75CB: 85 54
-    lda  #$00                   ; $75CD: A9 00
-    sta  $50                    ; $75CF: 85 50
-    sta  $51                    ; $75D1: 85 51
-    ldx  #$08                   ; $75D3: A2 08
-loc_75D5:
-    lsr  $54                    ; $75D5: 46 54
-    bcc  loc_75E6               ; $75D7: 90 0D
-    clc                         ; $75D9: 18
-    lda  $50                    ; $75DA: A5 50
-    adc  $52                    ; $75DC: 65 52
-    sta  $50                    ; $75DE: 85 50
-    lda  $51                    ; $75E0: A5 51
-    adc  $53                    ; $75E2: 65 53
-    sta  $51                    ; $75E4: 85 51
-loc_75E6:
-    asl  $52                    ; $75E6: 06 52
-    rol  $53                    ; $75E8: 26 53
-    dex                         ; $75EA: CA
-    bne  loc_75D5               ; $75EB: D0 E8
-    clc                         ; $75ED: 18
-    lda  $50                    ; $75EE: A5 50
-    adc  #$00                   ; $75F0: 69 00
-    sta  $50                    ; $75F2: 85 50
-    lda  $51                    ; $75F4: A5 51
-    adc  #$80                   ; $75F6: 69 80
-    sta  $51                    ; $75F8: 85 51
-    lda  $50                    ; $75FA: A5 50
-    sta  $DF04                  ; $75FC: 8D 04 DF
-    lda  $51                    ; $75FF: A5 51
-    sta  $DF05                  ; $7601: 8D 05 DF
-    lda  #$04                   ; $7604: A9 04
-    sta  $DF06                  ; $7606: 8D 06 DF
-    lda  #$14                   ; $7609: A9 14
-    sta  $DF07                  ; $760B: 8D 07 DF
-    lda  #$00                   ; $760E: A9 00
-    sta  $DF08                  ; $7610: 8D 08 DF
-    lda  #$B0                   ; $7613: A9 B0
-    sta  $DF01                  ; $7615: 8D 01 DF
-    ; UB: inc
-    inc  dn                     ; $7618: E6 4A
+    sta  $DF05                  ; $7528: 8D 05 DF
+    lda  #$04                   ; $752B: A9 04
+    sta  $DF06                  ; $752D: 8D 06 DF
+    lda  #$28                   ; $7530: A9 28
+    sta  $DF07                  ; $7532: 8D 07 DF
+    lda  #$00                   ; $7535: A9 00
+    sta  $DF08                  ; $7537: 8D 08 DF
+    lda  #$B1                   ; $753A: A9 B1
+    sta  $DF01                  ; $753C: 8D 01 DF
+    lda  $02                    ; $753F: A5 02
+    sta  $C050                  ; $7541: 8D 50 C0
+    lda  $03                    ; $7544: A5 03
+    sta  $C051                  ; $7546: 8D 51 C0
     ; UB: i = ...
-    lda  #$04                   ; $761A: A9 04
-    sta  i                      ; $761C: 85 32
+    lda  #$04                   ; $7549: A9 04
+    sta  i                      ; $754B: 85 32
     ; UB: while loop
-    jmp  loc_7623               ; $761E: 4C 23 76
-loc_7621:
+    jmp  loc_7552               ; $754D: 4C 52 75
+loc_7550:
     ; UB: inc
-    inc  i                      ; $7621: E6 32
-loc_7623:
-    lda  i                      ; $7623: A5 32
-    cmp  #$28                   ; $7625: C9 28
-    lda  #$00                   ; $7627: A9 00
-    rol  a                      ; $7629: 2A
-    eor  #$01                   ; $762A: 49 01
-    sta  $50                    ; $762C: 85 50
-    lda  i                      ; $762E: A5 32
-    tay                         ; $7630: A8
-    lda  $C100,y                ; $7631: B9 00 C1
-    cmp  #$00                   ; $7634: C9 00
-    beq  loc_763C               ; $7636: F0 04
-    lda  #$01                   ; $7638: A9 01
-    bne  loc_763E               ; $763A: D0 02
-loc_763C:
-    lda  #$00                   ; $763C: A9 00
-loc_763E:
-    and  $50                    ; $763E: 25 50
-    cmp  #$01                   ; $7640: C9 01
-    beq  loc_7621               ; $7642: F0 DD
-    ; UB: if
-    lda  i                      ; $7644: A5 32
-    cmp  #$28                   ; $7646: C9 28
-    bcs  loc_764D               ; $7648: B0 03
-    jmp  loc_764E               ; $764A: 4C 4E 76
-loc_764D:
-    ; UB: return
-    rts                         ; $764D: 60
-loc_764E:
+    inc  i                      ; $7550: E6 32
+loc_7552:
+    lda  i                      ; $7552: A5 32
+    cmp  #$28                   ; $7554: C9 28
+    lda  #$00                   ; $7556: A9 00
+    rol  a                      ; $7558: 2A
+    eor  #$01                   ; $7559: 49 01
+    sta  $50                    ; $755B: 85 50
+    lda  i                      ; $755D: A5 32
+    tay                         ; $755F: A8
+    lda  $C100,y                ; $7560: B9 00 C1
+    cmp  #$00                   ; $7563: C9 00
+    beq  loc_756B               ; $7565: F0 04
+    lda  #$01                   ; $7567: A9 01
+    bne  loc_756D               ; $7569: D0 02
+loc_756B:
+    lda  #$00                   ; $756B: A9 00
+loc_756D:
+    and  $50                    ; $756D: 25 50
+loc_756F:
+    cmp  #$01                   ; $756F: C9 01
+    beq  loc_7550               ; $7571: F0 DD
+loc_7573:
     ; UB: dp = ...
-    lda  $C052                  ; $764E: AD 52 C0
-    sta  $02                    ; $7651: 85 02
-    lda  $C053                  ; $7653: AD 53 C0
-    sta  $03                    ; $7656: 85 03
-    lda  $02                    ; $7658: A5 02
-    sta  $52                    ; $765A: 85 52
-    lda  $03                    ; $765C: A5 03
-    sta  $53                    ; $765E: 85 53
-    lda  i                      ; $7660: A5 32
-    sta  $50                    ; $7662: 85 50
-    lda  #$00                   ; $7664: A9 00
-    sta  $51                    ; $7666: 85 51
-    clc                         ; $7668: 18
-    lda  $50                    ; $7669: A5 50
-    adc  $52                    ; $766B: 65 52
-    sta  $50                    ; $766D: 85 50
-loc_766F:
-    lda  $51                    ; $766F: A5 51
-    adc  $53                    ; $7671: 65 53
-    sta  $51                    ; $7673: 85 51
-    clc                         ; $7675: 18
-    lda  $50                    ; $7676: A5 50
-    adc  #$01                   ; $7678: 69 01
-    sta  $50                    ; $767A: 85 50
-    bcc  loc_7680               ; $767C: 90 02
-    inc  $51                    ; $767E: E6 51
-loc_7680:
-    lda  $50                    ; $7680: A5 50
-    sta  $02                    ; $7682: 85 02
-    lda  $51                    ; $7684: A5 51
-    sta  $03                    ; $7686: 85 03
-    lda  $02                    ; $7688: A5 02
-    sta  $C052                  ; $768A: 8D 52 C0
-    lda  $03                    ; $768D: A5 03
-    sta  $C053                  ; $768F: 8D 53 C0
-loc_7692:
-    lda  dn                     ; $7692: A5 4A
-    cmp  #$8C                   ; $7694: C9 8C
-    bcs  loc_769B               ; $7696: B0 03
-    jmp  loc_73BC               ; $7698: 4C BC 73
-loc_769B:
-    rts                         ; $769B: 60
+    lda  $C050                  ; $7573: AD 50 C0
+    sta  $02                    ; $7576: 85 02
+    lda  $C051                  ; $7578: AD 51 C0
+    sta  $03                    ; $757B: 85 03
+    lda  $02                    ; $757D: A5 02
+    sta  $52                    ; $757F: 85 52
+    lda  $03                    ; $7581: A5 03
+    sta  $53                    ; $7583: 85 53
+    lda  i                      ; $7585: A5 32
+    sta  $50                    ; $7587: 85 50
+    lda  #$00                   ; $7589: A9 00
+    sta  $51                    ; $758B: 85 51
+    clc                         ; $758D: 18
+    lda  $50                    ; $758E: A5 50
+    adc  $52                    ; $7590: 65 52
+    sta  $50                    ; $7592: 85 50
+    lda  $51                    ; $7594: A5 51
+    adc  $53                    ; $7596: 65 53
+    sta  $51                    ; $7598: 85 51
+    clc                         ; $759A: 18
+    lda  $50                    ; $759B: A5 50
+    adc  #$01                   ; $759D: 69 01
+    sta  $50                    ; $759F: 85 50
+    bcc  loc_75A5               ; $75A1: 90 02
+    inc  $51                    ; $75A3: E6 51
+loc_75A5:
+    lda  $50                    ; $75A5: A5 50
+    sta  $02                    ; $75A7: 85 02
+    lda  $51                    ; $75A9: A5 51
+    sta  $03                    ; $75AB: 85 03
+    lda  $02                    ; $75AD: A5 02
+    sta  $C050                  ; $75AF: 8D 50 C0
+    lda  $03                    ; $75B2: A5 03
+    sta  $C051                  ; $75B4: 8D 51 C0
+    ; UB: while loop
+    jmp  loc_7890               ; $75B7: 4C 90 78
+loc_75BA:
+    ; UB: reu
+    lda  $C050                  ; $75BA: AD 50 C0
+    sta  $02                    ; $75BD: 85 02
+    lda  $C051                  ; $75BF: AD 51 C0
+    sta  $03                    ; $75C2: 85 03
+    lda  #$00                   ; $75C4: A9 00
+    sta  $DF02                  ; $75C6: 8D 02 DF
+    lda  #$C1                   ; $75C9: A9 C1
+    sta  $DF03                  ; $75CB: 8D 03 DF
+    lda  $02                    ; $75CE: A5 02
+    sta  $DF04                  ; $75D0: 8D 04 DF
+    lda  $03                    ; $75D3: A5 03
+    sta  $DF05                  ; $75D5: 8D 05 DF
+    lda  #$04                   ; $75D8: A9 04
+    sta  $DF06                  ; $75DA: 8D 06 DF
+    lda  #$28                   ; $75DD: A9 28
+    sta  $DF07                  ; $75DF: 8D 07 DF
+    lda  #$00                   ; $75E2: A9 00
+    sta  $DF08                  ; $75E4: 8D 08 DF
+    lda  #$B1                   ; $75E7: A9 B1
+    sta  $DF01                  ; $75E9: 8D 01 DF
+    lda  $02                    ; $75EC: A5 02
+    sta  $C050                  ; $75EE: 8D 50 C0
+    lda  $03                    ; $75F1: A5 03
+    sta  $C051                  ; $75F3: 8D 51 C0
+    ; UB: if
+    lda  $C100                  ; $75F6: AD 00 C1
+    sta  $50                    ; $75F9: 85 50
+    lda  $C101                  ; $75FB: AD 01 C1
+    sta  $51                    ; $75FE: 85 51
+    lda  #$00                   ; $7600: A9 00
+    sta  $52                    ; $7602: 85 52
+    lda  #$00                   ; $7604: A9 00
+    sta  $53                    ; $7606: 85 53
+    lda  $50                    ; $7608: A5 50
+    cmp  $52                    ; $760A: C5 52
+    bne  loc_7619               ; $760C: D0 0B
+    lda  $51                    ; $760E: A5 51
+    cmp  $53                    ; $7610: C5 53
+    bne  loc_7619               ; $7612: D0 05
+    lda  #$01                   ; $7614: A9 01
+    jmp  loc_761B               ; $7616: 4C 1B 76
+loc_7619:
+    lda  #$00                   ; $7619: A9 00
+loc_761B:
+    cmp  #$00                   ; $761B: C9 00
+    bne  loc_7622               ; $761D: D0 03
+    jmp  loc_7623               ; $761F: 4C 23 76
+loc_7622:
+    ; UB: return
+    rts                         ; $7622: 60
+loc_7623:
+    ; UB: i = ...
+    lda  #$04                   ; $7623: A9 04
+    sta  i                      ; $7625: 85 32
+    ; UB: while loop
+    jmp  loc_762C               ; $7627: 4C 2C 76
+loc_762A:
+    ; UB: inc
+    inc  i                      ; $762A: E6 32
+loc_762C:
+    lda  i                      ; $762C: A5 32
+    cmp  #$28                   ; $762E: C9 28
+    lda  #$00                   ; $7630: A9 00
+    rol  a                      ; $7632: 2A
+    eor  #$01                   ; $7633: 49 01
+    sta  $51                    ; $7635: 85 51
+    lda  i                      ; $7637: A5 32
+    tay                         ; $7639: A8
+    lda  $C100,y                ; $763A: B9 00 C1
+    cmp  #$22                   ; $763D: C9 22
+    beq  loc_7645               ; $763F: F0 04
+    lda  #$01                   ; $7641: A9 01
+    bne  loc_7647               ; $7643: D0 02
+loc_7645:
+    lda  #$00                   ; $7645: A9 00
+loc_7647:
+    and  $51                    ; $7647: 25 51
+    sta  $50                    ; $7649: 85 50
+    lda  i                      ; $764B: A5 32
+    tay                         ; $764D: A8
+    lda  $C100,y                ; $764E: B9 00 C1
+    cmp  #$00                   ; $7651: C9 00
+    beq  loc_7659               ; $7653: F0 04
+    lda  #$01                   ; $7655: A9 01
+    bne  loc_765B               ; $7657: D0 02
+loc_7659:
+    lda  #$00                   ; $7659: A9 00
+loc_765B:
+    and  $50                    ; $765B: 25 50
+    cmp  #$01                   ; $765D: C9 01
+    beq  loc_762A               ; $765F: F0 C9
+    ; UB: if
+    lda  i                      ; $7661: A5 32
+    cmp  #$28                   ; $7663: C9 28
+    lda  #$00                   ; $7665: A9 00
+    rol  a                      ; $7667: 2A
+    sta  $50                    ; $7668: 85 50
+    lda  i                      ; $766A: A5 32
+    tay                         ; $766C: A8
+    lda  $C100,y                ; $766D: B9 00 C1
+    cmp  #$22                   ; $7670: C9 22
+    beq  loc_7678               ; $7672: F0 04
+    lda  #$01                   ; $7674: A9 01
+    bne  loc_767A               ; $7676: D0 02
+loc_7678:
+    lda  #$00                   ; $7678: A9 00
+loc_767A:
+    ora  $50                    ; $767A: 05 50
+    cmp  #$00                   ; $767C: C9 00
+    bne  loc_7683               ; $767E: D0 03
+    jmp  loc_7684               ; $7680: 4C 84 76
+loc_7683:
+    ; UB: return
+    rts                         ; $7683: 60
+loc_7684:
+    ; UB: inc
+    inc  i                      ; $7684: E6 32
+    ; UB: fill
+    lda  #$80                   ; $7686: A9 80
+    sta  $50                    ; $7688: 85 50
+    lda  #$C1                   ; $768A: A9 C1
+    sta  $51                    ; $768C: 85 51
+    lda  #$00                   ; $768E: A9 00
+    sta  $52                    ; $7690: 85 52
+    lda  #$14                   ; $7692: A9 14
+    sta  $53                    ; $7694: 85 53
+    lda  #$20                   ; $7696: A9 20
+    sta  $54                    ; $7698: 85 54
+    lda  $54                    ; $769A: A5 54
+    ldx  $52                    ; $769C: A6 52
+    beq  loc_76AC               ; $769E: F0 0C
+loc_76A0:
+    ldy  #$00                   ; $76A0: A0 00
+loc_76A2:
+    sta  ($50),y                ; $76A2: 91 50
+    iny                         ; $76A4: C8
+    bne  loc_76A2               ; $76A5: D0 FB
+    inc  $51                    ; $76A7: E6 51
+    dex                         ; $76A9: CA
+    bne  loc_76A0               ; $76AA: D0 F4
+loc_76AC:
+    ldx  $53                    ; $76AC: A6 53
+    beq  loc_76B8               ; $76AE: F0 08
+    ldy  #$00                   ; $76B0: A0 00
+loc_76B2:
+    sta  ($50),y                ; $76B2: 91 50
+    iny                         ; $76B4: C8
+    dex                         ; $76B5: CA
+    bne  loc_76B2               ; $76B6: D0 FA
+loc_76B8:
+    ; UB: j = ...
+    lda  #$00                   ; $76B8: A9 00
+    sta  j                      ; $76BA: 85 34
+    ; UB: while loop
+    jmp  loc_76D8               ; $76BC: 4C D8 76
+loc_76BF:
+    ; UB: poke
+    lda  i                      ; $76BF: A5 32
+    tay                         ; $76C1: A8
+    lda  $C100,y                ; $76C2: B9 00 C1
+    sta  $1A                    ; $76C5: 85 1A
+    jsr  dir_char               ; $76C7: 20 C0 73
+    sta  $50                    ; $76CA: 85 50
+    lda  j                      ; $76CC: A5 34
+    tay                         ; $76CE: A8
+    lda  $50                    ; $76CF: A5 50
+    sta  $C180,y                ; $76D1: 99 80 C1
+    ; UB: inc
+    inc  i                      ; $76D4: E6 32
+    ; UB: inc
+    inc  j                      ; $76D6: E6 34
+loc_76D8:
+    lda  i                      ; $76D8: A5 32
+    cmp  #$28                   ; $76DA: C9 28
+    lda  #$00                   ; $76DC: A9 00
+    rol  a                      ; $76DE: 2A
+    eor  #$01                   ; $76DF: 49 01
+    sta  $50                    ; $76E1: 85 50
+    lda  i                      ; $76E3: A5 32
+    tay                         ; $76E5: A8
+    lda  $C100,y                ; $76E6: B9 00 C1
+    cmp  #$22                   ; $76E9: C9 22
+    beq  loc_76F1               ; $76EB: F0 04
+    lda  #$01                   ; $76ED: A9 01
+    bne  loc_76F3               ; $76EF: D0 02
+loc_76F1:
+    lda  #$00                   ; $76F1: A9 00
+loc_76F3:
+    and  $50                    ; $76F3: 25 50
+    cmp  #$01                   ; $76F5: C9 01
+    beq  loc_76FC               ; $76F7: F0 03
+    jmp  loc_7702               ; $76F9: 4C 02 77
+loc_76FC:
+    lda  j                      ; $76FC: A5 34
+    cmp  #$10                   ; $76FE: C9 10
+loc_7700:
+    bcc  loc_76BF               ; $7700: 90 BD
+loc_7702:
+    ; UB: inc
+    inc  i                      ; $7702: E6 32
+    ; UB: while loop
+    jmp  loc_7709               ; $7704: 4C 09 77
+loc_7707:
+    ; UB: inc
+    inc  i                      ; $7707: E6 32
+loc_7709:
+    lda  i                      ; $7709: A5 32
+    cmp  #$24                   ; $770B: C9 24
+    lda  #$00                   ; $770D: A9 00
+    rol  a                      ; $770F: 2A
+    eor  #$01                   ; $7710: 49 01
+    sta  $50                    ; $7712: 85 50
+    lda  i                      ; $7714: A5 32
+    tay                         ; $7716: A8
+    lda  $C100,y                ; $7717: B9 00 C1
+    cmp  #$20                   ; $771A: C9 20
+    bne  loc_7722               ; $771C: D0 04
+    lda  #$01                   ; $771E: A9 01
+    bne  loc_7724               ; $7720: D0 02
+loc_7722:
+    lda  #$00                   ; $7722: A9 00
+loc_7724:
+    and  $50                    ; $7724: 25 50
+    cmp  #$01                   ; $7726: C9 01
+    beq  loc_7707               ; $7728: F0 DD
+    ; UB: if
+    lda  i                      ; $772A: A5 32
+    cmp  #$25                   ; $772C: C9 25
+    bcc  loc_7733               ; $772E: 90 03
+    jmp  loc_77B5               ; $7730: 4C B5 77
+loc_7733:
+    ; UB: poke
+    lda  i                      ; $7733: A5 32
+    tay                         ; $7735: A8
+    lda  $C100,y                ; $7736: B9 00 C1
+    sta  $1A                    ; $7739: 85 1A
+    jsr  dir_char               ; $773B: 20 C0 73
+    sta  $C191                  ; $773E: 8D 91 C1
+    ; UB: poke
+    lda  i                      ; $7741: A5 32
+    sta  $50                    ; $7743: 85 50
+    lda  #$00                   ; $7745: A9 00
+    sta  $51                    ; $7747: 85 51
+    clc                         ; $7749: 18
+    lda  $50                    ; $774A: A5 50
+    adc  #$00                   ; $774C: 69 00
+    sta  $50                    ; $774E: 85 50
+    lda  $51                    ; $7750: A5 51
+    adc  #$C1                   ; $7752: 69 C1
+    sta  $51                    ; $7754: 85 51
+    clc                         ; $7756: 18
+    lda  $50                    ; $7757: A5 50
+    adc  #$01                   ; $7759: 69 01
+    sta  $50                    ; $775B: 85 50
+    bcc  loc_7761               ; $775D: 90 02
+    inc  $51                    ; $775F: E6 51
+loc_7761:
+    ldy  #$00                   ; $7761: A0 00
+    lda  ($50),y                ; $7763: B1 50
+    sta  $1A                    ; $7765: 85 1A
+    lda  $50                    ; $7767: A5 50
+    pha                         ; $7769: 48
+    lda  $51                    ; $776A: A5 51
+    pha                         ; $776C: 48
+    jsr  dir_char               ; $776D: 20 C0 73
+    tax                         ; $7770: AA
+    pla                         ; $7771: 68
+    sta  $51                    ; $7772: 85 51
+    pla                         ; $7774: 68
+    sta  $50                    ; $7775: 85 50
+    txa                         ; $7777: 8A
+    sta  $C192                  ; $7778: 8D 92 C1
+    ; UB: poke
+    lda  i                      ; $777B: A5 32
+    sta  $50                    ; $777D: 85 50
+    lda  #$00                   ; $777F: A9 00
+    sta  $51                    ; $7781: 85 51
+    clc                         ; $7783: 18
+    lda  $50                    ; $7784: A5 50
+    adc  #$00                   ; $7786: 69 00
+    sta  $50                    ; $7788: 85 50
+    lda  $51                    ; $778A: A5 51
+    adc  #$C1                   ; $778C: 69 C1
+    sta  $51                    ; $778E: 85 51
+    clc                         ; $7790: 18
+    lda  $50                    ; $7791: A5 50
+    adc  #$02                   ; $7793: 69 02
+    sta  $50                    ; $7795: 85 50
+    bcc  loc_779B               ; $7797: 90 02
+    inc  $51                    ; $7799: E6 51
+loc_779B:
+    ldy  #$00                   ; $779B: A0 00
+    lda  ($50),y                ; $779D: B1 50
+    sta  $1A                    ; $779F: 85 1A
+    lda  $50                    ; $77A1: A5 50
+    pha                         ; $77A3: 48
+    lda  $51                    ; $77A4: A5 51
+    pha                         ; $77A6: 48
+    jsr  dir_char               ; $77A7: 20 C0 73
+    tax                         ; $77AA: AA
+    pla                         ; $77AB: 68
+    sta  $51                    ; $77AC: 85 51
+    pla                         ; $77AE: 68
+    sta  $50                    ; $77AF: 85 50
+    txa                         ; $77B1: 8A
+    sta  $C193                  ; $77B2: 8D 93 C1
+loc_77B5:
+    ; UB: reu
+    lda  #$80                   ; $77B5: A9 80
+    sta  $DF02                  ; $77B7: 8D 02 DF
+    lda  #$C1                   ; $77BA: A9 C1
+    sta  $DF03                  ; $77BC: 8D 03 DF
+    lda  dn                     ; $77BF: A5 4A
+    sta  $52                    ; $77C1: 85 52
+    lda  #$00                   ; $77C3: A9 00
+    sta  $53                    ; $77C5: 85 53
+    lda  #$14                   ; $77C7: A9 14
+    sta  $54                    ; $77C9: 85 54
+    lda  #$00                   ; $77CB: A9 00
+    sta  $50                    ; $77CD: 85 50
+    sta  $51                    ; $77CF: 85 51
+    ldx  #$08                   ; $77D1: A2 08
+loc_77D3:
+    lsr  $54                    ; $77D3: 46 54
+    bcc  loc_77E4               ; $77D5: 90 0D
+    clc                         ; $77D7: 18
+    lda  $50                    ; $77D8: A5 50
+    adc  $52                    ; $77DA: 65 52
+    sta  $50                    ; $77DC: 85 50
+    lda  $51                    ; $77DE: A5 51
+    adc  $53                    ; $77E0: 65 53
+    sta  $51                    ; $77E2: 85 51
+loc_77E4:
+    asl  $52                    ; $77E4: 06 52
+    rol  $53                    ; $77E6: 26 53
+    dex                         ; $77E8: CA
+    bne  loc_77D3               ; $77E9: D0 E8
+    clc                         ; $77EB: 18
+    lda  $50                    ; $77EC: A5 50
+    adc  #$00                   ; $77EE: 69 00
+    sta  $50                    ; $77F0: 85 50
+    lda  $51                    ; $77F2: A5 51
+    adc  #$80                   ; $77F4: 69 80
+    sta  $51                    ; $77F6: 85 51
+    lda  $50                    ; $77F8: A5 50
+    sta  $DF04                  ; $77FA: 8D 04 DF
+    lda  $51                    ; $77FD: A5 51
+    sta  $DF05                  ; $77FF: 8D 05 DF
+    lda  #$04                   ; $7802: A9 04
+    sta  $DF06                  ; $7804: 8D 06 DF
+    lda  #$14                   ; $7807: A9 14
+    sta  $DF07                  ; $7809: 8D 07 DF
+    lda  #$00                   ; $780C: A9 00
+    sta  $DF08                  ; $780E: 8D 08 DF
+    lda  #$B0                   ; $7811: A9 B0
+    sta  $DF01                  ; $7813: 8D 01 DF
+    ; UB: inc
+    inc  dn                     ; $7816: E6 4A
+    ; UB: i = ...
+    lda  #$04                   ; $7818: A9 04
+    sta  i                      ; $781A: 85 32
+    ; UB: while loop
+    jmp  loc_7821               ; $781C: 4C 21 78
+loc_781F:
+    ; UB: inc
+    inc  i                      ; $781F: E6 32
+loc_7821:
+    lda  i                      ; $7821: A5 32
+    cmp  #$28                   ; $7823: C9 28
+    lda  #$00                   ; $7825: A9 00
+    rol  a                      ; $7827: 2A
+    eor  #$01                   ; $7828: 49 01
+    sta  $50                    ; $782A: 85 50
+    lda  i                      ; $782C: A5 32
+    tay                         ; $782E: A8
+    lda  $C100,y                ; $782F: B9 00 C1
+    cmp  #$00                   ; $7832: C9 00
+    beq  loc_783A               ; $7834: F0 04
+    lda  #$01                   ; $7836: A9 01
+    bne  loc_783C               ; $7838: D0 02
+loc_783A:
+    lda  #$00                   ; $783A: A9 00
+loc_783C:
+    and  $50                    ; $783C: 25 50
+    cmp  #$01                   ; $783E: C9 01
+    beq  loc_781F               ; $7840: F0 DD
+    ; UB: if
+    lda  i                      ; $7842: A5 32
+    cmp  #$28                   ; $7844: C9 28
+    bcs  loc_784B               ; $7846: B0 03
+    jmp  loc_784C               ; $7848: 4C 4C 78
+loc_784B:
+    ; UB: return
+    rts                         ; $784B: 60
+loc_784C:
+    ; UB: dp = ...
+    lda  $C050                  ; $784C: AD 50 C0
+    sta  $02                    ; $784F: 85 02
+    lda  $C051                  ; $7851: AD 51 C0
+    sta  $03                    ; $7854: 85 03
+    lda  $02                    ; $7856: A5 02
+    sta  $52                    ; $7858: 85 52
+    lda  $03                    ; $785A: A5 03
+    sta  $53                    ; $785C: 85 53
+    lda  i                      ; $785E: A5 32
+    sta  $50                    ; $7860: 85 50
+    lda  #$00                   ; $7862: A9 00
+    sta  $51                    ; $7864: 85 51
+    clc                         ; $7866: 18
+    lda  $50                    ; $7867: A5 50
+    adc  $52                    ; $7869: 65 52
+    sta  $50                    ; $786B: 85 50
+    lda  $51                    ; $786D: A5 51
+    adc  $53                    ; $786F: 65 53
+    sta  $51                    ; $7871: 85 51
+    clc                         ; $7873: 18
+    lda  $50                    ; $7874: A5 50
+    adc  #$01                   ; $7876: 69 01
+    sta  $50                    ; $7878: 85 50
+    bcc  loc_787E               ; $787A: 90 02
+    inc  $51                    ; $787C: E6 51
+loc_787E:
+    lda  $50                    ; $787E: A5 50
+    sta  $02                    ; $7880: 85 02
+    lda  $51                    ; $7882: A5 51
+    sta  $03                    ; $7884: 85 03
+    lda  $02                    ; $7886: A5 02
+    sta  $C050                  ; $7888: 8D 50 C0
+    lda  $03                    ; $788B: A5 03
+    sta  $C051                  ; $788D: 8D 51 C0
+loc_7890:
+    lda  dn                     ; $7890: A5 4A
+    cmp  #$8C                   ; $7892: C9 8C
+    bcs  loc_7899               ; $7894: B0 03
+    jmp  loc_75BA               ; $7896: 4C BA 75
+loc_7899:
+    rts                         ; $7899: 60
 dir_row:
     ; UB: sub dir_row
     ; UB: if
-    lda  $1A                    ; $769C: A5 1A
-    beq  loc_76A3               ; $769E: F0 03
-    jmp  loc_7701               ; $76A0: 4C 01 77
-loc_76A3:
+    lda  $1A                    ; $789A: A5 1A
+    beq  loc_78A1               ; $789C: F0 03
+    jmp  loc_78FF               ; $789E: 4C FF 78
+loc_78A1:
     ; UB: fill
-    lda  #$40                   ; $76A3: A9 40
-    sta  $50                    ; $76A5: 85 50
-    lda  #$C2                   ; $76A7: A9 C2
-    sta  $51                    ; $76A9: 85 51
-    lda  #$00                   ; $76AB: A9 00
-    sta  $52                    ; $76AD: 85 52
-    lda  #$14                   ; $76AF: A9 14
-    sta  $53                    ; $76B1: 85 53
-    lda  #$20                   ; $76B3: A9 20
-    sta  $54                    ; $76B5: 85 54
-    lda  $54                    ; $76B7: A5 54
-    ldx  $52                    ; $76B9: A6 52
-    beq  loc_76C9               ; $76BB: F0 0C
-loc_76BD:
-    ldy  #$00                   ; $76BD: A0 00
-loc_76BF:
-    sta  ($50),y                ; $76BF: 91 50
-    iny                         ; $76C1: C8
-    bne  loc_76BF               ; $76C2: D0 FB
-    inc  $51                    ; $76C4: E6 51
-    dex                         ; $76C6: CA
-    bne  loc_76BD               ; $76C7: D0 F4
-loc_76C9:
-    ldx  $53                    ; $76C9: A6 53
-    beq  loc_76D5               ; $76CB: F0 08
-    ldy  #$00                   ; $76CD: A0 00
-loc_76CF:
-    sta  ($50),y                ; $76CF: 91 50
-    iny                         ; $76D1: C8
-    dex                         ; $76D2: CA
-    bne  loc_76CF               ; $76D3: D0 FA
-loc_76D5:
+    lda  #$40                   ; $78A1: A9 40
+    sta  $50                    ; $78A3: 85 50
+    lda  #$C2                   ; $78A5: A9 C2
+    sta  $51                    ; $78A7: 85 51
+    lda  #$00                   ; $78A9: A9 00
+    sta  $52                    ; $78AB: 85 52
+    lda  #$14                   ; $78AD: A9 14
+    sta  $53                    ; $78AF: 85 53
+    lda  #$20                   ; $78B1: A9 20
+    sta  $54                    ; $78B3: 85 54
+    lda  $54                    ; $78B5: A5 54
+    ldx  $52                    ; $78B7: A6 52
+    beq  loc_78C7               ; $78B9: F0 0C
+loc_78BB:
+    ldy  #$00                   ; $78BB: A0 00
+loc_78BD:
+    sta  ($50),y                ; $78BD: 91 50
+    iny                         ; $78BF: C8
+    bne  loc_78BD               ; $78C0: D0 FB
+    inc  $51                    ; $78C2: E6 51
+    dex                         ; $78C4: CA
+    bne  loc_78BB               ; $78C5: D0 F4
+loc_78C7:
+    ldx  $53                    ; $78C7: A6 53
+    beq  loc_78D3               ; $78C9: F0 08
+    ldy  #$00                   ; $78CB: A0 00
+loc_78CD:
+    sta  ($50),y                ; $78CD: 91 50
+    iny                         ; $78CF: C8
+    dex                         ; $78D0: CA
+    bne  loc_78CD               ; $78D1: D0 FA
+loc_78D3:
     ; UB: call put_str
-    lda  #$00                   ; $76D5: A9 00
-    sta  $20                    ; $76D7: 85 20
-    lda  #$64                   ; $76D9: A9 64
-    sta  $22                    ; $76DB: 85 22
-    jmp  loc_76F3               ; $76DD: 4C F3 76
-    jsr  loc_506F               ; $76E0: 20 6F 50
-    eor  $4E                    ; $76E3: 45 4E
-    .byte $3A              ; $76E5
-    jsr  loc_6572               ; $76E6: 20 72 65
-    .byte $74              ; $76E9
-    adc  $72,x                  ; $76EA: 75 72
-    ror  $732F                  ; $76EC: 6E 2F 73
-    .byte $74              ; $76EF
-    .byte $6F              ; $76F0
-    bvs  loc_76F3               ; $76F1: 70 00
-loc_76F3:
-    lda  #$E0                   ; $76F3: A9 E0
-    sta  $24                    ; $76F5: 85 24
-    lda  #$76                   ; $76F7: A9 76
-    sta  $25                    ; $76F9: 85 25
-    jsr  put_str                ; $76FB: 20 20 11
-    jmp  loc_784E               ; $76FE: 4C 4E 78
-loc_7701:
+    lda  #$00                   ; $78D3: A9 00
+    sta  $20                    ; $78D5: 85 20
+    lda  #$64                   ; $78D7: A9 64
+    sta  $22                    ; $78D9: 85 22
+    jmp  loc_78F1               ; $78DB: 4C F1 78
+    jsr  loc_506F               ; $78DE: 20 6F 50
+    eor  $4E                    ; $78E1: 45 4E
+    .byte $3A              ; $78E3
+    jsr  loc_6572               ; $78E4: 20 72 65
+    .byte $74              ; $78E7
+    adc  $72,x                  ; $78E8: 75 72
+    ror  $732F                  ; $78EA: 6E 2F 73
+    .byte $74              ; $78ED
+    .byte $6F              ; $78EE
+    bvs  loc_78F1               ; $78EF: 70 00
+loc_78F1:
+    lda  #$DE                   ; $78F1: A9 DE
+    sta  $24                    ; $78F3: 85 24
+    lda  #$78                   ; $78F5: A9 78
+    sta  $25                    ; $78F7: 85 25
+    jsr  put_str                ; $78F9: 20 20 11
+    jmp  loc_7A4C               ; $78FC: 4C 4C 7A
+loc_78FF:
     ; UB: if
-    lda  $C068                  ; $7701: AD 68 C0
-    sta  $02                    ; $7704: 85 02
-    lda  $C069                  ; $7706: AD 69 C0
-    sta  $03                    ; $7709: 85 03
-    lda  $02                    ; $770B: A5 02
-    clc                         ; $770D: 18
-    adc  $1A                    ; $770E: 65 1A
-    sec                         ; $7710: 38
-    sbc  #$01                   ; $7711: E9 01
-    cmp  dn                     ; $7713: C5 4A
-    bcc  loc_771A               ; $7715: 90 03
-    jmp  loc_77EB               ; $7717: 4C EB 77
-loc_771A:
+    lda  $C068                  ; $78FF: AD 68 C0
+    sta  $02                    ; $7902: 85 02
+    lda  $C069                  ; $7904: AD 69 C0
+    sta  $03                    ; $7907: 85 03
+    lda  $02                    ; $7909: A5 02
+    clc                         ; $790B: 18
+    adc  $1A                    ; $790C: 65 1A
+    sec                         ; $790E: 38
+    sbc  #$01                   ; $790F: E9 01
+    cmp  dn                     ; $7911: C5 4A
+    bcc  loc_7918               ; $7913: 90 03
+    jmp  loc_79E9               ; $7915: 4C E9 79
+loc_7918:
     ; UB: reu
-    lda  $C068                  ; $771A: AD 68 C0
-    sta  $02                    ; $771D: 85 02
-    lda  $C069                  ; $771F: AD 69 C0
-    sta  $03                    ; $7722: 85 03
-    lda  $1A                    ; $7724: A5 1A
-    sta  $52                    ; $7726: 85 52
-    lda  #$00                   ; $7728: A9 00
-    sta  $53                    ; $772A: 85 53
-    lda  #$14                   ; $772C: A9 14
-    sta  $54                    ; $772E: 85 54
-    lda  #$00                   ; $7730: A9 00
-    sta  $50                    ; $7732: 85 50
-    sta  $51                    ; $7734: 85 51
-    ldx  #$08                   ; $7736: A2 08
-loc_7738:
-    lsr  $54                    ; $7738: 46 54
-    bcc  loc_7749               ; $773A: 90 0D
-    clc                         ; $773C: 18
-    lda  $50                    ; $773D: A5 50
-    adc  $52                    ; $773F: 65 52
-    sta  $50                    ; $7741: 85 50
-    lda  $51                    ; $7743: A5 51
-    adc  $53                    ; $7745: 65 53
-    sta  $51                    ; $7747: 85 51
-loc_7749:
-    asl  $52                    ; $7749: 06 52
-    rol  $53                    ; $774B: 26 53
-    dex                         ; $774D: CA
-    bne  loc_7738               ; $774E: D0 E8
-    clc                         ; $7750: 18
-    lda  $50                    ; $7751: A5 50
-    adc  #$40                   ; $7753: 69 40
-    sta  $50                    ; $7755: 85 50
-    lda  $51                    ; $7757: A5 51
-    adc  #$C2                   ; $7759: 69 C2
-    sta  $51                    ; $775B: 85 51
-    lda  $50                    ; $775D: A5 50
-    sta  $DF02                  ; $775F: 8D 02 DF
-    lda  $51                    ; $7762: A5 51
-    sta  $DF03                  ; $7764: 8D 03 DF
-    lda  $02                    ; $7767: A5 02
-    sta  $5A                    ; $7769: 85 5A
-    lda  #$00                   ; $776B: A9 00
-    sta  $5B                    ; $776D: 85 5B
-    lda  $1A                    ; $776F: A5 1A
-    sta  $57                    ; $7771: 85 57
-    lda  #$00                   ; $7773: A9 00
-    sta  $58                    ; $7775: 85 58
-    clc                         ; $7777: 18
-    lda  $57                    ; $7778: A5 57
-    adc  $5A                    ; $777A: 65 5A
-    sta  $57                    ; $777C: 85 57
-    lda  $58                    ; $777E: A5 58
-    adc  $5B                    ; $7780: 65 5B
-    sta  $58                    ; $7782: 85 58
-    sec                         ; $7784: 38
-    lda  $57                    ; $7785: A5 57
-    sbc  #$01                   ; $7787: E9 01
-    sta  $57                    ; $7789: 85 57
-    bcs  loc_778F               ; $778B: B0 02
-    dec  $58                    ; $778D: C6 58
-loc_778F:
-    lda  #$14                   ; $778F: A9 14
-    sta  $59                    ; $7791: 85 59
-    lda  #$00                   ; $7793: A9 00
-    sta  $55                    ; $7795: 85 55
-    sta  $56                    ; $7797: 85 56
-    ldx  #$08                   ; $7799: A2 08
-loc_779B:
-    lsr  $59                    ; $779B: 46 59
-    bcc  loc_77AC               ; $779D: 90 0D
-    clc                         ; $779F: 18
-    lda  $55                    ; $77A0: A5 55
-    adc  $57                    ; $77A2: 65 57
-    sta  $55                    ; $77A4: 85 55
-    lda  $56                    ; $77A6: A5 56
-    adc  $58                    ; $77A8: 65 58
-    sta  $56                    ; $77AA: 85 56
-loc_77AC:
-    asl  $57                    ; $77AC: 06 57
-    rol  $58                    ; $77AE: 26 58
-    dex                         ; $77B0: CA
-    bne  loc_779B               ; $77B1: D0 E8
-    clc                         ; $77B3: 18
-    lda  $55                    ; $77B4: A5 55
-    adc  #$00                   ; $77B6: 69 00
-    sta  $55                    ; $77B8: 85 55
-    lda  $56                    ; $77BA: A5 56
-    adc  #$80                   ; $77BC: 69 80
-    sta  $56                    ; $77BE: 85 56
-    lda  $55                    ; $77C0: A5 55
-    sta  $DF04                  ; $77C2: 8D 04 DF
-    lda  $56                    ; $77C5: A5 56
-    sta  $DF05                  ; $77C7: 8D 05 DF
-    lda  #$04                   ; $77CA: A9 04
-    sta  $DF06                  ; $77CC: 8D 06 DF
-    lda  #$14                   ; $77CF: A9 14
-    sta  $DF07                  ; $77D1: 8D 07 DF
-    lda  #$00                   ; $77D4: A9 00
-    sta  $DF08                  ; $77D6: 8D 08 DF
-    lda  #$B1                   ; $77D9: A9 B1
-    sta  $DF01                  ; $77DB: 8D 01 DF
-    lda  $02                    ; $77DE: A5 02
-    sta  $C068                  ; $77E0: 8D 68 C0
-    lda  $03                    ; $77E3: A5 03
-    sta  $C069                  ; $77E5: 8D 69 C0
-    jmp  loc_784E               ; $77E8: 4C 4E 78
-loc_77EB:
+    lda  $C068                  ; $7918: AD 68 C0
+    sta  $02                    ; $791B: 85 02
+    lda  $C069                  ; $791D: AD 69 C0
+    sta  $03                    ; $7920: 85 03
+    lda  $1A                    ; $7922: A5 1A
+    sta  $52                    ; $7924: 85 52
+    lda  #$00                   ; $7926: A9 00
+    sta  $53                    ; $7928: 85 53
+    lda  #$14                   ; $792A: A9 14
+    sta  $54                    ; $792C: 85 54
+    lda  #$00                   ; $792E: A9 00
+    sta  $50                    ; $7930: 85 50
+    sta  $51                    ; $7932: 85 51
+    ldx  #$08                   ; $7934: A2 08
+loc_7936:
+    lsr  $54                    ; $7936: 46 54
+    bcc  loc_7947               ; $7938: 90 0D
+    clc                         ; $793A: 18
+    lda  $50                    ; $793B: A5 50
+    adc  $52                    ; $793D: 65 52
+    sta  $50                    ; $793F: 85 50
+    lda  $51                    ; $7941: A5 51
+    adc  $53                    ; $7943: 65 53
+    sta  $51                    ; $7945: 85 51
+loc_7947:
+    asl  $52                    ; $7947: 06 52
+    rol  $53                    ; $7949: 26 53
+    dex                         ; $794B: CA
+    bne  loc_7936               ; $794C: D0 E8
+    clc                         ; $794E: 18
+    lda  $50                    ; $794F: A5 50
+    adc  #$40                   ; $7951: 69 40
+    sta  $50                    ; $7953: 85 50
+    lda  $51                    ; $7955: A5 51
+    adc  #$C2                   ; $7957: 69 C2
+    sta  $51                    ; $7959: 85 51
+    lda  $50                    ; $795B: A5 50
+    sta  $DF02                  ; $795D: 8D 02 DF
+    lda  $51                    ; $7960: A5 51
+loc_7962:
+    sta  $DF03                  ; $7962: 8D 03 DF
+    lda  $02                    ; $7965: A5 02
+    sta  $5A                    ; $7967: 85 5A
+    lda  #$00                   ; $7969: A9 00
+    sta  $5B                    ; $796B: 85 5B
+    lda  $1A                    ; $796D: A5 1A
+    sta  $57                    ; $796F: 85 57
+    lda  #$00                   ; $7971: A9 00
+    sta  $58                    ; $7973: 85 58
+    clc                         ; $7975: 18
+    lda  $57                    ; $7976: A5 57
+    adc  $5A                    ; $7978: 65 5A
+    sta  $57                    ; $797A: 85 57
+    lda  $58                    ; $797C: A5 58
+    adc  $5B                    ; $797E: 65 5B
+    sta  $58                    ; $7980: 85 58
+    sec                         ; $7982: 38
+    lda  $57                    ; $7983: A5 57
+    sbc  #$01                   ; $7985: E9 01
+    sta  $57                    ; $7987: 85 57
+    bcs  loc_798D               ; $7989: B0 02
+    dec  $58                    ; $798B: C6 58
+loc_798D:
+    lda  #$14                   ; $798D: A9 14
+    sta  $59                    ; $798F: 85 59
+    lda  #$00                   ; $7991: A9 00
+    sta  $55                    ; $7993: 85 55
+    sta  $56                    ; $7995: 85 56
+    ldx  #$08                   ; $7997: A2 08
+loc_7999:
+    lsr  $59                    ; $7999: 46 59
+    bcc  loc_79AA               ; $799B: 90 0D
+    clc                         ; $799D: 18
+    lda  $55                    ; $799E: A5 55
+    adc  $57                    ; $79A0: 65 57
+    sta  $55                    ; $79A2: 85 55
+    lda  $56                    ; $79A4: A5 56
+    adc  $58                    ; $79A6: 65 58
+    sta  $56                    ; $79A8: 85 56
+loc_79AA:
+    asl  $57                    ; $79AA: 06 57
+    rol  $58                    ; $79AC: 26 58
+    dex                         ; $79AE: CA
+    bne  loc_7999               ; $79AF: D0 E8
+    clc                         ; $79B1: 18
+    lda  $55                    ; $79B2: A5 55
+    adc  #$00                   ; $79B4: 69 00
+    sta  $55                    ; $79B6: 85 55
+    lda  $56                    ; $79B8: A5 56
+    adc  #$80                   ; $79BA: 69 80
+    sta  $56                    ; $79BC: 85 56
+    lda  $55                    ; $79BE: A5 55
+    sta  $DF04                  ; $79C0: 8D 04 DF
+    lda  $56                    ; $79C3: A5 56
+    sta  $DF05                  ; $79C5: 8D 05 DF
+    lda  #$04                   ; $79C8: A9 04
+    sta  $DF06                  ; $79CA: 8D 06 DF
+    lda  #$14                   ; $79CD: A9 14
+    sta  $DF07                  ; $79CF: 8D 07 DF
+    lda  #$00                   ; $79D2: A9 00
+    sta  $DF08                  ; $79D4: 8D 08 DF
+    lda  #$B1                   ; $79D7: A9 B1
+    sta  $DF01                  ; $79D9: 8D 01 DF
+    lda  $02                    ; $79DC: A5 02
+    sta  $C068                  ; $79DE: 8D 68 C0
+    lda  $03                    ; $79E1: A5 03
+    sta  $C069                  ; $79E3: 8D 69 C0
+    jmp  loc_7A4C               ; $79E6: 4C 4C 7A
+loc_79E9:
     ; UB: fill
-    lda  $1A                    ; $77EB: A5 1A
-    sta  $55                    ; $77ED: 85 55
-    lda  #$00                   ; $77EF: A9 00
-    sta  $56                    ; $77F1: 85 56
-    lda  #$14                   ; $77F3: A9 14
-    sta  $57                    ; $77F5: 85 57
-    lda  #$00                   ; $77F7: A9 00
-    sta  $50                    ; $77F9: 85 50
-    sta  $51                    ; $77FB: 85 51
-    ldx  #$08                   ; $77FD: A2 08
-loc_77FF:
-    lsr  $57                    ; $77FF: 46 57
-    bcc  loc_7810               ; $7801: 90 0D
-    clc                         ; $7803: 18
-    lda  $50                    ; $7804: A5 50
-    adc  $55                    ; $7806: 65 55
-    sta  $50                    ; $7808: 85 50
-    lda  $51                    ; $780A: A5 51
-    adc  $56                    ; $780C: 65 56
-    sta  $51                    ; $780E: 85 51
-loc_7810:
-    asl  $55                    ; $7810: 06 55
-    rol  $56                    ; $7812: 26 56
-    dex                         ; $7814: CA
-    bne  loc_77FF               ; $7815: D0 E8
-    clc                         ; $7817: 18
-    lda  $50                    ; $7818: A5 50
-    adc  #$40                   ; $781A: 69 40
-    sta  $50                    ; $781C: 85 50
-    lda  $51                    ; $781E: A5 51
-    adc  #$C2                   ; $7820: 69 C2
-    sta  $51                    ; $7822: 85 51
-    lda  #$00                   ; $7824: A9 00
-    sta  $52                    ; $7826: 85 52
-    lda  #$14                   ; $7828: A9 14
-    sta  $53                    ; $782A: 85 53
-    lda  #$20                   ; $782C: A9 20
-    sta  $54                    ; $782E: 85 54
-    lda  $54                    ; $7830: A5 54
-    ldx  $52                    ; $7832: A6 52
-    beq  loc_7842               ; $7834: F0 0C
-loc_7836:
-    ldy  #$00                   ; $7836: A0 00
-loc_7838:
-    sta  ($50),y                ; $7838: 91 50
-    iny                         ; $783A: C8
-    bne  loc_7838               ; $783B: D0 FB
-    inc  $51                    ; $783D: E6 51
-    dex                         ; $783F: CA
-    bne  loc_7836               ; $7840: D0 F4
-loc_7842:
-    ldx  $53                    ; $7842: A6 53
-    beq  loc_784E               ; $7844: F0 08
-    ldy  #$00                   ; $7846: A0 00
-loc_7848:
-    sta  ($50),y                ; $7848: 91 50
-    iny                         ; $784A: C8
-    dex                         ; $784B: CA
-    bne  loc_7848               ; $784C: D0 FA
-loc_784E:
+    lda  $1A                    ; $79E9: A5 1A
+    sta  $55                    ; $79EB: 85 55
+    lda  #$00                   ; $79ED: A9 00
+    sta  $56                    ; $79EF: 85 56
+    lda  #$14                   ; $79F1: A9 14
+    sta  $57                    ; $79F3: 85 57
+    lda  #$00                   ; $79F5: A9 00
+    sta  $50                    ; $79F7: 85 50
+    sta  $51                    ; $79F9: 85 51
+    ldx  #$08                   ; $79FB: A2 08
+loc_79FD:
+    lsr  $57                    ; $79FD: 46 57
+    bcc  loc_7A0E               ; $79FF: 90 0D
+    clc                         ; $7A01: 18
+    lda  $50                    ; $7A02: A5 50
+    adc  $55                    ; $7A04: 65 55
+    sta  $50                    ; $7A06: 85 50
+    lda  $51                    ; $7A08: A5 51
+    adc  $56                    ; $7A0A: 65 56
+    sta  $51                    ; $7A0C: 85 51
+loc_7A0E:
+    asl  $55                    ; $7A0E: 06 55
+    rol  $56                    ; $7A10: 26 56
+    dex                         ; $7A12: CA
+    bne  loc_79FD               ; $7A13: D0 E8
+    clc                         ; $7A15: 18
+    lda  $50                    ; $7A16: A5 50
+    adc  #$40                   ; $7A18: 69 40
+    sta  $50                    ; $7A1A: 85 50
+    lda  $51                    ; $7A1C: A5 51
+    adc  #$C2                   ; $7A1E: 69 C2
+    sta  $51                    ; $7A20: 85 51
+    lda  #$00                   ; $7A22: A9 00
+    sta  $52                    ; $7A24: 85 52
+    lda  #$14                   ; $7A26: A9 14
+    sta  $53                    ; $7A28: 85 53
+    lda  #$20                   ; $7A2A: A9 20
+    sta  $54                    ; $7A2C: 85 54
+    lda  $54                    ; $7A2E: A5 54
+    ldx  $52                    ; $7A30: A6 52
+    beq  loc_7A40               ; $7A32: F0 0C
+loc_7A34:
+    ldy  #$00                   ; $7A34: A0 00
+loc_7A36:
+    sta  ($50),y                ; $7A36: 91 50
+    iny                         ; $7A38: C8
+    bne  loc_7A36               ; $7A39: D0 FB
+    inc  $51                    ; $7A3B: E6 51
+    dex                         ; $7A3D: CA
+    bne  loc_7A34               ; $7A3E: D0 F4
+loc_7A40:
+    ldx  $53                    ; $7A40: A6 53
+    beq  loc_7A4C               ; $7A42: F0 08
+    ldy  #$00                   ; $7A44: A0 00
+loc_7A46:
+    sta  ($50),y                ; $7A46: 91 50
+    iny                         ; $7A48: C8
+    dex                         ; $7A49: CA
+    bne  loc_7A46               ; $7A4A: D0 FA
+loc_7A4C:
     ; UB: call draw
-    lda  mby                    ; $784E: A5 42
-    clc                         ; $7850: 18
-    adc  $1A                    ; $7851: 65 1A
-    sta  $22                    ; $7853: 85 22
-    jsr  draw                   ; $7855: 20 83 16
-    rts                         ; $7858: 60
+    lda  mby                    ; $7A4C: A5 42
+    clc                         ; $7A4E: 18
+    adc  $1A                    ; $7A4F: 65 1A
+    sta  $22                    ; $7A51: 85 22
+    jsr  draw                   ; $7A53: 20 83 16
+    rts                         ; $7A56: 60
 dir_draw:
     ; UB: sub dir_draw
     ; UB: poke
-    lda  $C068                  ; $7859: AD 68 C0
-    sta  $02                    ; $785C: 85 02
-    lda  $C069                  ; $785E: AD 69 C0
-    sta  $03                    ; $7861: 85 03
-    lda  mby                    ; $7863: A5 42
-loc_7865:
-    clc                         ; $7865: 18
-    adc  #$01                   ; $7866: 69 01
-    clc                         ; $7868: 18
-    adc  dsel                   ; $7869: 65 4C
-    sec                         ; $786B: 38
-    sbc  $02                    ; $786C: E5 02
-    sta  $8CCE                  ; $786E: 8D CE 8C
-    lda  $02                    ; $7871: A5 02
-    sta  $C068                  ; $7873: 8D 68 C0
-    lda  $03                    ; $7876: A5 03
-    sta  $C069                  ; $7878: 8D 69 C0
+    lda  $C068                  ; $7A57: AD 68 C0
+    sta  $02                    ; $7A5A: 85 02
+    lda  $C069                  ; $7A5C: AD 69 C0
+    sta  $03                    ; $7A5F: 85 03
+    lda  mby                    ; $7A61: A5 42
+    clc                         ; $7A63: 18
+    adc  #$01                   ; $7A64: 69 01
+    clc                         ; $7A66: 18
+    adc  dsel                   ; $7A67: 65 4C
+    sec                         ; $7A69: 38
+    sbc  $02                    ; $7A6A: E5 02
+    sta  $8CCE                  ; $7A6C: 8D CE 8C
+    lda  $02                    ; $7A6F: A5 02
+    sta  $C068                  ; $7A71: 8D 68 C0
+    lda  $03                    ; $7A74: A5 03
+    sta  $C069                  ; $7A76: 8D 69 C0
     ; UB: i = ...
-    lda  #$00                   ; $787B: A9 00
-    sta  i                      ; $787D: 85 32
+    lda  #$00                   ; $7A79: A9 00
+    sta  i                      ; $7A7B: 85 32
     ; UB: while loop
-    jmp  loc_788B               ; $787F: 4C 8B 78
-loc_7882:
+    jmp  loc_7A89               ; $7A7D: 4C 89 7A
+loc_7A80:
     ; UB: call dir_row
-    lda  i                      ; $7882: A5 32
-    sta  $1A                    ; $7884: 85 1A
-    jsr  dir_row                ; $7886: 20 9C 76
+    lda  i                      ; $7A80: A5 32
+    sta  $1A                    ; $7A82: 85 1A
+    jsr  dir_row                ; $7A84: 20 9A 78
     ; UB: inc
-    inc  i                      ; $7889: E6 32
-loc_788B:
-    lda  i                      ; $788B: A5 32
-    cmp  #$11                   ; $788D: C9 11
-    bcc  loc_7882               ; $788F: 90 F1
-    rts                         ; $7891: 60
+    inc  i                      ; $7A87: E6 32
+loc_7A89:
+    lda  i                      ; $7A89: A5 32
+    cmp  #$11                   ; $7A8B: C9 11
+    bcc  loc_7A80               ; $7A8D: 90 F1
+    rts                         ; $7A8F: 60
 browse:
     ; UB: sub browse
     ; UB: call say
-    lda  #$27                   ; $7892: A9 27
-    sta  $1C                    ; $7894: 85 1C
-    jsr  say                    ; $7896: 20 16 23
+    lda  #$27                   ; $7A90: A9 27
+    sta  $1C                    ; $7A92: 85 1C
+    jsr  say                    ; $7A94: 20 16 23
     ; UB: call status
-    jsr  status                 ; $7899: 20 F4 1F
+    jsr  status                 ; $7A97: 20 F4 1F
     ; UB: call read_dir
-    jsr  read_dir               ; $789C: 20 0B 72
+    jsr  read_dir               ; $7A9A: 20 09 74
     ; UB: call say
-    lda  #$00                   ; $789F: A9 00
-    sta  $1C                    ; $78A1: 85 1C
-    jsr  say                    ; $78A3: 20 16 23
+    lda  #$00                   ; $7A9D: A9 00
+    sta  $1C                    ; $7A9F: 85 1C
+    jsr  say                    ; $7AA1: 20 16 23
     ; UB: call status
-    jsr  status                 ; $78A6: 20 F4 1F
+    jsr  status                 ; $7AA4: 20 F4 1F
     ; UB: mbx = ...
-    lda  $C06A                  ; $78A9: AD 6A C0
-    sta  $02                    ; $78AC: 85 02
-    lda  $C06B                  ; $78AE: AD 6B C0
-    sta  $03                    ; $78B1: 85 03
-    lda  #$1E                   ; $78B3: A9 1E
-    sta  $02                    ; $78B5: 85 02
-    lda  $02                    ; $78B7: A5 02
-    sta  $C06A                  ; $78B9: 8D 6A C0
-    lda  $03                    ; $78BC: A5 03
-    sta  $C06B                  ; $78BE: 8D 6B C0
+    lda  $C06A                  ; $7AA7: AD 6A C0
+    sta  $02                    ; $7AAA: 85 02
+    lda  $C06B                  ; $7AAC: AD 6B C0
+    sta  $03                    ; $7AAF: 85 03
+    lda  #$1E                   ; $7AB1: A9 1E
+    sta  $02                    ; $7AB3: 85 02
+    lda  $02                    ; $7AB5: A5 02
+    sta  $C06A                  ; $7AB7: 8D 6A C0
+    lda  $03                    ; $7ABA: A5 03
+    sta  $C06B                  ; $7ABC: 8D 6B C0
     ; UB: mby = ...
-    lda  #$02                   ; $78C1: A9 02
-    sta  mby                    ; $78C3: 85 42
+    lda  #$02                   ; $7ABF: A9 02
+    sta  mby                    ; $7AC1: 85 42
     ; UB: bn = ...
-    lda  $C06E                  ; $78C5: AD 6E C0
-    sta  $02                    ; $78C8: 85 02
-    lda  $C06F                  ; $78CA: AD 6F C0
-    sta  $03                    ; $78CD: 85 03
-    lda  #$11                   ; $78CF: A9 11
-    sta  $02                    ; $78D1: 85 02
-    lda  $02                    ; $78D3: A5 02
-    sta  $C06E                  ; $78D5: 8D 6E C0
-    lda  $03                    ; $78D8: A5 03
-    sta  $C06F                  ; $78DA: 8D 6F C0
+    lda  $C06E                  ; $7AC3: AD 6E C0
+    sta  $02                    ; $7AC6: 85 02
+    lda  $C06F                  ; $7AC8: AD 6F C0
+    sta  $03                    ; $7ACB: 85 03
+    lda  #$11                   ; $7ACD: A9 11
+    sta  $02                    ; $7ACF: 85 02
+    lda  $02                    ; $7AD1: A5 02
+    sta  $C06E                  ; $7AD3: 8D 6E C0
+    lda  $03                    ; $7AD6: A5 03
+    sta  $C06F                  ; $7AD8: 8D 6F C0
     ; UB: poke
-    lda  #$0F                   ; $78DD: A9 0F
-    sta  $8CCA                  ; $78DF: 8D CA 8C
+    lda  #$0F                   ; $7ADB: A9 0F
+    sta  $8CCA                  ; $7ADD: 8D CA 8C
     ; UB: poke
-    lda  #$18                   ; $78E2: A9 18
-    sta  $8CCB                  ; $78E4: 8D CB 8C
+    lda  #$18                   ; $7AE0: A9 18
+    sta  $8CCB                  ; $7AE2: 8D CB 8C
     ; UB: poke
-    lda  mby                    ; $78E7: A5 42
-    sta  $8CCC                  ; $78E9: 8D CC 8C
+    lda  mby                    ; $7AE5: A5 42
+    sta  $8CCC                  ; $7AE7: 8D CC 8C
     ; UB: poke
-    lda  mby                    ; $78EC: A5 42
-    clc                         ; $78EE: 18
-    adc  #$10                   ; $78EF: 69 10
-    sta  $8CCD                  ; $78F1: 8D CD 8C
+    lda  mby                    ; $7AEA: A5 42
+    clc                         ; $7AEC: 18
+    adc  #$10                   ; $7AED: 69 10
+    sta  $8CCD                  ; $7AEF: 8D CD 8C
     ; UB: poke
-    lda  #$FF                   ; $78F4: A9 FF
-    sta  $A709                  ; $78F6: 8D 09 A7
+    lda  #$FF                   ; $7AF2: A9 FF
+    sta  $A709                  ; $7AF4: 8D 09 A7
     ; UB: dsel = ...
-    lda  #$00                   ; $78F9: A9 00
-    sta  dsel                   ; $78FB: 85 4C
+    lda  #$00                   ; $7AF7: A9 00
+    sta  dsel                   ; $7AF9: 85 4C
     ; UB: dtop = ...
-    lda  $C068                  ; $78FD: AD 68 C0
-    sta  $02                    ; $7900: 85 02
-    lda  $C069                  ; $7902: AD 69 C0
-    sta  $03                    ; $7905: 85 03
-    lda  #$00                   ; $7907: A9 00
-    sta  $02                    ; $7909: 85 02
-    lda  $02                    ; $790B: A5 02
-    sta  $C068                  ; $790D: 8D 68 C0
-    lda  $03                    ; $7910: A5 03
-    sta  $C069                  ; $7912: 8D 69 C0
+    lda  $C068                  ; $7AFB: AD 68 C0
+    sta  $02                    ; $7AFE: 85 02
+    lda  $C069                  ; $7B00: AD 69 C0
+    sta  $03                    ; $7B03: 85 03
+    lda  #$00                   ; $7B05: A9 00
+    sta  $02                    ; $7B07: 85 02
+    lda  $02                    ; $7B09: A5 02
+    sta  $C068                  ; $7B0B: 8D 68 C0
+    lda  $03                    ; $7B0E: A5 03
+    sta  $C069                  ; $7B10: 8D 69 C0
     ; UB: if
-    lda  dn                     ; $7915: A5 4A
-    cmp  #$02                   ; $7917: C9 02
-    bcs  loc_791E               ; $7919: B0 03
-    jmp  loc_7922               ; $791B: 4C 22 79
-loc_791E:
-    ; UB: dsel = ...
-    lda  #$01                   ; $791E: A9 01
-    sta  dsel                   ; $7920: 85 4C
-loc_7922:
-    ; UB: call dir_draw
-    jsr  dir_draw               ; $7922: 20 59 78
-    ; UB: n = ...
-    lda  #$00                   ; $7925: A9 00
-    sta  n                      ; $7927: 85 36
-loc_7929:
-    ; UB: loop
-    ; UB: call event
-    jsr  event                  ; $7929: 20 36 48
-    ; UB: ds = ...
-    lda  $C042                  ; $792C: AD 42 C0
-    sta  $02                    ; $792F: 85 02
-    lda  $C043                  ; $7931: AD 43 C0
-    sta  $03                    ; $7934: 85 03
-    lda  dsel                   ; $7936: A5 4C
-    sta  $02                    ; $7938: 85 02
-    lda  $02                    ; $793A: A5 02
-    sta  $C042                  ; $793C: 8D 42 C0
-    lda  $03                    ; $793F: A5 03
-    sta  $C043                  ; $7941: 8D 43 C0
-    ; UB: if
-    lda  kk                     ; $7944: A5 2E
-    cmp  #$03                   ; $7946: C9 03
-    bne  loc_794D               ; $7948: D0 03
-    jmp  loc_7956               ; $794A: 4C 56 79
-loc_794D:
-    lda  kk                     ; $794D: A5 2E
-    cmp  #$FC                   ; $794F: C9 FC
-    beq  loc_7956               ; $7951: F0 03
-    jmp  loc_7959               ; $7953: 4C 59 79
-loc_7956:
-    ; UB: break
-    jmp  loc_7BAA               ; $7956: 4C AA 7B
-loc_7959:
-    ; UB: if
-    lda  kk                     ; $7959: A5 2E
-    cmp  #$0D                   ; $795B: C9 0D
-    beq  loc_7962               ; $795D: F0 03
-    jmp  loc_7969               ; $795F: 4C 69 79
-loc_7962:
-    ; UB: n = ...
-    lda  #$01                   ; $7962: A9 01
-    sta  n                      ; $7964: 85 36
-    ; UB: break
-    jmp  loc_7BAA               ; $7966: 4C AA 7B
-loc_7969:
-    ; UB: if
-    lda  kk                     ; $7969: A5 2E
-    cmp  #$FA                   ; $796B: C9 FA
-    beq  loc_7972               ; $796D: F0 03
-    jmp  loc_7A0D               ; $796F: 4C 0D 7A
-loc_7972:
-    ; UB: ch = ...
-    lda  $8EA7                  ; $7972: AD A7 8E
-    sec                         ; $7975: 38
-    sbc  #$01                   ; $7976: E9 01
-    sta  ch                     ; $7978: 85 30
-    ; UB: if
-    lda  $C06A                  ; $797A: AD 6A C0
-    sta  $02                    ; $797D: 85 02
-    lda  $C06B                  ; $797F: AD 6B C0
-    sta  $03                    ; $7982: 85 03
-    lda  $8EA6                  ; $7984: AD A6 8E
-    cmp  $02                    ; $7987: C5 02
-    lda  #$00                   ; $7989: A9 00
-    rol  a                      ; $798B: 2A
-    eor  #$01                   ; $798C: 49 01
-    sta  $50                    ; $798E: 85 50
-    lda  $8EA6                  ; $7990: AD A6 8E
-    sta  $51                    ; $7993: 85 51
-    lda  $02                    ; $7995: A5 02
-    clc                         ; $7997: 18
-    adc  #$14                   ; $7998: 69 14
-    cmp  $51                    ; $799A: C5 51
-    beq  loc_79A0               ; $799C: F0 02
-    bcs  loc_79A4               ; $799E: B0 04
-loc_79A0:
-    lda  #$01                   ; $79A0: A9 01
-    bne  loc_79A6               ; $79A2: D0 02
-loc_79A4:
-    lda  #$00                   ; $79A4: A9 00
-loc_79A6:
-    ora  $50                    ; $79A6: 05 50
-    cmp  #$00                   ; $79A8: C9 00
-    beq  loc_79AF               ; $79AA: F0 03
-    jmp  loc_79C6               ; $79AC: 4C C6 79
-loc_79AF:
-    lda  ch                     ; $79AF: A5 30
-    cmp  mby                    ; $79B1: C5 42
-    beq  loc_79B7               ; $79B3: F0 02
-    bcs  loc_79BA               ; $79B5: B0 03
-loc_79B7:
-    jmp  loc_79C6               ; $79B7: 4C C6 79
-loc_79BA:
-    lda  mby                    ; $79BA: A5 42
-    clc                         ; $79BC: 18
-    adc  #$10                   ; $79BD: 69 10
-    cmp  ch                     ; $79BF: C5 30
-    bcc  loc_79C6               ; $79C1: 90 03
-    jmp  loc_79C9               ; $79C3: 4C C9 79
-loc_79C6:
-    ; UB: break
-    jmp  loc_7BAA               ; $79C6: 4C AA 7B
-loc_79C9:
-    ; UB: if
-    lda  $C068                  ; $79C9: AD 68 C0
-    sta  $02                    ; $79CC: 85 02
-    lda  $C069                  ; $79CE: AD 69 C0
-    sta  $03                    ; $79D1: 85 03
-    lda  $02                    ; $79D3: A5 02
-    clc                         ; $79D5: 18
-    adc  ch                     ; $79D6: 65 30
-    sec                         ; $79D8: 38
-    sbc  mby                    ; $79D9: E5 42
-    sec                         ; $79DB: 38
-    sbc  #$01                   ; $79DC: E9 01
-    cmp  dn                     ; $79DE: C5 4A
-    bcc  loc_79E5               ; $79E0: 90 03
-    jmp  loc_7A0D               ; $79E2: 4C 0D 7A
-loc_79E5:
-    ; UB: dsel = ...
-    lda  $C068                  ; $79E5: AD 68 C0
-    sta  $02                    ; $79E8: 85 02
-    lda  $C069                  ; $79EA: AD 69 C0
-    sta  $03                    ; $79ED: 85 03
-    lda  $02                    ; $79EF: A5 02
-    clc                         ; $79F1: 18
-    adc  ch                     ; $79F2: 65 30
-    sec                         ; $79F4: 38
-    sbc  mby                    ; $79F5: E5 42
-    sec                         ; $79F7: 38
-    sbc  #$01                   ; $79F8: E9 01
-    sta  dsel                   ; $79FA: 85 4C
-    lda  $02                    ; $79FC: A5 02
-    sta  $C068                  ; $79FE: 8D 68 C0
-    lda  $03                    ; $7A01: A5 03
-    sta  $C069                  ; $7A03: 8D 69 C0
-    ; UB: n = ...
-    lda  #$01                   ; $7A06: A9 01
-    sta  n                      ; $7A08: 85 36
-    ; UB: break
-    jmp  loc_7BAA               ; $7A0A: 4C AA 7B
-loc_7A0D:
-    ; UB: if
-    lda  kk                     ; $7A0D: A5 2E
-    cmp  #$11                   ; $7A0F: C9 11
-    beq  loc_7A16               ; $7A11: F0 03
-    jmp  loc_7A24               ; $7A13: 4C 24 7A
-loc_7A16:
-    lda  dsel                   ; $7A16: A5 4C
-    clc                         ; $7A18: 18
-    adc  #$01                   ; $7A19: 69 01
-    cmp  dn                     ; $7A1B: C5 4A
-    bcc  loc_7A22               ; $7A1D: 90 03
-    jmp  loc_7A24               ; $7A1F: 4C 24 7A
-loc_7A22:
-    ; UB: inc
-    inc  dsel                   ; $7A22: E6 4C
-loc_7A24:
-    ; UB: if
-    lda  kk                     ; $7A24: A5 2E
-    cmp  #$91                   ; $7A26: C9 91
-    beq  loc_7A2D               ; $7A28: F0 03
-    jmp  loc_7A38               ; $7A2A: 4C 38 7A
-loc_7A2D:
-    lda  dsel                   ; $7A2D: A5 4C
-    cmp  #$01                   ; $7A2F: C9 01
-    bcs  loc_7A36               ; $7A31: B0 03
-    jmp  loc_7A38               ; $7A33: 4C 38 7A
-loc_7A36:
-    ; UB: dec
-    dec  dsel                   ; $7A36: C6 4C
-loc_7A38:
-    ; UB: if
-    lda  kk                     ; $7A38: A5 2E
-    cmp  #$8B                   ; $7A3A: C9 8B
-    beq  loc_7A41               ; $7A3C: F0 03
-    jmp  loc_7A56               ; $7A3E: 4C 56 7A
-loc_7A41:
-    ; UB: dsel = ...
-    lda  dsel                   ; $7A41: A5 4C
-    clc                         ; $7A43: 18
-    adc  #$10                   ; $7A44: 69 10
-    sta  dsel                   ; $7A46: 85 4C
-    ; UB: if
-    cmp  dn                     ; $7A48: C5 4A
-    bcs  loc_7A4F               ; $7A4A: B0 03
-    jmp  loc_7A56               ; $7A4C: 4C 56 7A
-loc_7A4F:
-    ; UB: dsel = ...
-    lda  dn                     ; $7A4F: A5 4A
-    sec                         ; $7A51: 38
-    sbc  #$01                   ; $7A52: E9 01
-    sta  dsel                   ; $7A54: 85 4C
-loc_7A56:
-    ; UB: if
-    lda  kk                     ; $7A56: A5 2E
-    cmp  #$87                   ; $7A58: C9 87
-    beq  loc_7A5F               ; $7A5A: F0 03
-    jmp  loc_7A76               ; $7A5C: 4C 76 7A
-loc_7A5F:
-    ; UB: if
-    lda  dsel                   ; $7A5F: A5 4C
-    cmp  #$11                   ; $7A61: C9 11
-    bcs  loc_7A68               ; $7A63: B0 03
-    jmp  loc_7A72               ; $7A65: 4C 72 7A
-loc_7A68:
-    ; UB: dsel = ...
-    lda  dsel                   ; $7A68: A5 4C
-    sec                         ; $7A6A: 38
-    sbc  #$10                   ; $7A6B: E9 10
-    sta  dsel                   ; $7A6D: 85 4C
-    jmp  loc_7A76               ; $7A6F: 4C 76 7A
-loc_7A72:
-    ; UB: dsel = ...
-    lda  #$00                   ; $7A72: A9 00
-    sta  dsel                   ; $7A74: 85 4C
-loc_7A76:
-    ; UB: ch = ...
-    lda  kk                     ; $7A76: A5 2E
-    sta  $20                    ; $7A78: 85 20
-    jsr  key_char               ; $7A7A: 20 44 47
-    sta  ch                     ; $7A7D: 85 30
-    ; UB: if
-    lda  ch                     ; $7A7F: A5 30
-    cmp  #$61                   ; $7A81: C9 61
-    bcs  loc_7A88               ; $7A83: B0 03
-    jmp  loc_7B30               ; $7A85: 4C 30 7B
-loc_7A88:
-    lda  ch                     ; $7A88: A5 30
-    cmp  #$7B                   ; $7A8A: C9 7B
-    bcc  loc_7A91               ; $7A8C: 90 03
-    jmp  loc_7B30               ; $7A8E: 4C 30 7B
-loc_7A91:
-    ; UB: j = ...
-    lda  dsel                   ; $7A91: A5 4C
-    clc                         ; $7A93: 18
-    adc  #$01                   ; $7A94: 69 01
-    sta  j                      ; $7A96: 85 34
-    ; UB: while loop
-    jmp  loc_7B27               ; $7A98: 4C 27 7B
-loc_7A9B:
-    ; UB: if
-    lda  j                      ; $7A9B: A5 34
-    cmp  dn                     ; $7A9D: C5 4A
-    bcs  loc_7AA4               ; $7A9F: B0 03
-    jmp  loc_7AA8               ; $7AA1: 4C A8 7A
-loc_7AA4:
-    ; UB: j = ...
-    lda  #$00                   ; $7AA4: A9 00
-    sta  j                      ; $7AA6: 85 34
-loc_7AA8:
-    ; UB: reu
-    lda  #$00                   ; $7AA8: A9 00
-    sta  $DF02                  ; $7AAA: 8D 02 DF
-    lda  #$C1                   ; $7AAD: A9 C1
-    sta  $DF03                  ; $7AAF: 8D 03 DF
-    lda  j                      ; $7AB2: A5 34
-    sta  $52                    ; $7AB4: 85 52
-    lda  #$00                   ; $7AB6: A9 00
-    sta  $53                    ; $7AB8: 85 53
-    lda  #$14                   ; $7ABA: A9 14
-    sta  $54                    ; $7ABC: 85 54
-    lda  #$00                   ; $7ABE: A9 00
-    sta  $50                    ; $7AC0: 85 50
-    sta  $51                    ; $7AC2: 85 51
-    ldx  #$08                   ; $7AC4: A2 08
-loc_7AC6:
-    lsr  $54                    ; $7AC6: 46 54
-    bcc  loc_7AD7               ; $7AC8: 90 0D
-    clc                         ; $7ACA: 18
-    lda  $50                    ; $7ACB: A5 50
-    adc  $52                    ; $7ACD: 65 52
-    sta  $50                    ; $7ACF: 85 50
-    lda  $51                    ; $7AD1: A5 51
-    adc  $53                    ; $7AD3: 65 53
-    sta  $51                    ; $7AD5: 85 51
-loc_7AD7:
-    asl  $52                    ; $7AD7: 06 52
-    rol  $53                    ; $7AD9: 26 53
-    dex                         ; $7ADB: CA
-    bne  loc_7AC6               ; $7ADC: D0 E8
-    clc                         ; $7ADE: 18
-    lda  $50                    ; $7ADF: A5 50
-    adc  #$00                   ; $7AE1: 69 00
-    sta  $50                    ; $7AE3: 85 50
-    lda  $51                    ; $7AE5: A5 51
-    adc  #$80                   ; $7AE7: 69 80
-    sta  $51                    ; $7AE9: 85 51
-    lda  $50                    ; $7AEB: A5 50
-    sta  $DF04                  ; $7AED: 8D 04 DF
-    lda  $51                    ; $7AF0: A5 51
-    sta  $DF05                  ; $7AF2: 8D 05 DF
-    lda  #$04                   ; $7AF5: A9 04
-    sta  $DF06                  ; $7AF7: 8D 06 DF
-    lda  #$01                   ; $7AFA: A9 01
-    sta  $DF07                  ; $7AFC: 8D 07 DF
-    lda  #$00                   ; $7AFF: A9 00
-    sta  $DF08                  ; $7B01: 8D 08 DF
-    lda  #$B1                   ; $7B04: A9 B1
-    sta  $DF01                  ; $7B06: 8D 01 DF
-    ; UB: if
-    lda  $C100                  ; $7B09: AD 00 C1
-    cmp  ch                     ; $7B0C: C5 30
-    beq  loc_7B13               ; $7B0E: F0 03
-    jmp  loc_7B25               ; $7B10: 4C 25 7B
-loc_7B13:
-    lda  j                      ; $7B13: A5 34
-    cmp  #$01                   ; $7B15: C9 01
+    lda  dn                     ; $7B13: A5 4A
+    cmp  #$02                   ; $7B15: C9 02
     bcs  loc_7B1C               ; $7B17: B0 03
-    jmp  loc_7B25               ; $7B19: 4C 25 7B
+    jmp  loc_7B20               ; $7B19: 4C 20 7B
 loc_7B1C:
     ; UB: dsel = ...
-    lda  j                      ; $7B1C: A5 34
+    lda  #$01                   ; $7B1C: A9 01
     sta  dsel                   ; $7B1E: 85 4C
-    ; UB: j = ...
-    sec                         ; $7B20: 38
-    sbc  #$01                   ; $7B21: E9 01
-    sta  j                      ; $7B23: 85 34
-loc_7B25:
-    ; UB: inc
-    inc  j                      ; $7B25: E6 34
-loc_7B27:
-    lda  j                      ; $7B27: A5 34
-    cmp  dsel                   ; $7B29: C5 4C
-    beq  loc_7B30               ; $7B2B: F0 03
-    jmp  loc_7A9B               ; $7B2D: 4C 9B 7A
-loc_7B30:
-    ; UB: if
-    lda  $C042                  ; $7B30: AD 42 C0
-    sta  $02                    ; $7B33: 85 02
-    lda  $C043                  ; $7B35: AD 43 C0
-    sta  $03                    ; $7B38: 85 03
-    lda  dsel                   ; $7B3A: A5 4C
-    cmp  $02                    ; $7B3C: C5 02
-    bne  loc_7B43               ; $7B3E: D0 03
-    jmp  loc_7BA7               ; $7B40: 4C A7 7B
-loc_7B43:
-    ; UB: if
-    lda  $C068                  ; $7B43: AD 68 C0
-    sta  $02                    ; $7B46: 85 02
-    lda  $C069                  ; $7B48: AD 69 C0
-    sta  $03                    ; $7B4B: 85 03
-    lda  dsel                   ; $7B4D: A5 4C
-    cmp  $02                    ; $7B4F: C5 02
-    bcc  loc_7B56               ; $7B51: 90 03
-    jmp  loc_7B6E               ; $7B53: 4C 6E 7B
-loc_7B56:
-    ; UB: dtop = ...
-    lda  $C068                  ; $7B56: AD 68 C0
-    sta  $02                    ; $7B59: 85 02
-    lda  $C069                  ; $7B5B: AD 69 C0
-    sta  $03                    ; $7B5E: 85 03
-    lda  dsel                   ; $7B60: A5 4C
-    sta  $02                    ; $7B62: 85 02
-    lda  $02                    ; $7B64: A5 02
-    sta  $C068                  ; $7B66: 8D 68 C0
-    lda  $03                    ; $7B69: A5 03
-    sta  $C069                  ; $7B6B: 8D 69 C0
-loc_7B6E:
-    ; UB: if
-    lda  $C068                  ; $7B6E: AD 68 C0
-    sta  $02                    ; $7B71: 85 02
-    lda  $C069                  ; $7B73: AD 69 C0
-    sta  $03                    ; $7B76: 85 03
-    lda  $02                    ; $7B78: A5 02
-    clc                         ; $7B7A: 18
-    adc  #$10                   ; $7B7B: 69 10
-    cmp  dsel                   ; $7B7D: C5 4C
-    bcc  loc_7B86               ; $7B7F: 90 05
-    beq  loc_7B86               ; $7B81: F0 03
-    jmp  loc_7BA4               ; $7B83: 4C A4 7B
-loc_7B86:
-    ; UB: dtop = ...
-    lda  $C068                  ; $7B86: AD 68 C0
-    sta  $02                    ; $7B89: 85 02
-    lda  $C069                  ; $7B8B: AD 69 C0
-    sta  $03                    ; $7B8E: 85 03
-    lda  dsel                   ; $7B90: A5 4C
-    sec                         ; $7B92: 38
-    sbc  #$10                   ; $7B93: E9 10
-    clc                         ; $7B95: 18
-    adc  #$01                   ; $7B96: 69 01
-    sta  $02                    ; $7B98: 85 02
-    lda  $02                    ; $7B9A: A5 02
-    sta  $C068                  ; $7B9C: 8D 68 C0
-    lda  $03                    ; $7B9F: A5 03
-    sta  $C069                  ; $7BA1: 8D 69 C0
-loc_7BA4:
+loc_7B20:
     ; UB: call dir_draw
-    jsr  dir_draw               ; $7BA4: 20 59 78
-loc_7BA7:
-    jmp  loc_7929               ; $7BA7: 4C 29 79
-loc_7BAA:
-    ; UB: call menu_close_box
-    jsr  menu_close_box         ; $7BAA: 20 91 71
-    ; UB: if
-    lda  n                      ; $7BAD: A5 36
-    cmp  #$01                   ; $7BAF: C9 01
-    beq  loc_7BB6               ; $7BB1: F0 03
-    jmp  loc_7C6B               ; $7BB3: 4C 6B 7C
-loc_7BB6:
-    ; UB: if
-    lda  dsel                   ; $7BB6: A5 4C
-    beq  loc_7BBD               ; $7BB8: F0 03
-    jmp  loc_7BC4               ; $7BBA: 4C C4 7B
-loc_7BBD:
+    jsr  dir_draw               ; $7B20: 20 57 7A
     ; UB: n = ...
-    lda  #$FF                   ; $7BBD: A9 FF
-    sta  n                      ; $7BBF: 85 36
-    jmp  loc_7C6B               ; $7BC1: 4C 6B 7C
+    lda  #$00                   ; $7B23: A9 00
+    sta  n                      ; $7B25: 85 36
+loc_7B27:
+    ; UB: loop
+    ; UB: call event
+    jsr  event                  ; $7B27: 20 36 48
+    ; UB: ds = ...
+    lda  $C040                  ; $7B2A: AD 40 C0
+    sta  $02                    ; $7B2D: 85 02
+    lda  $C041                  ; $7B2F: AD 41 C0
+    sta  $03                    ; $7B32: 85 03
+    lda  dsel                   ; $7B34: A5 4C
+    sta  $02                    ; $7B36: 85 02
+    lda  $02                    ; $7B38: A5 02
+    sta  $C040                  ; $7B3A: 8D 40 C0
+    lda  $03                    ; $7B3D: A5 03
+    sta  $C041                  ; $7B3F: 8D 41 C0
+    ; UB: if
+    lda  kk                     ; $7B42: A5 2E
+    cmp  #$03                   ; $7B44: C9 03
+    bne  loc_7B4B               ; $7B46: D0 03
+    jmp  loc_7B54               ; $7B48: 4C 54 7B
+loc_7B4B:
+    lda  kk                     ; $7B4B: A5 2E
+    cmp  #$FC                   ; $7B4D: C9 FC
+    beq  loc_7B54               ; $7B4F: F0 03
+    jmp  loc_7B57               ; $7B51: 4C 57 7B
+loc_7B54:
+    ; UB: break
+    jmp  loc_7DA8               ; $7B54: 4C A8 7D
+loc_7B57:
+    ; UB: if
+    lda  kk                     ; $7B57: A5 2E
+    cmp  #$0D                   ; $7B59: C9 0D
+    beq  loc_7B60               ; $7B5B: F0 03
+    jmp  loc_7B67               ; $7B5D: 4C 67 7B
+loc_7B60:
+    ; UB: n = ...
+    lda  #$01                   ; $7B60: A9 01
+    sta  n                      ; $7B62: 85 36
+    ; UB: break
+    jmp  loc_7DA8               ; $7B64: 4C A8 7D
+loc_7B67:
+    ; UB: if
+    lda  kk                     ; $7B67: A5 2E
+    cmp  #$FA                   ; $7B69: C9 FA
+    beq  loc_7B70               ; $7B6B: F0 03
+    jmp  loc_7C0B               ; $7B6D: 4C 0B 7C
+loc_7B70:
+    ; UB: ch = ...
+    lda  $8EA7                  ; $7B70: AD A7 8E
+    sec                         ; $7B73: 38
+    sbc  #$01                   ; $7B74: E9 01
+    sta  ch                     ; $7B76: 85 30
+    ; UB: if
+    lda  $C06A                  ; $7B78: AD 6A C0
+    sta  $02                    ; $7B7B: 85 02
+    lda  $C06B                  ; $7B7D: AD 6B C0
+    sta  $03                    ; $7B80: 85 03
+    lda  $8EA6                  ; $7B82: AD A6 8E
+    cmp  $02                    ; $7B85: C5 02
+    lda  #$00                   ; $7B87: A9 00
+    rol  a                      ; $7B89: 2A
+    eor  #$01                   ; $7B8A: 49 01
+    sta  $50                    ; $7B8C: 85 50
+    lda  $8EA6                  ; $7B8E: AD A6 8E
+    sta  $51                    ; $7B91: 85 51
+    lda  $02                    ; $7B93: A5 02
+    clc                         ; $7B95: 18
+    adc  #$14                   ; $7B96: 69 14
+    cmp  $51                    ; $7B98: C5 51
+    beq  loc_7B9E               ; $7B9A: F0 02
+    bcs  loc_7BA2               ; $7B9C: B0 04
+loc_7B9E:
+    lda  #$01                   ; $7B9E: A9 01
+    bne  loc_7BA4               ; $7BA0: D0 02
+loc_7BA2:
+    lda  #$00                   ; $7BA2: A9 00
+loc_7BA4:
+    ora  $50                    ; $7BA4: 05 50
+    cmp  #$00                   ; $7BA6: C9 00
+    beq  loc_7BAD               ; $7BA8: F0 03
+    jmp  loc_7BC4               ; $7BAA: 4C C4 7B
+loc_7BAD:
+    lda  ch                     ; $7BAD: A5 30
+    cmp  mby                    ; $7BAF: C5 42
+    beq  loc_7BB5               ; $7BB1: F0 02
+    bcs  loc_7BB8               ; $7BB3: B0 03
+loc_7BB5:
+    jmp  loc_7BC4               ; $7BB5: 4C C4 7B
+loc_7BB8:
+    lda  mby                    ; $7BB8: A5 42
+    clc                         ; $7BBA: 18
+    adc  #$10                   ; $7BBB: 69 10
+    cmp  ch                     ; $7BBD: C5 30
+    bcc  loc_7BC4               ; $7BBF: 90 03
+    jmp  loc_7BC7               ; $7BC1: 4C C7 7B
 loc_7BC4:
-    ; UB: reu
-    lda  #$40                   ; $7BC4: A9 40
-    sta  $DF02                  ; $7BC6: 8D 02 DF
-    lda  #$A7                   ; $7BC9: A9 A7
-    sta  $DF03                  ; $7BCB: 8D 03 DF
-    lda  dsel                   ; $7BCE: A5 4C
-    sta  $52                    ; $7BD0: 85 52
-    lda  #$00                   ; $7BD2: A9 00
-    sta  $53                    ; $7BD4: 85 53
-    lda  #$14                   ; $7BD6: A9 14
-    sta  $54                    ; $7BD8: 85 54
-    lda  #$00                   ; $7BDA: A9 00
-    sta  $50                    ; $7BDC: 85 50
-    sta  $51                    ; $7BDE: 85 51
-    ldx  #$08                   ; $7BE0: A2 08
-loc_7BE2:
-    lsr  $54                    ; $7BE2: 46 54
-    bcc  loc_7BF3               ; $7BE4: 90 0D
-    clc                         ; $7BE6: 18
-    lda  $50                    ; $7BE7: A5 50
-    adc  $52                    ; $7BE9: 65 52
-    sta  $50                    ; $7BEB: 85 50
-    lda  $51                    ; $7BED: A5 51
-    adc  $53                    ; $7BEF: 65 53
-    sta  $51                    ; $7BF1: 85 51
-loc_7BF3:
-    asl  $52                    ; $7BF3: 06 52
-    rol  $53                    ; $7BF5: 26 53
-    dex                         ; $7BF7: CA
-    bne  loc_7BE2               ; $7BF8: D0 E8
-    clc                         ; $7BFA: 18
-    lda  $50                    ; $7BFB: A5 50
-    adc  #$00                   ; $7BFD: 69 00
-    sta  $50                    ; $7BFF: 85 50
-    lda  $51                    ; $7C01: A5 51
-    adc  #$80                   ; $7C03: 69 80
-    sta  $51                    ; $7C05: 85 51
-    lda  $50                    ; $7C07: A5 50
-    sta  $DF04                  ; $7C09: 8D 04 DF
-    lda  $51                    ; $7C0C: A5 51
-    sta  $DF05                  ; $7C0E: 8D 05 DF
-    lda  #$04                   ; $7C11: A9 04
-    sta  $DF06                  ; $7C13: 8D 06 DF
-    lda  #$10                   ; $7C16: A9 10
-    sta  $DF07                  ; $7C18: 8D 07 DF
-    lda  #$00                   ; $7C1B: A9 00
-    sta  $DF08                  ; $7C1D: 8D 08 DF
-    lda  #$B1                   ; $7C20: A9 B1
-    sta  $DF01                  ; $7C22: 8D 01 DF
+    ; UB: break
+    jmp  loc_7DA8               ; $7BC4: 4C A8 7D
+loc_7BC7:
+    ; UB: if
+    lda  $C068                  ; $7BC7: AD 68 C0
+    sta  $02                    ; $7BCA: 85 02
+    lda  $C069                  ; $7BCC: AD 69 C0
+    sta  $03                    ; $7BCF: 85 03
+    lda  $02                    ; $7BD1: A5 02
+    clc                         ; $7BD3: 18
+    adc  ch                     ; $7BD4: 65 30
+    sec                         ; $7BD6: 38
+    sbc  mby                    ; $7BD7: E5 42
+    sec                         ; $7BD9: 38
+    sbc  #$01                   ; $7BDA: E9 01
+    cmp  dn                     ; $7BDC: C5 4A
+    bcc  loc_7BE3               ; $7BDE: 90 03
+    jmp  loc_7C0B               ; $7BE0: 4C 0B 7C
+loc_7BE3:
+    ; UB: dsel = ...
+    lda  $C068                  ; $7BE3: AD 68 C0
+    sta  $02                    ; $7BE6: 85 02
+    lda  $C069                  ; $7BE8: AD 69 C0
+    sta  $03                    ; $7BEB: 85 03
+    lda  $02                    ; $7BED: A5 02
+    clc                         ; $7BEF: 18
+    adc  ch                     ; $7BF0: 65 30
+    sec                         ; $7BF2: 38
+    sbc  mby                    ; $7BF3: E5 42
+    sec                         ; $7BF5: 38
+    sbc  #$01                   ; $7BF6: E9 01
+    sta  dsel                   ; $7BF8: 85 4C
+    lda  $02                    ; $7BFA: A5 02
+    sta  $C068                  ; $7BFC: 8D 68 C0
+    lda  $03                    ; $7BFF: A5 03
+    sta  $C069                  ; $7C01: 8D 69 C0
     ; UB: n = ...
-    lda  #$10                   ; $7C25: A9 10
-    sta  n                      ; $7C27: 85 36
-    ; UB: while loop
-    jmp  loc_7C2E               ; $7C29: 4C 2E 7C
-loc_7C2C:
+    lda  #$01                   ; $7C04: A9 01
+    sta  n                      ; $7C06: 85 36
+    ; UB: break
+    jmp  loc_7DA8               ; $7C08: 4C A8 7D
+loc_7C0B:
+    ; UB: if
+    lda  kk                     ; $7C0B: A5 2E
+    cmp  #$11                   ; $7C0D: C9 11
+    beq  loc_7C14               ; $7C0F: F0 03
+    jmp  loc_7C22               ; $7C11: 4C 22 7C
+loc_7C14:
+    lda  dsel                   ; $7C14: A5 4C
+    clc                         ; $7C16: 18
+    adc  #$01                   ; $7C17: 69 01
+    cmp  dn                     ; $7C19: C5 4A
+    bcc  loc_7C20               ; $7C1B: 90 03
+    jmp  loc_7C22               ; $7C1D: 4C 22 7C
+loc_7C20:
+    ; UB: inc
+    inc  dsel                   ; $7C20: E6 4C
+loc_7C22:
+    ; UB: if
+    lda  kk                     ; $7C22: A5 2E
+    cmp  #$91                   ; $7C24: C9 91
+    beq  loc_7C2B               ; $7C26: F0 03
+    jmp  loc_7C36               ; $7C28: 4C 36 7C
+loc_7C2B:
+    lda  dsel                   ; $7C2B: A5 4C
+    cmp  #$01                   ; $7C2D: C9 01
+    bcs  loc_7C34               ; $7C2F: B0 03
+    jmp  loc_7C36               ; $7C31: 4C 36 7C
+loc_7C34:
     ; UB: dec
-    dec  n                      ; $7C2C: C6 36
-loc_7C2E:
-    lda  n                      ; $7C2E: A5 36
-    cmp  #$01                   ; $7C30: C9 01
-    lda  #$00                   ; $7C32: A9 00
-    rol  a                      ; $7C34: 2A
-    sta  $50                    ; $7C35: 85 50
-    lda  n                      ; $7C37: A5 36
-    sta  $51                    ; $7C39: 85 51
-    lda  #$00                   ; $7C3B: A9 00
-    sta  $52                    ; $7C3D: 85 52
-    clc                         ; $7C3F: 18
-    lda  $51                    ; $7C40: A5 51
-    adc  #$40                   ; $7C42: 69 40
-    sta  $51                    ; $7C44: 85 51
-    lda  $52                    ; $7C46: A5 52
-    adc  #$A7                   ; $7C48: 69 A7
-    sta  $52                    ; $7C4A: 85 52
-    sec                         ; $7C4C: 38
-    lda  $51                    ; $7C4D: A5 51
-    sbc  #$01                   ; $7C4F: E9 01
-    sta  $51                    ; $7C51: 85 51
-    bcs  loc_7C57               ; $7C53: B0 02
-    dec  $52                    ; $7C55: C6 52
-loc_7C57:
-    ldy  #$00                   ; $7C57: A0 00
-    lda  ($51),y                ; $7C59: B1 51
-    cmp  #$20                   ; $7C5B: C9 20
-    bne  loc_7C63               ; $7C5D: D0 04
-    lda  #$01                   ; $7C5F: A9 01
-    bne  loc_7C65               ; $7C61: D0 02
-loc_7C63:
-    lda  #$00                   ; $7C63: A9 00
-loc_7C65:
-    and  $50                    ; $7C65: 25 50
-    cmp  #$01                   ; $7C67: C9 01
-    beq  loc_7C2C               ; $7C69: F0 C1
-loc_7C6B:
-    rts                         ; $7C6B: 60
+    dec  dsel                   ; $7C34: C6 4C
+loc_7C36:
+    ; UB: if
+    lda  kk                     ; $7C36: A5 2E
+    cmp  #$8B                   ; $7C38: C9 8B
+    beq  loc_7C3F               ; $7C3A: F0 03
+    jmp  loc_7C54               ; $7C3C: 4C 54 7C
+loc_7C3F:
+    ; UB: dsel = ...
+    lda  dsel                   ; $7C3F: A5 4C
+    clc                         ; $7C41: 18
+    adc  #$10                   ; $7C42: 69 10
+    sta  dsel                   ; $7C44: 85 4C
+    ; UB: if
+    cmp  dn                     ; $7C46: C5 4A
+    bcs  loc_7C4D               ; $7C48: B0 03
+    jmp  loc_7C54               ; $7C4A: 4C 54 7C
+loc_7C4D:
+    ; UB: dsel = ...
+    lda  dn                     ; $7C4D: A5 4A
+    sec                         ; $7C4F: 38
+    sbc  #$01                   ; $7C50: E9 01
+    sta  dsel                   ; $7C52: 85 4C
+loc_7C54:
+    ; UB: if
+    lda  kk                     ; $7C54: A5 2E
+    cmp  #$87                   ; $7C56: C9 87
+    beq  loc_7C5D               ; $7C58: F0 03
+    jmp  loc_7C74               ; $7C5A: 4C 74 7C
+loc_7C5D:
+    ; UB: if
+    lda  dsel                   ; $7C5D: A5 4C
+    cmp  #$11                   ; $7C5F: C9 11
+    bcs  loc_7C66               ; $7C61: B0 03
+    jmp  loc_7C70               ; $7C63: 4C 70 7C
+loc_7C66:
+    ; UB: dsel = ...
+    lda  dsel                   ; $7C66: A5 4C
+    sec                         ; $7C68: 38
+    sbc  #$10                   ; $7C69: E9 10
+    sta  dsel                   ; $7C6B: 85 4C
+    jmp  loc_7C74               ; $7C6D: 4C 74 7C
+loc_7C70:
+    ; UB: dsel = ...
+    lda  #$00                   ; $7C70: A9 00
+    sta  dsel                   ; $7C72: 85 4C
+loc_7C74:
+    ; UB: ch = ...
+    lda  kk                     ; $7C74: A5 2E
+    sta  $20                    ; $7C76: 85 20
+    jsr  key_char               ; $7C78: 20 44 47
+    sta  ch                     ; $7C7B: 85 30
+    ; UB: if
+    lda  ch                     ; $7C7D: A5 30
+    cmp  #$61                   ; $7C7F: C9 61
+    bcs  loc_7C86               ; $7C81: B0 03
+    jmp  loc_7D2E               ; $7C83: 4C 2E 7D
+loc_7C86:
+    lda  ch                     ; $7C86: A5 30
+    cmp  #$7B                   ; $7C88: C9 7B
+    bcc  loc_7C8F               ; $7C8A: 90 03
+    jmp  loc_7D2E               ; $7C8C: 4C 2E 7D
+loc_7C8F:
+    ; UB: j = ...
+    lda  dsel                   ; $7C8F: A5 4C
+    clc                         ; $7C91: 18
+    adc  #$01                   ; $7C92: 69 01
+    sta  j                      ; $7C94: 85 34
+    ; UB: while loop
+    jmp  loc_7D25               ; $7C96: 4C 25 7D
+loc_7C99:
+    ; UB: if
+    lda  j                      ; $7C99: A5 34
+    cmp  dn                     ; $7C9B: C5 4A
+    bcs  loc_7CA2               ; $7C9D: B0 03
+    jmp  loc_7CA6               ; $7C9F: 4C A6 7C
+loc_7CA2:
+    ; UB: j = ...
+    lda  #$00                   ; $7CA2: A9 00
+    sta  j                      ; $7CA4: 85 34
+loc_7CA6:
+    ; UB: reu
+    lda  #$00                   ; $7CA6: A9 00
+    sta  $DF02                  ; $7CA8: 8D 02 DF
+    lda  #$C1                   ; $7CAB: A9 C1
+    sta  $DF03                  ; $7CAD: 8D 03 DF
+    lda  j                      ; $7CB0: A5 34
+    sta  $52                    ; $7CB2: 85 52
+    lda  #$00                   ; $7CB4: A9 00
+    sta  $53                    ; $7CB6: 85 53
+    lda  #$14                   ; $7CB8: A9 14
+    sta  $54                    ; $7CBA: 85 54
+    lda  #$00                   ; $7CBC: A9 00
+    sta  $50                    ; $7CBE: 85 50
+    sta  $51                    ; $7CC0: 85 51
+    ldx  #$08                   ; $7CC2: A2 08
+loc_7CC4:
+    lsr  $54                    ; $7CC4: 46 54
+    bcc  loc_7CD5               ; $7CC6: 90 0D
+    clc                         ; $7CC8: 18
+    lda  $50                    ; $7CC9: A5 50
+    adc  $52                    ; $7CCB: 65 52
+    sta  $50                    ; $7CCD: 85 50
+    lda  $51                    ; $7CCF: A5 51
+    adc  $53                    ; $7CD1: 65 53
+    sta  $51                    ; $7CD3: 85 51
+loc_7CD5:
+    asl  $52                    ; $7CD5: 06 52
+    rol  $53                    ; $7CD7: 26 53
+    dex                         ; $7CD9: CA
+    bne  loc_7CC4               ; $7CDA: D0 E8
+    clc                         ; $7CDC: 18
+    lda  $50                    ; $7CDD: A5 50
+    adc  #$00                   ; $7CDF: 69 00
+    sta  $50                    ; $7CE1: 85 50
+    lda  $51                    ; $7CE3: A5 51
+    adc  #$80                   ; $7CE5: 69 80
+    sta  $51                    ; $7CE7: 85 51
+    lda  $50                    ; $7CE9: A5 50
+    sta  $DF04                  ; $7CEB: 8D 04 DF
+    lda  $51                    ; $7CEE: A5 51
+    sta  $DF05                  ; $7CF0: 8D 05 DF
+    lda  #$04                   ; $7CF3: A9 04
+    sta  $DF06                  ; $7CF5: 8D 06 DF
+    lda  #$01                   ; $7CF8: A9 01
+    sta  $DF07                  ; $7CFA: 8D 07 DF
+    lda  #$00                   ; $7CFD: A9 00
+    sta  $DF08                  ; $7CFF: 8D 08 DF
+    lda  #$B1                   ; $7D02: A9 B1
+    sta  $DF01                  ; $7D04: 8D 01 DF
+    ; UB: if
+    lda  $C100                  ; $7D07: AD 00 C1
+    cmp  ch                     ; $7D0A: C5 30
+    beq  loc_7D11               ; $7D0C: F0 03
+    jmp  loc_7D23               ; $7D0E: 4C 23 7D
+loc_7D11:
+    lda  j                      ; $7D11: A5 34
+    cmp  #$01                   ; $7D13: C9 01
+    bcs  loc_7D1A               ; $7D15: B0 03
+    jmp  loc_7D23               ; $7D17: 4C 23 7D
+loc_7D1A:
+    ; UB: dsel = ...
+    lda  j                      ; $7D1A: A5 34
+    sta  dsel                   ; $7D1C: 85 4C
+    ; UB: j = ...
+    sec                         ; $7D1E: 38
+    sbc  #$01                   ; $7D1F: E9 01
+    sta  j                      ; $7D21: 85 34
+loc_7D23:
+    ; UB: inc
+    inc  j                      ; $7D23: E6 34
+loc_7D25:
+    lda  j                      ; $7D25: A5 34
+    cmp  dsel                   ; $7D27: C5 4C
+    beq  loc_7D2E               ; $7D29: F0 03
+    jmp  loc_7C99               ; $7D2B: 4C 99 7C
+loc_7D2E:
+    ; UB: if
+    lda  $C040                  ; $7D2E: AD 40 C0
+    sta  $02                    ; $7D31: 85 02
+    lda  $C041                  ; $7D33: AD 41 C0
+    sta  $03                    ; $7D36: 85 03
+    lda  dsel                   ; $7D38: A5 4C
+    cmp  $02                    ; $7D3A: C5 02
+    bne  loc_7D41               ; $7D3C: D0 03
+    jmp  loc_7DA5               ; $7D3E: 4C A5 7D
+loc_7D41:
+    ; UB: if
+    lda  $C068                  ; $7D41: AD 68 C0
+    sta  $02                    ; $7D44: 85 02
+    lda  $C069                  ; $7D46: AD 69 C0
+    sta  $03                    ; $7D49: 85 03
+    lda  dsel                   ; $7D4B: A5 4C
+    cmp  $02                    ; $7D4D: C5 02
+    bcc  loc_7D54               ; $7D4F: 90 03
+    jmp  loc_7D6C               ; $7D51: 4C 6C 7D
+loc_7D54:
+    ; UB: dtop = ...
+    lda  $C068                  ; $7D54: AD 68 C0
+    sta  $02                    ; $7D57: 85 02
+    lda  $C069                  ; $7D59: AD 69 C0
+    sta  $03                    ; $7D5C: 85 03
+    lda  dsel                   ; $7D5E: A5 4C
+    sta  $02                    ; $7D60: 85 02
+    lda  $02                    ; $7D62: A5 02
+    sta  $C068                  ; $7D64: 8D 68 C0
+    lda  $03                    ; $7D67: A5 03
+    sta  $C069                  ; $7D69: 8D 69 C0
+loc_7D6C:
+    ; UB: if
+    lda  $C068                  ; $7D6C: AD 68 C0
+    sta  $02                    ; $7D6F: 85 02
+    lda  $C069                  ; $7D71: AD 69 C0
+    sta  $03                    ; $7D74: 85 03
+    lda  $02                    ; $7D76: A5 02
+    clc                         ; $7D78: 18
+    adc  #$10                   ; $7D79: 69 10
+    cmp  dsel                   ; $7D7B: C5 4C
+    bcc  loc_7D84               ; $7D7D: 90 05
+    beq  loc_7D84               ; $7D7F: F0 03
+    jmp  loc_7DA2               ; $7D81: 4C A2 7D
+loc_7D84:
+    ; UB: dtop = ...
+    lda  $C068                  ; $7D84: AD 68 C0
+    sta  $02                    ; $7D87: 85 02
+    lda  $C069                  ; $7D89: AD 69 C0
+    sta  $03                    ; $7D8C: 85 03
+    lda  dsel                   ; $7D8E: A5 4C
+    sec                         ; $7D90: 38
+    sbc  #$10                   ; $7D91: E9 10
+    clc                         ; $7D93: 18
+    adc  #$01                   ; $7D94: 69 01
+    sta  $02                    ; $7D96: 85 02
+    lda  $02                    ; $7D98: A5 02
+    sta  $C068                  ; $7D9A: 8D 68 C0
+    lda  $03                    ; $7D9D: A5 03
+    sta  $C069                  ; $7D9F: 8D 69 C0
+loc_7DA2:
+    ; UB: call dir_draw
+    jsr  dir_draw               ; $7DA2: 20 57 7A
+loc_7DA5:
+    jmp  loc_7B27               ; $7DA5: 4C 27 7B
+loc_7DA8:
+    ; UB: call menu_close_box
+    jsr  menu_close_box         ; $7DA8: 20 8F 73
+    ; UB: if
+    lda  n                      ; $7DAB: A5 36
+    cmp  #$01                   ; $7DAD: C9 01
+    beq  loc_7DB4               ; $7DAF: F0 03
+    jmp  loc_7E69               ; $7DB1: 4C 69 7E
+loc_7DB4:
+    ; UB: if
+    lda  dsel                   ; $7DB4: A5 4C
+    beq  loc_7DBB               ; $7DB6: F0 03
+    jmp  loc_7DC2               ; $7DB8: 4C C2 7D
+loc_7DBB:
+    ; UB: n = ...
+    lda  #$FF                   ; $7DBB: A9 FF
+    sta  n                      ; $7DBD: 85 36
+    jmp  loc_7E69               ; $7DBF: 4C 69 7E
+loc_7DC2:
+    ; UB: reu
+    lda  #$40                   ; $7DC2: A9 40
+    sta  $DF02                  ; $7DC4: 8D 02 DF
+    lda  #$A7                   ; $7DC7: A9 A7
+    sta  $DF03                  ; $7DC9: 8D 03 DF
+    lda  dsel                   ; $7DCC: A5 4C
+    sta  $52                    ; $7DCE: 85 52
+    lda  #$00                   ; $7DD0: A9 00
+    sta  $53                    ; $7DD2: 85 53
+    lda  #$14                   ; $7DD4: A9 14
+    sta  $54                    ; $7DD6: 85 54
+    lda  #$00                   ; $7DD8: A9 00
+    sta  $50                    ; $7DDA: 85 50
+    sta  $51                    ; $7DDC: 85 51
+    ldx  #$08                   ; $7DDE: A2 08
+loc_7DE0:
+    lsr  $54                    ; $7DE0: 46 54
+    bcc  loc_7DF1               ; $7DE2: 90 0D
+    clc                         ; $7DE4: 18
+    lda  $50                    ; $7DE5: A5 50
+    adc  $52                    ; $7DE7: 65 52
+    sta  $50                    ; $7DE9: 85 50
+    lda  $51                    ; $7DEB: A5 51
+    adc  $53                    ; $7DED: 65 53
+    sta  $51                    ; $7DEF: 85 51
+loc_7DF1:
+    asl  $52                    ; $7DF1: 06 52
+    rol  $53                    ; $7DF3: 26 53
+    dex                         ; $7DF5: CA
+    bne  loc_7DE0               ; $7DF6: D0 E8
+    clc                         ; $7DF8: 18
+    lda  $50                    ; $7DF9: A5 50
+    adc  #$00                   ; $7DFB: 69 00
+    sta  $50                    ; $7DFD: 85 50
+    lda  $51                    ; $7DFF: A5 51
+    adc  #$80                   ; $7E01: 69 80
+    sta  $51                    ; $7E03: 85 51
+    lda  $50                    ; $7E05: A5 50
+    sta  $DF04                  ; $7E07: 8D 04 DF
+    lda  $51                    ; $7E0A: A5 51
+    sta  $DF05                  ; $7E0C: 8D 05 DF
+    lda  #$04                   ; $7E0F: A9 04
+    sta  $DF06                  ; $7E11: 8D 06 DF
+    lda  #$10                   ; $7E14: A9 10
+    sta  $DF07                  ; $7E16: 8D 07 DF
+    lda  #$00                   ; $7E19: A9 00
+    sta  $DF08                  ; $7E1B: 8D 08 DF
+    lda  #$B1                   ; $7E1E: A9 B1
+    sta  $DF01                  ; $7E20: 8D 01 DF
+    ; UB: n = ...
+    lda  #$10                   ; $7E23: A9 10
+    sta  n                      ; $7E25: 85 36
+    ; UB: while loop
+    jmp  loc_7E2C               ; $7E27: 4C 2C 7E
+loc_7E2A:
+    ; UB: dec
+    dec  n                      ; $7E2A: C6 36
+loc_7E2C:
+    lda  n                      ; $7E2C: A5 36
+    cmp  #$01                   ; $7E2E: C9 01
+    lda  #$00                   ; $7E30: A9 00
+    rol  a                      ; $7E32: 2A
+    sta  $50                    ; $7E33: 85 50
+    lda  n                      ; $7E35: A5 36
+    sta  $51                    ; $7E37: 85 51
+    lda  #$00                   ; $7E39: A9 00
+    sta  $52                    ; $7E3B: 85 52
+    clc                         ; $7E3D: 18
+    lda  $51                    ; $7E3E: A5 51
+    adc  #$40                   ; $7E40: 69 40
+    sta  $51                    ; $7E42: 85 51
+    lda  $52                    ; $7E44: A5 52
+    adc  #$A7                   ; $7E46: 69 A7
+    sta  $52                    ; $7E48: 85 52
+    sec                         ; $7E4A: 38
+    lda  $51                    ; $7E4B: A5 51
+    sbc  #$01                   ; $7E4D: E9 01
+    sta  $51                    ; $7E4F: 85 51
+    bcs  loc_7E55               ; $7E51: B0 02
+    dec  $52                    ; $7E53: C6 52
+loc_7E55:
+    ldy  #$00                   ; $7E55: A0 00
+    lda  ($51),y                ; $7E57: B1 51
+    cmp  #$20                   ; $7E59: C9 20
+    bne  loc_7E61               ; $7E5B: D0 04
+    lda  #$01                   ; $7E5D: A9 01
+    bne  loc_7E63               ; $7E5F: D0 02
+loc_7E61:
+    lda  #$00                   ; $7E61: A9 00
+loc_7E63:
+    and  $50                    ; $7E63: 25 50
+    cmp  #$01                   ; $7E65: C9 01
+    beq  loc_7E2A               ; $7E67: F0 C1
+loc_7E69:
+    rts                         ; $7E69: 60
 help_ready:
     ; UB: sub help_ready
     ; UB: hcount = ...
-    lda  $C064                  ; $7C6C: AD 64 C0
-    sta  $02                    ; $7C6F: 85 02
-    lda  $C065                  ; $7C71: AD 65 C0
-    sta  $03                    ; $7C74: 85 03
-    lda  #$00                   ; $7C76: A9 00
-    sta  $02                    ; $7C78: 85 02
-    lda  #$00                   ; $7C7A: A9 00
-    sta  $03                    ; $7C7C: 85 03
-    lda  $02                    ; $7C7E: A5 02
-    sta  $C064                  ; $7C80: 8D 64 C0
-    lda  $03                    ; $7C83: A5 03
-    sta  $C065                  ; $7C85: 8D 65 C0
+    lda  $C062                  ; $7E6A: AD 62 C0
+    sta  $02                    ; $7E6D: 85 02
+    lda  $C063                  ; $7E6F: AD 63 C0
+    sta  $03                    ; $7E72: 85 03
+    lda  #$00                   ; $7E74: A9 00
+    sta  $02                    ; $7E76: 85 02
+    lda  #$00                   ; $7E78: A9 00
+    sta  $03                    ; $7E7A: 85 03
+    lda  $02                    ; $7E7C: A5 02
+    sta  $C062                  ; $7E7E: 8D 62 C0
+    lda  $03                    ; $7E81: A5 03
+    sta  $C063                  ; $7E83: 8D 63 C0
     ; UB: txok = ...
-    lda  $C018                  ; $7C88: AD 18 C0
-    sta  $02                    ; $7C8B: 85 02
-    lda  $C019                  ; $7C8D: AD 19 C0
-    sta  $03                    ; $7C90: 85 03
-    lda  #$00                   ; $7C92: A9 00
-    sta  $02                    ; $7C94: 85 02
-    lda  $02                    ; $7C96: A5 02
-    sta  $C018                  ; $7C98: 8D 18 C0
-    lda  $03                    ; $7C9B: A5 03
-    sta  $C019                  ; $7C9D: 8D 19 C0
+    lda  $C016                  ; $7E86: AD 16 C0
+    sta  $02                    ; $7E89: 85 02
+    lda  $C017                  ; $7E8B: AD 17 C0
+    sta  $03                    ; $7E8E: 85 03
+    lda  #$00                   ; $7E90: A9 00
+    sta  $02                    ; $7E92: 85 02
+    lda  $02                    ; $7E94: A5 02
+    sta  $C016                  ; $7E96: 8D 16 C0
+    lda  $03                    ; $7E99: A5 03
+    sta  $C017                  ; $7E9B: 8D 17 C0
     ; UB: if
-    lda  w                      ; $7CA0: A5 38
-    sta  $50                    ; $7CA2: 85 50
-    lda  $39                    ; $7CA4: A5 39
-    sta  $51                    ; $7CA6: 85 51
-    lda  #$C0                   ; $7CA8: A9 C0
-    sta  $52                    ; $7CAA: 85 52
-    lda  #$0A                   ; $7CAC: A9 0A
-    sta  $53                    ; $7CAE: 85 53
-    lda  $52                    ; $7CB0: A5 52
-    cmp  $50                    ; $7CB2: C5 50
-    lda  $53                    ; $7CB4: A5 53
-    sbc  $51                    ; $7CB6: E5 51
-    lda  #$00                   ; $7CB8: A9 00
-    rol  a                      ; $7CBA: 2A
-    eor  #$01                   ; $7CBB: 49 01
-    cmp  #$00                   ; $7CBD: C9 00
-    bne  loc_7CC4               ; $7CBF: D0 03
-    jmp  loc_7CDC               ; $7CC1: 4C DC 7C
-loc_7CC4:
+    lda  w                      ; $7E9E: A5 38
+    sta  $50                    ; $7EA0: 85 50
+    lda  $39                    ; $7EA2: A5 39
+    sta  $51                    ; $7EA4: 85 51
+    lda  #$C0                   ; $7EA6: A9 C0
+    sta  $52                    ; $7EA8: 85 52
+    lda  #$0A                   ; $7EAA: A9 0A
+    sta  $53                    ; $7EAC: 85 53
+    lda  $52                    ; $7EAE: A5 52
+    cmp  $50                    ; $7EB0: C5 50
+    lda  $53                    ; $7EB2: A5 53
+    sbc  $51                    ; $7EB4: E5 51
+    lda  #$00                   ; $7EB6: A9 00
+    rol  a                      ; $7EB8: 2A
+    eor  #$01                   ; $7EB9: 49 01
+    cmp  #$00                   ; $7EBB: C9 00
+    bne  loc_7EC2               ; $7EBD: D0 03
+    jmp  loc_7EDA               ; $7EBF: 4C DA 7E
+loc_7EC2:
     ; UB: txok = ...
-    lda  $C018                  ; $7CC4: AD 18 C0
-    sta  $02                    ; $7CC7: 85 02
-    lda  $C019                  ; $7CC9: AD 19 C0
-    sta  $03                    ; $7CCC: 85 03
-    lda  #$01                   ; $7CCE: A9 01
-    sta  $02                    ; $7CD0: 85 02
-    lda  $02                    ; $7CD2: A5 02
-    sta  $C018                  ; $7CD4: 8D 18 C0
-    lda  $03                    ; $7CD7: A5 03
-    sta  $C019                  ; $7CD9: 8D 19 C0
-loc_7CDC:
+    lda  $C016                  ; $7EC2: AD 16 C0
+    sta  $02                    ; $7EC5: 85 02
+    lda  $C017                  ; $7EC7: AD 17 C0
+    sta  $03                    ; $7ECA: 85 03
+    lda  #$01                   ; $7ECC: A9 01
+    sta  $02                    ; $7ECE: 85 02
+    lda  $02                    ; $7ED0: A5 02
+    sta  $C016                  ; $7ED2: 8D 16 C0
+    lda  $03                    ; $7ED5: A5 03
+    sta  $C017                  ; $7ED7: 8D 17 C0
+loc_7EDA:
     ; UB: if
-    lda  w                      ; $7CDC: A5 38
-    sta  $50                    ; $7CDE: 85 50
-    lda  $39                    ; $7CE0: A5 39
-    sta  $51                    ; $7CE2: 85 51
-    lda  #$00                   ; $7CE4: A9 00
-    sta  $52                    ; $7CE6: 85 52
-    lda  #$02                   ; $7CE8: A9 02
-    sta  $53                    ; $7CEA: 85 53
-    lda  $52                    ; $7CEC: A5 52
-    cmp  $50                    ; $7CEE: C5 50
-    lda  $53                    ; $7CF0: A5 53
-    sbc  $51                    ; $7CF2: E5 51
-    lda  #$00                   ; $7CF4: A9 00
-    rol  a                      ; $7CF6: 2A
-    eor  #$01                   ; $7CF7: 49 01
-    cmp  #$00                   ; $7CF9: C9 00
-    bne  loc_7D00               ; $7CFB: D0 03
-    jmp  loc_7D46               ; $7CFD: 4C 46 7D
-loc_7D00:
+    lda  w                      ; $7EDA: A5 38
+    sta  $50                    ; $7EDC: 85 50
+    lda  $39                    ; $7EDE: A5 39
+    sta  $51                    ; $7EE0: 85 51
+    lda  #$00                   ; $7EE2: A9 00
+    sta  $52                    ; $7EE4: 85 52
+    lda  #$02                   ; $7EE6: A9 02
+    sta  $53                    ; $7EE8: 85 53
+    lda  $52                    ; $7EEA: A5 52
+    cmp  $50                    ; $7EEC: C5 50
+    lda  $53                    ; $7EEE: A5 53
+    sbc  $51                    ; $7EF0: E5 51
+    lda  #$00                   ; $7EF2: A9 00
+    rol  a                      ; $7EF4: 2A
+    eor  #$01                   ; $7EF5: 49 01
+    cmp  #$00                   ; $7EF7: C9 00
+    bne  loc_7EFE               ; $7EF9: D0 03
+    jmp  loc_7F44               ; $7EFB: 4C 44 7F
+loc_7EFE:
     ; UB: reu
-    lda  #$00                   ; $7D00: A9 00
-    sta  $DF02                  ; $7D02: 8D 02 DF
-    lda  #$C1                   ; $7D05: A9 C1
-    sta  $DF03                  ; $7D07: 8D 03 DF
-    lda  #$B9                   ; $7D0A: A9 B9
-    sta  $DF04                  ; $7D0C: 8D 04 DF
-    lda  #$84                   ; $7D0F: A9 84
-    sta  $DF05                  ; $7D11: 8D 05 DF
-    lda  #$05                   ; $7D14: A9 05
-    sta  $DF06                  ; $7D16: 8D 06 DF
-    lda  #$02                   ; $7D19: A9 02
-    sta  $DF07                  ; $7D1B: 8D 07 DF
-    lda  #$00                   ; $7D1E: A9 00
-    sta  $DF08                  ; $7D20: 8D 08 DF
-    lda  #$B1                   ; $7D23: A9 B1
-    sta  $DF01                  ; $7D25: 8D 01 DF
+    lda  #$00                   ; $7EFE: A9 00
+    sta  $DF02                  ; $7F00: 8D 02 DF
+    lda  #$C1                   ; $7F03: A9 C1
+    sta  $DF03                  ; $7F05: 8D 03 DF
+    lda  #$B9                   ; $7F08: A9 B9
+    sta  $DF04                  ; $7F0A: 8D 04 DF
+    lda  #$84                   ; $7F0D: A9 84
+    sta  $DF05                  ; $7F0F: 8D 05 DF
+    lda  #$05                   ; $7F12: A9 05
+    sta  $DF06                  ; $7F14: 8D 06 DF
+    lda  #$02                   ; $7F17: A9 02
+    sta  $DF07                  ; $7F19: 8D 07 DF
+    lda  #$00                   ; $7F1C: A9 00
+    sta  $DF08                  ; $7F1E: 8D 08 DF
+    lda  #$B1                   ; $7F21: A9 B1
+    sta  $DF01                  ; $7F23: 8D 01 DF
     ; UB: hcount = ...
-    lda  $C064                  ; $7D28: AD 64 C0
-    sta  $02                    ; $7D2B: 85 02
-    lda  $C065                  ; $7D2D: AD 65 C0
-    sta  $03                    ; $7D30: 85 03
-    lda  $C100                  ; $7D32: AD 00 C1
-    sta  $02                    ; $7D35: 85 02
-    lda  $C101                  ; $7D37: AD 01 C1
-    sta  $03                    ; $7D3A: 85 03
-    lda  $02                    ; $7D3C: A5 02
-    sta  $C064                  ; $7D3E: 8D 64 C0
-    lda  $03                    ; $7D41: A5 03
-    sta  $C065                  ; $7D43: 8D 65 C0
-loc_7D46:
-    rts                         ; $7D46: 60
-    brk                         ; $7D47: 00
-    brk                         ; $7D48: 00
-    brk                         ; $7D49: 00
-    brk                         ; $7D4A: 00
-    brk                         ; $7D4B: 00
-    brk                         ; $7D4C: 00
-    brk                         ; $7D4D: 00
-    brk                         ; $7D4E: 00
-    brk                         ; $7D4F: 00
-    brk                         ; $7D50: 00
-    brk                         ; $7D51: 00
-    brk                         ; $7D52: 00
-    brk                         ; $7D53: 00
-    brk                         ; $7D54: 00
-    brk                         ; $7D55: 00
-    brk                         ; $7D56: 00
-    brk                         ; $7D57: 00
-    brk                         ; $7D58: 00
-    brk                         ; $7D59: 00
-    brk                         ; $7D5A: 00
-    brk                         ; $7D5B: 00
-    brk                         ; $7D5C: 00
-    brk                         ; $7D5D: 00
-    brk                         ; $7D5E: 00
-    brk                         ; $7D5F: 00
-    brk                         ; $7D60: 00
-    brk                         ; $7D61: 00
-    brk                         ; $7D62: 00
-    brk                         ; $7D63: 00
-    brk                         ; $7D64: 00
-    brk                         ; $7D65: 00
-    brk                         ; $7D66: 00
-    brk                         ; $7D67: 00
-    brk                         ; $7D68: 00
-    brk                         ; $7D69: 00
-    brk                         ; $7D6A: 00
-    brk                         ; $7D6B: 00
-    brk                         ; $7D6C: 00
-    brk                         ; $7D6D: 00
-    brk                         ; $7D6E: 00
-    brk                         ; $7D6F: 00
-    brk                         ; $7D70: 00
-    brk                         ; $7D71: 00
-    brk                         ; $7D72: 00
-    brk                         ; $7D73: 00
-    brk                         ; $7D74: 00
-    brk                         ; $7D75: 00
-    brk                         ; $7D76: 00
-    brk                         ; $7D77: 00
-    brk                         ; $7D78: 00
-    brk                         ; $7D79: 00
-    brk                         ; $7D7A: 00
-    brk                         ; $7D7B: 00
-    brk                         ; $7D7C: 00
-    brk                         ; $7D7D: 00
-    brk                         ; $7D7E: 00
-    brk                         ; $7D7F: 00
-    brk                         ; $7D80: 00
-    brk                         ; $7D81: 00
-    brk                         ; $7D82: 00
-    brk                         ; $7D83: 00
-    brk                         ; $7D84: 00
-    brk                         ; $7D85: 00
-    brk                         ; $7D86: 00
-    brk                         ; $7D87: 00
-    brk                         ; $7D88: 00
-    brk                         ; $7D89: 00
-    brk                         ; $7D8A: 00
-    brk                         ; $7D8B: 00
-    brk                         ; $7D8C: 00
-    brk                         ; $7D8D: 00
-    brk                         ; $7D8E: 00
-    brk                         ; $7D8F: 00
-    brk                         ; $7D90: 00
-    brk                         ; $7D91: 00
-    brk                         ; $7D92: 00
-    brk                         ; $7D93: 00
-    brk                         ; $7D94: 00
-    brk                         ; $7D95: 00
-    brk                         ; $7D96: 00
-    brk                         ; $7D97: 00
-    brk                         ; $7D98: 00
-    brk                         ; $7D99: 00
-    brk                         ; $7D9A: 00
-    brk                         ; $7D9B: 00
-    brk                         ; $7D9C: 00
-    brk                         ; $7D9D: 00
-    brk                         ; $7D9E: 00
-    brk                         ; $7D9F: 00
-    brk                         ; $7DA0: 00
-    brk                         ; $7DA1: 00
-    brk                         ; $7DA2: 00
-    brk                         ; $7DA3: 00
-    brk                         ; $7DA4: 00
-    brk                         ; $7DA5: 00
-    brk                         ; $7DA6: 00
-    brk                         ; $7DA7: 00
-    brk                         ; $7DA8: 00
-    brk                         ; $7DA9: 00
-    brk                         ; $7DAA: 00
-    brk                         ; $7DAB: 00
-    brk                         ; $7DAC: 00
-    brk                         ; $7DAD: 00
-    brk                         ; $7DAE: 00
-    brk                         ; $7DAF: 00
-    brk                         ; $7DB0: 00
-    brk                         ; $7DB1: 00
-    brk                         ; $7DB2: 00
-    brk                         ; $7DB3: 00
-    brk                         ; $7DB4: 00
-    brk                         ; $7DB5: 00
-    brk                         ; $7DB6: 00
-    brk                         ; $7DB7: 00
-    brk                         ; $7DB8: 00
-    brk                         ; $7DB9: 00
-    brk                         ; $7DBA: 00
-    brk                         ; $7DBB: 00
-    brk                         ; $7DBC: 00
-    brk                         ; $7DBD: 00
-    brk                         ; $7DBE: 00
-    brk                         ; $7DBF: 00
-    brk                         ; $7DC0: 00
-    brk                         ; $7DC1: 00
-    brk                         ; $7DC2: 00
-    brk                         ; $7DC3: 00
-    brk                         ; $7DC4: 00
-    brk                         ; $7DC5: 00
-    brk                         ; $7DC6: 00
-    brk                         ; $7DC7: 00
-    brk                         ; $7DC8: 00
-    brk                         ; $7DC9: 00
-    brk                         ; $7DCA: 00
-    brk                         ; $7DCB: 00
-    brk                         ; $7DCC: 00
-    brk                         ; $7DCD: 00
-    brk                         ; $7DCE: 00
-    brk                         ; $7DCF: 00
-    brk                         ; $7DD0: 00
-    brk                         ; $7DD1: 00
-    brk                         ; $7DD2: 00
-    brk                         ; $7DD3: 00
-    brk                         ; $7DD4: 00
-    brk                         ; $7DD5: 00
-    brk                         ; $7DD6: 00
-    brk                         ; $7DD7: 00
-    brk                         ; $7DD8: 00
-    brk                         ; $7DD9: 00
-    brk                         ; $7DDA: 00
-    brk                         ; $7DDB: 00
-    brk                         ; $7DDC: 00
-    brk                         ; $7DDD: 00
-    brk                         ; $7DDE: 00
-    brk                         ; $7DDF: 00
-    brk                         ; $7DE0: 00
-    brk                         ; $7DE1: 00
-    brk                         ; $7DE2: 00
-    brk                         ; $7DE3: 00
-    brk                         ; $7DE4: 00
-    brk                         ; $7DE5: 00
-    brk                         ; $7DE6: 00
-    brk                         ; $7DE7: 00
-    brk                         ; $7DE8: 00
-    brk                         ; $7DE9: 00
-    brk                         ; $7DEA: 00
-    brk                         ; $7DEB: 00
-    brk                         ; $7DEC: 00
-    brk                         ; $7DED: 00
-    brk                         ; $7DEE: 00
-    brk                         ; $7DEF: 00
-    brk                         ; $7DF0: 00
-    brk                         ; $7DF1: 00
-    brk                         ; $7DF2: 00
-    brk                         ; $7DF3: 00
-    brk                         ; $7DF4: 00
-    brk                         ; $7DF5: 00
-    brk                         ; $7DF6: 00
-    brk                         ; $7DF7: 00
-    brk                         ; $7DF8: 00
-    brk                         ; $7DF9: 00
-    brk                         ; $7DFA: 00
-    brk                         ; $7DFB: 00
-    brk                         ; $7DFC: 00
-    brk                         ; $7DFD: 00
-    brk                         ; $7DFE: 00
-    brk                         ; $7DFF: 00
-    brk                         ; $7E00: 00
-    brk                         ; $7E01: 00
-    brk                         ; $7E02: 00
-    brk                         ; $7E03: 00
-    brk                         ; $7E04: 00
-    brk                         ; $7E05: 00
-    brk                         ; $7E06: 00
-    brk                         ; $7E07: 00
-    brk                         ; $7E08: 00
-    brk                         ; $7E09: 00
-    brk                         ; $7E0A: 00
-    brk                         ; $7E0B: 00
-    brk                         ; $7E0C: 00
-    brk                         ; $7E0D: 00
-    brk                         ; $7E0E: 00
-    brk                         ; $7E0F: 00
-    brk                         ; $7E10: 00
-    brk                         ; $7E11: 00
-    brk                         ; $7E12: 00
-    brk                         ; $7E13: 00
-    brk                         ; $7E14: 00
-    brk                         ; $7E15: 00
-    brk                         ; $7E16: 00
-    brk                         ; $7E17: 00
-    brk                         ; $7E18: 00
-    brk                         ; $7E19: 00
-    brk                         ; $7E1A: 00
-    brk                         ; $7E1B: 00
-    brk                         ; $7E1C: 00
-    brk                         ; $7E1D: 00
-    brk                         ; $7E1E: 00
-    brk                         ; $7E1F: 00
-    brk                         ; $7E20: 00
-    brk                         ; $7E21: 00
-    brk                         ; $7E22: 00
-    brk                         ; $7E23: 00
-    brk                         ; $7E24: 00
-    brk                         ; $7E25: 00
-    brk                         ; $7E26: 00
-    brk                         ; $7E27: 00
-    brk                         ; $7E28: 00
-    brk                         ; $7E29: 00
-    brk                         ; $7E2A: 00
-    brk                         ; $7E2B: 00
-    brk                         ; $7E2C: 00
-    brk                         ; $7E2D: 00
-    brk                         ; $7E2E: 00
-    brk                         ; $7E2F: 00
-    brk                         ; $7E30: 00
-    brk                         ; $7E31: 00
-    brk                         ; $7E32: 00
-    brk                         ; $7E33: 00
-    brk                         ; $7E34: 00
-    brk                         ; $7E35: 00
-    brk                         ; $7E36: 00
-    brk                         ; $7E37: 00
-    brk                         ; $7E38: 00
-    brk                         ; $7E39: 00
-    brk                         ; $7E3A: 00
-    brk                         ; $7E3B: 00
-    brk                         ; $7E3C: 00
-    brk                         ; $7E3D: 00
-    brk                         ; $7E3E: 00
-    brk                         ; $7E3F: 00
-    brk                         ; $7E40: 00
-    brk                         ; $7E41: 00
-    brk                         ; $7E42: 00
-    brk                         ; $7E43: 00
-    brk                         ; $7E44: 00
-    brk                         ; $7E45: 00
-    brk                         ; $7E46: 00
-    brk                         ; $7E47: 00
-    brk                         ; $7E48: 00
-    brk                         ; $7E49: 00
-    brk                         ; $7E4A: 00
-    brk                         ; $7E4B: 00
-    brk                         ; $7E4C: 00
-    brk                         ; $7E4D: 00
-    brk                         ; $7E4E: 00
-    brk                         ; $7E4F: 00
-    brk                         ; $7E50: 00
-    brk                         ; $7E51: 00
-    brk                         ; $7E52: 00
-    brk                         ; $7E53: 00
-    brk                         ; $7E54: 00
-    brk                         ; $7E55: 00
-    brk                         ; $7E56: 00
-    brk                         ; $7E57: 00
-    brk                         ; $7E58: 00
-    brk                         ; $7E59: 00
-    brk                         ; $7E5A: 00
-    brk                         ; $7E5B: 00
-    brk                         ; $7E5C: 00
-    brk                         ; $7E5D: 00
-    brk                         ; $7E5E: 00
-    brk                         ; $7E5F: 00
-    brk                         ; $7E60: 00
-    brk                         ; $7E61: 00
-    brk                         ; $7E62: 00
-    brk                         ; $7E63: 00
-    brk                         ; $7E64: 00
-    brk                         ; $7E65: 00
-    brk                         ; $7E66: 00
-    brk                         ; $7E67: 00
-    brk                         ; $7E68: 00
-    brk                         ; $7E69: 00
-    brk                         ; $7E6A: 00
-    brk                         ; $7E6B: 00
-    brk                         ; $7E6C: 00
-    brk                         ; $7E6D: 00
-    brk                         ; $7E6E: 00
-    brk                         ; $7E6F: 00
-    brk                         ; $7E70: 00
-    brk                         ; $7E71: 00
-    brk                         ; $7E72: 00
-    brk                         ; $7E73: 00
-    brk                         ; $7E74: 00
-    brk                         ; $7E75: 00
-    brk                         ; $7E76: 00
-    brk                         ; $7E77: 00
-    brk                         ; $7E78: 00
-    brk                         ; $7E79: 00
-    brk                         ; $7E7A: 00
-    brk                         ; $7E7B: 00
-    brk                         ; $7E7C: 00
-    brk                         ; $7E7D: 00
-    brk                         ; $7E7E: 00
-    brk                         ; $7E7F: 00
-    brk                         ; $7E80: 00
-    brk                         ; $7E81: 00
-    brk                         ; $7E82: 00
-    brk                         ; $7E83: 00
-    brk                         ; $7E84: 00
-    brk                         ; $7E85: 00
-    brk                         ; $7E86: 00
-    brk                         ; $7E87: 00
-    brk                         ; $7E88: 00
-    brk                         ; $7E89: 00
-    brk                         ; $7E8A: 00
-    brk                         ; $7E8B: 00
-    brk                         ; $7E8C: 00
-    brk                         ; $7E8D: 00
-    brk                         ; $7E8E: 00
-    brk                         ; $7E8F: 00
-    brk                         ; $7E90: 00
-    brk                         ; $7E91: 00
-    brk                         ; $7E92: 00
-    brk                         ; $7E93: 00
-    brk                         ; $7E94: 00
-    brk                         ; $7E95: 00
-    brk                         ; $7E96: 00
-    brk                         ; $7E97: 00
-    brk                         ; $7E98: 00
-    brk                         ; $7E99: 00
-    brk                         ; $7E9A: 00
-    brk                         ; $7E9B: 00
-    brk                         ; $7E9C: 00
-    brk                         ; $7E9D: 00
-    brk                         ; $7E9E: 00
-    brk                         ; $7E9F: 00
-    brk                         ; $7EA0: 00
-    brk                         ; $7EA1: 00
-    brk                         ; $7EA2: 00
-    brk                         ; $7EA3: 00
-    brk                         ; $7EA4: 00
-    brk                         ; $7EA5: 00
-    brk                         ; $7EA6: 00
-    brk                         ; $7EA7: 00
-    brk                         ; $7EA8: 00
-    brk                         ; $7EA9: 00
-    brk                         ; $7EAA: 00
-    brk                         ; $7EAB: 00
-    brk                         ; $7EAC: 00
-    brk                         ; $7EAD: 00
-    brk                         ; $7EAE: 00
-    brk                         ; $7EAF: 00
-    brk                         ; $7EB0: 00
-    brk                         ; $7EB1: 00
-    brk                         ; $7EB2: 00
-    brk                         ; $7EB3: 00
-    brk                         ; $7EB4: 00
-    brk                         ; $7EB5: 00
-    brk                         ; $7EB6: 00
-    brk                         ; $7EB7: 00
-    brk                         ; $7EB8: 00
-    brk                         ; $7EB9: 00
-    brk                         ; $7EBA: 00
-    brk                         ; $7EBB: 00
-    brk                         ; $7EBC: 00
-    brk                         ; $7EBD: 00
-    brk                         ; $7EBE: 00
-    brk                         ; $7EBF: 00
-    brk                         ; $7EC0: 00
-    brk                         ; $7EC1: 00
-    brk                         ; $7EC2: 00
-    brk                         ; $7EC3: 00
-    brk                         ; $7EC4: 00
-    brk                         ; $7EC5: 00
-    brk                         ; $7EC6: 00
-    brk                         ; $7EC7: 00
-    brk                         ; $7EC8: 00
-    brk                         ; $7EC9: 00
-    brk                         ; $7ECA: 00
-    brk                         ; $7ECB: 00
-    brk                         ; $7ECC: 00
-    brk                         ; $7ECD: 00
-    brk                         ; $7ECE: 00
-    brk                         ; $7ECF: 00
-    brk                         ; $7ED0: 00
-    brk                         ; $7ED1: 00
-    brk                         ; $7ED2: 00
-    brk                         ; $7ED3: 00
-    brk                         ; $7ED4: 00
-    brk                         ; $7ED5: 00
-    brk                         ; $7ED6: 00
-    brk                         ; $7ED7: 00
-    brk                         ; $7ED8: 00
-    brk                         ; $7ED9: 00
-    brk                         ; $7EDA: 00
-    brk                         ; $7EDB: 00
-    brk                         ; $7EDC: 00
-    brk                         ; $7EDD: 00
-    brk                         ; $7EDE: 00
-    brk                         ; $7EDF: 00
-    brk                         ; $7EE0: 00
-    brk                         ; $7EE1: 00
-    brk                         ; $7EE2: 00
-    brk                         ; $7EE3: 00
-    brk                         ; $7EE4: 00
-    brk                         ; $7EE5: 00
-    brk                         ; $7EE6: 00
-    brk                         ; $7EE7: 00
-    brk                         ; $7EE8: 00
-    brk                         ; $7EE9: 00
-    brk                         ; $7EEA: 00
-    brk                         ; $7EEB: 00
-    brk                         ; $7EEC: 00
-    brk                         ; $7EED: 00
-    brk                         ; $7EEE: 00
-    brk                         ; $7EEF: 00
-    brk                         ; $7EF0: 00
-    brk                         ; $7EF1: 00
-    brk                         ; $7EF2: 00
-    brk                         ; $7EF3: 00
-    brk                         ; $7EF4: 00
-    brk                         ; $7EF5: 00
-    brk                         ; $7EF6: 00
-    brk                         ; $7EF7: 00
-    brk                         ; $7EF8: 00
-    brk                         ; $7EF9: 00
-    brk                         ; $7EFA: 00
-    brk                         ; $7EFB: 00
-    brk                         ; $7EFC: 00
-    brk                         ; $7EFD: 00
-    brk                         ; $7EFE: 00
-    brk                         ; $7EFF: 00
-    brk                         ; $7F00: 00
-    brk                         ; $7F01: 00
-    brk                         ; $7F02: 00
-    brk                         ; $7F03: 00
-    brk                         ; $7F04: 00
-    brk                         ; $7F05: 00
-    brk                         ; $7F06: 00
-    brk                         ; $7F07: 00
-    brk                         ; $7F08: 00
-    brk                         ; $7F09: 00
-    brk                         ; $7F0A: 00
-    brk                         ; $7F0B: 00
-    brk                         ; $7F0C: 00
-    brk                         ; $7F0D: 00
-    brk                         ; $7F0E: 00
-    brk                         ; $7F0F: 00
-    brk                         ; $7F10: 00
-    brk                         ; $7F11: 00
-    brk                         ; $7F12: 00
-    brk                         ; $7F13: 00
-    brk                         ; $7F14: 00
-    brk                         ; $7F15: 00
-    brk                         ; $7F16: 00
-    brk                         ; $7F17: 00
-    brk                         ; $7F18: 00
-    brk                         ; $7F19: 00
-    brk                         ; $7F1A: 00
-    brk                         ; $7F1B: 00
-    brk                         ; $7F1C: 00
-    brk                         ; $7F1D: 00
-    brk                         ; $7F1E: 00
-    brk                         ; $7F1F: 00
-    brk                         ; $7F20: 00
-    brk                         ; $7F21: 00
-    brk                         ; $7F22: 00
-    brk                         ; $7F23: 00
-    brk                         ; $7F24: 00
-    brk                         ; $7F25: 00
-    brk                         ; $7F26: 00
-    brk                         ; $7F27: 00
-    brk                         ; $7F28: 00
-    brk                         ; $7F29: 00
-    brk                         ; $7F2A: 00
-    brk                         ; $7F2B: 00
-    brk                         ; $7F2C: 00
-    brk                         ; $7F2D: 00
-    brk                         ; $7F2E: 00
-    brk                         ; $7F2F: 00
-    brk                         ; $7F30: 00
-    brk                         ; $7F31: 00
-    brk                         ; $7F32: 00
-    brk                         ; $7F33: 00
-    brk                         ; $7F34: 00
-    brk                         ; $7F35: 00
-    brk                         ; $7F36: 00
-    brk                         ; $7F37: 00
-    brk                         ; $7F38: 00
-    brk                         ; $7F39: 00
-    brk                         ; $7F3A: 00
-    brk                         ; $7F3B: 00
-    brk                         ; $7F3C: 00
-    brk                         ; $7F3D: 00
-    brk                         ; $7F3E: 00
-    brk                         ; $7F3F: 00
-    brk                         ; $7F40: 00
-    brk                         ; $7F41: 00
-    brk                         ; $7F42: 00
-    brk                         ; $7F43: 00
-    brk                         ; $7F44: 00
+    lda  $C062                  ; $7F26: AD 62 C0
+    sta  $02                    ; $7F29: 85 02
+    lda  $C063                  ; $7F2B: AD 63 C0
+    sta  $03                    ; $7F2E: 85 03
+    lda  $C100                  ; $7F30: AD 00 C1
+    sta  $02                    ; $7F33: 85 02
+    lda  $C101                  ; $7F35: AD 01 C1
+    sta  $03                    ; $7F38: 85 03
+    lda  $02                    ; $7F3A: A5 02
+    sta  $C062                  ; $7F3C: 8D 62 C0
+    lda  $03                    ; $7F3F: A5 03
+    sta  $C063                  ; $7F41: 8D 63 C0
+loc_7F44:
+    rts                         ; $7F44: 60
     brk                         ; $7F45: 00
     brk                         ; $7F46: 00
     brk                         ; $7F47: 00
@@ -18257,7 +18076,7 @@ loc_84A4:
 loc_850E:
     adc  $74,x                  ; $850E: 75 74
     jsr  loc_6573               ; $8510: 20 73 65
-    jmp  ($6365)                ; $8513: 6C 65 63
+    jmp  (loc_6365)             ; $8513: 6C 65 63
     .byte $74              ; $8516
     brk                         ; $8517: 00
     adc  $78                    ; $8518: 65 78
@@ -18376,7 +18195,7 @@ loc_852B:
     jsr  loc_696C               ; $85E9: 20 6C 69
     ror  $3A65                  ; $85EC: 6E 65 3A
     jsr  loc_2000               ; $85EF: 20 00 20
-    and  $6C20                  ; $85F2: 2D 20 6C
+    and  loc_6C20               ; $85F2: 2D 20 6C
     adc  #$6E                   ; $85F5: 69 6E
     adc  $20                    ; $85F7: 65 20
     brk                         ; $85F9: 00
@@ -18476,7 +18295,7 @@ loc_852B:
     .byte $72              ; $86A7
     brk                         ; $86A8: 00
     adc  ($73,x)                ; $86A9: 61 73
-    adc  $7B20                  ; $86AB: 6D 20 7B
+    adc  loc_7B20               ; $86AB: 6D 20 7B
     jsr  loc_6977               ; $86AE: 20 77 69
     .byte $74              ; $86B1
     pla                         ; $86B2: 68
@@ -18943,9 +18762,9 @@ loc_8910:
     jmp  $E544                  ; $8934: 4C 44 E5
 loc_8937:
     tax                         ; $8937: AA
-    lda  $984C,x                ; $8938: BD 4C 98
+    lda  loc_9853,x             ; $8938: BD 53 98
     sta  $8949                  ; $893B: 8D 49 89
-    lda  $9865,x                ; $893E: BD 65 98
+    lda  $986C,x                ; $893E: BD 6C 98
     sta  $894A                  ; $8941: 8D 4A 89
     lda  #$20                   ; $8944: A9 20
     ldy  #$4F                   ; $8946: A0 4F
@@ -18974,9 +18793,9 @@ loc_8966:
     beq  loc_899E               ; $896E: F0 2E
     lda  #$18                   ; $8970: A9 18
     sta  $9028                  ; $8972: 8D 28 90
-    lda  $984C,x                ; $8975: BD 4C 98
+    lda  loc_9853,x             ; $8975: BD 53 98
     sta  $9029                  ; $8978: 8D 29 90
-    lda  $9865,x                ; $897B: BD 65 98
+    lda  $986C,x                ; $897B: BD 6C 98
     sta  $902A                  ; $897E: 8D 2A 90
     lda  $A7D6                  ; $8981: AD D6 A7
     ldx  #$27                   ; $8984: A2 27
@@ -18995,9 +18814,9 @@ loc_8998:
 loc_899E:
     lda  #$00                   ; $899E: A9 00
     sta  $9028                  ; $89A0: 8D 28 90
-    lda  $984C,x                ; $89A3: BD 4C 98
+    lda  loc_9853,x             ; $89A3: BD 53 98
     sta  $9029                  ; $89A6: 8D 29 90
-    lda  $9865,x                ; $89A9: BD 65 98
+    lda  $986C,x                ; $89A9: BD 6C 98
     sta  $902A                  ; $89AC: 8D 2A 90
     ldx  #$00                   ; $89AF: A2 00
 loc_89B1:
@@ -19027,11 +18846,11 @@ loc_89DB:
     dex                         ; $89DF: CA
     jsr  loc_8EED               ; $89E0: 20 ED 8E
     ldx  $9027                  ; $89E3: AE 27 90
-    lda  $984C,x                ; $89E6: BD 4C 98
+    lda  loc_9853,x             ; $89E6: BD 53 98
     clc                         ; $89E9: 18
     adc  $A7D7                  ; $89EA: 6D D7 A7
     sta  $89FB                  ; $89ED: 8D FB 89
-    lda  $9865,x                ; $89F0: BD 65 98
+    lda  $986C,x                ; $89F0: BD 6C 98
     adc  #$00                   ; $89F3: 69 00
     sta  $89FC                  ; $89F5: 8D FC 89
     ldy  #$00                   ; $89F8: A0 00
@@ -19202,13 +19021,13 @@ loc_8B3C:
     sta  $8B82                  ; $8B48: 8D 82 8B
     sta  $8B98                  ; $8B4B: 8D 98 8B
     ldx  $9028                  ; $8B4E: AE 28 90
-    lda  $987E,x                ; $8B51: BD 7E 98
+    lda  $9885,x                ; $8B51: BD 85 98
     sta  $8BCB                  ; $8B54: 8D CB 8B
-    lda  loc_9897,x             ; $8B57: BD 97 98
+    lda  loc_989E,x             ; $8B57: BD 9E 98
     sta  $8BCC                  ; $8B5A: 8D CC 8B
-    lda  $98B0,x                ; $8B5D: BD B0 98
+    lda  $98B7,x                ; $8B5D: BD B7 98
     sta  $8BF7                  ; $8B60: 8D F7 8B
-    lda  $98C9,x                ; $8B63: BD C9 98
+    lda  $98D0,x                ; $8B63: BD D0 98
     sta  $8BF8                  ; $8B66: 8D F8 8B
     lda  #$00                   ; $8B69: A9 00
     ldx  $9027                  ; $8B6B: AE 27 90
@@ -19696,10 +19515,10 @@ loc_8EE3:
     bne  loc_8EB0               ; $8EEA: D0 C4
     rts                         ; $8EEC: 60
 loc_8EED:
-    lda  $984C,x                ; $8EED: BD 4C 98
+    lda  loc_9853,x             ; $8EED: BD 53 98
     sta  $8FFE                  ; $8EF0: 8D FE 8F
     sta  $901A                  ; $8EF3: 8D 1A 90
-    lda  $9865,x                ; $8EF6: BD 65 98
+    lda  $986C,x                ; $8EF6: BD 6C 98
     sta  $8FFF                  ; $8EF9: 8D FF 8F
     sta  $901B                  ; $8EFC: 8D 1B 90
     ldy  #$00                   ; $8EFF: A0 00
@@ -20108,11 +19927,11 @@ loc_9105:
     rts                         ; $9113: 60
 loc_9114:
     tax                         ; $9114: AA
-    lda  $984C,x                ; $9115: BD 4C 98
+    lda  loc_9853,x             ; $9115: BD 53 98
     sta  $9135                  ; $9118: 8D 35 91
     sta  $9139                  ; $911B: 8D 39 91
     sta  $9147                  ; $911E: 8D 47 91
-    lda  $9865,x                ; $9121: BD 65 98
+    lda  $986C,x                ; $9121: BD 6C 98
     sta  $9136                  ; $9124: 8D 36 91
     sta  $913A                  ; $9127: 8D 3A 91
     sta  $9148                  ; $912A: 8D 48 91
@@ -20134,11 +19953,11 @@ loc_9141:
     rts                         ; $9149: 60
 loc_914A:
     tax                         ; $914A: AA
-    lda  $984C,x                ; $914B: BD 4C 98
+    lda  loc_9853,x             ; $914B: BD 53 98
     sta  $916C                  ; $914E: 8D 6C 91
     sta  $9170                  ; $9151: 8D 70 91
     sta  $917A                  ; $9154: 8D 7A 91
-    lda  $9865,x                ; $9157: BD 65 98
+    lda  $986C,x                ; $9157: BD 6C 98
     sta  $916D                  ; $915A: 8D 6D 91
     sta  $9171                  ; $915D: 8D 71 91
     sta  $917B                  ; $9160: 8D 7B 91
@@ -20159,9 +19978,9 @@ loc_9175:
     rts                         ; $917C: 60
 loc_917D:
     tax                         ; $917D: AA
-    lda  $984C,x                ; $917E: BD 4C 98
+    lda  loc_9853,x             ; $917E: BD 53 98
     sta  $918D                  ; $9181: 8D 8D 91
-    lda  $9865,x                ; $9184: BD 65 98
+    lda  $986C,x                ; $9184: BD 6C 98
     sta  $918E                  ; $9187: 8D 8E 91
     ldy  #$4F                   ; $918A: A0 4F
 loc_918C:
@@ -20177,9 +19996,9 @@ loc_9196:
     rts                         ; $919B: 60
 loc_919C:
     ldx  $A703                  ; $919C: AE 03 A7
-    lda  $984C,x                ; $919F: BD 4C 98
+    lda  loc_9853,x             ; $919F: BD 53 98
     sta  $91B4                  ; $91A2: 8D B4 91
-    lda  $9865,x                ; $91A5: BD 65 98
+    lda  $986C,x                ; $91A5: BD 6C 98
     sta  $91B5                  ; $91A8: 8D B5 91
     rts                         ; $91AB: 60
 loc_91AC:
@@ -20345,9 +20164,9 @@ loc_92CE:
 loc_92DC:
     rts                         ; $92DC: 60
 loc_92DD:
-    lda  $984C,x                ; $92DD: BD 4C 98
+    lda  loc_9853,x             ; $92DD: BD 53 98
     sta  $925B                  ; $92E0: 8D 5B 92
-    lda  $9865,x                ; $92E3: BD 65 98
+    lda  $986C,x                ; $92E3: BD 6C 98
     sta  $925C                  ; $92E6: 8D 5C 92
     rts                         ; $92E9: 60
 loc_92EA:
@@ -20748,7 +20567,7 @@ loc_965A:
     eor  mby,x                  ; $965E: 55 42
     rol  j,x                    ; $9660: 36 34
 loc_9662:
-    lda  #$E2                   ; $9662: A9 E2
+    lda  #$E9                   ; $9662: A9 E9
     sta  $96AE                  ; $9664: 8D AE 96
     lda  #$98                   ; $9667: A9 98
     sta  $96AF                  ; $9669: 8D AF 96
@@ -20929,7 +20748,6 @@ loc_97CD:
     bmi  loc_9801               ; $97CF: 30 30
     bmi  loc_9803               ; $97D1: 30 30
     bmi  loc_9805               ; $97D3: 30 30
-loc_97D5:
     bmi  loc_9807               ; $97D5: 30 30
     bmi  loc_9809               ; $97D7: 30 30
     bmi  loc_980B               ; $97D9: 30 30
@@ -20944,7 +20762,6 @@ loc_97E5:
     bmi  loc_981B               ; $97E9: 30 30
     bmi  loc_981D               ; $97EB: 30 30
     bmi  loc_981F               ; $97ED: 30 30
-loc_97EF:
     bmi  loc_9821               ; $97EF: 30 30
     bmi  loc_9823               ; $97F1: 30 30
     ldy  #$A0                   ; $97F3: A0 A0
@@ -21005,7 +20822,6 @@ loc_982D:
 loc_982F:
     ldy  #$A0                   ; $982F: A0 A0
     ldy  #$A0                   ; $9831: A0 A0
-loc_9833:
     ldy  #$A0                   ; $9833: A0 A0
     bvc  loc_9867               ; $9835: 50 30
 loc_9837:
@@ -21018,799 +20834,753 @@ loc_983F:
     bmi  loc_9871               ; $983F: 30 30
 loc_9841:
     bmi  loc_9873               ; $9841: 30 30
-loc_9843:
-    bmi  loc_9875               ; $9843: 30 30
+    bmi  loc_97E5               ; $9843: 30 A0
 loc_9845:
-    bmi  loc_9877               ; $9845: 30 30
+    ldy  #$30                   ; $9845: A0 30
 loc_9847:
     bmi  loc_9879               ; $9847: 30 30
 loc_9849:
     bmi  loc_987B               ; $9849: 30 30
 loc_984B:
-    bmi  loc_984D               ; $984B: 30 00
-loc_984D:
-    bvc  loc_97EF               ; $984D: 50 A0
+    bmi  loc_987D               ; $984B: 30 30
+    ldy  #$A0                   ; $984D: A0 A0
 loc_984F:
-    beq  loc_9891               ; $984F: F0 40
+    ldy  #$A0                   ; $984F: A0 A0
 loc_9851:
-    bcc  loc_9833               ; $9851: 90 E0
+    ldy  #$A0                   ; $9851: A0 A0
 loc_9853:
-    bmi  loc_97D5               ; $9853: 30 80
-loc_9855:
-    bne  loc_9877               ; $9855: D0 20
-    bvs  loc_9819               ; $9857: 70 C0
-loc_9859:
-    bpl  loc_98BB               ; $9859: 10 60
-loc_985B:
-    bcs  loc_985D               ; $985B: B0 00
-loc_985D:
-    bvc  loc_97FF               ; $985D: 50 A0
-    beq  loc_98A1               ; $985F: F0 40
-    bcc  loc_9843               ; $9861: 90 E0
-    bmi  loc_97E5               ; $9863: 30 80
-    cpy  $C4                    ; $9865: C4 C4
-loc_9867:
-    cpy  $C4                    ; $9867: C4 C4
-loc_9869:
-    cmp  $C5                    ; $9869: C5 C5
-loc_986B:
-    cmp  $C6                    ; $986B: C5 C6
-loc_986D:
-    dec  $C6                    ; $986D: C6 C6
-loc_986F:
-    .byte $C7              ; $986F
-    .byte $C7              ; $9870
-loc_9871:
-    .byte $C7              ; $9871
-    iny                         ; $9872: C8
-loc_9873:
-    iny                         ; $9873: C8
-loc_9874:
-    iny                         ; $9874: C8
-loc_9875:
-    cmp  #$C9                   ; $9875: C9 C9
-loc_9877:
-    cmp  #$C9                   ; $9877: C9 C9
+    brk                         ; $9853: 00
+    bvc  loc_97F6               ; $9854: 50 A0
+    beq  loc_9898               ; $9856: F0 40
+    bcc  loc_983A               ; $9858: 90 E0
+    bmi  loc_97DC               ; $985A: 30 80
+    bne  loc_987E               ; $985C: D0 20
+    bvs  loc_9820               ; $985E: 70 C0
+    bpl  loc_98C2               ; $9860: 10 60
+    bcs  loc_9864               ; $9862: B0 00
+loc_9864:
+    bvc  loc_9806               ; $9864: 50 A0
+    beq  loc_98A8               ; $9866: F0 40
+    bcc  loc_984A               ; $9868: 90 E0
+    bmi  loc_97EC               ; $986A: 30 80
+    cpy  $C4                    ; $986C: C4 C4
+    cpy  $C4                    ; $986E: C4 C4
+    cmp  $C5                    ; $9870: C5 C5
+    cmp  $C6                    ; $9872: C5 C6
+    dec  $C6                    ; $9874: C6 C6
+    .byte $C7              ; $9876
+    .byte $C7              ; $9877
+    .byte $C7              ; $9878
 loc_9879:
-    dex                         ; $9879: CA
-    dex                         ; $987A: CA
+    iny                         ; $9879: C8
+    iny                         ; $987A: C8
 loc_987B:
-    dex                         ; $987B: CA
-    .byte $CB              ; $987C
-    .byte $CB              ; $987D
-    brk                         ; $987E: 00
-    rti                         ; $987F: 40
-    .byte $80              ; $9880
-    cpy  #$00                   ; $9881: C0 00
-    rti                         ; $9883: 40
-    .byte $80              ; $9884
-    cpy  #$00                   ; $9885: C0 00
-    rti                         ; $9887: 40
-    .byte $80              ; $9888
-    cpy  #$00                   ; $9889: C0 00
-    rti                         ; $988B: 40
-    .byte $80              ; $988C
-    cpy  #$00                   ; $988D: C0 00
-    rti                         ; $988F: 40
-    .byte $80              ; $9890
-loc_9891:
-    cpy  #$00                   ; $9891: C0 00
-    rti                         ; $9893: 40
-    .byte $80              ; $9894
-    cpy  #$00                   ; $9895: C0 00
-loc_9897:
-    cpx  #$E1                   ; $9897: E0 E1
-    .byte $E2              ; $9899
-    .byte $E3              ; $989A
-    sbc  $E6                    ; $989B: E5 E6
-    .byte $E7              ; $989D
+    iny                         ; $987B: C8
+    cmp  #$C9                   ; $987C: C9 C9
+loc_987E:
+    cmp  #$C9                   ; $987E: C9 C9
+    dex                         ; $9880: CA
+    dex                         ; $9881: CA
+    dex                         ; $9882: CA
+    .byte $CB              ; $9883
+    .byte $CB              ; $9884
+    brk                         ; $9885: 00
+    rti                         ; $9886: 40
+    .byte $80              ; $9887
+    cpy  #$00                   ; $9888: C0 00
+    rti                         ; $988A: 40
+    .byte $80              ; $988B
+    cpy  #$00                   ; $988C: C0 00
+    rti                         ; $988E: 40
+    .byte $80              ; $988F
+    cpy  #$00                   ; $9890: C0 00
+    rti                         ; $9892: 40
+    .byte $80              ; $9893
+    cpy  #$00                   ; $9894: C0 00
+    rti                         ; $9896: 40
+    .byte $80              ; $9897
+loc_9898:
+    cpy  #$00                   ; $9898: C0 00
+    rti                         ; $989A: 40
+    .byte $80              ; $989B
+    cpy  #$00                   ; $989C: C0 00
 loc_989E:
-    inx                         ; $989E: E8
-    nop                         ; $989F: EA
-loc_98A0:
-    .byte $EB              ; $98A0
-loc_98A1:
-    cpx  $EFED                  ; $98A1: EC ED EF
-    beq  loc_9897               ; $98A4: F0 F1
-    .byte $F2              ; $98A6
-    .byte $F4              ; $98A7
-    sbc  $F6,x                  ; $98A8: F5 F6
-    .byte $F7              ; $98AA
-    sbc  $FBFA,y                ; $98AB: F9 FA FB
-    .byte $FC              ; $98AE
-    inc  $2800,x                ; $98AF: FE 00 28
-    bvc  loc_992C               ; $98B2: 50 78
-    ldy  #$C8                   ; $98B4: A0 C8
-    beq  loc_98D0               ; $98B6: F0 18
-    rti                         ; $98B8: 40
-    pla                         ; $98B9: 68
-    bcc  loc_9874               ; $98BA: 90 B8
-loc_98BC:
-    cpx  #$08                   ; $98BC: E0 08
-    bmi  loc_9918               ; $98BE: 30 58
-    .byte $80              ; $98C0
-    tay                         ; $98C1: A8
-    bne  loc_98BC               ; $98C2: D0 F8
-    jsr  loc_7048               ; $98C4: 20 48 70
-    tya                         ; $98C7: 98
-    cpy  #$D0                   ; $98C8: C0 D0
-    bne  loc_989C               ; $98CA: D0 D0
-    bne  loc_989E               ; $98CC: D0 D0
-    bne  loc_98A0               ; $98CE: D0 D0
-loc_98D0:
-    cmp  ($D1),y                ; $98D0: D1 D1
-    cmp  ($D1),y                ; $98D2: D1 D1
-    cmp  ($D1),y                ; $98D4: D1 D1
-    .byte $D2              ; $98D6
-    .byte $D2              ; $98D7
-    .byte $D2              ; $98D8
-    .byte $D2              ; $98D9
-    .byte $D2              ; $98DA
-    .byte $D2              ; $98DB
-    .byte $D2              ; $98DC
-    .byte $D3              ; $98DD
-    .byte $D3              ; $98DE
-    .byte $D3              ; $98DF
-    .byte $D3              ; $98E0
-    .byte $D3              ; $98E1
-    .byte $03              ; $98E2
-    ror  $61,x                  ; $98E3: 76 61
-    .byte $72              ; $98E5
-    ora  ($03,x)                ; $98E6: 01 03
-    jmp  ($7465)                ; $98E8: 6C 65 74
-    .byte $02              ; $98EB
-    .byte $03              ; $98EC
-    .byte $64              ; $98ED
-    adc  #$6D                   ; $98EE: 69 6D
-    .byte $03              ; $98F0
-    .byte $02              ; $98F1
-    adc  ($73,x)                ; $98F2: 61 73
-    .byte $04              ; $98F4
-    ora  $63                    ; $98F5: 05 63
-    .byte $6F              ; $98F7
-    ror  $7473                  ; $98F8: 6E 73 74
-    ora  $05                    ; $98FB: 05 05
-    bvs  loc_9971               ; $98FD: 70 72
-    adc  #$6E                   ; $98FF: 69 6E
-    .byte $74              ; $9901
-    asl  $02                    ; $9902: 06 02
-    adc  #$66                   ; $9904: 69 66
-    .byte $07              ; $9906
-    .byte $04              ; $9907
+    cpx  #$E1                   ; $989E: E0 E1
+    .byte $E2              ; $98A0
+    .byte $E3              ; $98A1
+    sbc  $E6                    ; $98A2: E5 E6
+    .byte $E7              ; $98A4
+loc_98A5:
+    inx                         ; $98A5: E8
+    nop                         ; $98A6: EA
+loc_98A7:
+    .byte $EB              ; $98A7
+loc_98A8:
+    cpx  $EFED                  ; $98A8: EC ED EF
+    beq  loc_989E               ; $98AB: F0 F1
+    .byte $F2              ; $98AD
+    .byte $F4              ; $98AE
+    sbc  $F6,x                  ; $98AF: F5 F6
+    .byte $F7              ; $98B1
+    sbc  $FBFA,y                ; $98B2: F9 FA FB
+    .byte $FC              ; $98B5
+    inc  $2800,x                ; $98B6: FE 00 28
+    bvc  loc_9933               ; $98B9: 50 78
+    ldy  #$C8                   ; $98BB: A0 C8
+    beq  loc_98D7               ; $98BD: F0 18
+    rti                         ; $98BF: 40
+    pla                         ; $98C0: 68
+    bcc  loc_987B               ; $98C1: 90 B8
+loc_98C3:
+    cpx  #$08                   ; $98C3: E0 08
+    bmi  loc_991F               ; $98C5: 30 58
+    .byte $80              ; $98C7
+    tay                         ; $98C8: A8
+    bne  loc_98C3               ; $98C9: D0 F8
+    jsr  loc_7048               ; $98CB: 20 48 70
+    tya                         ; $98CE: 98
+    cpy  #$D0                   ; $98CF: C0 D0
+    bne  loc_98A3               ; $98D1: D0 D0
+    bne  loc_98A5               ; $98D3: D0 D0
+    bne  loc_98A7               ; $98D5: D0 D0
+loc_98D7:
+    cmp  ($D1),y                ; $98D7: D1 D1
+    cmp  ($D1),y                ; $98D9: D1 D1
+    cmp  ($D1),y                ; $98DB: D1 D1
+    .byte $D2              ; $98DD
+    .byte $D2              ; $98DE
+    .byte $D2              ; $98DF
+    .byte $D2              ; $98E0
+    .byte $D2              ; $98E1
+    .byte $D2              ; $98E2
+    .byte $D2              ; $98E3
+    .byte $D3              ; $98E4
+    .byte $D3              ; $98E5
+    .byte $D3              ; $98E6
+    .byte $D3              ; $98E7
+    .byte $D3              ; $98E8
+    .byte $03              ; $98E9
+    ror  $61,x                  ; $98EA: 76 61
+    .byte $72              ; $98EC
+    ora  ($03,x)                ; $98ED: 01 03
+    jmp  ($7465)                ; $98EF: 6C 65 74
+    .byte $02              ; $98F2
+    .byte $03              ; $98F3
+    .byte $64              ; $98F4
+    adc  #$6D                   ; $98F5: 69 6D
+    .byte $03              ; $98F7
+    .byte $02              ; $98F8
+    adc  ($73,x)                ; $98F9: 61 73
+    .byte $04              ; $98FB
+    ora  $63                    ; $98FC: 05 63
+    .byte $6F              ; $98FE
+    ror  $7473                  ; $98FF: 6E 73 74
+    ora  $05                    ; $9902: 05 05
+    bvs  loc_9978               ; $9904: 70 72
+    adc  #$6E                   ; $9906: 69 6E
     .byte $74              ; $9908
-    pla                         ; $9909: 68
-    adc  $6E                    ; $990A: 65 6E
-    php                         ; $990C: 08
-    .byte $04              ; $990D
-    adc  $6C                    ; $990E: 65 6C
-    .byte $73              ; $9910
-    adc  $09                    ; $9911: 65 09
-    asl  $65                    ; $9913: 06 65
-    jmp  (loc_6573)             ; $9915: 6C 73 65
-loc_9918:
-    adc  #$66                   ; $9918: 69 66
-    asl  a                      ; $991A: 0A
-    .byte $03              ; $991B
-    adc  $6E                    ; $991C: 65 6E
-    .byte $64              ; $991E
-    .byte $0B              ; $991F
-    ora  $65                    ; $9920: 05 65
-    ror  loc_6964               ; $9922: 6E 64 69
-    ror  $0C                    ; $9925: 66 0C
-    ora  $77                    ; $9927: 05 77
-    pla                         ; $9929: 68
-    adc  #$6C                   ; $992A: 69 6C
-loc_992C:
-    adc  $0D                    ; $992C: 65 0D
-    .byte $04              ; $992E
-    .byte $77              ; $992F
-    adc  $6E                    ; $9930: 65 6E
-    .byte $64              ; $9932
-    asl  $6603                  ; $9933: 0E 03 66
-    .byte $6F              ; $9936
-    .byte $72              ; $9937
-    .byte $0F              ; $9938
-    .byte $02              ; $9939
-    .byte $74              ; $993A
-    .byte $6F              ; $993B
-    bpl  loc_9942               ; $993C: 10 04
-    .byte $73              ; $993E
-    .byte $74              ; $993F
-    adc  $70                    ; $9940: 65 70
-loc_9942:
-    ora  ($04),y                ; $9942: 11 04
-    ror  loc_7865               ; $9944: 6E 65 78
-    .byte $74              ; $9947
-    .byte $12              ; $9948
-    .byte $04              ; $9949
-    jmp  ($6F6F)                ; $994A: 6C 6F 6F
-    bvs  loc_9962               ; $994D: 70 13
-    asl  $72                    ; $994F: 06 72
-    adc  $70                    ; $9951: 65 70
-    adc  $61                    ; $9953: 65 61
-    .byte $74              ; $9955
-    .byte $14              ; $9956
-    ora  $75                    ; $9957: 05 75
-    ror  $6974                  ; $9959: 6E 74 69
-    jmp  ($0215)                ; $995C: 6C 15 02
-    .byte $64              ; $995F
-    .byte $6F              ; $9960
-    asl  $05,x                  ; $9961: 16 05
-    .byte $62              ; $9963
-    .byte $72              ; $9964
-    adc  $61                    ; $9965: 65 61
-    .byte $6B              ; $9967
-    .byte $17              ; $9968
-    php                         ; $9969: 08
-    .byte $63              ; $996A
-    .byte $6F              ; $996B
-    ror  $6974                  ; $996C: 6E 74 69
-    ror  $6575                  ; $996F: 6E 75 65
-    clc                         ; $9972: 18
-    .byte $04              ; $9973
-    adc  $78                    ; $9974: 65 78
-    adc  #$74                   ; $9976: 69 74
-    ora  $6C05,y                ; $9978: 19 05 6C
-    adc  ($62,x)                ; $997B: 61 62
-    adc  $6C                    ; $997D: 65 6C
-    .byte $1A              ; $997F
-    .byte $04              ; $9980
-    .byte $67              ; $9981
-    .byte $6F              ; $9982
-    .byte $74              ; $9983
-    .byte $6F              ; $9984
-    .byte $1B              ; $9985
-    .byte $03              ; $9986
-    .byte $73              ; $9987
-    adc  $62,x                  ; $9988: 75 62
-    .byte $1C              ; $998A
-    .byte $02              ; $998B
-    ror  $6E                    ; $998C: 66 6E
-    ora  $6608,x                ; $998E: 1D 08 66
-    adc  $6E,x                  ; $9991: 75 6E
-    .byte $63              ; $9993
-    .byte $74              ; $9994
-    adc  #$6F                   ; $9995: 69 6F
-    ror  $061E                  ; $9997: 6E 1E 06
-    .byte $72              ; $999A
-    adc  $74                    ; $999B: 65 74
-    adc  $72,x                  ; $999D: 75 72
-    ror  $041F                  ; $999F: 6E 1F 04
-    .byte $63              ; $99A2
-    adc  ($6C,x)                ; $99A3: 61 6C
-    jmp  ($0420)                ; $99A5: 6C 20 04
-    bvs  loc_9A19               ; $99A8: 70 6F
-    .byte $6B              ; $99AA
-    adc  $21                    ; $99AB: 65 21
-    .byte $03              ; $99AD
-    .byte $63              ; $99AE
-    jmp  ($2273)                ; $99AF: 6C 73 22
-    ora  $63                    ; $99B2: 05 63
-    .byte $6F              ; $99B4
-    jmp  (loc_726F)             ; $99B5: 6C 6F 72
-    .byte $23              ; $99B8
-    asl  $62                    ; $99B9: 06 62
+    asl  $02                    ; $9909: 06 02
+    adc  #$66                   ; $990B: 69 66
+    .byte $07              ; $990D
+    .byte $04              ; $990E
+    .byte $74              ; $990F
+    pla                         ; $9910: 68
+    adc  $6E                    ; $9911: 65 6E
+    php                         ; $9913: 08
+    .byte $04              ; $9914
+    adc  $6C                    ; $9915: 65 6C
+    .byte $73              ; $9917
+    adc  $09                    ; $9918: 65 09
+    asl  $65                    ; $991A: 06 65
+    jmp  (loc_6573)             ; $991C: 6C 73 65
+loc_991F:
+    adc  #$66                   ; $991F: 69 66
+    asl  a                      ; $9921: 0A
+    .byte $03              ; $9922
+    adc  $6E                    ; $9923: 65 6E
+    .byte $64              ; $9925
+    .byte $0B              ; $9926
+    ora  $65                    ; $9927: 05 65
+    ror  loc_6964               ; $9929: 6E 64 69
+    ror  $0C                    ; $992C: 66 0C
+    ora  $77                    ; $992E: 05 77
+    pla                         ; $9930: 68
+    adc  #$6C                   ; $9931: 69 6C
+loc_9933:
+    adc  $0D                    ; $9933: 65 0D
+    .byte $04              ; $9935
+    .byte $77              ; $9936
+    adc  $6E                    ; $9937: 65 6E
+    .byte $64              ; $9939
+    asl  $6603                  ; $993A: 0E 03 66
+    .byte $6F              ; $993D
+    .byte $72              ; $993E
+    .byte $0F              ; $993F
+    .byte $02              ; $9940
+    .byte $74              ; $9941
+    .byte $6F              ; $9942
+    bpl  loc_9949               ; $9943: 10 04
+    .byte $73              ; $9945
+    .byte $74              ; $9946
+    adc  $70                    ; $9947: 65 70
+loc_9949:
+    ora  ($04),y                ; $9949: 11 04
+    ror  loc_7865               ; $994B: 6E 65 78
+    .byte $74              ; $994E
+    .byte $12              ; $994F
+    .byte $04              ; $9950
+    jmp  ($6F6F)                ; $9951: 6C 6F 6F
+    bvs  loc_9969               ; $9954: 70 13
+    asl  $72                    ; $9956: 06 72
+    adc  $70                    ; $9958: 65 70
+    adc  $61                    ; $995A: 65 61
+    .byte $74              ; $995C
+    .byte $14              ; $995D
+    ora  $75                    ; $995E: 05 75
+    ror  $6974                  ; $9960: 6E 74 69
+    jmp  ($0215)                ; $9963: 6C 15 02
+    .byte $64              ; $9966
+    .byte $6F              ; $9967
+    asl  $05,x                  ; $9968: 16 05
+    .byte $62              ; $996A
+    .byte $72              ; $996B
+    adc  $61                    ; $996C: 65 61
+    .byte $6B              ; $996E
+    .byte $17              ; $996F
+    php                         ; $9970: 08
+    .byte $63              ; $9971
+    .byte $6F              ; $9972
+    ror  $6974                  ; $9973: 6E 74 69
+    ror  $6575                  ; $9976: 6E 75 65
+    clc                         ; $9979: 18
+    .byte $04              ; $997A
+    adc  $78                    ; $997B: 65 78
+    adc  #$74                   ; $997D: 69 74
+    ora  loc_6C05,y             ; $997F: 19 05 6C
+    adc  ($62,x)                ; $9982: 61 62
+    adc  $6C                    ; $9984: 65 6C
+    .byte $1A              ; $9986
+    .byte $04              ; $9987
+    .byte $67              ; $9988
+    .byte $6F              ; $9989
+    .byte $74              ; $998A
+    .byte $6F              ; $998B
+    .byte $1B              ; $998C
+    .byte $03              ; $998D
+    .byte $73              ; $998E
+    adc  $62,x                  ; $998F: 75 62
+    .byte $1C              ; $9991
+    .byte $02              ; $9992
+    ror  $6E                    ; $9993: 66 6E
+    ora  $6608,x                ; $9995: 1D 08 66
+    adc  $6E,x                  ; $9998: 75 6E
+    .byte $63              ; $999A
+    .byte $74              ; $999B
+    adc  #$6F                   ; $999C: 69 6F
+    ror  $061E                  ; $999E: 6E 1E 06
+    .byte $72              ; $99A1
+    adc  $74                    ; $99A2: 65 74
+    adc  $72,x                  ; $99A4: 75 72
+    ror  $041F                  ; $99A6: 6E 1F 04
+    .byte $63              ; $99A9
+    adc  ($6C,x)                ; $99AA: 61 6C
+    jmp  ($0420)                ; $99AC: 6C 20 04
+    bvs  loc_9A20               ; $99AF: 70 6F
+    .byte $6B              ; $99B1
+    adc  $21                    ; $99B2: 65 21
+    .byte $03              ; $99B4
+    .byte $63              ; $99B5
+    jmp  ($2273)                ; $99B6: 6C 73 22
+    ora  $63                    ; $99B9: 05 63
     .byte $6F              ; $99BB
-    .byte $72              ; $99BC
-    .byte $64              ; $99BD
-    adc  $72                    ; $99BE: 65 72
-    bit  $02                    ; $99C0: 24 02
-    .byte $62              ; $99C2
-    .byte $67              ; $99C3
-    and  $04                    ; $99C4: 25 04
-    .byte $74              ; $99C6
-    adc  $78                    ; $99C7: 65 78
-    .byte $74              ; $99C9
-    rol  $03                    ; $99CA: 26 03
-    adc  #$6E                   ; $99CC: 69 6E
-    .byte $63              ; $99CE
-    .byte $27              ; $99CF
-    .byte $03              ; $99D0
-    .byte $64              ; $99D1
-    adc  $63                    ; $99D2: 65 63
-    plp                         ; $99D4: 28
-    .byte $03              ; $99D5
-    .byte $72              ; $99D6
-    adc  $6D                    ; $99D7: 65 6D
-    and  #$03                   ; $99D9: 29 03
-    adc  ($6E,x)                ; $99DB: 61 6E
-    .byte $64              ; $99DD
-    rol  a                      ; $99DE: 2A
-    .byte $02              ; $99DF
-    .byte $6F              ; $99E0
-    .byte $72              ; $99E1
-    .byte $2B              ; $99E2
-    .byte $03              ; $99E3
-    sei                         ; $99E4: 78
-    .byte $6F              ; $99E5
-    .byte $72              ; $99E6
-    bit  $6E03                  ; $99E7: 2C 03 6E
-    .byte $6F              ; $99EA
-    .byte $74              ; $99EB
-    and  $6D03                  ; $99EC: 2D 03 6D
-    .byte $6F              ; $99EF
-    .byte $64              ; $99F0
-    rol  $7303                  ; $99F1: 2E 03 73
-    pla                         ; $99F4: 68
-    jmp  ($032F)                ; $99F5: 6C 2F 03
-    .byte $73              ; $99F8
-    pla                         ; $99F9: 68
-    .byte $72              ; $99FA
-    bmi  loc_9A01               ; $99FB: 30 04
-    bvs  loc_9A64               ; $99FD: 70 65
-    adc  $6B                    ; $99FF: 65 6B
-loc_9A01:
-    and  ($03),y                ; $9A01: 31 03
-    .byte $72              ; $9A03
-    ror  $3264                  ; $9A04: 6E 64 32
-    ora  $69                    ; $9A07: 05 69
-    ror  $656B                  ; $9A09: 6E 6B 65
-    adc  $0533,y                ; $9A0C: 79 33 05
-    .byte $67              ; $9A0F
-    adc  $74                    ; $9A10: 65 74
-    .byte $63              ; $9A12
-    pla                         ; $9A13: 68
-    .byte $34              ; $9A14
-    .byte $03              ; $9A15
-    ror  a                      ; $9A16: 6A
-    .byte $6F              ; $9A17
-    adc  $0435,y                ; $9A18: 79 35 04
-    .byte $63              ; $9A1B
-    pla                         ; $9A1C: 68
-    .byte $72              ; $9A1D
-    bit  n                      ; $9A1E: 24 36
-    asl  $63                    ; $9A20: 06 63
-    adc  $72,x                  ; $9A22: 75 72
-    .byte $73              ; $9A24
-    .byte $6F              ; $9A25
-    .byte $72              ; $9A26
-    .byte $37              ; $9A27
-    .byte $02              ; $9A28
-    adc  ($74,x)                ; $9A29: 61 74
-    sec                         ; $9A2B: 38
-    .byte $04              ; $9A2C
-    .byte $77              ; $9A2D
-    adc  ($69,x)                ; $9A2E: 61 69
-    .byte $74              ; $9A30
-    and  $6405,y                ; $9A31: 39 05 64
-    adc  $6C                    ; $9A34: 65 6C
-    adc  ($79,x)                ; $9A36: 61 79
-    .byte $3A              ; $9A38
-    .byte $03              ; $9A39
-    .byte $73              ; $9A3A
-    adc  $3B73,y                ; $9A3B: 79 73 3B
-    .byte $03              ; $9A3E
-    .byte $62              ; $9A3F
-    adc  $3C65,y                ; $9A40: 79 65 3C
-    ora  $61                    ; $9A43: 05 61
-    .byte $72              ; $9A45
-    .byte $72              ; $9A46
-    adc  ($79,x)                ; $9A47: 61 79
-    and  $610A,x                ; $9A49: 3D 0A 61
+    jmp  (loc_726F)             ; $99BC: 6C 6F 72
+    .byte $23              ; $99BF
+    asl  $62                    ; $99C0: 06 62
+    .byte $6F              ; $99C2
+    .byte $72              ; $99C3
+    .byte $64              ; $99C4
+    adc  $72                    ; $99C5: 65 72
+    bit  $02                    ; $99C7: 24 02
+    .byte $62              ; $99C9
+    .byte $67              ; $99CA
+    and  $04                    ; $99CB: 25 04
+    .byte $74              ; $99CD
+    adc  $78                    ; $99CE: 65 78
+    .byte $74              ; $99D0
+    rol  $03                    ; $99D1: 26 03
+    adc  #$6E                   ; $99D3: 69 6E
+    .byte $63              ; $99D5
+    .byte $27              ; $99D6
+    .byte $03              ; $99D7
+    .byte $64              ; $99D8
+    adc  $63                    ; $99D9: 65 63
+    plp                         ; $99DB: 28
+    .byte $03              ; $99DC
+    .byte $72              ; $99DD
+    adc  $6D                    ; $99DE: 65 6D
+    and  #$03                   ; $99E0: 29 03
+    adc  ($6E,x)                ; $99E2: 61 6E
+    .byte $64              ; $99E4
+    rol  a                      ; $99E5: 2A
+    .byte $02              ; $99E6
+    .byte $6F              ; $99E7
+    .byte $72              ; $99E8
+    .byte $2B              ; $99E9
+    .byte $03              ; $99EA
+    sei                         ; $99EB: 78
+    .byte $6F              ; $99EC
+    .byte $72              ; $99ED
+    bit  $6E03                  ; $99EE: 2C 03 6E
+    .byte $6F              ; $99F1
+    .byte $74              ; $99F2
+    and  $6D03                  ; $99F3: 2D 03 6D
+    .byte $6F              ; $99F6
+    .byte $64              ; $99F7
+    rol  $7303                  ; $99F8: 2E 03 73
+    pla                         ; $99FB: 68
+    jmp  ($032F)                ; $99FC: 6C 2F 03
+    .byte $73              ; $99FF
+    pla                         ; $9A00: 68
+    .byte $72              ; $9A01
+    bmi  loc_9A08               ; $9A02: 30 04
+    bvs  loc_9A6B               ; $9A04: 70 65
+    adc  $6B                    ; $9A06: 65 6B
+loc_9A08:
+    and  ($03),y                ; $9A08: 31 03
+    .byte $72              ; $9A0A
+    ror  $3264                  ; $9A0B: 6E 64 32
+    ora  $69                    ; $9A0E: 05 69
+    ror  $656B                  ; $9A10: 6E 6B 65
+    adc  $0533,y                ; $9A13: 79 33 05
+    .byte $67              ; $9A16
+    adc  $74                    ; $9A17: 65 74
+    .byte $63              ; $9A19
+    pla                         ; $9A1A: 68
+    .byte $34              ; $9A1B
+    .byte $03              ; $9A1C
+    ror  a                      ; $9A1D: 6A
+    .byte $6F              ; $9A1E
+    adc  $0435,y                ; $9A1F: 79 35 04
+    .byte $63              ; $9A22
+    pla                         ; $9A23: 68
+    .byte $72              ; $9A24
+    bit  n                      ; $9A25: 24 36
+    asl  $63                    ; $9A27: 06 63
+    adc  $72,x                  ; $9A29: 75 72
+    .byte $73              ; $9A2B
+    .byte $6F              ; $9A2C
+    .byte $72              ; $9A2D
+    .byte $37              ; $9A2E
+    .byte $02              ; $9A2F
+    adc  ($74,x)                ; $9A30: 61 74
+    sec                         ; $9A32: 38
+    .byte $04              ; $9A33
+    .byte $77              ; $9A34
+    adc  ($69,x)                ; $9A35: 61 69
+    .byte $74              ; $9A37
+    and  $6405,y                ; $9A38: 39 05 64
+    adc  $6C                    ; $9A3B: 65 6C
+    adc  ($79,x)                ; $9A3D: 61 79
+    .byte $3A              ; $9A3F
+    .byte $03              ; $9A40
+    .byte $73              ; $9A41
+    adc  $3B73,y                ; $9A42: 79 73 3B
+    .byte $03              ; $9A45
+    .byte $62              ; $9A46
+    adc  $3C65,y                ; $9A47: 79 65 3C
+    ora  $61                    ; $9A4A: 05 61
     .byte $72              ; $9A4C
     .byte $72              ; $9A4D
     adc  ($79,x)                ; $9A4E: 61 79
-    .byte $5F              ; $9A50
-    .byte $77              ; $9A51
-    .byte $6F              ; $9A52
+    and  $610A,x                ; $9A50: 3D 0A 61
     .byte $72              ; $9A53
-    .byte $64              ; $9A54
-    rol  $7704,x                ; $9A55: 3E 04 77
-    .byte $6F              ; $9A58
-    .byte $72              ; $9A59
-    .byte $64              ; $9A5A
-    .byte $3F              ; $9A5B
-    .byte $03              ; $9A5C
-    adc  #$6E                   ; $9A5D: 69 6E
-    .byte $74              ; $9A5F
-    rti                         ; $9A60: 40
-    .byte $04              ; $9A61
-    .byte $62              ; $9A62
-    adc  $6574,y                ; $9A63: 79 74 65
-    eor  ($07,x)                ; $9A66: 41 07
-    adc  #$6E                   ; $9A68: 69 6E
-    .byte $74              ; $9A6A
-    adc  $67                    ; $9A6B: 65 67
-    adc  $72                    ; $9A6D: 65 72
-    .byte $42              ; $9A6F
-    asl  $72                    ; $9A70: 06 72
-    adc  ($73,x)                ; $9A72: 61 73
-    .byte $74              ; $9A74
-    adc  $72                    ; $9A75: 65 72
-    .byte $43              ; $9A77
-    asl  $70                    ; $9A78: 06 70
-    .byte $6F              ; $9A7A
-    .byte $6B              ; $9A7B
-    adc  $31                    ; $9A7C: 65 31
-    rol  mi,x                   ; $9A7E: 36 44
-    asl  $70                    ; $9A80: 06 70
-    adc  $65                    ; $9A82: 65 65
-    .byte $6B              ; $9A84
-    and  (n),y                  ; $9A85: 31 36
-    eor  $03                    ; $9A87: 45 03
-    .byte $73              ; $9A89
-    bvs  loc_9AEF               ; $9A8A: 70 63
-    lsr  $06                    ; $9A8C: 46 06
-    .byte $73              ; $9A8E
-    adc  $6C                    ; $9A8F: 65 6C
-    adc  $63                    ; $9A91: 65 63
-    .byte $74              ; $9A93
-    .byte $47              ; $9A94
-    .byte $04              ; $9A95
-    .byte $63              ; $9A96
-    adc  ($73,x)                ; $9A97: 61 73
-    adc  htop                   ; $9A99: 65 48
-    .byte $02              ; $9A9B
-    adc  #$73                   ; $9A9C: 69 73
-    eor  #$03                   ; $9A9E: 49 03
-    adc  ($62,x)                ; $9AA0: 61 62
-    .byte $73              ; $9AA2
-    lsr  a                      ; $9AA3: 4A
-    .byte $04              ; $9AA4
-    .byte $64              ; $9AA5
-    adc  ($74,x)                ; $9AA6: 61 74
-    adc  ($4B,x)                ; $9AA8: 61 4B
-    .byte $04              ; $9AAA
-    .byte $72              ; $9AAB
-    adc  $61                    ; $9AAC: 65 61
-    .byte $64              ; $9AAE
-    jmp  loc_7207               ; $9AAF: 4C 07 72
-    adc  $73                    ; $9AB2: 65 73
-    .byte $74              ; $9AB4
-    .byte $6F              ; $9AB5
-    .byte $72              ; $9AB6
-    adc  $4D                    ; $9AB7: 65 4D
-    ora  $67                    ; $9AB9: 05 67
-    .byte $6F              ; $9ABB
-    .byte $73              ; $9ABC
-    adc  $62,x                  ; $9ABD: 75 62
-    lsr  $7404                  ; $9ABF: 4E 04 74
-    .byte $72              ; $9AC2
-    adc  $65,x                  ; $9AC3: 75 65
-    .byte $4F              ; $9AC5
-    ora  $66                    ; $9AC6: 05 66
-    adc  ($6C,x)                ; $9AC8: 61 6C
-    .byte $73              ; $9ACA
-    adc  $50                    ; $9ACB: 65 50
-    php                         ; $9ACD: 08
-    .byte $67              ; $9ACE
-    .byte $72              ; $9ACF
-    adc  ($70,x)                ; $9AD0: 61 70
-    pla                         ; $9AD2: 68
-    adc  #$63                   ; $9AD3: 69 63
-    .byte $73              ; $9AD5
-    eor  ($04),y                ; $9AD6: 51 04
-    .byte $67              ; $9AD8
-    .byte $63              ; $9AD9
-    jmp  ($5273)                ; $9ADA: 6C 73 52
-    .byte $04              ; $9ADD
-    bvs  loc_9B4C               ; $9ADE: 70 6C
-    .byte $6F              ; $9AE0
-    .byte $74              ; $9AE1
-    .byte $53              ; $9AE2
-    ora  $65                    ; $9AE3: 05 65
-    .byte $72              ; $9AE5
-    adc  ($73,x)                ; $9AE6: 61 73
-    adc  $54                    ; $9AE8: 65 54
-    .byte $04              ; $9AEA
-    jmp  (loc_6E69)             ; $9AEB: 6C 69 6E
-    adc  $55                    ; $9AEE: 65 55
-    .byte $04              ; $9AF0
-    .byte $72              ; $9AF1
-    adc  $63                    ; $9AF2: 65 63
-    .byte $74              ; $9AF4
-    lsr  $06,x                  ; $9AF5: 56 06
-    .byte $63              ; $9AF7
-    adc  #$72                   ; $9AF8: 69 72
-    .byte $63              ; $9AFA
-    jmp  ($5765)                ; $9AFB: 6C 65 57
-    .byte $07              ; $9AFE
-    .byte $64              ; $9AFF
-    adc  #$73                   ; $9B00: 69 73
-    bvs  loc_9B70               ; $9B02: 70 6C
-    adc  ($79,x)                ; $9B04: 61 79
-    cli                         ; $9B06: 58
-    .byte $02              ; $9B07
-    .byte $6F              ; $9B08
-    ror  $0359                  ; $9B09: 6E 59 03
-    .byte $6F              ; $9B0C
-    ror  $66                    ; $9B0D: 66 66
-    .byte $5A              ; $9B0F
-    asl  $73                    ; $9B10: 06 73
-    bvs  loc_9B86               ; $9B12: 70 72
-    adc  #$74                   ; $9B14: 69 74
-    adc  $5B                    ; $9B16: 65 5B
-    asl  a                      ; $9B18: 0A
-    adc  $6C75                  ; $9B19: 6D 75 6C
-    .byte $74              ; $9B1C
-    adc  #$63                   ; $9B1D: 69 63
-    .byte $6F              ; $9B1F
-    jmp  (loc_726F)             ; $9B20: 6C 6F 72
-    .byte $5C              ; $9B23
-    ora  $6D                    ; $9B24: 05 6D
-    adc  $6C,x                  ; $9B26: 75 6C
-    .byte $74              ; $9B28
-    adc  #$5C                   ; $9B29: 69 5C
-    asl  $65                    ; $9B2B: 06 65
-    sei                         ; $9B2D: 78
-    bvs  loc_9B91               ; $9B2E: 70 61
-    ror  loc_5E64               ; $9B30: 6E 64 5E
-    php                         ; $9B33: 08
-    bvs  loc_9BA8               ; $9B34: 70 72
-    adc  #$6F                   ; $9B36: 69 6F
-    .byte $72              ; $9B38
-    adc  #$74                   ; $9B39: 69 74
-    adc  $0C5F,y                ; $9B3B: 79 5F 0C
-    .byte $73              ; $9B3E
-    bvs  loc_9BB3               ; $9B3F: 70 72
-    adc  #$74                   ; $9B41: 69 74
-    adc  $5F                    ; $9B43: 65 5F
-    ror  $72                    ; $9B45: 66 72
-    adc  ($6D,x)                ; $9B47: 61 6D
-    adc  $60                    ; $9B49: 65 60
-    asl  a                      ; $9B4B: 0A
-loc_9B4C:
-    .byte $73              ; $9B4C
-    bvs  loc_9BC1               ; $9B4D: 70 72
-    adc  #$74                   ; $9B4F: 69 74
-    adc  $5F                    ; $9B51: 65 5F
-    pla                         ; $9B53: 68
-    adc  #$74                   ; $9B54: 69 74
-    adc  ($0D,x)                ; $9B56: 61 0D
-    .byte $73              ; $9B58
-    bvs  loc_9BCD               ; $9B59: 70 72
+    .byte $72              ; $9A54
+    adc  ($79,x)                ; $9A55: 61 79
+    .byte $5F              ; $9A57
+    .byte $77              ; $9A58
+    .byte $6F              ; $9A59
+    .byte $72              ; $9A5A
+    .byte $64              ; $9A5B
+    rol  $7704,x                ; $9A5C: 3E 04 77
+    .byte $6F              ; $9A5F
+    .byte $72              ; $9A60
+    .byte $64              ; $9A61
+    .byte $3F              ; $9A62
+    .byte $03              ; $9A63
+    adc  #$6E                   ; $9A64: 69 6E
+    .byte $74              ; $9A66
+    rti                         ; $9A67: 40
+    .byte $04              ; $9A68
+    .byte $62              ; $9A69
+    adc  $6574,y                ; $9A6A: 79 74 65
+    eor  ($07,x)                ; $9A6D: 41 07
+    adc  #$6E                   ; $9A6F: 69 6E
+    .byte $74              ; $9A71
+    adc  $67                    ; $9A72: 65 67
+    adc  $72                    ; $9A74: 65 72
+    .byte $42              ; $9A76
+    asl  $72                    ; $9A77: 06 72
+    adc  ($73,x)                ; $9A79: 61 73
+    .byte $74              ; $9A7B
+    adc  $72                    ; $9A7C: 65 72
+    .byte $43              ; $9A7E
+    asl  $70                    ; $9A7F: 06 70
+    .byte $6F              ; $9A81
+    .byte $6B              ; $9A82
+    adc  $31                    ; $9A83: 65 31
+    rol  mi,x                   ; $9A85: 36 44
+    asl  $70                    ; $9A87: 06 70
+    adc  $65                    ; $9A89: 65 65
+    .byte $6B              ; $9A8B
+    and  (n),y                  ; $9A8C: 31 36
+    eor  $03                    ; $9A8E: 45 03
+    .byte $73              ; $9A90
+    bvs  loc_9AF6               ; $9A91: 70 63
+    lsr  $06                    ; $9A93: 46 06
+    .byte $73              ; $9A95
+    adc  $6C                    ; $9A96: 65 6C
+    adc  $63                    ; $9A98: 65 63
+    .byte $74              ; $9A9A
+    .byte $47              ; $9A9B
+    .byte $04              ; $9A9C
+    .byte $63              ; $9A9D
+    adc  ($73,x)                ; $9A9E: 61 73
+    adc  htop                   ; $9AA0: 65 48
+    .byte $02              ; $9AA2
+    adc  #$73                   ; $9AA3: 69 73
+    eor  #$03                   ; $9AA5: 49 03
+    adc  ($62,x)                ; $9AA7: 61 62
+    .byte $73              ; $9AA9
+    lsr  a                      ; $9AAA: 4A
+    .byte $04              ; $9AAB
+    .byte $64              ; $9AAC
+    adc  ($74,x)                ; $9AAD: 61 74
+    adc  ($4B,x)                ; $9AAF: 61 4B
+    .byte $04              ; $9AB1
+    .byte $72              ; $9AB2
+    adc  $61                    ; $9AB3: 65 61
+    .byte $64              ; $9AB5
+    jmp  loc_7207               ; $9AB6: 4C 07 72
+    adc  $73                    ; $9AB9: 65 73
+    .byte $74              ; $9ABB
+    .byte $6F              ; $9ABC
+    .byte $72              ; $9ABD
+    adc  $4D                    ; $9ABE: 65 4D
+    ora  $67                    ; $9AC0: 05 67
+    .byte $6F              ; $9AC2
+    .byte $73              ; $9AC3
+    adc  $62,x                  ; $9AC4: 75 62
+    lsr  $7404                  ; $9AC6: 4E 04 74
+    .byte $72              ; $9AC9
+    adc  $65,x                  ; $9ACA: 75 65
+    .byte $4F              ; $9ACC
+    ora  $66                    ; $9ACD: 05 66
+    adc  ($6C,x)                ; $9ACF: 61 6C
+    .byte $73              ; $9AD1
+    adc  $50                    ; $9AD2: 65 50
+    php                         ; $9AD4: 08
+    .byte $67              ; $9AD5
+    .byte $72              ; $9AD6
+    adc  ($70,x)                ; $9AD7: 61 70
+    pla                         ; $9AD9: 68
+    adc  #$63                   ; $9ADA: 69 63
+    .byte $73              ; $9ADC
+    eor  ($04),y                ; $9ADD: 51 04
+    .byte $67              ; $9ADF
+    .byte $63              ; $9AE0
+    jmp  ($5273)                ; $9AE1: 6C 73 52
+    .byte $04              ; $9AE4
+    bvs  loc_9B53               ; $9AE5: 70 6C
+    .byte $6F              ; $9AE7
+    .byte $74              ; $9AE8
+    .byte $53              ; $9AE9
+    ora  $65                    ; $9AEA: 05 65
+    .byte $72              ; $9AEC
+    adc  ($73,x)                ; $9AED: 61 73
+    adc  $54                    ; $9AEF: 65 54
+    .byte $04              ; $9AF1
+    jmp  (loc_6E69)             ; $9AF2: 6C 69 6E
+    adc  $55                    ; $9AF5: 65 55
+    .byte $04              ; $9AF7
+    .byte $72              ; $9AF8
+    adc  $63                    ; $9AF9: 65 63
+    .byte $74              ; $9AFB
+    lsr  $06,x                  ; $9AFC: 56 06
+    .byte $63              ; $9AFE
+    adc  #$72                   ; $9AFF: 69 72
+    .byte $63              ; $9B01
+    jmp  ($5765)                ; $9B02: 6C 65 57
+    .byte $07              ; $9B05
+    .byte $64              ; $9B06
+    adc  #$73                   ; $9B07: 69 73
+    bvs  loc_9B77               ; $9B09: 70 6C
+    adc  ($79,x)                ; $9B0B: 61 79
+    cli                         ; $9B0D: 58
+    .byte $02              ; $9B0E
+    .byte $6F              ; $9B0F
+    ror  $0359                  ; $9B10: 6E 59 03
+    .byte $6F              ; $9B13
+    ror  $66                    ; $9B14: 66 66
+    .byte $5A              ; $9B16
+    asl  $73                    ; $9B17: 06 73
+    bvs  loc_9B8D               ; $9B19: 70 72
+    adc  #$74                   ; $9B1B: 69 74
+    adc  $5B                    ; $9B1D: 65 5B
+    asl  a                      ; $9B1F: 0A
+    adc  $6C75                  ; $9B20: 6D 75 6C
+    .byte $74              ; $9B23
+    adc  #$63                   ; $9B24: 69 63
+    .byte $6F              ; $9B26
+    jmp  (loc_726F)             ; $9B27: 6C 6F 72
+    .byte $5C              ; $9B2A
+    ora  $6D                    ; $9B2B: 05 6D
+    adc  $6C,x                  ; $9B2D: 75 6C
+    .byte $74              ; $9B2F
+    adc  #$5C                   ; $9B30: 69 5C
+    asl  $65                    ; $9B32: 06 65
+    sei                         ; $9B34: 78
+    bvs  loc_9B98               ; $9B35: 70 61
+    ror  $5E64                  ; $9B37: 6E 64 5E
+    php                         ; $9B3A: 08
+    bvs  loc_9BAF               ; $9B3B: 70 72
+    adc  #$6F                   ; $9B3D: 69 6F
+    .byte $72              ; $9B3F
+    adc  #$74                   ; $9B40: 69 74
+    adc  $0C5F,y                ; $9B42: 79 5F 0C
+    .byte $73              ; $9B45
+    bvs  loc_9BBA               ; $9B46: 70 72
+    adc  #$74                   ; $9B48: 69 74
+    adc  $5F                    ; $9B4A: 65 5F
+    ror  $72                    ; $9B4C: 66 72
+    adc  ($6D,x)                ; $9B4E: 61 6D
+    adc  $60                    ; $9B50: 65 60
+    asl  a                      ; $9B52: 0A
+loc_9B53:
+    .byte $73              ; $9B53
+    bvs  loc_9BC8               ; $9B54: 70 72
+    adc  #$74                   ; $9B56: 69 74
+    adc  $5F                    ; $9B58: 65 5F
+    pla                         ; $9B5A: 68
     adc  #$74                   ; $9B5B: 69 74
-    adc  $5F                    ; $9B5D: 65 5F
-    .byte $62              ; $9B5F
-    .byte $67              ; $9B60
-    .byte $5F              ; $9B61
-    pla                         ; $9B62: 68
-    adc  #$74                   ; $9B63: 69 74
-    .byte $62              ; $9B65
-    .byte $07              ; $9B66
-    .byte $62              ; $9B67
-    .byte $6F              ; $9B68
-    sei                         ; $9B69: 78
-    .byte $5F              ; $9B6A
-    pla                         ; $9B6B: 68
-    adc  #$74                   ; $9B6C: 69 74
-    .byte $63              ; $9B6E
-    ora  $73                    ; $9B6F: 05 73
-    .byte $6F              ; $9B71
-    adc  $6E,x                  ; $9B72: 75 6E
-    .byte $64              ; $9B74
-    .byte $64              ; $9B75
-    .byte $03              ; $9B76
-    .byte $73              ; $9B77
-    ror  $78                    ; $9B78: 66 78
-    adc  $03                    ; $9B7A: 65 03
-    .byte $73              ; $9B7C
-    adc  #$64                   ; $9B7D: 69 64
-    ror  $06                    ; $9B7F: 66 06
-    ror  $6F,x                  ; $9B81: 76 6F
-    jmp  ($6D75)                ; $9B83: 6C 75 6D
-loc_9B86:
-    adc  $67                    ; $9B86: 65 67
-    .byte $04              ; $9B88
-    .byte $73              ; $9B89
-    .byte $74              ; $9B8A
-    .byte $6F              ; $9B8B
-    bvs  loc_9BF6               ; $9B8C: 70 68
-    asl  $73                    ; $9B8E: 06 73
-    bvs  loc_9C04               ; $9B90: 70 72
-    .byte $64              ; $9B92
-    adc  $66                    ; $9B93: 65 66
-    adc  #$06                   ; $9B95: 69 06
-    .byte $73              ; $9B97
-    bvs  loc_9C0C               ; $9B98: 70 72
-    pla                         ; $9B9A: 68
-    adc  #$74                   ; $9B9B: 69 74
-    adc  ($08,x)                ; $9B9D: 61 08
-    .byte $73              ; $9B9F
-    bvs  loc_9C14               ; $9BA0: 70 72
-    .byte $62              ; $9BA2
-    .byte $67              ; $9BA3
-    pla                         ; $9BA4: 68
-    adc  #$74                   ; $9BA5: 69 74
-    .byte $62              ; $9BA7
-loc_9BA8:
-    ora  $6C                    ; $9BA8: 05 6C
-    adc  $66                    ; $9BAA: 65 66
-    .byte $74              ; $9BAC
-    bit  $6C                    ; $9BAD: 24 6C
-    asl  $72                    ; $9BAF: 06 72
-    adc  #$67                   ; $9BB1: 69 67
-loc_9BB3:
-    pla                         ; $9BB3: 68
-    .byte $74              ; $9BB4
-    bit  $6D                    ; $9BB5: 24 6D
-    .byte $04              ; $9BB7
-    adc  loc_6469               ; $9BB8: 6D 69 64
-    bit  $6E                    ; $9BBB: 24 6E
-    .byte $04              ; $9BBD
-    .byte $73              ; $9BBE
-    .byte $74              ; $9BBF
-    .byte $72              ; $9BC0
-loc_9BC1:
-    bit  $6F                    ; $9BC1: 24 6F
-    .byte $03              ; $9BC3
-    jmp  ($6E65)                ; $9BC4: 6C 65 6E
-    bvs  loc_9BCC               ; $9BC7: 70 03
-    ror  $61,x                  ; $9BC9: 76 61
-    jmp  ($0371)                ; $9BCB: 6C 71 03
-    adc  ($73,x)                ; $9BCE: 61 73
-    .byte $63              ; $9BD0
-    .byte $72              ; $9BD1
-    asl  $73                    ; $9BD2: 06 73
-    .byte $74              ; $9BD4
-    .byte $72              ; $9BD5
-    adc  #$6E                   ; $9BD6: 69 6E
-    .byte $67              ; $9BD8
-    .byte $73              ; $9BD9
-    ora  $69                    ; $9BDA: 05 69
-    ror  $7570                  ; $9BDC: 6E 70 75
-    .byte $74              ; $9BDF
-    .byte $74              ; $9BE0
-    .byte $03              ; $9BE1
-    adc  ($73,x)                ; $9BE2: 61 73
-    adc  $0475                  ; $9BE4: 6D 75 04
-    jmp  ($616F)                ; $9BE7: 6C 6F 61
-    .byte $64              ; $9BEA
-    ror  $04,x                  ; $9BEB: 76 04
-    .byte $73              ; $9BED
-    adc  ($76,x)                ; $9BEE: 61 76
-    adc  $77                    ; $9BF0: 65 77
-    .byte $04              ; $9BF2
-    .byte $6F              ; $9BF3
-    bvs  loc_9C5B               ; $9BF4: 70 65
-loc_9BF6:
-    ror  $0578                  ; $9BF6: 6E 78 05
-    .byte $63              ; $9BF9
-    jmp  (loc_736F)             ; $9BFA: 6C 6F 73
-    adc  $79                    ; $9BFD: 65 79
-    ora  $6D                    ; $9BFF: 05 6D
-    adc  $73,x                  ; $9C01: 75 73
-    adc  #$63                   ; $9C03: 69 63
-    .byte $7A              ; $9C05
-    .byte $04              ; $9C06
-    bvs  loc_9C75               ; $9C07: 70 6C
-    adc  ($79,x)                ; $9C09: 61 79
-    .byte $7B              ; $9C0B
-loc_9C0C:
-    ora  $70                    ; $9C0C: 05 70
-    adc  ($75,x)                ; $9C0E: 61 75
-    .byte $73              ; $9C10
-    adc  $7C                    ; $9C11: 65 7C
-    asl  $72                    ; $9C13: 06 72
-    adc  $73                    ; $9C15: 65 73
-    adc  $6D,x                  ; $9C17: 75 6D
-    adc  $7D                    ; $9C19: 65 7D
-    ora  #$6C                   ; $9C1B: 09 6C
-    .byte $6F              ; $9C1D
-    .byte $77              ; $9C1E
-    adc  $72                    ; $9C1F: 65 72
-    .byte $63              ; $9C21
-    adc  ($73,x)                ; $9C22: 61 73
-    adc  $7E                    ; $9C24: 65 7E
-    ora  #$75                   ; $9C26: 09 75
-    bvs  loc_9C9A               ; $9C28: 70 70
-    adc  $72                    ; $9C2A: 65 72
-    .byte $63              ; $9C2C
-    adc  ($73,x)                ; $9C2D: 61 73
-    adc  $7F                    ; $9C2F: 65 7F
-    ora  $6D                    ; $9C31: 05 6D
-    bvs  loc_9CA1               ; $9C33: 70 6C
-    .byte $6F              ; $9C35
-    .byte $74              ; $9C36
-    .byte $80              ; $9C37
-    ora  $70                    ; $9C38: 05 70
-    adc  ($69,x)                ; $9C3A: 61 69
-    ror  $8174                  ; $9C3C: 6E 74 81
-    .byte $03              ; $9C3F
-    .byte $73              ; $9C40
-    adc  #$6E                   ; $9C41: 69 6E
-    .byte $82              ; $9C43
-    .byte $03              ; $9C44
-    .byte $63              ; $9C45
-    .byte $6F              ; $9C46
+    adc  ($0D,x)                ; $9B5D: 61 0D
+    .byte $73              ; $9B5F
+    bvs  loc_9BD4               ; $9B60: 70 72
+    adc  #$74                   ; $9B62: 69 74
+    adc  $5F                    ; $9B64: 65 5F
+    .byte $62              ; $9B66
+    .byte $67              ; $9B67
+    .byte $5F              ; $9B68
+    pla                         ; $9B69: 68
+    adc  #$74                   ; $9B6A: 69 74
+    .byte $62              ; $9B6C
+    .byte $07              ; $9B6D
+    .byte $62              ; $9B6E
+    .byte $6F              ; $9B6F
+    sei                         ; $9B70: 78
+    .byte $5F              ; $9B71
+    pla                         ; $9B72: 68
+    adc  #$74                   ; $9B73: 69 74
+    .byte $63              ; $9B75
+    ora  $73                    ; $9B76: 05 73
+    .byte $6F              ; $9B78
+    adc  $6E,x                  ; $9B79: 75 6E
+    .byte $64              ; $9B7B
+    .byte $64              ; $9B7C
+    .byte $03              ; $9B7D
+    .byte $73              ; $9B7E
+    ror  $78                    ; $9B7F: 66 78
+    adc  $03                    ; $9B81: 65 03
+    .byte $73              ; $9B83
+    adc  #$64                   ; $9B84: 69 64
+    ror  $06                    ; $9B86: 66 06
+    ror  $6F,x                  ; $9B88: 76 6F
+    jmp  ($6D75)                ; $9B8A: 6C 75 6D
+loc_9B8D:
+    adc  $67                    ; $9B8D: 65 67
+    .byte $04              ; $9B8F
+    .byte $73              ; $9B90
+    .byte $74              ; $9B91
+    .byte $6F              ; $9B92
+    bvs  loc_9BFD               ; $9B93: 70 68
+    asl  $73                    ; $9B95: 06 73
+    bvs  loc_9C0B               ; $9B97: 70 72
+    .byte $64              ; $9B99
+    adc  $66                    ; $9B9A: 65 66
+    adc  #$06                   ; $9B9C: 69 06
+    .byte $73              ; $9B9E
+    bvs  loc_9C13               ; $9B9F: 70 72
+    pla                         ; $9BA1: 68
+    adc  #$74                   ; $9BA2: 69 74
+    adc  ($08,x)                ; $9BA4: 61 08
+    .byte $73              ; $9BA6
+    bvs  loc_9C1B               ; $9BA7: 70 72
+    .byte $62              ; $9BA9
+    .byte $67              ; $9BAA
+    pla                         ; $9BAB: 68
+    adc  #$74                   ; $9BAC: 69 74
+    .byte $62              ; $9BAE
+loc_9BAF:
+    ora  $6C                    ; $9BAF: 05 6C
+    adc  $66                    ; $9BB1: 65 66
+    .byte $74              ; $9BB3
+    bit  $6C                    ; $9BB4: 24 6C
+    asl  $72                    ; $9BB6: 06 72
+    adc  #$67                   ; $9BB8: 69 67
+loc_9BBA:
+    pla                         ; $9BBA: 68
+    .byte $74              ; $9BBB
+    bit  $6D                    ; $9BBC: 24 6D
+    .byte $04              ; $9BBE
+    adc  loc_6469               ; $9BBF: 6D 69 64
+    bit  $6E                    ; $9BC2: 24 6E
+    .byte $04              ; $9BC4
+    .byte $73              ; $9BC5
+    .byte $74              ; $9BC6
+    .byte $72              ; $9BC7
+loc_9BC8:
+    bit  $6F                    ; $9BC8: 24 6F
+    .byte $03              ; $9BCA
+    jmp  ($6E65)                ; $9BCB: 6C 65 6E
+    bvs  loc_9BD3               ; $9BCE: 70 03
+    ror  $61,x                  ; $9BD0: 76 61
+    jmp  ($0371)                ; $9BD2: 6C 71 03
+    adc  ($73,x)                ; $9BD5: 61 73
+    .byte $63              ; $9BD7
+    .byte $72              ; $9BD8
+    asl  $73                    ; $9BD9: 06 73
+    .byte $74              ; $9BDB
+    .byte $72              ; $9BDC
+    adc  #$6E                   ; $9BDD: 69 6E
+    .byte $67              ; $9BDF
+    .byte $73              ; $9BE0
+    ora  $69                    ; $9BE1: 05 69
+    ror  $7570                  ; $9BE3: 6E 70 75
+    .byte $74              ; $9BE6
+    .byte $74              ; $9BE7
+    .byte $03              ; $9BE8
+    adc  ($73,x)                ; $9BE9: 61 73
+    adc  $0475                  ; $9BEB: 6D 75 04
+    jmp  ($616F)                ; $9BEE: 6C 6F 61
+    .byte $64              ; $9BF1
+    ror  $04,x                  ; $9BF2: 76 04
+    .byte $73              ; $9BF4
+    adc  ($76,x)                ; $9BF5: 61 76
+    adc  $77                    ; $9BF7: 65 77
+    .byte $04              ; $9BF9
+    .byte $6F              ; $9BFA
+    bvs  loc_9C62               ; $9BFB: 70 65
+loc_9BFD:
+    ror  $0578                  ; $9BFD: 6E 78 05
+    .byte $63              ; $9C00
+    jmp  ($736F)                ; $9C01: 6C 6F 73
+    adc  $79                    ; $9C04: 65 79
+    ora  $6D                    ; $9C06: 05 6D
+    adc  $73,x                  ; $9C08: 75 73
+    adc  #$63                   ; $9C0A: 69 63
+    .byte $7A              ; $9C0C
+    .byte $04              ; $9C0D
+    bvs  loc_9C7C               ; $9C0E: 70 6C
+    adc  ($79,x)                ; $9C10: 61 79
+    .byte $7B              ; $9C12
+loc_9C13:
+    ora  $70                    ; $9C13: 05 70
+    adc  ($75,x)                ; $9C15: 61 75
+    .byte $73              ; $9C17
+    adc  $7C                    ; $9C18: 65 7C
+    asl  $72                    ; $9C1A: 06 72
+    adc  $73                    ; $9C1C: 65 73
+    adc  $6D,x                  ; $9C1E: 75 6D
+    adc  $7D                    ; $9C20: 65 7D
+    ora  #$6C                   ; $9C22: 09 6C
+    .byte $6F              ; $9C24
+    .byte $77              ; $9C25
+    adc  $72                    ; $9C26: 65 72
+    .byte $63              ; $9C28
+    adc  ($73,x)                ; $9C29: 61 73
+    adc  $7E                    ; $9C2B: 65 7E
+    ora  #$75                   ; $9C2D: 09 75
+    bvs  loc_9CA1               ; $9C2F: 70 70
+    adc  $72                    ; $9C31: 65 72
+    .byte $63              ; $9C33
+    adc  ($73,x)                ; $9C34: 61 73
+    adc  $7F                    ; $9C36: 65 7F
+    ora  $6D                    ; $9C38: 05 6D
+    bvs  loc_9CA8               ; $9C3A: 70 6C
+    .byte $6F              ; $9C3C
+    .byte $74              ; $9C3D
+    .byte $80              ; $9C3E
+    ora  $70                    ; $9C3F: 05 70
+    adc  ($69,x)                ; $9C41: 61 69
+    ror  $8174                  ; $9C43: 6E 74 81
+    .byte $03              ; $9C46
     .byte $73              ; $9C47
-    .byte $83              ; $9C48
-    .byte $04              ; $9C49
-    ror  $69                    ; $9C4A: 66 69
-    jmp  ($846C)                ; $9C4C: 6C 6C 84
-    .byte $07              ; $9C4F
-    adc  $6D65                  ; $9C50: 6D 65 6D
-    .byte $63              ; $9C53
-    .byte $6F              ; $9C54
-    bvs  loc_9CD0               ; $9C55: 70 79
-    sta  $04                    ; $9C57: 85 04
-    ror  $61                    ; $9C59: 66 61
-loc_9C5B:
-    .byte $73              ; $9C5B
-    .byte $74              ; $9C5C
-    stx  $06                    ; $9C5D: 86 06
-    .byte $73              ; $9C5F
-    .byte $63              ; $9C60
-    .byte $72              ; $9C61
-    .byte $6F              ; $9C62
-    jmp  ($876C)                ; $9C63: 6C 6C 87
-    asl  $64                    ; $9C66: 06 64
-    .byte $6F              ; $9C68
-    adc  $62,x                  ; $9C69: 75 62
-    jmp  ($8865)                ; $9C6B: 6C 65 88
-    .byte $04              ; $9C6E
-    ror  $6C                    ; $9C6F: 66 6C
-    adc  #$70                   ; $9C71: 69 70
-    .byte $89              ; $9C73
-    brk                         ; $9C74: 00
-loc_9C75:
-    brk                         ; $9C75: 00
-    brk                         ; $9C76: 00
-    brk                         ; $9C77: 00
-    brk                         ; $9C78: 00
-    brk                         ; $9C79: 00
-    brk                         ; $9C7A: 00
-    brk                         ; $9C7B: 00
-    brk                         ; $9C7C: 00
-    brk                         ; $9C7D: 00
-    brk                         ; $9C7E: 00
-    brk                         ; $9C7F: 00
-    brk                         ; $9C80: 00
-    brk                         ; $9C81: 00
-    brk                         ; $9C82: 00
-    brk                         ; $9C83: 00
-    brk                         ; $9C84: 00
-    brk                         ; $9C85: 00
-    brk                         ; $9C86: 00
-    brk                         ; $9C87: 00
-    brk                         ; $9C88: 00
-    brk                         ; $9C89: 00
-    brk                         ; $9C8A: 00
-    brk                         ; $9C8B: 00
-    brk                         ; $9C8C: 00
-    brk                         ; $9C8D: 00
-    brk                         ; $9C8E: 00
-    brk                         ; $9C8F: 00
-    brk                         ; $9C90: 00
-    brk                         ; $9C91: 00
-    brk                         ; $9C92: 00
-    brk                         ; $9C93: 00
-    brk                         ; $9C94: 00
-    brk                         ; $9C95: 00
-    brk                         ; $9C96: 00
-    brk                         ; $9C97: 00
-    brk                         ; $9C98: 00
-    brk                         ; $9C99: 00
-loc_9C9A:
-    brk                         ; $9C9A: 00
-    brk                         ; $9C9B: 00
-    brk                         ; $9C9C: 00
-    brk                         ; $9C9D: 00
-    brk                         ; $9C9E: 00
-    brk                         ; $9C9F: 00
-    brk                         ; $9CA0: 00
-loc_9CA1:
-    brk                         ; $9CA1: 00
-    brk                         ; $9CA2: 00
-    brk                         ; $9CA3: 00
-    brk                         ; $9CA4: 00
-    brk                         ; $9CA5: 00
-    brk                         ; $9CA6: 00
-    brk                         ; $9CA7: 00
-    brk                         ; $9CA8: 00
-    brk                         ; $9CA9: 00
-    brk                         ; $9CAA: 00
-    brk                         ; $9CAB: 00
-    brk                         ; $9CAC: 00
-    brk                         ; $9CAD: 00
-    brk                         ; $9CAE: 00
-    brk                         ; $9CAF: 00
-    brk                         ; $9CB0: 00
-    brk                         ; $9CB1: 00
-    brk                         ; $9CB2: 00
-    brk                         ; $9CB3: 00
-    brk                         ; $9CB4: 00
-    brk                         ; $9CB5: 00
+    adc  #$6E                   ; $9C48: 69 6E
+    .byte $82              ; $9C4A
+    .byte $03              ; $9C4B
+    .byte $63              ; $9C4C
+    .byte $6F              ; $9C4D
+    .byte $73              ; $9C4E
+    .byte $83              ; $9C4F
+    .byte $04              ; $9C50
+    ror  $69                    ; $9C51: 66 69
+    jmp  ($846C)                ; $9C53: 6C 6C 84
+    .byte $07              ; $9C56
+    adc  $6D65                  ; $9C57: 6D 65 6D
+    .byte $63              ; $9C5A
+    .byte $6F              ; $9C5B
+    bvs  loc_9CD7               ; $9C5C: 70 79
+    sta  $04                    ; $9C5E: 85 04
+    ror  $61                    ; $9C60: 66 61
+loc_9C62:
+    .byte $73              ; $9C62
+    .byte $74              ; $9C63
+    stx  $06                    ; $9C64: 86 06
+    .byte $73              ; $9C66
+    .byte $63              ; $9C67
+    .byte $72              ; $9C68
+    .byte $6F              ; $9C69
+    jmp  ($876C)                ; $9C6A: 6C 6C 87
+    asl  $64                    ; $9C6D: 06 64
+    .byte $6F              ; $9C6F
+    adc  $62,x                  ; $9C70: 75 62
+    jmp  ($8865)                ; $9C72: 6C 65 88
+    .byte $04              ; $9C75
+    ror  $6C                    ; $9C76: 66 6C
+    adc  #$70                   ; $9C78: 69 70
+    .byte $89              ; $9C7A
+    asl  $73                    ; $9C7B: 06 73
+    .byte $63              ; $9C7D
+    .byte $72              ; $9C7E
+    adc  $65                    ; $9C7F: 65 65
+    ror  $038A                  ; $9C81: 6E 8A 03
+    adc  loc_6E69               ; $9C84: 6D 69 6E
+    .byte $8B              ; $9C87
+    .byte $03              ; $9C88
+    adc  $7861                  ; $9C89: 6D 61 78
+    sty  $6D07                  ; $9C8C: 8C 07 6D
+    .byte $6F              ; $9C8F
+    adc  $73,x                  ; $9C90: 75 73
+    adc  $5F                    ; $9C92: 65 5F
+    sei                         ; $9C94: 78
+    sta  $6D07                  ; $9C95: 8D 07 6D
+    .byte $6F              ; $9C98
+    adc  $73,x                  ; $9C99: 75 73
+    adc  $5F                    ; $9C9B: 65 5F
+    adc  $098E,y                ; $9C9D: 79 8E 09
+    adc  loc_756F               ; $9CA0: 6D 6F 75
+    .byte $73              ; $9CA3
+    adc  $5F                    ; $9CA4: 65 5F
+    .byte $62              ; $9CA6
+    .byte $74              ; $9CA7
+loc_9CA8:
+    ror  $0A8F                  ; $9CA8: 6E 8F 0A
+    adc  loc_756F               ; $9CAB: 6D 6F 75
+    .byte $73              ; $9CAE
+    adc  $5F                    ; $9CAF: 65 5F
+    sei                         ; $9CB1: 78
+    .byte $5F              ; $9CB2
+    pla                         ; $9CB3: 68
+    adc  #$90                   ; $9CB4: 69 90
     brk                         ; $9CB6: 00
     brk                         ; $9CB7: 00
     brk                         ; $9CB8: 00
@@ -21837,7 +21607,6 @@ loc_9CA1:
     brk                         ; $9CCD: 00
     brk                         ; $9CCE: 00
     brk                         ; $9CCF: 00
-loc_9CD0:
     brk                         ; $9CD0: 00
     brk                         ; $9CD1: 00
     brk                         ; $9CD2: 00
@@ -21845,6 +21614,7 @@ loc_9CD0:
     brk                         ; $9CD4: 00
     brk                         ; $9CD5: 00
     brk                         ; $9CD6: 00
+loc_9CD7:
     brk                         ; $9CD7: 00
     brk                         ; $9CD8: 00
     brk                         ; $9CD9: 00
@@ -26393,7 +26163,7 @@ run_cmd:
     jmp  loc_B00C               ; $B006: 4C 0C B0
 loc_B009:
     ; UB: call do_new
-    jsr  do_new                 ; $B009: 20 2A 55
+    jsr  do_new                 ; $B009: 20 28 57
 loc_B00C:
     ; UB: if
     lda  $18                    ; $B00C: A5 18
@@ -26402,7 +26172,7 @@ loc_B00C:
     jmp  loc_B018               ; $B012: 4C 18 B0
 loc_B015:
     ; UB: call do_load
-    jsr  do_load                ; $B015: 20 86 52
+    jsr  do_load                ; $B015: 20 80 53
 loc_B018:
     ; UB: if
     lda  $18                    ; $B018: A5 18
@@ -26451,9 +26221,9 @@ loc_B056:
     ; UB: call keep_going
     jsr  keep_going             ; $B059: 20 80 51
     ; UB: if
-    lda  $C024                  ; $B05C: AD 24 C0
+    lda  $C022                  ; $B05C: AD 22 C0
     sta  $02                    ; $B05F: 85 02
-    lda  $C025                  ; $B061: AD 25 C0
+    lda  $C023                  ; $B061: AD 23 C0
     sta  $03                    ; $B064: 85 03
     lda  $02                    ; $B066: A5 02
     cmp  #$01                   ; $B068: C9 01
@@ -26461,16 +26231,16 @@ loc_B056:
     jmp  loc_B087               ; $B06C: 4C 87 B0
 loc_B06F:
     ; UB: quit = ...
-    lda  $C02E                  ; $B06F: AD 2E C0
+    lda  $C02C                  ; $B06F: AD 2C C0
     sta  $02                    ; $B072: 85 02
-    lda  $C02F                  ; $B074: AD 2F C0
+    lda  $C02D                  ; $B074: AD 2D C0
     sta  $03                    ; $B077: 85 03
     lda  #$01                   ; $B079: A9 01
     sta  $02                    ; $B07B: 85 02
     lda  $02                    ; $B07D: A5 02
-    sta  $C02E                  ; $B07F: 8D 2E C0
+    sta  $C02C                  ; $B07F: 8D 2C C0
     lda  $03                    ; $B082: A5 03
-    sta  $C02F                  ; $B084: 8D 2F C0
+    sta  $C02D                  ; $B084: 8D 2D C0
 loc_B087:
     ; UB: if
     lda  $18                    ; $B087: A5 18
@@ -26524,9 +26294,9 @@ loc_B0C3:
     jmp  loc_B115               ; $B0C9: 4C 15 B1
 loc_B0CC:
     ; UB: if
-    lda  $C038                  ; $B0CC: AD 38 C0
+    lda  $C036                  ; $B0CC: AD 36 C0
     sta  $02                    ; $B0CF: 85 02
-    lda  $C039                  ; $B0D1: AD 39 C0
+    lda  $C037                  ; $B0D1: AD 37 C0
     sta  $03                    ; $B0D4: 85 03
     lda  $02                    ; $B0D6: A5 02
     cmp  #$01                   ; $B0D8: C9 01
@@ -26534,29 +26304,29 @@ loc_B0CC:
     jmp  loc_B0FA               ; $B0DC: 4C FA B0
 loc_B0DF:
     ; UB: marking = ...
-    lda  $C038                  ; $B0DF: AD 38 C0
+    lda  $C036                  ; $B0DF: AD 36 C0
     sta  $02                    ; $B0E2: 85 02
-    lda  $C039                  ; $B0E4: AD 39 C0
+    lda  $C037                  ; $B0E4: AD 37 C0
     sta  $03                    ; $B0E7: 85 03
     lda  #$00                   ; $B0E9: A9 00
     sta  $02                    ; $B0EB: 85 02
     lda  $02                    ; $B0ED: A5 02
-    sta  $C038                  ; $B0EF: 8D 38 C0
+    sta  $C036                  ; $B0EF: 8D 36 C0
     lda  $03                    ; $B0F2: A5 03
-    sta  $C039                  ; $B0F4: 8D 39 C0
+    sta  $C037                  ; $B0F4: 8D 37 C0
     jmp  loc_B115               ; $B0F7: 4C 15 B1
 loc_B0FA:
     ; UB: marking = ...
-    lda  $C038                  ; $B0FA: AD 38 C0
+    lda  $C036                  ; $B0FA: AD 36 C0
     sta  $02                    ; $B0FD: 85 02
-    lda  $C039                  ; $B0FF: AD 39 C0
+    lda  $C037                  ; $B0FF: AD 37 C0
     sta  $03                    ; $B102: 85 03
     lda  #$01                   ; $B104: A9 01
     sta  $02                    ; $B106: 85 02
     lda  $02                    ; $B108: A5 02
-    sta  $C038                  ; $B10A: 8D 38 C0
+    sta  $C036                  ; $B10A: 8D 36 C0
     lda  $03                    ; $B10D: A5 03
-    sta  $C039                  ; $B10F: 8D 39 C0
+    sta  $C037                  ; $B10F: 8D 37 C0
     ; UB: call sel_start
     jsr  sel_start              ; $B112: 20 46 30
 loc_B115:
@@ -26598,7 +26368,7 @@ loc_B141:
     jmp  loc_B14D               ; $B147: 4C 4D B1
 loc_B14A:
     ; UB: call do_find
-    jsr  do_find                ; $B14A: 20 1B 59
+    jsr  do_find                ; $B14A: 20 19 5B
 loc_B14D:
     ; UB: if
     lda  $18                    ; $B14D: A5 18
@@ -26609,7 +26379,7 @@ loc_B156:
     ; UB: call find
     lda  #$01                   ; $B156: A9 01
     sta  $1A                    ; $B158: 85 1A
-    jsr  find                   ; $B15A: 20 01 57
+    jsr  find                   ; $B15A: 20 FF 58
 loc_B15D:
     ; UB: if
     lda  $18                    ; $B15D: A5 18
@@ -26620,7 +26390,7 @@ loc_B166:
     ; UB: call find
     lda  #$00                   ; $B166: A9 00
     sta  $1A                    ; $B168: 85 1A
-    jsr  find                   ; $B16A: 20 01 57
+    jsr  find                   ; $B16A: 20 FF 58
 loc_B16D:
     ; UB: if
     lda  $18                    ; $B16D: A5 18
@@ -26629,7 +26399,7 @@ loc_B16D:
     jmp  loc_B179               ; $B173: 4C 79 B1
 loc_B176:
     ; UB: call do_replace
-    jsr  do_replace             ; $B176: 20 74 59
+    jsr  do_replace             ; $B176: 20 72 5B
 loc_B179:
     ; UB: if
     lda  $18                    ; $B179: A5 18
@@ -26638,7 +26408,7 @@ loc_B179:
     jmp  loc_B185               ; $B17F: 4C 85 B1
 loc_B182:
     ; UB: call do_goto
-    jsr  do_goto                ; $B182: 20 71 55
+    jsr  do_goto                ; $B182: 20 6F 57
 loc_B185:
     ; UB: if
     lda  $18                    ; $B185: A5 18
@@ -26647,7 +26417,7 @@ loc_B185:
     jmp  loc_B191               ; $B18B: 4C 91 B1
 loc_B18E:
     ; UB: call definition
-    jsr  definition             ; $B18E: 20 AD 5D
+    jsr  definition             ; $B18E: 20 AB 5F
 loc_B191:
     ; UB: if
     lda  $18                    ; $B191: A5 18
@@ -26683,7 +26453,7 @@ loc_B1B5:
     jmp  loc_B1C1               ; $B1BB: 4C C1 B1
 loc_B1BE:
     ; UB: call help
-    jsr  help                   ; $B1BE: 20 C5 64
+    jsr  help                   ; $B1BE: 20 C3 66
 loc_B1C1:
     ; UB: if
     lda  $18                    ; $B1C1: A5 18
@@ -26692,20 +26462,20 @@ loc_B1C1:
     jmp  loc_B1E9               ; $B1C7: 4C E9 B1
 loc_B1CA:
     ; UB: hstart = ...
-    lda  $C010                  ; $B1CA: AD 10 C0
+    lda  $C00E                  ; $B1CA: AD 0E C0
     sta  $02                    ; $B1CD: 85 02
-    lda  $C011                  ; $B1CF: AD 11 C0
+    lda  $C00F                  ; $B1CF: AD 0F C0
     sta  $03                    ; $B1D2: 85 03
     lda  #$31                   ; $B1D4: A9 31
     sta  $02                    ; $B1D6: 85 02
     lda  #$00                   ; $B1D8: A9 00
     sta  $03                    ; $B1DA: 85 03
     lda  $02                    ; $B1DC: A5 02
-    sta  $C010                  ; $B1DE: 8D 10 C0
+    sta  $C00E                  ; $B1DE: 8D 0E C0
     lda  $03                    ; $B1E1: A5 03
-    sta  $C011                  ; $B1E3: 8D 11 C0
+    sta  $C00F                  ; $B1E3: 8D 0F C0
     ; UB: call help
-    jsr  help                   ; $B1E6: 20 C5 64
+    jsr  help                   ; $B1E6: 20 C3 66
 loc_B1E9:
     ; UB: if
     lda  $18                    ; $B1E9: A5 18
@@ -26960,13 +26730,13 @@ loc_B311:
 move_key:
     ; UB: sub move_key
     ; UB: if
-    lda  $C038                  ; $B315: AD 38 C0
+    lda  $C036                  ; $B315: AD 36 C0
     sta  $02                    ; $B318: 85 02
-    lda  $C039                  ; $B31A: AD 39 C0
+    lda  $C037                  ; $B31A: AD 37 C0
     sta  $03                    ; $B31D: 85 03
-    lda  $C040                  ; $B31F: AD 40 C0
+    lda  $C03E                  ; $B31F: AD 3E C0
     sta  $04                    ; $B322: 85 04
-    lda  $C041                  ; $B324: AD 41 C0
+    lda  $C03F                  ; $B324: AD 3F C0
     sta  $05                    ; $B327: 85 05
     lda  $02                    ; $B329: A5 02
     cmp  #$01                   ; $B32B: C9 01
@@ -26981,13 +26751,13 @@ loc_B339:
     jsr  sel_start              ; $B339: 20 46 30
 loc_B33C:
     ; UB: if
-    lda  $C038                  ; $B33C: AD 38 C0
+    lda  $C036                  ; $B33C: AD 36 C0
     sta  $02                    ; $B33F: 85 02
-    lda  $C039                  ; $B341: AD 39 C0
+    lda  $C037                  ; $B341: AD 37 C0
     sta  $03                    ; $B344: 85 03
-    lda  $C040                  ; $B346: AD 40 C0
+    lda  $C03E                  ; $B346: AD 3E C0
     sta  $04                    ; $B349: 85 04
-    lda  $C041                  ; $B34B: AD 41 C0
+    lda  $C03F                  ; $B34B: AD 3F C0
     sta  $05                    ; $B34E: 85 05
     lda  $02                    ; $B350: A5 02
     beq  loc_B357               ; $B352: F0 03
@@ -27077,9 +26847,9 @@ loc_B3CB:
     jmp  loc_B3EA               ; $B3CF: 4C EA B3
 loc_B3D2:
     ; UB: call goto_line
-    lda  $C066                  ; $B3D2: AD 66 C0
+    lda  $C064                  ; $B3D2: AD 64 C0
     sta  $02                    ; $B3D5: 85 02
-    lda  $C067                  ; $B3D7: AD 67 C0
+    lda  $C065                  ; $B3D7: AD 65 C0
     sta  $03                    ; $B3DA: 85 03
     lda  $02                    ; $B3DC: A5 02
     sta  $1E                    ; $B3DE: 85 1E
@@ -27156,7 +26926,7 @@ loc_B450:
     ; UB: call menu_at
     lda  j                      ; $B450: A5 34
     sta  $18                    ; $B452: 85 18
-    jsr  menu_at                ; $B454: 20 BE 6C
+    jsr  menu_at                ; $B454: 20 BC 6E
     ; UB: if
     lda  j                      ; $B457: A5 34
     cmp  #$FF                   ; $B459: C9 FF
@@ -27166,7 +26936,7 @@ loc_B460:
     ; UB: call menu
     lda  j                      ; $B460: A5 34
     sta  $16                    ; $B462: 85 16
-    jsr  menu                   ; $B464: 20 59 6D
+    jsr  menu                   ; $B464: 20 57 6F
 loc_B467:
     ; UB: return
     rts                         ; $B467: 60
@@ -27227,9 +26997,9 @@ loc_B4BC:
     rts                         ; $B4BC: 60
 loc_B4BD:
     ; UB: if
-    lda  $C034                  ; $B4BD: AD 34 C0
+    lda  $C032                  ; $B4BD: AD 32 C0
     sta  $02                    ; $B4C0: 85 02
-    lda  $C035                  ; $B4C2: AD 35 C0
+    lda  $C033                  ; $B4C2: AD 33 C0
     sta  $03                    ; $B4C5: 85 03
     lda  $14                    ; $B4C7: A5 14
     cmp  #$01                   ; $B4C9: C9 01
@@ -27251,9 +27021,9 @@ loc_B4D8:
     jmp  loc_B530               ; $B4DF: 4C 30 B5
 loc_B4E2:
     ; UB: if
-    lda  $C066                  ; $B4E2: AD 66 C0
+    lda  $C064                  ; $B4E2: AD 64 C0
     sta  $02                    ; $B4E5: 85 02
-    lda  $C067                  ; $B4E7: AD 67 C0
+    lda  $C065                  ; $B4E7: AD 65 C0
     sta  $03                    ; $B4EA: 85 03
     lda  $02                    ; $B4EC: A5 02
     sta  $50                    ; $B4EE: 85 50
@@ -27275,9 +27045,9 @@ loc_B4E2:
     jmp  loc_B52C               ; $B50D: 4C 2C B5
 loc_B510:
     ; UB: dec
-    lda  $C066                  ; $B510: AD 66 C0
+    lda  $C064                  ; $B510: AD 64 C0
     sta  $02                    ; $B513: 85 02
-    lda  $C067                  ; $B515: AD 67 C0
+    lda  $C065                  ; $B515: AD 65 C0
     sta  $03                    ; $B518: 85 03
     lda  $02                    ; $B51A: A5 02
     bne  loc_B520               ; $B51C: D0 02
@@ -27285,9 +27055,9 @@ loc_B510:
 loc_B520:
     dec  $02                    ; $B520: C6 02
     lda  $02                    ; $B522: A5 02
-    sta  $C066                  ; $B524: 8D 66 C0
+    sta  $C064                  ; $B524: 8D 64 C0
     lda  $03                    ; $B527: A5 03
-    sta  $C067                  ; $B529: 8D 67 C0
+    sta  $C065                  ; $B529: 8D 65 C0
 loc_B52C:
     ; UB: n = ...
     lda  #$01                   ; $B52C: A9 01
@@ -27300,9 +27070,9 @@ loc_B530:
     jmp  loc_B592               ; $B536: 4C 92 B5
 loc_B539:
     ; UB: if
-    lda  $C066                  ; $B539: AD 66 C0
+    lda  $C064                  ; $B539: AD 64 C0
     sta  $02                    ; $B53C: 85 02
-    lda  $C067                  ; $B53E: AD 67 C0
+    lda  $C065                  ; $B53E: AD 65 C0
     sta  $03                    ; $B541: 85 03
     lda  $02                    ; $B543: A5 02
     sta  $50                    ; $B545: 85 50
@@ -27331,27 +27101,27 @@ loc_B556:
     jmp  loc_B58E               ; $B571: 4C 8E B5
 loc_B574:
     ; UB: inc
-    lda  $C066                  ; $B574: AD 66 C0
+    lda  $C064                  ; $B574: AD 64 C0
     sta  $02                    ; $B577: 85 02
-    lda  $C067                  ; $B579: AD 67 C0
+    lda  $C065                  ; $B579: AD 65 C0
     sta  $03                    ; $B57C: 85 03
     inc  $02                    ; $B57E: E6 02
     bne  loc_B584               ; $B580: D0 02
     inc  $03                    ; $B582: E6 03
 loc_B584:
     lda  $02                    ; $B584: A5 02
-    sta  $C066                  ; $B586: 8D 66 C0
+    sta  $C064                  ; $B586: 8D 64 C0
     lda  $03                    ; $B589: A5 03
-    sta  $C067                  ; $B58B: 8D 67 C0
+    sta  $C065                  ; $B58B: 8D 65 C0
 loc_B58E:
     ; UB: n = ...
     lda  #$17                   ; $B58E: A9 17
     sta  n                      ; $B590: 85 36
 loc_B592:
     ; UB: w = ...
-    lda  $C066                  ; $B592: AD 66 C0
+    lda  $C064                  ; $B592: AD 64 C0
     sta  $02                    ; $B595: 85 02
-    lda  $C067                  ; $B597: AD 67 C0
+    lda  $C065                  ; $B597: AD 65 C0
     sta  $03                    ; $B59A: 85 03
     lda  $02                    ; $B59C: A5 02
     sta  $50                    ; $B59E: 85 50
@@ -27376,9 +27146,9 @@ loc_B592:
     dec  $39                    ; $B5C2: C6 39
 loc_B5C4:
     lda  $02                    ; $B5C4: A5 02
-    sta  $C066                  ; $B5C6: 8D 66 C0
+    sta  $C064                  ; $B5C6: 8D 64 C0
     lda  $03                    ; $B5C9: A5 03
-    sta  $C067                  ; $B5CB: 8D 67 C0
+    sta  $C065                  ; $B5CB: 8D 65 C0
     ; UB: if
     lda  w                      ; $B5CE: A5 38
     sta  $50                    ; $B5D0: 85 50
@@ -27425,43 +27195,43 @@ loc_B610:
     jmp  loc_B6B4               ; $B618: 4C B4 B6
 loc_B61B:
     ; UB: al = ...
-    lda  $C032                  ; $B61B: AD 32 C0
+    lda  $C030                  ; $B61B: AD 30 C0
     sta  $02                    ; $B61E: 85 02
-    lda  $C033                  ; $B620: AD 33 C0
+    lda  $C031                  ; $B620: AD 31 C0
     sta  $03                    ; $B623: 85 03
     lda  w                      ; $B625: A5 38
     sta  $02                    ; $B627: 85 02
     lda  $39                    ; $B629: A5 39
     sta  $03                    ; $B62B: 85 03
     lda  $02                    ; $B62D: A5 02
-    sta  $C032                  ; $B62F: 8D 32 C0
+    sta  $C030                  ; $B62F: 8D 30 C0
     lda  $03                    ; $B632: A5 03
-    sta  $C033                  ; $B634: 8D 33 C0
+    sta  $C031                  ; $B634: 8D 31 C0
     ; UB: ac = ...
     lda  #$00                   ; $B637: A9 00
     sta  ac                     ; $B639: 85 3C
     ; UB: selon = ...
-    lda  $C040                  ; $B63B: AD 40 C0
+    lda  $C03E                  ; $B63B: AD 3E C0
     sta  $02                    ; $B63E: 85 02
-    lda  $C041                  ; $B640: AD 41 C0
+    lda  $C03F                  ; $B640: AD 3F C0
     sta  $03                    ; $B643: 85 03
     lda  #$01                   ; $B645: A9 01
     sta  $02                    ; $B647: 85 02
     lda  $02                    ; $B649: A5 02
-    sta  $C040                  ; $B64B: 8D 40 C0
+    sta  $C03E                  ; $B64B: 8D 3E C0
     lda  $03                    ; $B64E: A5 03
-    sta  $C041                  ; $B650: 8D 41 C0
+    sta  $C03F                  ; $B650: 8D 3F C0
     ; UB: dragging = ...
-    lda  $C034                  ; $B653: AD 34 C0
+    lda  $C032                  ; $B653: AD 32 C0
     sta  $02                    ; $B656: 85 02
-    lda  $C035                  ; $B658: AD 35 C0
+    lda  $C033                  ; $B658: AD 33 C0
     sta  $03                    ; $B65B: 85 03
     lda  #$01                   ; $B65D: A9 01
     sta  $02                    ; $B65F: 85 02
     lda  $02                    ; $B661: A5 02
-    sta  $C034                  ; $B663: 8D 34 C0
+    sta  $C032                  ; $B663: 8D 32 C0
     lda  $03                    ; $B666: A5 03
-    sta  $C035                  ; $B668: 8D 35 C0
+    sta  $C033                  ; $B668: 8D 33 C0
     ; UB: if
     lda  w                      ; $B66B: A5 38
     sta  $50                    ; $B66D: 85 50
@@ -27509,9 +27279,9 @@ loc_B6B4:
     jmp  loc_B751               ; $B6B4: 4C 51 B7
 loc_B6B7:
     ; UB: cx = ...
-    lda  $C046                  ; $B6B7: AD 46 C0
+    lda  $C044                  ; $B6B7: AD 44 C0
     sta  $02                    ; $B6BA: 85 02
-    lda  $C047                  ; $B6BC: AD 47 C0
+    lda  $C045                  ; $B6BC: AD 45 C0
     sta  $03                    ; $B6BF: 85 03
     lda  j                      ; $B6C1: A5 34
     sec                         ; $B6C3: 38
@@ -27520,9 +27290,9 @@ loc_B6B7:
     adc  $02                    ; $B6C7: 65 02
     sta  cx                     ; $B6C9: 85 2C
     lda  $02                    ; $B6CB: A5 02
-    sta  $C046                  ; $B6CD: 8D 46 C0
+    sta  $C044                  ; $B6CD: 8D 44 C0
     lda  $03                    ; $B6D0: A5 03
-    sta  $C047                  ; $B6D2: 8D 47 C0
+    sta  $C045                  ; $B6D2: 8D 45 C0
     ; UB: if
     lda  cx                     ; $B6D5: A5 2C
     cmp  #$50                   ; $B6D7: C9 50
@@ -27539,59 +27309,59 @@ loc_B6E2:
     jmp  loc_B751               ; $B6E6: 4C 51 B7
 loc_B6E9:
     ; UB: al = ...
-    lda  $C032                  ; $B6E9: AD 32 C0
+    lda  $C030                  ; $B6E9: AD 30 C0
     sta  $02                    ; $B6EC: 85 02
-    lda  $C033                  ; $B6EE: AD 33 C0
+    lda  $C031                  ; $B6EE: AD 31 C0
     sta  $03                    ; $B6F1: 85 03
     lda  w                      ; $B6F3: A5 38
     sta  $02                    ; $B6F5: 85 02
     lda  $39                    ; $B6F7: A5 39
     sta  $03                    ; $B6F9: 85 03
     lda  $02                    ; $B6FB: A5 02
-    sta  $C032                  ; $B6FD: 8D 32 C0
+    sta  $C030                  ; $B6FD: 8D 30 C0
     lda  $03                    ; $B700: A5 03
-    sta  $C033                  ; $B702: 8D 33 C0
+    sta  $C031                  ; $B702: 8D 31 C0
     ; UB: ac = ...
     lda  cx                     ; $B705: A5 2C
     sta  ac                     ; $B707: 85 3C
     ; UB: selon = ...
-    lda  $C040                  ; $B709: AD 40 C0
+    lda  $C03E                  ; $B709: AD 3E C0
     sta  $02                    ; $B70C: 85 02
-    lda  $C041                  ; $B70E: AD 41 C0
+    lda  $C03F                  ; $B70E: AD 3F C0
     sta  $03                    ; $B711: 85 03
     lda  #$01                   ; $B713: A9 01
     sta  $02                    ; $B715: 85 02
     lda  $02                    ; $B717: A5 02
-    sta  $C040                  ; $B719: 8D 40 C0
+    sta  $C03E                  ; $B719: 8D 3E C0
     lda  $03                    ; $B71C: A5 03
-    sta  $C041                  ; $B71E: 8D 41 C0
+    sta  $C03F                  ; $B71E: 8D 3F C0
     ; UB: marking = ...
-    lda  $C038                  ; $B721: AD 38 C0
+    lda  $C036                  ; $B721: AD 36 C0
     sta  $02                    ; $B724: 85 02
-    lda  $C039                  ; $B726: AD 39 C0
+    lda  $C037                  ; $B726: AD 37 C0
     sta  $03                    ; $B729: 85 03
     lda  #$00                   ; $B72B: A9 00
     sta  $02                    ; $B72D: 85 02
     lda  $02                    ; $B72F: A5 02
-    sta  $C038                  ; $B731: 8D 38 C0
+    sta  $C036                  ; $B731: 8D 36 C0
     lda  $03                    ; $B734: A5 03
-    sta  $C039                  ; $B736: 8D 39 C0
+    sta  $C037                  ; $B736: 8D 37 C0
     ; UB: dragging = ...
-    lda  $C034                  ; $B739: AD 34 C0
+    lda  $C032                  ; $B739: AD 32 C0
     sta  $02                    ; $B73C: 85 02
-    lda  $C035                  ; $B73E: AD 35 C0
+    lda  $C033                  ; $B73E: AD 33 C0
     sta  $03                    ; $B741: 85 03
     lda  #$01                   ; $B743: A9 01
     sta  $02                    ; $B745: 85 02
     lda  $02                    ; $B747: A5 02
-    sta  $C034                  ; $B749: 8D 34 C0
+    sta  $C032                  ; $B749: 8D 32 C0
     lda  $03                    ; $B74C: A5 03
-    sta  $C035                  ; $B74E: 8D 35 C0
+    sta  $C033                  ; $B74E: 8D 33 C0
 loc_B751:
     ; UB: if
-    lda  $C066                  ; $B751: AD 66 C0
+    lda  $C064                  ; $B751: AD 64 C0
     sta  $02                    ; $B754: 85 02
-    lda  $C067                  ; $B756: AD 67 C0
+    lda  $C065                  ; $B756: AD 65 C0
     sta  $03                    ; $B759: 85 03
     lda  n                      ; $B75B: A5 36
     cmp  #$01                   ; $B75D: C9 01
@@ -27650,18 +27420,18 @@ loc_B7AC:
     lda  $03                    ; $B7C3: A5 03
     sta  $C079                  ; $B7C5: 8D 79 C0
     ; UB: vtop = ...
-    lda  $C066                  ; $B7C8: AD 66 C0
+    lda  $C064                  ; $B7C8: AD 64 C0
     sta  $02                    ; $B7CB: 85 02
-    lda  $C067                  ; $B7CD: AD 67 C0
+    lda  $C065                  ; $B7CD: AD 65 C0
     sta  $03                    ; $B7D0: 85 03
     lda  w                      ; $B7D2: A5 38
     sta  $02                    ; $B7D4: 85 02
     lda  $39                    ; $B7D6: A5 39
     sta  $03                    ; $B7D8: 85 03
     lda  $02                    ; $B7DA: A5 02
-    sta  $C066                  ; $B7DC: 8D 66 C0
+    sta  $C064                  ; $B7DC: 8D 64 C0
     lda  $03                    ; $B7DF: A5 03
-    sta  $C067                  ; $B7E1: 8D 67 C0
+    sta  $C065                  ; $B7E1: 8D 65 C0
     ; UB: cy = ...
     lda  #$00                   ; $B7E4: A9 00
     sta  cy                     ; $B7E6: 85 2A
@@ -27686,9 +27456,9 @@ loc_B803:
 key:
     ; UB: sub key
     ; UB: if
-    lda  $C036                  ; $B804: AD 36 C0
+    lda  $C034                  ; $B804: AD 34 C0
     sta  $02                    ; $B807: 85 02
-    lda  $C037                  ; $B809: AD 37 C0
+    lda  $C035                  ; $B809: AD 35 C0
     sta  $03                    ; $B80C: 85 03
     lda  $02                    ; $B80E: A5 02
     bne  loc_B815               ; $B810: D0 03
@@ -27744,7 +27514,7 @@ loc_B855:
     ; UB: call menu
     lda  #$05                   ; $B855: A9 05
     sta  $16                    ; $B857: 85 16
-    jsr  menu                   ; $B859: 20 59 6D
+    jsr  menu                   ; $B859: 20 57 6F
     ; UB: return
     rts                         ; $B85C: 60
 loc_B85D:
@@ -27907,9 +27677,9 @@ loc_B957:
     ; UB: call has_sel
     jsr  has_sel                ; $B957: 20 EB 32
     ; UB: if
-    lda  $C02C                  ; $B95A: AD 2C C0
+    lda  $C02A                  ; $B95A: AD 2A C0
     sta  $02                    ; $B95D: 85 02
-    lda  $C02D                  ; $B95F: AD 2D C0
+    lda  $C02B                  ; $B95F: AD 2B C0
     sta  $03                    ; $B962: 85 03
     lda  $02                    ; $B964: A5 02
     cmp  #$01                   ; $B966: C9 01
@@ -27976,9 +27746,9 @@ loc_B9BE:
     jmp  loc_B9E3               ; $B9C4: 4C E3 B9
 loc_B9C7:
     ; UB: if
-    lda  $C040                  ; $B9C7: AD 40 C0
+    lda  $C03E                  ; $B9C7: AD 3E C0
     sta  $02                    ; $B9CA: 85 02
-    lda  $C041                  ; $B9CC: AD 41 C0
+    lda  $C03F                  ; $B9CC: AD 3F C0
     sta  $03                    ; $B9CF: 85 03
     lda  $02                    ; $B9D1: A5 02
     cmp  #$01                   ; $B9D3: C9 01
@@ -28001,7 +27771,7 @@ loc_B9EC:
     ; UB: call menu
     lda  #$00                   ; $B9EC: A9 00
     sta  $16                    ; $B9EE: 85 16
-    jsr  menu                   ; $B9F0: 20 59 6D
+    jsr  menu                   ; $B9F0: 20 57 6F
     jmp  loc_BA9D               ; $B9F3: 4C 9D BA
 loc_B9F6:
     ; UB: if
@@ -28011,7 +27781,7 @@ loc_B9F6:
     jmp  loc_BA05               ; $B9FC: 4C 05 BA
 loc_B9FF:
     ; UB: call help
-    jsr  help                   ; $B9FF: 20 C5 64
+    jsr  help                   ; $B9FF: 20 C3 66
     jmp  loc_BA9D               ; $BA02: 4C 9D BA
 loc_BA05:
     ; UB: if
@@ -28067,7 +27837,7 @@ loc_BA52:
     ; UB: call find
     lda  #$01                   ; $BA52: A9 01
     sta  $1A                    ; $BA54: 85 1A
-    jsr  find                   ; $BA56: 20 01 57
+    jsr  find                   ; $BA56: 20 FF 58
     jmp  loc_BA9D               ; $BA59: 4C 9D BA
 loc_BA5C:
     ; UB: if
@@ -28099,7 +27869,7 @@ loc_BA7E:
     jmp  loc_BA8D               ; $BA84: 4C 8D BA
 loc_BA87:
     ; UB: call do_goto
-    jsr  do_goto                ; $BA87: 20 71 55
+    jsr  do_goto                ; $BA87: 20 6F 57
     jmp  loc_BA9D               ; $BA8A: 4C 9D BA
 loc_BA8D:
     ; UB: if
@@ -28123,16 +27893,16 @@ load_bank:
     lda  $A73D                  ; $BAA3: AD 3D A7
     sta  $02C1                  ; $BAA6: 8D C1 02
     ; UB: poke
-    lda  $C01E                  ; $BAA9: AD 1E C0
+    lda  $C01C                  ; $BAA9: AD 1C C0
     sta  $02                    ; $BAAC: 85 02
-    lda  $C01F                  ; $BAAE: AD 1F C0
+    lda  $C01D                  ; $BAAE: AD 1D C0
     sta  $03                    ; $BAB1: 85 03
     lda  $02                    ; $BAB3: A5 02
     sta  $02C8                  ; $BAB5: 8D C8 02
     lda  $02                    ; $BAB8: A5 02
-    sta  $C01E                  ; $BABA: 8D 1E C0
+    sta  $C01C                  ; $BABA: 8D 1C C0
     lda  $03                    ; $BABD: A5 03
-    sta  $C01F                  ; $BABF: 8D 1F C0
+    sta  $C01D                  ; $BABF: 8D 1D C0
     ; UB: poke
     lda  $1A                    ; $BAC2: A5 1A
     sta  $CC24                  ; $BAC4: 8D 24 CC
@@ -28187,9 +27957,9 @@ load_compiler:
     sta  $52                    ; $BB1D: 85 52
     lda  $C105                  ; $BB1F: AD 05 C1
     sta  $53                    ; $BB22: 85 53
-    lda  #$CE                   ; $BB24: A9 CE
+    lda  #$32                   ; $BB24: A9 32
     sta  $54                    ; $BB26: 85 54
-    lda  #$FD                   ; $BB28: A9 FD
+    lda  #$ED                   ; $BB28: A9 ED
     sta  $55                    ; $BB2A: 85 55
     lda  $52                    ; $BB2C: A5 52
     cmp  $54                    ; $BB2E: C5 54
@@ -28207,9 +27977,9 @@ loc_BB3F:
     sta  $56                    ; $BB44: 85 56
     lda  $C107                  ; $BB46: AD 07 C1
     sta  $57                    ; $BB49: 85 57
-    lda  #$39                   ; $BB4B: A9 39
+    lda  #$46                   ; $BB4B: A9 46
     sta  $58                    ; $BB4D: 85 58
-    lda  #$0B                   ; $BB4F: A9 0B
+    lda  #$E1                   ; $BB4F: A9 E1
     sta  $59                    ; $BB51: 85 59
     lda  $56                    ; $BB53: A5 56
     cmp  $58                    ; $BB55: C5 58
@@ -28263,7 +28033,7 @@ loc_BB98:
     lda  $C103                  ; $BBB1: AD 03 C1
     sta  $39                    ; $BBB4: 85 39
     ; UB: call help_ready
-    jsr  help_ready             ; $BBB6: 20 6C 7C
+    jsr  help_ready             ; $BBB6: 20 6A 7E
     ; UB: return
     rts                         ; $BBB9: 60
 loc_BBBA:
@@ -28318,7 +28088,7 @@ loc_BBBA:
     sta  $1A                    ; $BC0A: 85 1A
     jsr  load_bank              ; $BC0C: 20 9E BA
     ; UB: call help_ready
-    jsr  help_ready             ; $BC0F: 20 6C 7C
+    jsr  help_ready             ; $BC0F: 20 6A 7E
     ; UB: w2 = ...
     lda  $C07A                  ; $BC12: AD 7A C0
     sta  $02                    ; $BC15: 85 02
@@ -28342,31 +28112,31 @@ loc_BBBA:
     lda  #$06                   ; $BC38: A9 06
     sta  n                      ; $BC3A: 85 36
     ; UB: lbk = ...
-    lda  $C01E                  ; $BC3C: AD 1E C0
+    lda  $C01C                  ; $BC3C: AD 1C C0
     sta  $02                    ; $BC3F: 85 02
-    lda  $C01F                  ; $BC41: AD 1F C0
+    lda  $C01D                  ; $BC41: AD 1D C0
     sta  $03                    ; $BC44: 85 03
     lda  #$03                   ; $BC46: A9 03
     sta  $02                    ; $BC48: 85 02
     lda  $02                    ; $BC4A: A5 02
-    sta  $C01E                  ; $BC4C: 8D 1E C0
+    sta  $C01C                  ; $BC4C: 8D 1C C0
     lda  $03                    ; $BC4F: A5 03
-    sta  $C01F                  ; $BC51: 8D 1F C0
+    sta  $C01D                  ; $BC51: 8D 1D C0
     ; UB: call load_bank
     lda  #$D0                   ; $BC54: A9 D0
     sta  $1A                    ; $BC56: 85 1A
     jsr  load_bank              ; $BC58: 20 9E BA
     ; UB: lbk = ...
-    lda  $C01E                  ; $BC5B: AD 1E C0
+    lda  $C01C                  ; $BC5B: AD 1C C0
     sta  $02                    ; $BC5E: 85 02
-    lda  $C01F                  ; $BC60: AD 1F C0
+    lda  $C01D                  ; $BC60: AD 1D C0
     sta  $03                    ; $BC63: 85 03
     lda  #$05                   ; $BC65: A9 05
     sta  $02                    ; $BC67: 85 02
     lda  $02                    ; $BC69: A5 02
-    sta  $C01E                  ; $BC6B: 8D 1E C0
+    sta  $C01C                  ; $BC6B: 8D 1C C0
     lda  $03                    ; $BC6E: A5 03
-    sta  $C01F                  ; $BC70: 8D 1F C0
+    sta  $C01D                  ; $BC70: 8D 1D C0
     ; UB: if
     lda  w                      ; $BC73: A5 38
     cmp  #$00                   ; $BC75: C9 00
@@ -28443,18 +28213,18 @@ loc_BCDC:
     lda  $51                    ; $BCFD: A5 51
     sta  $C103                  ; $BCFF: 8D 03 C1
     ; UB: poke16
-    lda  #$CE                   ; $BD02: A9 CE
+    lda  #$32                   ; $BD02: A9 32
     sta  $50                    ; $BD04: 85 50
-    lda  #$FD                   ; $BD06: A9 FD
+    lda  #$ED                   ; $BD06: A9 ED
     sta  $51                    ; $BD08: 85 51
     lda  $50                    ; $BD0A: A5 50
     sta  $C104                  ; $BD0C: 8D 04 C1
     lda  $51                    ; $BD0F: A5 51
     sta  $C105                  ; $BD11: 8D 05 C1
     ; UB: poke16
-    lda  #$39                   ; $BD14: A9 39
+    lda  #$46                   ; $BD14: A9 46
     sta  $50                    ; $BD16: 85 50
-    lda  #$0B                   ; $BD18: A9 0B
+    lda  #$E1                   ; $BD18: A9 E1
     sta  $51                    ; $BD1A: 85 51
     lda  $50                    ; $BD1C: A5 50
     sta  $C106                  ; $BD1E: 8D 06 C1
@@ -28482,9 +28252,9 @@ loc_BD4E:
 go_fast:
     ; UB: sub go_fast
     ; UB: if
-    lda  $C01A                  ; $BD4F: AD 1A C0
+    lda  $C018                  ; $BD4F: AD 18 C0
     sta  $02                    ; $BD52: 85 02
-    lda  $C01B                  ; $BD54: AD 1B C0
+    lda  $C019                  ; $BD54: AD 19 C0
     sta  $03                    ; $BD57: 85 03
     lda  $02                    ; $BD59: A5 02
     cmp  #$01                   ; $BD5B: C9 01
@@ -28496,9 +28266,9 @@ loc_BD62:
     and  #$F0                   ; $BD65: 29 F0
     sta  $D031                  ; $BD67: 8D 31 D0
     ; UB: speed
-    lda  $C062                  ; $BD6A: AD 62 C0
+    lda  $C060                  ; $BD6A: AD 60 C0
     sta  $02                    ; $BD6D: 85 02
-    lda  $C063                  ; $BD6F: AD 63 C0
+    lda  $C061                  ; $BD6F: AD 61 C0
     sta  $03                    ; $BD72: 85 03
     lda  $02                    ; $BD74: A5 02
     and  #$0F                   ; $BD76: 29 0F
@@ -28508,9 +28278,9 @@ loc_BD62:
     ora  $50                    ; $BD7F: 05 50
     sta  $D031                  ; $BD81: 8D 31 D0
     lda  $02                    ; $BD84: A5 02
-    sta  $C062                  ; $BD86: 8D 62 C0
+    sta  $C060                  ; $BD86: 8D 60 C0
     lda  $03                    ; $BD89: A5 03
-    sta  $C063                  ; $BD8B: 8D 63 C0
+    sta  $C061                  ; $BD8B: 8D 61 C0
 loc_BD8E:
     rts                         ; $BD8E: 60
 mhz_of:
@@ -28572,9 +28342,9 @@ loc_BDC6:
 speed_menu:
     ; UB: sub speed_menu
     ; UB: if
-    lda  $C01A                  ; $BDD0: AD 1A C0
+    lda  $C018                  ; $BDD0: AD 18 C0
     sta  $02                    ; $BDD3: 85 02
-    lda  $C01B                  ; $BDD5: AD 1B C0
+    lda  $C019                  ; $BDD5: AD 19 C0
     sta  $03                    ; $BDD8: 85 03
     lda  $02                    ; $BDDA: A5 02
     beq  loc_BDE1               ; $BDDC: F0 03
@@ -28589,9 +28359,9 @@ loc_BDE1:
 loc_BDE9:
     ; UB: loop
     ; UB: call say_num
-    lda  $C062                  ; $BDE9: AD 62 C0
+    lda  $C060                  ; $BDE9: AD 60 C0
     sta  $02                    ; $BDEC: 85 02
-    lda  $C063                  ; $BDEE: AD 63 C0
+    lda  $C061                  ; $BDEE: AD 61 C0
     sta  $03                    ; $BDF1: 85 03
     lda  #$D7                   ; $BDF3: A9 D7
     sta  $50                    ; $BDF5: 85 50
@@ -28668,9 +28438,9 @@ loc_BE67:
     jmp  loc_BE8D               ; $BE6D: 4C 8D BE
 loc_BE70:
     ; UB: umhz = ...
-    lda  $C062                  ; $BE70: AD 62 C0
+    lda  $C060                  ; $BE70: AD 60 C0
     sta  $02                    ; $BE73: 85 02
-    lda  $C063                  ; $BE75: AD 63 C0
+    lda  $C061                  ; $BE75: AD 61 C0
     sta  $03                    ; $BE78: 85 03
     lda  $02                    ; $BE7A: A5 02
     clc                         ; $BE7C: 18
@@ -28678,9 +28448,9 @@ loc_BE70:
     and  #$0F                   ; $BE7F: 29 0F
     sta  $02                    ; $BE81: 85 02
     lda  $02                    ; $BE83: A5 02
-    sta  $C062                  ; $BE85: 8D 62 C0
+    sta  $C060                  ; $BE85: 8D 60 C0
     lda  $03                    ; $BE88: A5 03
-    sta  $C063                  ; $BE8A: 8D 63 C0
+    sta  $C061                  ; $BE8A: 8D 61 C0
 loc_BE8D:
     ; UB: if
     lda  kk                     ; $BE8D: A5 2E
@@ -28694,9 +28464,9 @@ loc_BE96:
     jmp  loc_BEBC               ; $BE9C: 4C BC BE
 loc_BE9F:
     ; UB: umhz = ...
-    lda  $C062                  ; $BE9F: AD 62 C0
+    lda  $C060                  ; $BE9F: AD 60 C0
     sta  $02                    ; $BEA2: 85 02
-    lda  $C063                  ; $BEA4: AD 63 C0
+    lda  $C061                  ; $BEA4: AD 61 C0
     sta  $03                    ; $BEA7: 85 03
     lda  $02                    ; $BEA9: A5 02
     clc                         ; $BEAB: 18
@@ -28704,9 +28474,9 @@ loc_BE9F:
     and  #$0F                   ; $BEAE: 29 0F
     sta  $02                    ; $BEB0: 85 02
     lda  $02                    ; $BEB2: A5 02
-    sta  $C062                  ; $BEB4: 8D 62 C0
+    sta  $C060                  ; $BEB4: 8D 60 C0
     lda  $03                    ; $BEB7: A5 03
-    sta  $C063                  ; $BEB9: 8D 63 C0
+    sta  $C061                  ; $BEB9: 8D 61 C0
 loc_BEBC:
     ; UB: call go_fast
     jsr  go_fast                ; $BEBC: 20 4F BD
@@ -28720,9 +28490,9 @@ loc_BEC2:
 go_slow:
     ; UB: sub go_slow
     ; UB: if
-    lda  $C01A                  ; $BECA: AD 1A C0
+    lda  $C018                  ; $BECA: AD 18 C0
     sta  $02                    ; $BECD: 85 02
-    lda  $C01B                  ; $BECF: AD 1B C0
+    lda  $C019                  ; $BECF: AD 19 C0
     sta  $03                    ; $BED2: 85 03
     lda  $02                    ; $BED4: A5 02
     cmp  #$01                   ; $BED6: C9 01

@@ -30,20 +30,22 @@ SYM_ADD = $8830
 P4     = $A704
 LBUF   = $A780
 
-; the assembler's data, in the compiler's token area $BC00-$BCF3 (the lines of a block are not
-; tokenised; the asm { line's tokens are used up before ia_start)
-NLAB  = 12
-NFIX  = 14
-LNAME = $BC00           ; 12 labels: length (at most 8), 8 characters
-LADL  = $BC6C
-LADH  = $BC78
-LDEF  = $BC84           ; 1: defined
-FPCL  = $BC90           ; 14 fix-ups: where
-FPCH  = $BC9E
-FLAB  = $BCAC           ; the label
-FTYP  = $BCBA           ; 0 word, 1 branch, 2 low byte, 3 high byte
-FADL  = $BCC8           ; plus this
-FADH  = $BCD6
+; the labels and fix-ups in the compiler's overlay window (the IDE's font, $A0F0-$A6FF: no overlay
+; runs while a block is compiled; load sid's SIDBUF is there too, outside a block)
+NLAB  = 16
+NFIX  = 64
+LNAME = $A100           ; 16 labels: length (at most 15), 15 characters
+LADL  = $A200
+LADH  = $A210
+LDEF  = $A220           ; 1: defined
+FPCL  = $A230           ; 64 fix-ups: where
+FPCH  = $A270
+FLAB  = $A2B0           ; the label
+FTYP  = $A2F0           ; 0 word, 1 branch, 2 low byte, 3 high byte
+FADL  = $A330           ; plus this
+FADH  = $A370
+; and the rest in the compiler's token area $BCE4-$BCF3 (the lines of a block are not tokenised;
+; the asm { line's tokens are used up before ia_start)
 NL    = $BCE4
 NF    = $BCE5
 MN    = $BCE6
@@ -59,7 +61,7 @@ OPC   = $BCEF
 TL    = $BCF0
 TH    = $BCF1
 SAVX  = $BCF2
-LLEN  = $BCF3           ; find_label: the name's length (at most 8)
+LLEN  = $BCF3           ; find_label: the name's length (at most 15)
 
 M_IMP  = 0
 M_ACC  = 1
@@ -639,9 +641,9 @@ shl4:
 ; IDBUF -> Y = its label, C set when there is none
 find_label:
     LDA IDLEN
-    CMP #9
+    CMP #16
     BCC fl_len
-    LDA #8
+    LDA #15
 fl_len:
     STA LLEN
     LDY #0
@@ -674,7 +676,7 @@ fl_diff:
 fl_next:
     TYA
     CLC
-    ADC #9
+    ADC #16
     TAY
     INC OPC
     BNE fl_loop
@@ -695,7 +697,7 @@ al_room:
     ASL A
     ASL A
     ASL A
-    ADC NL              ; x 9
+    ASL A               ; x 16
     TAY
     LDA LLEN
     STA LNAME,Y
@@ -1000,11 +1002,10 @@ cl_next:
     LDA LDEF,X
     BNE cl_def
     TXA                 ; undefined: its name -> IDBUF
-    STA TL
     ASL A
     ASL A
     ASL A
-    ADC TL
+    ASL A
     TAX
     LDA LNAME,X
     STA IDLEN
