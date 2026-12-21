@@ -226,7 +226,9 @@ impl Cpu {
         let mut at = 0x0801usize;
         for (num, text) in lines {
             let next = at + 4 + text.len() + 1;
-            out.extend_from_slice(&(next as u16).to_le_bytes());
+            // a 1541 sends dummy links ($0101); BASIC relinks the lines after LOAD
+            let _ = next;
+            out.extend_from_slice(&[0x01, 0x01]);
             out.extend_from_slice(&num.to_le_bytes());
             out.extend_from_slice(&text);
             out.push(0);

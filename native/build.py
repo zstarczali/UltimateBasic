@@ -9,6 +9,7 @@ The keyword and message lists below are the single source of their numbers.
 """
 import os
 import re
+import tempfile
 import shutil
 import subprocess
 import sys
@@ -445,12 +446,22 @@ def main():
 
     ub = find_ub()
     comp = os.path.join(HERE, "ub64c.prg")
+    # the sample programs (samples/*.ub) go on the disk as SEQ files "NAME.UB", the way the IDE
+    # saves a source (ub --add takes a file named *.seq as SEQ)
+    seqdir = tempfile.mkdtemp(prefix="ub64seq")
+    samples = []
+    for f in sorted(os.listdir(os.path.join(HERE, "samples"))):
+        if f.endswith(".ub"):
+            text = open(os.path.join(HERE, "samples", f), encoding="ascii").read().replace("\r\n", "\n")
+            out = os.path.join(seqdir, f + ".seq")
+            open(out, "wb").write(text.replace("\n", "\r").encode("ascii"))
+            samples += ["--add", out]
     for src, out, extra in (("compiler.ub", comp, []),
                             ("ide.ub", os.path.join(HERE, "ide.prg"), []),
                             # the disk: BOOT first (it says "loading" and chains IDE), then the rest
                             ("boot.ub", os.path.join(HERE, "boot.prg"),
                              ["--d64", os.path.join(HERE, "ide.d64"), "--add", os.path.join(HERE, "ide.prg"),
-                              "--add", comp, "--add", helpprg])):
+                              "--add", comp, "--add", helpprg] + samples)):
         if src == "ide.ub":
             extra = ["--asm"]
         r = subprocess.run([ub, "build", src, "-o", out] + extra, capture_output=True, text=True, cwd=HERE)

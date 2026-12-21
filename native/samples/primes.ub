@@ -1,0 +1,23 @@
+' PRIMES - the sieve of Eratosthenes up to 250
+const LIMIT = 250
+var p = array(251)
+var i = 0
+var j: word = 0
+var n = 0
+for i = 2 to 15
+  if p[i] == 0 then
+    j = i * i
+    while j <= LIMIT
+      p[j] = 1
+      j = j + i
+    wend
+  end
+next
+for i = 2 to LIMIT
+  if p[i] == 0 then
+    print i; " ";
+    inc n
+  end
+next
+print
+print n; " PRIMES"

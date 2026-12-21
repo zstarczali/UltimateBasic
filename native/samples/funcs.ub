@@ -1,0 +1,28 @@
+' FUNCS - functions, subs, signed numbers
+function sq(v as word) as word
+  sq = v * v
+end function
+
+function maxof(a, b)
+  if a > b then return a
+  return b
+end function
+
+sub line_of(n, ch)
+  var i = 0
+  for i = 1 to n
+    print chr$(ch);
+  next
+  print
+end sub
+
+dim t as integer = -100
+var k = 0
+line_of(20, 42)
+for k = 1 to 5
+  print k; " SQUARED = "; sq(k)
+next
+print "MAX OF 7 AND 12 = "; maxof(7, 12)
+t = t * 3 + 50
+print "-100 * 3 + 50 = "; t
+line_of 20, 45

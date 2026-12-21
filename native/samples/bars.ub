@@ -1,0 +1,14 @@
+' BARS - raster colour bars in the border, a key stops
+var y = 0
+var c = 0
+var k = 0
+cls
+print at 9, 12, "PRESS A KEY TO STOP"
+repeat
+  y = peek($D012)
+  c = (y shr 3) + k
+  poke $D020, c
+  poke $D021, c
+  if y == 0 then inc k
+until inkey() != 0
+poke $D020, 14 : poke $D021, 6

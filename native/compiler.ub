@@ -1398,9 +1398,10 @@ sub stmt_else(withcond)
   bset(BAL, n, 0)
   adv()
   if withcond == 1 then
+    lb = n                     # (the expression changes n)
     expr()
     if err != 0 then return
-    bset(BAL, n, cond_false())
+    bset(BAL, lb, cond_false())
     if is_kw(K_THEN) then adv()
   end
   if k == B_SELECT and is_op(58) then adv()

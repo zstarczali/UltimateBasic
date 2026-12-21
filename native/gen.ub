@@ -119,8 +119,8 @@ const S_LOADC = $CC0F
 const S_NMI_IGNORE = $CC12
 const S_XHI = $CC24
 
-const BUILD_ID = $7401
-const BUILD_ID2 = $8DCB
+const BUILD_ID = $82FA
+const BUILD_ID2 = $6495
 
 # keywords
 const K_VAR = 1

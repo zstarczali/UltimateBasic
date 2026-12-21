@@ -50,6 +50,9 @@ fn machine() -> Cpu {
 
 /// ASCII text -> the keys that type it (lower case unshifted, upper case shifted).
 fn keys_for(text: &str) -> Vec<u8> {
+    // RETURN keeps the indentation of the line, so the leading spaces are not typed again
+    // (typed, they would add up line after line)
+    let text: String = text.split('\n').map(|l| l.trim_start()).collect::<Vec<_>>().join("\n");
     text.bytes()
         .map(|c| match c {
             b'a'..=b'z' => c - 32,
@@ -601,13 +604,95 @@ fn debug_fn_hang() {
 #[ignore]
 fn debug_same() {
     for src in [
-        "var y = 3\ndo\n  dec y\nloop until y == 0\nprint y\n",
-        "var y = 0\nloop 3\n  inc y\nend\nprint y\n",
-        "var y = 3\ndo\n  dec y\nloop until y == 0\nloop 3\n  inc y\nend\nprint y\n",
-        "var y = 3\nrepeat\n  dec y\nuntil y == 0\nprint y\n",
-        "var y = 3\ndo while y > 0\n  dec y\nloop\nprint y\n",
+        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif (j and 1) or k == 73 then dx = 0 : dy = 255\nif (j and 2) or k == 75 then dx = 0 : dy = 1\nif (j and 4) or k == 74 then dx = 255 : dy = 0\nprint dx\n",
+        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 1 then dx = 0 : dy = 255\nif j == 2 then dx = 0 : dy = 1\nif j == 4 then dx = 255 : dy = 0\nprint dx\n",
+        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 1 then dx = 0 : dy = 255\nif j == 4 then dx = 255 : dy = 0\nprint dx\n",
+        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 2 then dx = 0 : dy = 1\nif j == 4 then dx = 255 : dy = 0\nprint dx\n",
+        "var dx = 1\nvar dy = 0\nvar j = 0\nvar k = 0\nif j == 2 then dx = 0 : dy = 1\nif j == 4 then dx = 3 : dy = 0\nprint dx\n",
     ] {
         let r = std::panic::catch_unwind(|| same_as_pc(src));
         println!("{:?} => {}", src.lines().next().unwrap(), if r.is_ok() { "ok" } else { "FAIL" });
+    }
+}
+
+/// The samples on the IDE disk (native/samples/*.ub): every one compiles with UB64C, and the ones
+/// that need no keys print the same as the PC compiler's program.
+#[test]
+fn samples_on_the_disk_compile() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/samples");
+    for name in ["hello", "primes", "fizzbuzz", "funcs", "bars", "worm"] {
+        let src = std::fs::read_to_string(dir.join(format!("{name}.ub"))).unwrap().replace("\r\n", "\n");
+        let mut keys = keys_for(&src);
+        keys.push(F4_COMPILE);
+        let st = Session::stop(keys).status();
+        assert!(st.starts_with("ok"), "{name}: {st}");
+        if ["primes", "fizzbuzz", "funcs"].contains(&name) {
+            same_as_pc(&src);
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn debug_sample() {
+    let name = std::env::var("SAMPLE").unwrap();
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/samples");
+    let src = std::fs::read_to_string(dir.join(format!("{name}.ub"))).unwrap().replace("\r\n", "\n");
+    let lines: Vec<&str> = src.lines().collect();
+    let tries: Vec<Vec<usize>> = vec![
+        (1..=22).chain(30..=43).collect(),
+        (1..=29).chain(36..=43).collect(),
+        (1..=22).chain(36..=43).collect(),
+        (1..=24).chain(36..=43).collect(),
+        (1..=22).chain(25..=26).chain(36..=43).collect(),
+    ];
+    for t in tries {
+        let mut p: String = t.iter().map(|&i| format!("{}\n", lines[i - 1])).collect();
+        p.push_str("end\n");
+        let mut keys = keys_for(&p);
+        keys.push(F4_COMPILE);
+        println!("{:?} => {}", (t[0], t.len()), Session::stop(keys).status());
+    }
+}
+
+#[test]
+#[ignore]
+fn debug_worm_kind() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/samples");
+    let src = std::fs::read_to_string(dir.join("worm.ub")).unwrap().replace("\r\n", "\n");
+    let mut cpu = machine();
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(&src));
+    cpu.keys.push_back(F4_COMPILE);
+    cpu.halt_when_idle = true;
+    let mut n = 0u64;
+    while cpu.step() {
+        n += 1;
+        if n > 300_000_000 { break; }
+        let before = cpu.mem[0xBC10];
+        let pc0 = cpu.pc;
+        if !cpu.step() { break; }
+        if before == 5 && cpu.mem[0xBC10] == 0 && cpu.mem[0xBC28 + 16] == 0x3D && cpu.mem[0xBC00..0xBC03] == [4, 5, 2] {
+            println!("write at {:04X} A {:02X} X {:02X} Y {:02X}", pc0, cpu.a, cpu.x, cpu.y);
+            let sp = cpu.sp as usize;
+            for i in 0..8 { print!("{:04X} ", (cpu.mem[0x101 + sp + 2 * i] as u16 | (cpu.mem[0x102 + sp + 2 * i] as u16) << 8) + 1); }
+            println!();
+        }
+        if cpu.pc == 0x0EDF && cpu.mem[0x0EDF..0x0EE3] == [0xA5, 0x32, 0xF0, 0x03] && cpu.mem[0x0F21..0x0F23] == [0xA5, 0x12] {
+            let m = &cpu.mem;
+            let s = m[0x44] as usize;
+            let sp = cpu.sp as usize;
+            let ret = (m[0x101 + sp] as u16 | (m[0x102 + sp] as u16) << 8) + 1;
+            println!("ret {:04X} tp {}", ret, m[0x38]);
+            println!("LBUF {:?}", String::from_utf8_lossy(&m[0xA780..0xA7D2]));
+            println!("TT {:02X?}", &m[0xBC00..0xBC14]);
+            println!("TL {:02X?}", &m[0xBC28..0xBC3C]);
+            println!("s {} sp {:04X} fsym {} fvar {} k {}", s, m[0x42] as u16 | (m[0x43] as u16) << 8, m[0xC006], m[0xC008], m[0x48]);
+            for i in 0..16 {
+                let e = &m[0xB000 + i * 16..0xB010 + i * 16];
+                println!("{i:3} {:?} {:02X?}", String::from_utf8_lossy(&e[..12]), &e[12..]);
+            }
+            break;
+        }
     }
 }

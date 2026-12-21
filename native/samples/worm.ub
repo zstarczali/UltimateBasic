@@ -1,0 +1,63 @@
+' WORM - a small game: joystick 2 or the keys I J K L
+' eat the stars, do not hit the walls or your tail
+const SCR = $0400
+const COL = $D800
+var x = 20
+var y = 12
+var dx = 1
+var dy = 0
+var j = 0
+var k = 0
+var a: word = 0
+var f: word = 0
+var score = 0
+var pace = 4
+
+sub star()
+  repeat
+    f = SCR + 40 + rnd(23) * 40 + 1 + rnd(38)
+  until peek(f) == 32
+  poke f, 42
+  poke f - SCR + COL, 7
+end sub
+
+color border 0 : color bg 0 : color text 5
+cls
+for j = 0 to 39
+  poke SCR + j, 160 : poke SCR + 960 + j, 160
+  poke COL + j, 2 : poke COL + 960 + j, 2
+next
+for j = 1 to 23
+  a = SCR + j * 40
+  poke a, 160 : poke a + 39, 160
+  a = COL + j * 40
+  poke a, 2 : poke a + 39, 2
+next
+star()
+loop
+  delay pace
+  j = joy(2)
+  k = inkey()
+  if (j and 1) or k == 73 then dx = 0 : dy = 255
+  if (j and 2) or k == 75 then dx = 0 : dy = 1
+  if (j and 4) or k == 74 then dx = 255 : dy = 0
+  if (j and 8) or k == 76 then dx = 1 : dy = 0
+  x = x + dx : y = y + dy
+  a = SCR + y * 40 + x
+  k = peek(a)
+  if k == 42 then
+    inc score
+    if score mod 5 == 0 and pace > 1 then dec pace
+    star()
+  elseif k != 32 then
+    break
+  end
+  poke a, 81
+  poke a - SCR + COL, 13
+  print at 1, 0, " SCORE ", score, " "
+end
+color text 1
+print at 14, 12, " GAME OVER "
+print at 9, 14, " PRESS A KEY FOR THE IDE "
+k = getch()
+k = getch()

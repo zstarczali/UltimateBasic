@@ -1,0 +1,13 @@
+' HELLO - colours and print at
+' F4 compiles and runs, a key returns to the IDE
+color border 6 : color bg 0 : color text 1
+cls
+print at 12, 10, "HELLO, C64!"
+var c = 0
+for c = 1 to 15
+  color text c
+  print at 4 + c, 12, "*";
+next
+color text 1
+print at 8, 20, "PRESS A KEY FOR THE IDE"
+var k = getch()
