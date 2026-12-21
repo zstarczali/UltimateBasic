@@ -1,5 +1,5 @@
 ; The cartridge copier, at $C000 (copied there by cart.asm): UB64C and UB64HELP into REU bank 5, UB64RT
-; into bank 3
+; into bank 3, UB64X into bank 7
 ; with the IDE's build id (bank 5 $FFF8: compiler length, help length, BUILD_ID, BUILD_ID2 - the
 ; same as load_compiler in ide.ub leaves there), so the IDE does not load them from the disk; then
 ; the IDE to $0801, the cartridge off, and RUN.
@@ -34,6 +34,14 @@ REU_CMD = $DF01
     LDA #R_PAGE
     STA dsth
     LDX #10
+    JSR part
+    LDA #7
+    STA rbank
+    LDA #$01
+    STA dstl
+    LDA #X_PAGE
+    STA dsth
+    LDX #20
     JSR part
     LDA #4
     STA rbank
@@ -202,11 +210,12 @@ nl:
     .byte 0
 nh:
     .byte 0
-ptab:                   ; UB64C, UB64HELP, UB64RT, IDE: bank, offset in it, length
+ptab:                   ; UB64C, UB64HELP, UB64RT, IDE, UB64X: bank, offset in it, length
     .byte C_BANK, <C_OFF, >C_OFF, <C_LEN, >C_LEN
     .byte H_BANK, <H_OFF, >H_OFF, <H_LEN, >H_LEN
     .byte R_BANK, <R_OFF, >R_OFF, <R_LEN, >R_LEN
     .byte I_BANK, <I_OFF, >I_OFF, <I_LEN, >I_LEN
+    .byte X_BANK, <X_OFF, >X_OFF, <X_LEN, >X_LEN
 bid:
     .word C_LEN, H_LEN, BUILD_ID, BUILD_ID2
 msg:

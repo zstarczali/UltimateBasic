@@ -77,6 +77,13 @@ Help / Language in the menu opens this help at the description of the language.
   data t: 1, 2, 3          starting values (when the line runs)
   All arrays together 2304 bytes; they start as 0.
 
+# Types
+  type Enemy               the fields: var name: int / byte / word / integer
+    var x: int             (or: x as byte); end type works too
+    var hp: word
+  endtype
+  var e: Enemy = array(4)  4 of them;  e[i].hp = e[i].hp + 25
+
 # Data
   data 1, 2, $FF           bytes for read (all data lines, in order)
   read a                   the next byte into a variable
@@ -191,6 +198,9 @@ Help / Language in the menu opens this help at the description of the language.
   x = mouse_x()            the 1351 mouse in port 1: mouse_y(), mouse_x_hi(),
                            mouse_btn() (1 left, 2 right); mouse_x() reads it
   fill a, n, v             n bytes from a get v;  memcopy from, to, n
+  reu stash a, bank, off, n   n bytes from a to the REU (fetch: back, swap)
+                           banks 0-7: REU banks 8-15 (bank 6 on a 512 KB REU),
+                           so the IDE's own banks stay;  reu_present() 1 or 0
   Program $0801-$BFFF, variables $C000, arrays $C200-$CAFF.
 
 # Disk (drive 8)
@@ -200,6 +210,17 @@ Help / Language in the menu opens this help at the description of the language.
   print# 2, "SCORE ", n            like print, into file 2
   close 2                          open 15, 8, 15, "S:OLD": a disk command
   The name can be a string: load f$ + ".DAT".
+  include "DEFS.UB"                the lines of that file, compiled here (when
+                                   compiling; an error shows the include line)
+
+# Maps: map
+  map load "LEVEL.BIN"             a map when compiling: UBMP, a map binary
+                                   or a Level Editor project of VisualAssembler
+  map load "LEVEL.BIN", $9000      ... at that address (else in the code)
+  map draw x, y                    40 x 25 of it from x, y to the screen
+  t = map_tile(x, y)               map set x, y, t      a character
+  c = map_color(x, y)              map color x, y, c    its colour
+  At most 255 x 255. map load sets multicolor and the background colours.
 
 # Machine code: asm
   asm $A9, 65, $20, $D2, $FF       bytes (constants)
@@ -216,6 +237,6 @@ Help / Language in the menu opens this help at the description of the language.
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  string arrays, floating point, include, charsets,
-  chain, types, irq, reu, map, print using.
+  string arrays, floating point, charsets,
+  chain, irq, map view, print using, float fields.
   The same source compiles with ub on the PC (ub build prog.ub).

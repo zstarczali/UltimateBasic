@@ -8,7 +8,7 @@ include "gen.ub"
 include "defs.ub"
 
 # Memory of the compiler (the swapper saves $0002-$CFFF before it runs and restores it after):
-#   $0801-$82FF  the compiler's first part (UB64C)    $C000-$C0FF its variables
+#   $0801-$82FF  the compiler's first part (UB64C)    $C000-$C07F its variables, $C080 MDTAB
 #   $8300-$87FF  its third part (the subs after "org CHI_MID"), fetched from UB64HELP at the start
 #   $A0F0-$A6FF  the linker (after "org CHI_LNK"), over the IDE's font, fetched before linking
 #   $A800-$AFFF  its fourth part (after "org CHI_P4"), over the IDE's line table (the compiler reads
@@ -30,13 +30,35 @@ const SYMCOUNT = $A720      # (core.asm)
 const PS0 = $CBE4           # stmt_sub: the parameters' first symbol ...
 const PS1 = $CBE5           # ... and the one after the last
 const CSK = $CBE6           # case_item: the operator of CASE IS
+const S_TYPE = 9            # a type: its element size (value)
+const S_STRU = 10           # an array of a type: its address (value), the type's symbol (info)
+const S_FIELD = 11          # a field (its name: the type's symbol + 1, then its own): its offset
+                            # (value), S_BYTE / S_WORD (info; an integer one is unsigned, as in ub)
+const TYS = $CBB0           # type: the type being defined (its fields follow while ASMON is 2)
+const TYO = $CBB1           # type: its size so far
+const STY = $CBB2           # type_kind: the type of a name; fld_tail: the array's type
+const FK = $CBB3            # fld_tail: the field's info
+const MINFO = $CBB4         # map load (inmap.asm): characters, colours, width, height, flags, 3 colours
+const MSIZE = $CBBE         # ... and the bytes it takes
+const MDST = $BDF0          # map load: where the map goes (word); then the routine of map draw ...
+const MARGS = $BDF2         # ... and its number of arguments
+const MMODE = $BDF4         # 0 map load, 1 incbin (then MSKIP, MMAX: bytes skipped, at most this many; 0 all)
+const MSKIP = $BDF5
+const MMAX = $BDF7
+const DLO = $CBDA           # map load / incbin at an address: the lowest address (word) ...
+const DHI = $CBDC           # ... and the highest end (0: none)
+const INCF = $CBE7          # include: 0 none, 1 its lines are compiled (inc_line), 2 it has ended; 3 compile_fin ran
+const INCB = $CBE8          # include: the next byte of the file (when INCV is 1)
+const INCV = $CBE9
+const INCE = $CBEA          # include: not 0 when the file has no more bytes after INCB
 const SQ = $BEF8            # the strings' scratch byte
 const SBYT = $BEFA          # str_isbyte: 1 when the number of str$( is a byte
 const LCASE = $CBE2         # 1 after lowercase: the letters of string literals swap case (like ub)
 const SIDAT = $CBD2         # load sid: where its data starts (word) ...
 const SIDEND = $CBD4        # ... and ends (word; 0: no load sid)
 const ASMON = $CBD1         # 1 inside an asm { } block (its lines go to the line assembler)
-const MDTAB = $CB80         # arrays of more than one dimension: 8 bytes each (md_add), 8 of them
+const MDTAB = $C080         # arrays of more than one dimension: 8 bytes each (md_add), 8 of them
+                            # (after the compiler's RAM variables; RL_USEDE from $CB00 is longer than $80)
 const MD_N = $CBC0          # the bytes used in MDTAB
 const MDR = $CBC1           # md_dims: the number of dimensions
 const MDP = $CBC2           # md_dims: the number of elements (word)
@@ -48,6 +70,7 @@ const MDC = $CBD0           # md_index: the indices so far - 1
 const DOFF = $CBEC          # data name: the bytes the lines before gave the array (word) ...
 const DARR = $CBEE          # ... if it was this one (a line for another array starts again at 0)
 const RT_DATA = $0812 + RT_NENT * 3   # rt.asm: rt_data, after the jump table
+const RT_MAP = RT_DATA + 8  # rt.asm: rt_map
 
 # ------------------------------------------------------------------ state
 var li = 0
@@ -816,6 +839,13 @@ sub close_marker()
     builtin(s, argc)
   elseif k == 32 then
     fn_call(s, argc)
+  elseif k == 34 then
+    fld_tail(s)                  # a[i].f
+    if (peek(FK) and 15) == S_WORD then   # (an integer field is unsigned, as in ub)
+      jsr(RT_F_PEEK16)
+    else
+      jsr(RT_F_PEEK)
+    end
   else
     if argc != 1 then md_close()
     w = sv(s)
@@ -872,13 +902,17 @@ sub id_operand()
   elseif k == S_CONST then
     operand(1, sv(s))
     adv()
-  elseif k == S_ARR or k == S_ARRW then
+  elseif k == S_ARR or k == S_ARRW or k == S_STRU then
     if i == 0 then
       error_name(M_KIND)
       return
     end
     adv()
-    open_marker(33, s)
+    if k == S_STRU then
+      open_marker(34, s)
+    else
+      open_marker(33, s)
+    end
   elseif k == S_ROUT then
     if i == 1 then
       adv()
@@ -1305,6 +1339,14 @@ fn type_kind()
   end
   if ct == T_ID then
     load_id(tp)
+    fld_pre(254)                  # (a type's name: 255 before it, as ub keeps them apart from the rest)
+    i = sym_find()
+    if i != 255 then
+      poke STY, i                 # a type (stmt_var: var a: T = array(n))
+      adv()
+      return 64
+    end
+    load_id(tp)
     error_name(M_NOTSUP)
   else
     error(M_SYNTAX)
@@ -1373,6 +1415,7 @@ sub stmt_var(isdim)
         str_decl()
         if err != 0 then return
       elseif is_op(61) then
+        dk = k
         adv()
         if is_kw(K_ARRAY) or is_kw(K_ARRAY_WORD) then
           s = cv
@@ -1382,7 +1425,9 @@ sub stmt_var(isdim)
           need_op(41)
           if err != 0 then return
           load_id(ntp)
-          if s == K_ARRAY_WORD then
+          if dk == 64 then
+            overlay(OVL_TYPE)        # (type_ovl: var a: T = array(n))
+          elseif s == K_ARRAY_WORD then
             decl_array(S_ARRW, peek16(MDP))
           else
             decl_array(S_ARR, peek16(MDP))
@@ -2119,6 +2164,10 @@ sub stmt_name()
   end
   if s != 255 then
     k = sk(s)
+    if k == S_STRU then
+      fld_set(s)
+      return
+    end
     if k == S_ARR or k == S_ARRW then
       ts = s                     # (the index and the value change s and k)
       tk = k
@@ -2307,8 +2356,7 @@ end
 var if1 = 0                 # 1: the statement was IF c THEN with a statement after it
 
 sub compile_line()
-  get_line()
-  if peek(ASMON) == 1 then
+  if peek(ASMON) != 0 then
     asm_line()
     return
   end
@@ -2342,6 +2390,7 @@ sub compile()
   poke ASMON, 0
   poke LCASE, 0
   poke16 SIDEND, 0
+  poke16 DHI, 0
   poke DARR, 255
   nfix = 0
   bsp = 0
@@ -2353,53 +2402,33 @@ sub compile()
   rt_copy()
   fill RL_USEDE, RT_NENT, 0
   cl = 0
-  w = peek16(LCOUNT)
-  while cl < peek16(LCOUNT) and err == 0
-    poke16 P0, cl
-    compile_line()
-    inc cl
-  wend
-  if err != 0 then return
-  if peek(ASMON) == 1 then
-    error(M_ASMOPEN)
-    return
-  end
-  if bsp > 0 then
-    cl = bget(BNL, bsp - 1)
-    error(M_OPEN)
-    return
-  end
-  jmp(RT_RT_EXIT)
-  # forward references
-  i = 0
-  while i < nfix and err == 0
-    s = peek(FXS + i)
-    if (si(s) and $80) == 0 then
-      cl = sv(s)
-      symsel(s)
-      j = 0
-      while j <= peek(sp)
-        poke IDLEN + j, peek(sp + j)
-        inc j
-      wend
-      error_name(M_UNDEF)
+  poke INCF, 0
+  # the lines of the source; after an include, the lines of its file (cl stays on the include line)
+  while err == 0
+    if peek(INCF) == 0 then
+      if cl >= peek16(LCOUNT) then break
+      poke16 P0, cl
+      get_line()
     else
-      patch16(peek(FXH + i) * 256 + peek(FXL + i), sv(s))
+      inc_line()
     end
-    inc i
+    if peek(INCF) == 2 then
+      poke INCF, 0
+      close 4
+      inc cl
+    else
+      compile_line()
+      if peek(INCF) == 0 then inc cl
+    end
   wend
+  if peek(INCF) != 0 then close 4
+  if err != 0 then return
+  overlay(OVL_FIN)                 # (compile_fin)
   if err == 0 then
     data_flush()
     overlay(OVL_LINK)
+    overlay(OVL_FIN)               # (once more: the end)
   end
-  if err == 0 and peek16(SIDEND) != 0 then
-    if pc_now() > peek16(SIDAT) then
-      error(M_SIDPLACE)
-    else
-      poke16 OUTPC, peek16(SIDEND)   # (what is between them stays as it is: ub fills it with zeros)
-    end
-  end
-  if err == 0 and pc_now() > CODEEND then error(M_TOOBIG)
 end
 
 # ------------------------------------------------------------------ strings
@@ -2767,6 +2796,251 @@ const ASM_SID = ASM_W + 6
 
 
 
+# a file name in the line (SIDAT, SIDN): small letters -> capitals, as the IDE writes names
+sub name_up()
+  i = 0
+  while i < peek(SIDN)
+    ch = peek(peek16(SIDAT) + i)
+    if ch >= 97 and ch <= 122 then poke peek16(SIDAT) + i, ch - 32
+    inc i
+  wend
+end
+
+# ------------------------------------------------------------------ types
+# the field named by the token (of type STY): its symbol, or 255 (and an error)
+fn fld_find()
+  load_id(tp)
+  fld_pre(peek(STY))
+  n = sym_find()
+  if n != 255 then
+    if sk(n) == S_FIELD then return n
+  end
+  load_id(tp)
+  error_name(M_UNDEF)
+  return 255
+end
+
+# after the index of array x of a type (on the stack): .field -> its address on the stack, FK its info
+sub fld_tail(x)
+  poke STY, si(x)
+  need_op(46)
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  n = fld_find()
+  if n == 255 then return
+  poke FK, si(n)
+  w2 = sv(n)
+  adv()
+  pv = sv(peek(STY))
+  if pv != 1 then
+    pend = 1
+    emit_load()
+    jsr(RT_OP_MUL)
+  end
+  pv = sv(x) + w2
+  pend = 1
+  emit_load()
+  jsr(RT_OP_ADD)
+end
+
+# a[i].f = value
+sub fld_set(x)
+  adv()
+  need_op(91)
+  expr_push()
+  need_op(93)
+  fld_tail(x)
+  x = peek(FK)                   # (the value may read other fields)
+  need_op(61)
+  expr_ay()
+  if err != 0 then return
+  if (x and 15) == S_WORD then
+    jsr(RT_S_POKE16)
+  else
+    jsr(RT_S_POKE)
+  end
+end
+
+# ------------------------------------------------------------------ include
+# the next line of the include file (file 4, opened by stmt_include) -> LBUF, as the IDE loads a file
+# (CR, LF or CR LF; a tab is a space; an accented UTF-8 letter loses its accent; 80 characters); at
+# its end INCF = 2. Disk access at 1 MHz (the Ultimate's turbo off, $D031).
+sub inc_line()
+  asm {
+    LDA $D031
+    PHA
+    AND #$F0
+    STA $D031
+    LDX #4
+    JSR $FFC6
+    LDX #0
+    STX $CBEB
+il_next:
+    LDA $CBE9
+    BNE il_have
+    TXA
+    BNE il_e
+    LDA #2
+    STA $CBE7
+    JMP il_out
+il_e:
+    JMP il_eol
+il_have:
+    LDA $CBE8
+    PHA
+    JSR il_get
+    PLA
+    CMP #13
+    BNE il_lf
+    LDY $CBE9
+    BEQ il_e
+    LDY $CBE8
+    CPY #10
+    BNE il_e
+    JSR il_get
+    JMP il_e
+il_lf:
+    CMP #10
+    BEQ il_e
+    CMP #9
+    BNE il_ut
+    LDA #32
+il_ut:
+    CMP #128
+    BCC il_plain
+    CMP #192
+    BCS il_plain
+    LDY $CBEB
+    BEQ il_plain
+    CPY #1
+    BEQ il_next
+    CPX #0
+    BEQ il_skip
+    CPX #81
+    BCS il_skip
+    JSR il_fold
+    STA $A77F,X
+il_skip:
+    LDA #1
+    STA $CBEB
+    BNE il_next
+il_plain:
+    LDY #0
+    STY $CBEB
+    CMP #194
+    BCC il_pet
+    CMP #245
+    BCS il_pet
+    STA $CBEB
+il_pet:
+    CMP #193
+    BCC il_asc
+    CMP #219
+    BCS il_asc
+    SBC #127
+il_asc:
+    CMP #32
+    BCC il_q
+    CMP #127
+    BCC il_put
+il_q:
+    LDA #63
+il_put:
+    CPX #80
+    BCS il_full
+    STA $A780,X
+il_full:
+    CPX #81
+    BCS il_nx
+    INX
+il_nx:
+    JMP il_next
+il_eol:
+    CPX #81
+    BCC il_term
+    LDX #80
+il_term:
+    LDA #0
+    STA $A780,X
+il_out:
+    JSR $FFCC
+    PLA
+    STA $D031
+    RTS
+il_get:
+    LDA $CBEA
+    BNE ig_end
+    TXA
+    PHA
+    JSR $FFCF
+    STA $CBE8
+    JSR $FFB7
+    STA $CBEA
+    PLA
+    TAX
+    LDA #1
+    STA $CBE9
+    RTS
+ig_end:
+    LDA #0
+    STA $CBE9
+    RTS
+il_fold:
+    LDY $CBEB
+    CPY #$C5
+    BNE if_c3
+    LDY #79
+    CMP #$90
+    BEQ if_y
+    LDY #111
+    CMP #$91
+    BEQ if_y
+    LDY #85
+    CMP #$B0
+    BEQ if_y
+    LDY #117
+    CMP #$B1
+    BEQ if_y
+if_q:
+    LDA #63
+    RTS
+if_y:
+    TYA
+    RTS
+if_c3:
+    CPY #$C3
+    BNE if_q
+    CMP #$9F
+    BNE if_t
+    LDA #115
+    RTS
+if_t:
+    PHA
+    AND #$1F
+    TAY
+    LDA il_tab,Y
+    CMP #63
+    BEQ if_pq
+    TAY
+    PLA
+    CMP #$A0
+    TYA
+    BCC if_r
+    ORA #$20
+if_r:
+    RTS
+if_pq:
+    PLA
+    LDA #63
+    RTS
+il_tab:
+    $41 $41 $41 $41 $41 $41 $3F $43 $45 $45 $45 $45 $49 $49 $49 $49
+    $3F $4E $4F $4F $4F $4F $4F $3F $3F $55 $55 $55 $55 $3F $3F $3F
+  }
+end
+
 # ------------------------------------------------------------------ start
 # Run by the IDE through the swapper (S_COMP): the source lines are in the REU, the line table and
 # the core are where the IDE keeps them. The result goes into the block at RS_BLOCK.
@@ -2786,36 +3060,14 @@ memcopy ERRNAME, RS_ENAME, 24
 # ================================================================== the compiler's third part
 # $8300-$87FF (CHI_MID): free while the compiler runs (the IDE's messages are there; the swapper
 # restores them). Fetched from UB64HELP like the second part.
-sub stmt_loadsid()
-  adv()
-  adv()
-  if ct != T_STR then
-    error(M_SYNTAX)
-    return
-  end
-  poke SIDN, peek(TLEN + tp)
-  poke16 SIDAT, LBUF + peek(TPOS + tp)
-  adv()
-  w2 = 0
-  if is_op(44) then
-    adv()
-    w2 = const_expr()
-  end
-  if err != 0 then return
-  poke16 SIDEND, w2
-  poke16 SIDR, RT_SID
-  reu fetch ASM_W, 5, HELPREU + CHI_HOFF + ASM_HOFF, ASM_LEN
-  sys ASM_SID
-  reu fetch ASM_W, 5, ASM_W, ASM_LEN
-  k = peek(SIDN)
-  if k == 1 then error(M_NOSID)
-  if k == 2 then error(M_SIDPLACE)
-  if k == 3 then error_name(M_DUP)
-end
-
 # a line of an asm { } block
 const ASM_LN = ASM_W + 3    # inasm.asm: ia_line
 sub asm_line()
+  if peek(ASMON) == 2 then        # a line of a type (type_ovl)
+    lex()
+    overlay(OVL_TYPE)
+    return
+  end
   sys ASM_LN
   k = peek(R0)
   if k == 1 then
@@ -2832,7 +3084,25 @@ sub asm_line()
   end
 end
 
+# the overlay at a (OVL_NAME) in UB64HELP to CHI_LNK, and its first sub
+sub overlay(a: word)
+  reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + a, OVL_LEN
+  sys CHI_LNK
+end
 org CHI_MID
+# the field name in IDBUF -> its symbol's name: the type's symbol t + 1 before it (fields of other types
+# and other names may have the same name)
+sub fld_pre(t)
+  i = peek(IDLEN)
+  if i > 10 then i = 10
+  poke IDLEN, i + 1
+  while i > 0
+    poke IDBUF + i, peek(IDBUF + i - 1)
+    dec i
+  wend
+  poke IDBUF, t + 1
+end
+
 
 # call of routine s: (args) or bare args
 sub stmt_call(x)
@@ -3139,10 +3409,64 @@ sub stmt_more()
     stmt_asm()
   elseif is_kw(K_LOWERCASE) or is_kw(K_UPPERCASE) then
     stmt_lcase()
+  elseif is_kw(K_INCLUDE) then
+    stmt_include()
   else
     load_id(tp)
     error_name(M_NOTSUP)
   end
+end
+
+# include "NAME": opens the file (4) and reads its first byte; compile() then takes its lines (inc_line)
+sub stmt_include()
+  adv()
+  if ct != T_STR then
+    error(M_SYNTAX)
+    return
+  end
+  if peek(INCF) != 0 then
+    error(M_INCNEST)
+    return
+  end
+  poke SIDN, peek(TLEN + tp)
+  poke16 SIDAT, LBUF + peek(TPOS + tp)
+  name_up()
+  asm {
+    LDA $D031
+    PHA
+    AND #$F0
+    STA $D031
+    LDA $CBD6
+    LDX $CBD2
+    LDY $CBD3
+    JSR $FFBD
+    LDA #4
+    LDX $BA
+    CPX #8
+    BCS si_dev
+    LDX #8
+si_dev:
+    LDY #4
+    JSR $FFBA
+    JSR $FFC0
+    LDX #4
+    JSR $FFC6
+    JSR $FFCF
+    STA $CBE8
+    JSR $FFB7
+    STA $CBEA
+    JSR $FFCC
+    PLA
+    STA $D031
+  }
+  if (peek(INCE) and $83) != 0 then
+    close 4
+    error(M_NOINC)
+    return
+  end
+  poke INCV, 1
+  poke INCF, 1
+  adv()
 end
 
 sub stmt_data()
@@ -3247,9 +3571,259 @@ sub stmt_asm()
 end
 # end overlay
 
+# overlay fin
+# the end of compile(): blocks and asm { } left open, the program's end, the forward references
+sub compile_fin()
+  if peek(INCF) != 0 then          # the second time (after linking): load sid / map load at an address,
+    w2 = pc_now()                  # the program goes on to their end (what is between stays as it is: ub
+    if peek16(SIDEND) != 0 then    # fills it with zeros)
+      if w2 > peek16(SIDAT) then error(M_SIDPLACE)
+      poke16 OUTPC, peek16(SIDEND)
+    end
+    if peek16(DHI) != 0 then
+      if w2 > peek16(DLO) then error(M_SIDPLACE)
+      if peek16(DHI) > pc_now() then poke16 OUTPC, peek16(DHI)
+    end
+    if pc_now() > CODEEND then error(M_TOOBIG)
+    return
+  end
+  poke INCF, 3
+  if peek(ASMON) == 1 then
+    error(M_ASMOPEN)
+    return
+  end
+  if bsp > 0 then
+    cl = bget(BNL, bsp - 1)
+    error(M_OPEN)
+    return
+  end
+  jmp(RT_RT_EXIT)
+  # forward references
+  i = 0
+  while i < nfix and err == 0
+    s = peek(FXS + i)
+    if (si(s) and $80) == 0 then
+      cl = sv(s)
+      symsel(s)
+      j = 0
+      while j <= peek(sp)
+        poke IDLEN + j, peek(sp + j)
+        inc j
+      wend
+      error_name(M_UNDEF)
+    else
+      patch16(peek(FXH + i) * 256 + peek(FXL + i), sv(s))
+    end
+    inc i
+  wend
+end
+# end overlay
+
+# overlay map
+# map load "NAME" [, address] (inmap.asm reads the file into the program: at the address, else here
+# with a JMP over it; rt_map gets its details), map draw x, y / map set x, y, tile / map color x, y, c
+sub map_ovl()
+  poke MMODE, 0
+  if is_kw(K_INCBIN) then
+    poke MMODE, 1
+    map_load()
+    return
+  end
+  adv()
+  if is_kw(K_LOAD) then
+    map_load()
+    return
+  end
+  poke16 MDST, RT_S_MAPCOL
+  poke MARGS, 3
+  if is_kw(K_COLOR) == 0 then
+    ch = peek(LBUF + peek(TPOS + tp)) or 32
+    i = peek(TLEN + tp)
+    if ct == T_ID and ch == 100 and i == 4 then        # draw
+      poke16 MDST, RT_S_MAPDRAW
+      poke MARGS, 2
+    elseif ct == T_ID and ch == 115 and i == 3 then    # set
+      poke16 MDST, RT_S_MAPSET
+    else
+      load_id(tp)
+      error_name(M_NOTSUP)
+      return
+    end
+  end
+  adv()
+  loop
+    expr_push()
+    poke MARGS, peek(MARGS) - 1
+    if peek(MARGS) == 0 or err != 0 then break
+    need_op(44)
+  end
+  if err == 0 then jsr(peek16(MDST))
+end
+
+# map load "NAME" [, address] / incbin "NAME" [, address [, skip [, length]]] (MMODE 1): inmap.asm reads
+# the file into the program, at the address, else here (a map with a JMP over it)
+sub map_load()
+  adv()
+  if ct != T_STR then
+    error(M_SYNTAX)
+    return
+  end
+  poke SIDN, peek(TLEN + tp)
+  poke16 SIDAT, LBUF + peek(TPOS + tp)
+  name_up()
+  adv()
+  poke16 MDST, 0
+  poke16 MSKIP, 0
+  poke16 MMAX, 0
+  i = 0
+  if is_op(44) then
+    adv()
+    poke16 MDST, const_expr()
+    i = 1
+    if peek(MMODE) != 0 and is_op(44) then
+      adv()
+      poke16 MSKIP, const_expr()
+      if is_op(44) then
+        adv()
+        poke16 MMAX, const_expr()
+      end
+    end
+  end
+  if err != 0 then return
+  w2 = 0
+  if i == 0 then
+    if peek(MMODE) == 0 then
+      emit($4C)
+      w2 = pc_now()
+      emit2(0)
+    end
+    poke16 MDST, pc_now()
+  end
+  reu fetch ASM_W, 7, XREU + MAP_XOFF, MAP_LEN
+  sys ASM_W
+  reu fetch ASM_W, 5, ASM_W, $3000           # (inmap.asm used $2000-$4FFF)
+  k = peek(R0)
+  if k == 1 then error(M_NOMAP)
+  if k == 2 then error(M_BADMAP)
+  if k == 3 then error(M_BIGMAP)
+  if k == 4 then error(M_SKIP)
+  if err != 0 then return
+  w = peek16(MDST) + peek16(MSIZE)
+  if w > CODEEND or w < peek16(MDST) then
+    error(M_TOOBIG)
+    return
+  end
+  if i == 0 then
+    poke16 OUTPC, w
+    if w2 != 0 then patch16(w2, w)
+  else                             # (above the program: compile_fin takes the program on to DHI)
+    if peek16(DHI) == 0 or peek16(MDST) < peek16(DLO) then poke16 DLO, peek16(MDST)
+    if w > peek16(DHI) then poke16 DHI, w
+  end
+  if peek(MMODE) == 0 then
+    reu stash MINFO, 2, RT_MAP, 10
+    jsr(RT_S_MAPLD)
+  end
+end
+# end overlay
+
+# overlay type
+# type Name ... endtype: the type's symbol (S_TYPE), then one field (S_FIELD) per line while ASMON is 2
+# (asm_line sends those lines here): var f: int / f as word / f: integer ..., endtype or end type
+sub type_ovl()
+  if peek(ASMON) != 2 and is_kw(K_TYPE) == 0 then
+    # var a: T = array(n) (stmt_var; the name in IDBUF, n in MDP)
+    decl_array(S_ARR, peek16(MDP) * sv(peek(STY)))
+    if err == 0 then
+      symsel(s2)
+      poke sp + 12, S_STRU
+      poke sp + 13, peek(STY)
+    end
+    return
+  end
+  if peek(ASMON) != 2 then
+    adv()
+    if ct != T_ID then
+      error(M_EXP_NAME)
+      return
+    end
+    load_id(tp)
+    fld_pre(254)
+    if sym_find() != 255 then
+      load_id(tp)
+      error_name(M_DUP)
+      return
+    end
+    poke TYS, sym_add(S_TYPE, 0, 0)
+    poke TYO, 0
+    poke ASMON, 2
+    adv()
+    return
+  end
+  if ct == T_EOL then return
+  if is_kw(K_ENDTYPE) or is_kw(K_END) then
+    poke ASMON, 0
+    set_sv(peek(TYS), peek(TYO))
+    return
+  end
+  if is_kw(K_VAR) or is_kw(K_DIM) then adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  ntp = tp
+  adv()
+  k = opt_type()
+  if k == 0 then k = S_BYTE
+  if k == 64 then error(M_SYNTAX)
+  if k == S_STR then error(M_STRING)
+  if err != 0 then return
+  load_id(ntp)
+  fld_pre(peek(TYS))
+  if sym_find() != 255 then
+    load_id(ntp)
+    error_name(M_DUP)
+    return
+  end
+  n = sym_add(S_FIELD, k, peek(TYO))
+  n = 1
+  if (k and 15) == S_WORD then n = 2
+  if peek(TYO) + n > 255 then error(M_TOOBIG)
+  poke TYO, peek(TYO) + n
+end
+# end overlay
+
 # ================================================================== the compiler's fourth part
 # $A800-$AFFF (CHI_P4): the IDE's line table (see compile_line), fetched from UB64HELP at the start.
 org CHI_P4
+sub stmt_loadsid()
+  adv()
+  adv()
+  if ct != T_STR then
+    error(M_SYNTAX)
+    return
+  end
+  poke SIDN, peek(TLEN + tp)
+  poke16 SIDAT, LBUF + peek(TPOS + tp)
+  name_up()
+  adv()
+  w2 = 0
+  if is_op(44) then
+    adv()
+    w2 = const_expr()
+  end
+  if err != 0 then return
+  poke16 SIDEND, w2
+  poke16 SIDR, RT_SID
+  reu fetch ASM_W, 5, HELPREU + CHI_HOFF + ASM_HOFF, ASM_LEN
+  sys ASM_SID
+  reu fetch ASM_W, 5, ASM_W, ASM_LEN
+  k = peek(SIDN)
+  if k == 1 then error(M_NOSID)
+  if k == 2 then error(M_SIDPLACE)
+  if k == 3 then error_name(M_DUP)
+end
+
 
 # ------------------------------------------------------------------ select case
 sub stmt_select()
@@ -3444,9 +4018,9 @@ mf_none:
 mf_found:
     TXA
     CLC
-    ADC #$80
+    ADC #<MDTAB
     STA MDE
-    LDA #$CB
+    LDA #>MDTAB
     STA MDE+1
 mf_end:
   }
@@ -3657,6 +4231,14 @@ sub tab_call(e: word, n)
 end
 
 sub stmt_table()
+  if is_kw(K_MAP) or is_kw(K_INCBIN) then
+    overlay(OVL_MAP)               # (map_ovl)
+    return
+  end
+  if is_kw(K_TYPE) then
+    overlay(OVL_TYPE)              # (type_ovl)
+    return
+  end
   if is_kw(K_SPRDEF) or is_kw(K_INPUT) or is_kw(K_MUSIC) then
     overlay(OVL_STMT)              # (stmt_ovl)
     return
@@ -3769,8 +4351,3 @@ sub str_decl()
 end
 
 
-# the overlay at a (OVL_NAME) in UB64HELP to CHI_LNK, and its first sub
-sub overlay(a: word)
-  reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + a, OVL_LEN
-  sys CHI_LNK
-end

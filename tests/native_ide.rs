@@ -52,6 +52,9 @@ fn machine() -> Cpu {
     // the run-time library (rtlink.bin + rt.bin), which the IDE keeps in REU bank 3
     let rt = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64rt.prg");
     cpu.disk.insert(b"UB64RT".to_vec(), std::fs::read(rt).expect("run python native/build.py"));
+    // the compiler's modules (map load), REU bank 7
+    let x = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64x.prg");
+    cpu.disk.insert(b"UB64X".to_vec(), std::fs::read(x).expect("run python native/build.py"));
     cpu
 }
 
@@ -366,7 +369,7 @@ fn compiled_program_runs_alone() {
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
     // the BASIC line and the jump table alone are ~350, with every routine's entry)
-    assert!(s.program().len() < 720, "{} bytes", s.program().len());
+    assert!(s.program().len() < 760, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -1167,8 +1170,23 @@ fn asm_errors() {
 #[test]
 #[ignore]
 fn debug_src_status() {
-    let src = std::fs::read_to_string(std::env::var("SRCFILE").unwrap()).unwrap().replace("\r\n", "\n");
-    println!("STATUS: {}", compile_status(&src));
+    let path = std::path::PathBuf::from(std::env::var("SRCFILE").unwrap());
+    let src = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+    // the .ub files next to it are on the disk (for include), with upper-case names
+    let mut keys = keys_for(&src);
+    keys.push(F4_COMPILE);
+    let mut cpu = machine();
+    for e in std::fs::read_dir(path.parent().unwrap()).unwrap().flatten() {
+        let n = e.file_name().to_string_lossy().to_uppercase();
+        if [".UB", ".BIN", ".UBMAP", ".SID"].iter().any(|x| n.ends_with(x)) {
+            cpu.disk.insert(n.into_bytes(), std::fs::read(e.path()).unwrap());
+        }
+    }
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys);
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    println!("STATUS: {}", Session { cpu }.status());
 }
 
 #[test]
@@ -1362,6 +1380,8 @@ fn cartridge_fills_the_reu() {
     assert_eq!(at(5, 0x0801, c.len()), c, "UB64C");
     assert_eq!(at(5, 0x8301, h.len()), h, "UB64HELP");
     assert_eq!(at(3, 0xD001, r.len()), r, "UB64RT");
+    let x = file("ub64x.prg");
+    assert_eq!(at(7, 0x1001, x.len()), x, "UB64X");
     let id = at(5, 0xFFF8, 8);
     let defs = std::fs::read_to_string(dir.join("gen.ub")).unwrap();
     let num = |name: &str| {
@@ -1420,4 +1440,223 @@ fn loading_folds_utf8_accents() {
     let s = Session { cpu };
     assert_eq!(s.row(0), "print \"Udvozollek Ous?\"", "{}", s.status_line());
     assert_eq!(s.row(1), "x = 1");
+}
+
+/// reu stash / fetch / swap keep the IDE's REU banks: the program's banks are 8-15 on a REU of
+/// 1 MB or more, bank 6 on a 512 KB one (a transfer there stops at the end of the bank)
+#[test]
+fn reu_commands_keep_the_ides_banks() {
+    let src = "print reu_present()\npoke $6000, 42 : poke $6001, 7\nreu stash $6000, 0, $1000, 2\n\
+               poke $6000, 0 : poke $6001, 0\nreu fetch $6000, 0, $1000, 2\n\
+               print peek($6000); \" \"; peek($6001)\npoke $6000, 9\nreu swap $6000, 0, $1000, 1\n\
+               print peek($6000)\nfill $6000, 4, 99\nreu stash $6000, 1, $FFFF, 4\n";
+    for big in [false, true] {
+        let mut cpu = machine();
+        if big {
+            cpu.reu = Some(Reu::new(1024 * 1024));
+        }
+        cpu.keys.push_back(3);
+        cpu.keys.extend(keys_for(src));
+        cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+        cpu.run(400_000_000);
+        let s = Session { cpu };
+        assert_eq!(s.output(), "1\r42 7\r42\r", "status: {}", s.status());
+        let reu = &s.cpu.reu.as_ref().unwrap().mem;
+        let bank = if big { 8 } else { 6 } * 0x10000;
+        assert_eq!(&reu[bank + 0x1000..bank + 0x1002], &[9, 7], "big {big}");
+        if big {
+            assert_eq!(&reu[9 * 0x10000 + 0xFFFF..9 * 0x10000 + 0x10002], &[99, 99, 99]);
+        } else {
+            // the 4 bytes at 6:$FFFF stop after one: bank 7 is the IDE's
+            assert_eq!(reu[6 * 0x10000 + 0xFFFF], 99);
+            assert_ne!(&reu[7 * 0x10000..7 * 0x10000 + 3], &[99, 99, 99]);
+        }
+    }
+}
+
+/// include "NAME": the lines of a file on the disk are compiled in its place (CR LF, accents and a
+/// last line without a line break as when the IDE loads a file); a missing file or an include in an
+/// include is an error on the include line
+#[test]
+fn include_compiles_a_file_from_the_disk() {
+    let run = |src: &str, files: &[(&str, &str)]| {
+        let mut cpu = machine();
+        for (n, t) in files {
+            cpu.disk.insert(n.as_bytes().to_vec(), t.as_bytes().to_vec());
+        }
+        cpu.keys.push_back(3);
+        cpu.keys.extend(keys_for(src));
+        cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+        cpu.run(400_000_000);
+        Session { cpu }
+    };
+    let defs = "const k = 7\r\nfunction sq(v)\r\n\tsq = v * v\r\nend function\r\nprint \"\u{e1}rv\u{ed}z\"";
+    let s = run("include \"defs.ub\"\nprint k; \" \"; sq(5)\n", &[("DEFS.UB", defs)]);
+    assert_eq!(s.output(), "arviz\r7 25\r", "status: {}", s.status());
+    let compile = |src: &str, files: &[(&str, &str)]| {
+        let mut cpu = machine();
+        for (n, t) in files {
+            cpu.disk.insert(n.as_bytes().to_vec(), t.as_bytes().to_vec());
+        }
+        cpu.keys.push_back(3);
+        cpu.keys.extend(keys_for(src));
+        cpu.keys.push_back(F4_COMPILE);
+        cpu.halt_when_idle = true;
+        cpu.run(400_000_000);
+        Session { cpu }.status()
+    };
+    let st = compile("print 1\ninclude \"none.ub\"\n", &[]);
+    assert_eq!(st, "cannot read the include file - line 2");
+    let st = compile("print 1\ninclude \"a.ub\"\n", &[("A.UB", "print 2\ninclude \"a.ub\"\n")]);
+    assert_eq!(st, "include inside an include - line 2");
+    // an error in the file: on the include line
+    let st = compile("include \"b.ub\"\nprint 1\n", &[("B.UB", "print 2\nprint nosuch\n")]);
+    assert_eq!(st, "undefined name: nosuch - line 1");
+}
+
+/// A run-time routine past the 128th (min, max, ...) next to arrays of two dimensions: the compiler
+/// marks the routines it uses from $CB00, which once ran into its table of those arrays
+#[test]
+fn late_runtime_routines_with_two_dimensional_arrays() {
+    same_as_pc("var g = array(3, 4)\nvar h = array(2, 2)\ng[1, 2] = min(23, 40)\nh[1, 1] = max(3, 9)\n\
+                print g[1, 2]; \" \"; h[1, 1]; \" \"; max(g[1, 2], h[1, 1])\n");
+}
+
+/// type ... endtype: arrays of a type, fields of byte / word / integer, constant and variable index,
+/// a field in the value of another (QBasic field lines and END TYPE too)
+#[test]
+fn types_like_pc() {
+    same_as_pc(
+        "type TEntity\n  var x: int\n  var y: int\n  var hp: word\nendtype\nconst N = 4\n\
+         var e: TEntity = array(N)\nvar i = 0\ne[0].x = 5\ne[1].hp = 300\nfor i = 0 to 3\n  e[i].y = i * 3\n\
+         next\ni = 1\ne[i].hp = e[i].hp + 25\nprint e[0].x; \" \"; e[2].y; \" \"; e[1].hp; \" \"; e[3].y\n\
+         type P\n  x as integer\n  b as byte\nend type\nvar p: P = array(2)\np[1].x = -5\np[1].b = 7\n\
+         print p[1].x; \" \"; p[1].b; \" \";\nprint e[0].x + p[1].b; \" \"; p[1].x < 0\n",
+    );
+}
+
+#[test]
+fn type_errors() {
+    assert_eq!(compile_status("type T\n  var a: int\nendtype\nvar tt: T = array(2)\ntt[0].b = 1\n"),
+               "undefined name: b - line 5");
+    assert_eq!(compile_status("type T\n  var a: int\n  var a: word\nendtype\n"), "name already used: a - line 3");
+}
+
+/// map load / draw / set / color, map_tile(), map_color(): a UBMP map (inline and at an address) and a
+/// Level Editor project of two screens (one cell empty)
+#[test]
+fn maps_like_pc() {
+    let run = |src: &str, files: &[(&str, Vec<u8>)]| {
+        let mut cpu = machine();
+        for (n, t) in files {
+            cpu.disk.insert(n.as_bytes().to_vec(), t.clone());
+        }
+        cpu.keys.push_back(3);
+        cpu.keys.extend(keys_for(src));
+        cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+        cpu.run(600_000_000);
+        Session { cpu }
+    };
+    let (w, h) = (42usize, 26usize);
+    let mut ubmp = b"UBMP".to_vec();
+    ubmp.extend([1, 3, w as u8, 0, h as u8, 0, 6, 0x12, 13]);
+    for y in 0..h {
+        for x in 0..w {
+            ubmp.push(((x * 3 + y * 7) & 255) as u8);
+        }
+    }
+    for y in 0..h {
+        for x in 0..w {
+            ubmp.push(((x + 2 * y) & 15) as u8 | 0x30);
+        }
+    }
+    let prog = |load: &str| {
+        format!(
+            "{load}\nvar a = 0\nvar b = 0\nvar c = 0\nvar d = 0\nmap draw 1, 1\na = peek($0400)\n\
+             b = peek($0429)\nc = peek($D800) and 15\nd = peek($D016) and 16\nmap set 2, 0, 99\n\
+             map color 2, 0, 5\nprint a; \" \"; b; \" \"; c; \" \"; d; \" \"; peek($D022) and 15\n\
+             print map_tile(2, 0); \" \"; map_color(2, 0); \" \"; map_tile(41, 25); \" \";\n\
+             print map_color(3, 1)\n"
+        )
+    };
+    let want = "10 20 3 16 2\r99 5 42 5\r";
+    for load in ["map load \"level.ubmap\"", "map load \"level.ubmap\", $9000"] {
+        let s = run(&prog(load), &[("LEVEL.UBMAP", ubmp.clone())]);
+        assert_eq!(s.output(), want, "{load} - status: {}", s.status());
+    }
+    // a Level Editor project: screens 0 and 1, the grid 2 x 1 with cells [1, -1]
+    let mut lv = Vec::new();
+    for sc in 0..2u8 {
+        lv.extend((0..1000).map(|i| (i as u8).wrapping_add(sc * 100)));
+        lv.extend((0..1000).map(|i| ((i as u8) & 7) + sc));
+    }
+    let man = "{\"kind\":\"lv-level\",\"w\":2,\"h\":1,\"baseLength\":4000,\"cells\":[1, -1],\
+               \"multicolor\":false,\"bgColor\":11}";
+    lv.extend(man.as_bytes());
+    lv.extend((man.len() as u32).to_le_bytes());
+    lv.extend(b"VA-BIN1!");
+    let s = run(
+        "map load \"lv.bin\"\nprint map_tile(0, 0); \" \"; map_tile(5, 1); \" \"; map_color(5, 1); \" \";\n\
+         print map_tile(40, 0); \" \"; map_color(79, 24); \" \"; peek($D021) and 15\n",
+        &[("LV.BIN", lv)],
+    );
+    assert_eq!(s.output(), "100 145 6 32 14 11\r", "status: {}", s.status());
+    // errors
+    let compile = |src: &str, files: &[(&str, Vec<u8>)]| {
+        let mut cpu = machine();
+        for (n, t) in files {
+            cpu.disk.insert(n.as_bytes().to_vec(), t.clone());
+        }
+        cpu.keys.push_back(3);
+        cpu.keys.extend(keys_for(src));
+        cpu.keys.push_back(F4_COMPILE);
+        cpu.halt_when_idle = true;
+        cpu.run(400_000_000);
+        Session { cpu }.status()
+    };
+    assert_eq!(compile("print 1\nmap load \"none\"\n", &[]), "cannot read the file - line 2");
+    assert_eq!(compile("map load \"x\"\n", &[("X", b"hello".to_vec())]), "not a map file - line 1");
+    assert_eq!(compile("map view 1, 2\n", &[]), "not supported by ub64: view - line 1");
+}
+
+/// incbin "NAME" [, address [, skip [, length]]]: the file's bytes in the program, at the address (the
+/// program goes on to their end) or in the code where the line is, as ub puts them
+#[test]
+fn incbin_like_pc() {
+    let data: Vec<u8> = (0..40u8).map(|i| i * 3 + 1).collect();
+    let mut cpu = machine();
+    cpu.disk.insert(b"DATA.BIN".to_vec(), data.clone());
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(
+        "incbin \"data.bin\", $9000, 2, 5\nprint peek($9000); \" \"; peek($9004); \" \"; peek16($9001)\n",
+    ));
+    cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert_eq!(s.output(), "7 19 3338\r", "status: {}", s.status());
+    // in the code: after end, the bytes as they are
+    let mut cpu = machine();
+    cpu.disk.insert(b"DATA.BIN".to_vec(), data.clone());
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for("print 1\nend\nincbin \"data.bin\"\n"));
+    cpu.keys.push_back(F4_COMPILE);
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    assert!(s.program().windows(data.len()).any(|w| w == &data[..]), "the bytes are not in the program");
+    assert_eq!(compile_status_with("incbin \"data.bin\", $9000, 41\n", "DATA.BIN", &data),
+               "skip is past the end of the file - line 1");
+    assert_eq!(compile_status_with("incbin \"nope.bin\"\n", "DATA.BIN", &data), "cannot read the file - line 1");
+}
+
+fn compile_status_with(src: &str, name: &str, file: &[u8]) -> String {
+    let mut cpu = machine();
+    cpu.disk.insert(name.as_bytes().to_vec(), file.to_vec());
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(src));
+    cpu.keys.push_back(F4_COMPILE);
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    Session { cpu }.status()
 }

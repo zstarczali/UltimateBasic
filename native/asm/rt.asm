@@ -188,12 +188,25 @@ GETIN  = $FFE4
     JMP f_mousey
     JMP f_mousebtn
     JMP f_mousexh
+    JMP s_reust         ; reu stash / fetch / swap, reu_present()
+    JMP s_reufe
+    JMP s_reusw
+    JMP f_reupres
+    JMP s_mapld         ; map load (the VIC part), draw, set, color; map_tile(), map_color()
+    JMP s_mapdraw
+    JMP s_mapset
+    JMP s_mapcol
+    JMP f_maptile
+    JMP f_mapcolor
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
     .word 0             ; the next byte read reads
 rt_sid:
     .word 0, 0          ; load sid: init and play (the compiler writes them here)
+rt_map:                 ; map load: the characters, the colours (0: none), width, height, flags (1
+    .word 0, 0          ; colours, 2 multicolor), 3 background colours (the compiler writes them)
+    .byte 0, 0, 0, 0, 0, 0
 
 rt_init:
     TSX
@@ -3023,6 +3036,288 @@ f_mousebtn:
     AND #$01
     ASL A
     ORA T0
+    JMP push0
+
+; ---------------------------------------------------------------- maps (rt_map)
+; map load: multicolor on or off ($D016 bit 4) and the background colours $D021-$D023
+s_mapld:
+    LDA rt_map+6
+    AND #2
+    ASL A
+    ASL A
+    ASL A
+    STA T0
+    LDA $D016
+    AND #$EF
+    ORA T0
+    STA $D016
+    LDA rt_map+7
+    STA $D021
+    LDA rt_map+8
+    STA $D022
+    LDA rt_map+9
+    STA $D023
+    RTS
+
+; PTR = the map's characters (X = 0) or colours (X = 2) + ARGL+1 * width + ARGL; Y = 0
+mp_ptr:
+    LDA rt_map,X
+    STA PTR
+    LDA rt_map+1,X
+    STA PTR+1
+    LDX ARGL+1
+    BEQ mp_x
+mp_row:
+    CLC
+    LDA PTR
+    ADC rt_map+4
+    STA PTR
+    BCC mp_r
+    INC PTR+1
+mp_r:
+    DEX
+    BNE mp_row
+mp_x:
+    CLC
+    LDA PTR
+    ADC ARGL
+    STA PTR
+    BCC mp_y
+    INC PTR+1
+mp_y:
+    LDY #0
+    RTS
+
+f_maptile:
+    LDX #2
+    JSR getargs
+    LDX #0
+    JSR mp_ptr
+    LDA (PTR),Y
+    JMP push0
+f_mapcolor:
+    LDX #2
+    JSR getargs
+    LDA rt_map+3
+    BEQ mc_none
+    LDX #2
+    JSR mp_ptr
+    LDA (PTR),Y
+    AND #15
+mc_none:
+    JMP push0
+s_mapset:
+    LDX #3
+    JSR getargs
+    LDX #0
+ms_put:
+    JSR mp_ptr
+    LDA ARGL+2
+    STA (PTR),Y
+    RTS
+s_mapcol:
+    LDX #3
+    JSR getargs
+    LDA ARGL+2
+    AND #15
+    STA ARGL+2
+    LDX #2
+    LDA rt_map+3
+    BNE ms_put
+    RTS
+
+; map draw x, y: 40 x 25 of the map from x, y -> the screen ($0400) and the colour RAM
+MD_S = $5F              ; (ARGH: the characters, the colours, the screen, the colour RAM)
+MD_C = $61
+MD_D = $63
+MD_K = $65
+s_mapdraw:
+    LDX #2
+    JSR getargs
+    LDX #0
+    JSR mp_ptr
+    LDA PTR
+    STA ARGH
+    LDA PTR+1
+    STA ARGH+1
+    LDX #2
+    JSR mp_ptr
+    LDA PTR
+    STA ARGH+2
+    LDA PTR+1
+    STA ARGH+3
+    LDA #$00
+    STA ARGH+4
+    STA ARGH+6
+    LDA #$04
+    STA ARGH+5
+    LDA #$D8
+    STA ARGH+7
+    LDA #25
+    STA T0
+md_row:
+    LDY #0
+md_col:
+    LDA (MD_S),Y
+    STA (MD_D),Y
+    LDA rt_map+3
+    BEQ md_nc
+    LDA (MD_C),Y
+    AND #15
+    STA (MD_K),Y
+md_nc:
+    INY
+    CPY #40
+    BNE md_col
+    LDX #0
+md_add:
+    LDA rt_map+4
+    CPX #4
+    BCC md_w
+    LDA #40
+md_w:
+    CLC
+    ADC ARGH,X
+    STA ARGH,X
+    BCC md_n
+    INC ARGH+1,X
+md_n:
+    INX
+    INX
+    CPX #8
+    BNE md_add
+    DEC T0
+    BNE md_row
+    RTS
+
+; reu stash / fetch / swap c64, bank, offset, length. The IDE keeps its things in REU banks 0-5
+; and 7, so the program's banks 0-7 are banks 8-15 on a REU of 1 MB or more, and bank 6 (the one
+; the IDE leaves free; a transfer stops at its end) on a 512 KB REU
+s_reust:
+    LDA #$B0
+    BNE ru_go
+s_reufe:
+    LDA #$B1
+    BNE ru_go
+s_reusw:
+    LDA #$B2
+ru_go:
+    PHA
+    LDX #4
+    JSR getargs
+    JSR ru_mode
+    LDA ARGL
+    STA $DF02
+    LDA ARGH
+    STA $DF03
+    LDA ARGL+2
+    STA $DF04
+    LDA ARGH+2
+    STA $DF05
+    LDA ARGL+1
+    AND #7
+    LDX ru_m
+    CPX #1
+    BEQ ru_small
+    ORA #8
+    BNE ru_bank
+ru_small:
+    SEC                 ; room = $10000 - offset (0: the whole bank)
+    LDA #0
+    SBC ARGL+2
+    STA ru_rl
+    LDA #0
+    SBC ARGH+2
+    STA ru_rh
+    ORA ru_rl
+    BEQ ru_six
+    LDA ARGL+3
+    ORA ARGH+3
+    BEQ ru_cut          ; a length of 0 is 65536: more than the room
+    LDA ARGL+3
+    CMP ru_rl
+    LDA ARGH+3
+    SBC ru_rh
+    BCC ru_six
+ru_cut:
+    LDA ru_rl
+    STA ARGL+3
+    LDA ru_rh
+    STA ARGH+3
+ru_six:
+    LDA #6
+ru_bank:
+    STA $DF06
+    LDA ARGL+3
+    STA $DF07
+    LDA ARGH+3
+    STA $DF08
+    LDA #0
+    STA $DF0A
+    PLA
+    STA $DF01
+    RTS
+
+; ru_m: 1 on a 512 KB REU (bank 14 is bank 6 there), 2 on a larger one; found at the first transfer
+ru_mode:
+    LDA ru_m
+    BNE rm_done
+    LDA #$55
+    LDX #6
+    JSR rm_one
+    LDA #$AA
+    LDX #14
+    JSR rm_one
+    LDA #$B1
+    LDX #6
+    JSR rm_xfer
+    LDX #2
+    LDA ARGL+7
+    CMP #$AA
+    BNE rm_set
+    DEX
+rm_set:
+    STX ru_m
+rm_done:
+    RTS
+rm_one:                 ; A to X:$0000
+    STA ARGL+7
+    LDA #$B0
+rm_xfer:                ; command A, one byte between ARGL+7 and X:$0000
+    STX $DF06
+    LDX #ARGL+7
+    STX $DF02
+    LDX #0
+    STX $DF03
+    STX $DF04
+    STX $DF05
+    STX $DF08
+    STX $DF0A
+    INX
+    STX $DF07
+    STA $DF01
+    RTS
+ru_m:
+    .byte 0
+ru_rl:
+    .byte 0
+ru_rh:
+    .byte 0
+
+; reu_present(): 1 when the REU's registers keep what is written to them
+f_reupres:
+    LDX #0
+    LDA #$55
+    STA $DF04
+    CMP $DF04
+    BNE rp_no
+    LDA #$AA
+    STA $DF04
+    CMP $DF04
+    BNE rp_no
+    INX
+rp_no:
+    TXA
     JMP push0
 
 sintab:

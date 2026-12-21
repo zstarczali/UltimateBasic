@@ -2453,8 +2453,13 @@ sub load_compiler()
   n = 6
   lbk = 3
   load_bank($D0)                  # (gen.ub: RTREU)
-  lbk = 5
   if w == 0 then poke16 CLEN, 0   # without it nothing can be compiled
+  poke NAMEBUF + 4, 88            # "UB64X": the compiler's modules (map load), REU bank 7
+  n = 5
+  lbk = 7
+  load_bank($10)                  # (gen.ub: XREU)
+  lbk = 5
+  if w == 0 then poke16 CLEN, 0
   w = w2
   if peek16(CLEN) != 0 then
     poke16 TAILB, peek16(CLEN)

@@ -54,6 +54,9 @@ pub struct Cpu {
     out_file: Option<u8>,
     /// CHKIN: BASIN reads this file's bytes (and where it is)
     in_file: Option<(Vec<u8>, usize)>,
+    /// where reading stopped in each open file (CHKIN goes on from there, as the KERNAL does)
+    in_pos: std::collections::HashMap<u8, usize>,
+    in_lfn: u8,
     /// the KERNAL status (READST): $40 after the last byte
     st: u8,
     /// Stop (step returns false) when GETIN is called with no key left.
@@ -127,6 +130,8 @@ impl Cpu {
             files: std::collections::HashMap::new(),
             out_file: None,
             in_file: None,
+            in_pos: std::collections::HashMap::new(),
+            in_lfn: 0,
             st: 0,
             halted: false,
         }
@@ -191,8 +196,10 @@ impl Cpu {
             0xFFC6 => {
                 // CHKIN: a file of the disk (missing: an error status at once)
                 let data = self.files.get(&self.x).and_then(|f| self.disk.get(&f.0)).cloned();
-                self.st = if data.as_ref().map_or(true, |d| d.is_empty()) { 0x42 } else { 0 };
-                self.in_file = Some((data.unwrap_or_default(), 0));
+                let pos = self.in_pos.get(&self.x).copied().unwrap_or(0);
+                self.st = if data.as_ref().map_or(true, |d| d.len() <= pos) { 0x42 } else { 0 };
+                self.in_lfn = self.x;
+                self.in_file = Some((data.unwrap_or_default(), pos));
             }
             0xFFB7 => {
                 self.a = self.st; // READST
@@ -201,10 +208,13 @@ impl Cpu {
             0xFFCC => {
                 // CLRCHN
                 self.out_file = None;
-                self.in_file = None;
+                if let Some((_, pos)) = self.in_file.take() {
+                    self.in_pos.insert(self.in_lfn, pos);
+                }
             }
             0xFFC3 => {
                 // CLOSE
+                self.in_pos.remove(&self.a);
                 if let Some((name, data)) = self.files.remove(&self.a) {
                     // (a file only read, or not written to, stays as it is)
                     if !name.is_empty() && !data.is_empty() {

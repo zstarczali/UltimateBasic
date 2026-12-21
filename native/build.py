@@ -34,6 +34,7 @@ KEYWORDS = [
     "load", "save", "open", "close", "music", "play", "pause", "resume",
     "lowercase", "uppercase", "mplot", "paint", "sin", "cos", "fill", "memcopy", "fast", "scroll", "double", "flip",
     "screen", "min", "max", "mouse_x", "mouse_y", "mouse_btn", "mouse_x_hi",
+    "reu", "stash", "fetch", "swap", "reu_present", "reudet", "include", "type", "endtype", "map", "map_tile", "map_color", "incbin",
 ]
 
 # Statements and functions the compiler takes from a table (CTAB, see stmt_table in compiler.ub): the
@@ -58,6 +59,9 @@ TABLE = [
     (["box_hit"], 8, 8, "f_boxhit", True),
     (["mplot"], 3, 3, "s_mplot"), (["paint"], 2, 2, "s_paint"),
     (["sin"], 1, 1, "f_sin", True), (["cos"], 1, 1, "f_cos", True),
+    (["reu", "stash"], 4, 4, "s_reust"), (["reu", "fetch"], 4, 4, "s_reufe"), (["reu", "swap"], 4, 4, "s_reusw"),
+    (["reu_present"], 0, 0, "f_reupres", True),
+    (["map_tile"], 2, 2, "f_maptile", True), (["map_color"], 2, 2, "f_mapcolor", True),
     (["fill"], 3, 3, "s_fill"), (["memcopy"], 3, 3, "s_mcopy"),
     (["screen"], 3, 4, "s_screen"), (["min"], 2, 2, "f_min", True), (["max"], 2, 2, "f_max", True),
     (["mouse_x"], 0, 0, "f_mousex", True), (["mouse_y"], 0, 0, "f_mousey", True),
@@ -66,6 +70,7 @@ TABLE = [
 ]
 HELPREU = 0x8301            # UB64HELP in REU bank 5 (defs.ub HELPREU)
 RTREU = 0xD001              # UB64RT (rtlink.bin + rt.bin) in REU bank 3
+XREU = 0x1001               # UB64X (the compiler's modules: inmap.bin) in REU bank 7 (above the recovery data)
 ASM_HOFF = 0x1700           # inasm.bin in UB64HELP after the compiler's parts (compiler.ub: ASM_HOFF) ...
 ASM_ROOM = 0x0C00           # ... in this much room, then the overlays (OVL_HOFF)
 OVL_HOFF = ASM_HOFF + ASM_ROOM
@@ -73,13 +78,14 @@ OVL_LEN = 0x0610            # an overlay: CHI_LNK-$A6FF (compiler.ub: OVL_LEN)
 OVL_RE = re.compile(r"^# overlay (\w+)\n(.*?)^# end overlay\n", re.M | re.S)
 
 
-PARK = 0xB000                # the other overlays while one is compiled at CHI_LNK (dropped)
-PARK_AT = "# ================================================================== the compiler's second part"
+PARK = 0x8800                # the other overlays while one is compiled at CHI_LNK (dropped): between the
+PARK_END = 0xA0F0            # third part and the window, where UB64C has nothing
+PARK_AT = "\norg CHI_LNK\n"
 
 
 def overlay_source(src, keep):
     """compiler.ub with overlay `keep` (index) of its "# overlay" sections at its place (CHI_LNK) and the
-    others parked at PARK ($B000-$C1FF, below the second part: never part of UB64C). Every overlay stays
+    others parked at PARK ($8800-$A0EF, after the third part: never part of UB64C). Every overlay stays
     in every build, so the compiler sees the same program (which variables go to RAM, ...)."""
     secs = OVL_RE.findall(src)
     n = [0]
@@ -91,8 +97,8 @@ def overlay_source(src, keep):
     out = OVL_RE.sub(one, src)
     parked = "".join("# overlay %s\n%s# end overlay\n" % sec for i, sec in enumerate(secs) if i != keep)
     if PARK_AT not in out:
-        sys.exit("compiler.ub: no second part")
-    return out.replace(PARK_AT, "org $%04X\n%s\n%s" % (PARK, parked, PARK_AT), 1)
+        sys.exit("compiler.ub: no org CHI_LNK")
+    return out.replace(PARK_AT, "\norg $%04X\n%s%s" % (PARK, parked, PARK_AT), 1)
 
 
 def parked_calls(lst):
@@ -101,7 +107,7 @@ def parked_calls(lst):
     bad = []
     for m in re.finditer(r"^\s+(jsr|jmp)\s+([a-z_][a-z_0-9]*)\s*; \$([0-9A-F]{4}):", lst, re.M):
         at, to = int(m.group(3), 16), labs.get(m.group(2))
-        if to is not None and PARK <= to < 0xC100 and not PARK <= at < 0xC100:
+        if to is not None and not m.group(2).startswith("loc_") and PARK <= to < PARK_END and not PARK <= at < PARK_END:
             bad.append("%s at $%04X" % (m.group(2), at))
     return bad
 CTAB_SIZE = 0x180           # the tables at $C100 (statements, 256 bytes) and FTAB $C200 (functions, 128)
@@ -219,17 +225,23 @@ MESSAGES = [
     ("BRANCH", "branch too far"),
     ("ASMOPEN", "asm { without }"),
     ("NOSID", "no sid file"),
-    ("SIDPLACE", "sid overlaps the program"),
+    ("INCNEST", "include inside an include"),
+    ("NOINC", "cannot read the include file"),
+    ("NOMAP", "cannot read the file"),
+    ("SKIP", "skip is past the end of the file"),
+    ("BADMAP", "not a map file"),
+    ("BIGMAP", "the map is too large"),
+    ("SIDPLACE", "sid / map / incbin overlaps the program"),
 ]
 
 # keywords that are another spelling of one before them (the same number: the compiler sees one word)
-ALIASES = {"multi": "multicolor", "sprhit": "sprite_hit", "sprbghit": "sprite_bg_hit"}
+ALIASES = {"multi": "multicolor", "sprhit": "sprite_hit", "sprbghit": "sprite_bg_hit", "reudet": "reu_present"}
 
 TABLES_ROWS = 25
 TYPE_WORDS = {"word", "int", "byte", "integer", "array", "array_word", "as", "string"}
 FUNC_WORDS = {"peek", "peek16", "rnd", "inkey", "getch", "joy", "chr$", "abs", "spc", "true", "false", "on", "off",
               "sprite_hit", "sprite_bg_hit", "box_hit", "sprhit", "sprbghit", "sin", "cos", "min", "max",
-              "mouse_x", "mouse_y", "mouse_btn", "mouse_x_hi",
+              "mouse_x", "mouse_y", "mouse_btn", "mouse_x_hi", "reu_present", "reudet", "map_tile", "map_color",
               "left$", "right$", "mid$", "str$", "len", "val", "asc"}
 
 
@@ -495,7 +507,7 @@ def rt_link_data(vma_exe, rt, rsyms):
     print("rtlink.bin %d bytes: %d regions, %d addresses (parts: %d, %d of %d)" %
           (len(out), n, len(relocs), alen, blen, 0xBDF0 - RTLINK))
     # compiler.ub: each part up to RL_BASE $BDF0, 2 bytes a region to RL_USED $BEE0, its bit mask to $BF00
-    if RTLINK + max(alen, blen) > 0xBDF0 or 0xBDF0 + 2 * n > 0xBEE0 or mb > 0x20 or nent > 240:
+    if RTLINK + max(alen, blen) > 0xBDF0 or 0xBDF0 + 2 * n > 0xBEE0 or mb > 0x20 or nent > 0xB0:   # (RL_USEDE: $CB00 up to TYS $CBB0)
         sys.exit("rtlink.bin is too long (or too many regions / entries)")
     return ["const RL_NREG = %d" % n, "const RL_MSK = $%04X" % RTLINK, "const RL_REG = $%04X" % RTLINK,
             "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_REL = $%04X" % (RTLINK + rel),
@@ -515,6 +527,9 @@ def main():
     _, rt = vma(vma_exe, "rt")
     _, stub = vma(vma_exe, "stub")
     asm_w, inasm = vma(vma_exe, "inasm")          # the line assembler of asm { } (see inasm.asm)
+    map_w, inmap = vma(vma_exe, "inmap")          # map load (see inmap.asm), in UB64X
+    if map_w != asm_w:
+        sys.exit("inmap.asm does not start where inasm.asm does")
     if len(rt) > 0x2000:
         sys.exit("rt.bin too large: %d" % len(rt))
     if len(stub) > 0x400:
@@ -581,6 +596,9 @@ def main():
     g.append("const LOGO_HOFF = %d     # the opening screen's logo in UB64HELP: after the help lines" % hl_end)
     g.append("const RTREU = $%04X      # UB64RT in REU bank 3 (above the swapper's copy of $0002-$CFFF): rtlink.bin," % RTREU)
     g.append("const RT_ROFF = %d       # ... then rt.bin" % os.path.getsize(os.path.join(ASM, "rtlink.bin")))
+    g.append("const XREU = $%04X       # UB64X in REU bank 7: the compiler's modules, run at ASM_W" % XREU)
+    g.append("const MAP_XOFF = 0       # ... inmap.bin (map load)")
+    g.append("const MAP_LEN = %d" % len(inmap))
     g.append("const CHI_HOFF = %d      # the compiler's second part in UB64HELP: after the logo" % (hl_end + LOGO_SIZE))
     g.append("const BUILD_ID = $%04X" % (bid & 0xFFFF))
     g.append("const BUILD_ID2 = $%04X" % (bid >> 16))
@@ -630,6 +648,11 @@ def main():
         sys.exit("ub64rt.prg is too long: $%X bytes over" % (RTREU + len(rtf) - 0x10000))
     rtprg = os.path.join(HERE, "ub64rt.prg")
     open(rtprg, "wb").write(b"\x01\x08" + rtf)
+    xf = inmap                                   # UB64X, REU bank 7 at XREU (below the result block at $FFE0)
+    if XREU + len(xf) > 0xFFE0:
+        sys.exit("ub64x.prg is too long")
+    xprg = os.path.join(HERE, "ub64x.prg")
+    open(xprg, "wb").write(b"\x01\x08" + xf)
 
     # the compiler: the subs before "org $C100" are UB64C ($0801-$87FF); the rest (from $C100) goes at
     # the end of UB64HELP (CHI_HOFF), and UB64C fetches it from the REU when it starts
@@ -642,10 +665,14 @@ def main():
     if r.returncode != 0:
         print(r.stdout[-3000:], r.stderr[-3000:])
         sys.exit("ub build compiler.ub failed")
+    if os.environ.get("UB64_LISTING"):
+        write(os.environ["UB64_LISTING"] + ".map", r.stdout)
     spill = [int(a, 16) for a in re.findall(r"RAM:\$([0-9A-F]{4})", r.stdout)]
-    if spill and max(spill) + 2 > 0xC100:
-        sys.exit("the compiler's RAM variables reach its second part at $C100")
+    if spill and max(spill) + 2 > 0xC080:
+        sys.exit("the compiler's RAM variables reach MDTAB at $C080")
     lst = open(comp[:-4] + ".asm", encoding="utf-8", errors="replace").read()
+    if os.environ.get("UB64_LISTING"):           # the compiler's listing kept there (for looking at sizes)
+        shutil.copy(comp[:-4] + ".asm", os.environ["UB64_LISTING"])
     os.remove(comp[:-4] + ".asm")
     ins = [(int(a, 16), len(b.split())) for a, b in
            re.findall(r"^\s+(?!brk)[a-z]{3}\b.*; \$([0-9A-F]{4}): ((?:[0-9A-F]{2} ?)+)$", lst, re.M)]
@@ -655,9 +682,9 @@ def main():
     if 0x0801 + len(full) <= org:
         sys.exit("compiler.ub: no second part at CHI_ORG")
     lo_end = max(a + n for a, n in ins if a < CHI_MID)
-    mid_end = max([a + n for a, n in ins if CHI_MID <= a < CHI_LNK] or [CHI_MID])
+    mid_end = max([a + n for a, n in ins if CHI_MID <= a < PARK] or [CHI_MID])
     lnk_end = max([a + n for a, n in ins if CHI_LNK <= a < CHI_P4] or [CHI_LNK])
-    p4_end = max([a + n for a, n in ins if CHI_P4 <= a < PARK] or [CHI_P4])
+    p4_end = max([a + n for a, n in ins if CHI_P4 <= a < 0xB000] or [CHI_P4])
     hi = full[org - 0x0801:]
     mid = full[CHI_MID - 0x0801:mid_end - 0x0801]
     lnk = full[CHI_LNK - 0x0801:lnk_end - 0x0801]
@@ -701,18 +728,21 @@ def main():
             vend = max([a + n for a, n in vins if CHI_LNK <= a < CHI_P4] or [CHI_LNK])
             if vend > 0xA700:
                 sys.exit("overlay %s is too long: it reaches $%04X" % (ovl_names[i][0], vend))
+            print("overlay %s $%04X-$%04X" % (ovl_names[i][0], CHI_LNK, vend - 1))
             w0, w1 = CHI_LNK - 0x0801, 0xA700 - 0x0801
-            p0, p1 = PARK - 0x0801, 0xC100 - 0x0801
+            p0, p1 = PARK - 0x0801, PARK_END - 0x0801
             if parked_calls(vl):
                 sys.exit("overlay %s: calls into another overlay: %s" % (ovl_names[i][0], ", ".join(parked_calls(vl))))
 
-            def same(a, b):
-                return a[:w0] == b[:w0] and a[w1:p0] == b[w1:p0] and a[p1:] == b[p1:]
+            def same(a, b):             # (the park, then the window)
+                return a[:p0] == b[:p0] and a[p1:w0] == b[p1:w0] and a[w1:] == b[w1:]
             if len(vfull) != len(full) or not same(vfull, full):
-                d = next(j for j in range(min(len(vfull), len(full)))
-                         if not (w0 <= j < w1 or p0 <= j < p1) and vfull[j] != full[j])
+                d = next((j for j in range(min(len(vfull), len(full)))
+                          if not (w0 <= j < w1 or p0 <= j < p1) and vfull[j] != full[j]),
+                         min(len(vfull), len(full)))
                 sys.exit("overlay %s changes the compiler outside the overlay window (at $%04X): a parameter, a "
-                         "variable, a data line or a run-time helper of its own?" % (ovl_names[i][0], d + 0x0801))
+                         "variable, a data line or a run-time helper of its own? (%d / %d bytes)" % (ovl_names[i][0], d + 0x0801,
+                                                                         len(vfull), len(full)))
             vlab = {m.group(1): int(m.group(2), 16) for m in
                     re.finditer(r"^([a-z_][a-z_0-9]*):\n(?:\s*;.*\n)*\s+[a-z]{3}\b.*; \$([0-9A-F]{4}):", vl, re.M)}
             ovls.append(vfull[w0:vend - 0x0801])
@@ -728,15 +758,17 @@ def main():
     # runs then must not be there
     labels = {m.group(1): int(m.group(2), 16) for m in
               re.finditer(r"^([a-z_][a-z_0-9]*):\n(?:\s*;.*\n)*\s+[a-z]{3}\b.*; \$([0-9A-F]{4}):", lst, re.M)}
-    for name in ("compile", "compile_line", "error", "error_name", "get_line", "asm_line", "stmt_loadsid"):
+    for name in ("compile", "compile_line", "error", "error_name", "get_line", "inc_line", "asm_line", "stmt_loadsid",
+                 "lex", "overlay"):
         if asm_w <= labels[name] < asm_w + len(inasm):
             sys.exit("%s is where the line assembler goes ($%04X-$%04X)" % (name, asm_w, asm_w + len(inasm) - 1))
     if asm_w + len(inasm) > lo_end:
         sys.exit("the line assembler goes past the compiler's first part")
     hb += (table_bytes(rt_entries) + hi).ljust(0x0A00, b"\0") + mid.ljust(0x0500, b"\0") + p4.ljust(0x0800, b"\0")
     hb += inasm.ljust(ASM_ROOM, b"\0")           # (compiler.ub: ASM_HOFF)
-    for o in ovls:                               # (gen.ub: OVL_<name>)
+    for o in ovls[:-1]:                          # (gen.ub: OVL_<name>)
         hb += o.ljust(OVL_LEN, b"\0")
+    hb += ovls[-1]                               # (the last one is not padded: overlay() reads past it)
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
     if len(hb) > 0xFFF8 - HELPREU:   # REU bank 5 from HELPREU to below the build id at $FFF8
@@ -760,7 +792,7 @@ def main():
                             # the disk: BOOT first (it says "loading" and chains IDE), then the rest
                             ("boot.ub", os.path.join(HERE, "boot.prg"),
                              ["--d64", os.path.join(HERE, "ide.d64"), "--add", os.path.join(HERE, "ide.prg"),
-                              "--add", comp, "--add", helpprg, "--add", rtprg] + samples)):
+                              "--add", comp, "--add", helpprg, "--add", rtprg, "--add", xprg] + samples)):
         if src == "ide.ub":
             extra = ["--asm"]
         r = subprocess.run([ub, "build", src, "-o", out] + extra, capture_output=True, text=True, cwd=HERE)
@@ -786,7 +818,7 @@ def main():
             sys.exit("ub build %s failed" % src)
     end = 0x0801 + os.path.getsize(os.path.join(HERE, "ide.prg")) - 2
     print("ide.prg ends $%04X" % (end - 1))
-    build_crt(find_vma(), comp, helpprg, rtprg, os.path.join(HERE, "ide.prg"))
+    build_crt(find_vma(), comp, helpprg, rtprg, os.path.join(HERE, "ide.prg"), os.path.join(HERE, "ub64x.prg"))
 
 def labels_of(lst):
     return {m.group(1): int(m.group(2), 16) for m in
@@ -799,16 +831,16 @@ def build_id():
     import zlib
     bid = 0
     for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", "logo.txt", os.path.join("asm", "rt.asm"),
-              os.path.join("asm", "inasm.asm")):
+              os.path.join("asm", "inasm.asm"), os.path.join("asm", "inmap.asm")):
         bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
     return bid
 
 
-def build_crt(vma_exe, comp, helpprg, rtprg, ide):
+def build_crt(vma_exe, comp, helpprg, rtprg, ide, xprg):
     """ide.crt: a Magic Desk cartridge (8 KB banks) that puts UB64C, UB64HELP and UB64RT into the REU with
     the build id (so the IDE does not load them from the disk) and starts the IDE: no disk load at all."""
     bid = build_id()
-    parts = [open(f, "rb").read()[2:] for f in (comp, helpprg, ide, rtprg)]
+    parts = [open(f, "rb").read()[2:] for f in (comp, helpprg, ide, rtprg, xprg)]
     # bank 0: the start code and the copier; then the four files one after the other (not each from the
     # start of a bank: 16 banks, 128 KB, is what a Magic Desk cartridge holds everywhere)
     rom = b"".join(parts)
@@ -818,10 +850,10 @@ def build_crt(vma_exe, comp, helpprg, rtprg, ide):
     if 0x0801 + len(parts[2]) > 0xC000:
         sys.exit("ide.prg is too long for the cartridge copier at $C000")
     tab = ["; generated by native/build.py (build_crt)"]
-    for k, n in (("C", 0), ("H", 1), ("I", 2), ("R", 3)):
+    for k, n in (("C", 0), ("H", 1), ("I", 2), ("R", 3), ("X", 4)):
         tab += ["%s_BANK = %d" % (k, at[n] >> 13), "%s_OFF = $%04X" % (k, at[n] & 0x1FFF), "%s_LEN = $%04X" % (k, len(parts[n]))]
     tab += ["I_END = $%04X" % (0x0801 + len(parts[2])),
-            "H_PAGE = $%02X" % (HELPREU >> 8), "R_PAGE = $%02X" % (RTREU >> 8),
+            "H_PAGE = $%02X" % (HELPREU >> 8), "R_PAGE = $%02X" % (RTREU >> 8), "X_PAGE = $%02X" % (XREU >> 8),
             "BUILD_ID = $%04X" % (bid & 0xFFFF), "BUILD_ID2 = $%04X" % (bid >> 16)]
     write(os.path.join(ASM, "cart_tab.asm"), "\n".join(tab) + "\n")
     _, boot = vma(vma_exe, "cart")
@@ -846,7 +878,7 @@ def build_crt(vma_exe, comp, helpprg, rtprg, ide):
         out += b"CHIP" + (0x2010).to_bytes(4, "big") + (0).to_bytes(2, "big") + n.to_bytes(2, "big") \
             + (0x8000).to_bytes(2, "big") + (0x2000).to_bytes(2, "big") + b
     open(os.path.join(HERE, "ide.crt"), "wb").write(out)
-    print("ide.crt: %d banks (UB64C bank %d, UB64HELP bank %d, IDE bank %d, UB64RT bank %d)" % (len(banks), *first))
+    print("ide.crt: %d banks (UB64C bank %d, UB64HELP bank %d, IDE bank %d, UB64RT bank %d, UB64X bank %d)" % (len(banks), *first))
 
 
 if __name__ == "__main__":
