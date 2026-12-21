@@ -333,8 +333,8 @@ fn compiled_program_runs_alone() {
     cpu.run(1_000_000);
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
-    // the BASIC line and the jump table alone are ~320, with the string routines' entries)
-    assert!(s.program().len() < 600, "{} bytes", s.program().len());
+    // the BASIC line and the jump table alone are ~340, with the string and disk routines' entries)
+    assert!(s.program().len() < 640, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -1137,4 +1137,66 @@ fn asm_errors() {
 fn debug_src_status() {
     let src = std::fs::read_to_string(std::env::var("SRCFILE").unwrap()).unwrap().replace("\r\n", "\n");
     println!("STATUS: {}", compile_status(&src));
+}
+
+#[test]
+fn disk_commands_same_as_pc() {
+    same_as_pc(
+        r#"var n = 2
+poke $0340, 72
+poke $0341, 73
+poke $0342, 7
+save "HI", $0340, 3
+poke $0340, 0
+load "HI", $0350
+print peek($0350); " "; peek($0351); " "; peek($0352)
+load "HI"
+print peek($0340)
+open n, 8, 2, "TEXT,S,W"
+print# n, "AB", 5
+close n
+open 15, 8, 15
+close 15
+load "TEXT", $0360
+print peek($0360); " "; peek($0361)
+"#,
+    );
+}
+
+/// A small PSID file: load $1000, init $1000 (STA $0340), play $1004 (INC $0341).
+fn tiny_sid() -> Vec<u8> {
+    let mut f = vec![0u8; 0x7C];
+    f[..4].copy_from_slice(b"PSID");
+    f[5] = 2;
+    f[7] = 0x7C;
+    f[8] = 0x10; // load (big-endian)
+    f[10] = 0x10; // init
+    f[12] = 0x10; // play
+    f[13] = 0x04;
+    f[15] = 3; // songs
+    f.extend_from_slice(&[0x8D, 0x40, 0x03, 0x60, 0xEE, 0x41, 0x03, 0x60]);
+    f
+}
+
+#[test]
+fn load_sid_and_music() {
+    let src = "load sid \"TUNE.SID\"\nmusic play 2\nprint peek($0340); \" \"; sid_init; \" \"; sid_play\nmusic pause\nmusic resume\nmusic stop\n";
+    let mut cpu = machine();
+    cpu.disk.insert(b"TUNE.SID".to_vec(), tiny_sid());
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(src));
+    cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert_eq!(s.output(), "2 4096 4100\r", "status: {}", s.status());
+    // the music player's interrupt routine is set
+    let p = s.program();
+    assert!(p.len() > 0x1000 - 0x0801 + 8, "{} bytes: the sid data is in the program", p.len());
+    assert_eq!(&p[2 + 0x1000 - 0x0801..][..4], &[0x8D, 0x40, 0x03, 0x60]);
+}
+
+#[test]
+fn load_sid_errors() {
+    let s = compile_status("load sid \"NONE.SID\"\n");
+    assert!(s.contains("no sid"), "status: {s}");
 }

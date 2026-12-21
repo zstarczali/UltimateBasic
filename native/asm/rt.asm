@@ -157,10 +157,22 @@ GETIN  = $FFE4
     JMP s_inline
     JMP s_read          ; data / read
     JMP s_ainit
+    JMP s_load          ; disk: load / save / open / close / print#
+    JMP s_save
+    JMP s_open
+    JMP s_close
+    JMP s_chkout
+    JMP s_clrch
+    JMP s_mplay         ; music play / stop / pause / resume
+    JMP s_mstop
+    JMP s_mpause
+    JMP s_mres
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
     .word 0             ; the next byte read reads
+rt_sid:
+    .word 0, 0          ; load sid: init and play (the compiler writes them here)
 
 rt_init:
     TSX
@@ -2186,6 +2198,168 @@ ai_done:
     PHA
     LDA PTR
     PHA
+    RTS
+
+; ---------------------------------------------------------------- disk (KERNAL, device 8)
+; a file name is a string argument: its mark (the start in the work string) as the argument
+; fname: SETNAM with the text of argument X; the work string ends at its mark again
+fname:
+    LDY ARGL,X          ; lower case letters -> upper case (the IDE writes names that way)
+fn_up:
+    CPY SL
+    BEQ fn_set
+    LDA SACC,Y
+    CMP #$61
+    BCC fn_next
+    CMP #$7B
+    BCS fn_next
+    AND #$DF
+    STA SACC,Y
+fn_next:
+    INY
+    BNE fn_up
+fn_set:
+    LDA SL
+    SEC
+    SBC ARGL,X          ; the length
+    PHA
+    LDA ARGL,X
+    STA SL
+    TAX                 ; (SACC is at $CA00: the mark is the low byte of the name)
+    LDY #>SACC
+    PLA
+    JMP $FFBD
+
+; load name [, address]: to the address (secondary 0), else to the file's own (secondary 1)
+s_load:
+    LDX #2
+    JSR getargs
+    LDX #0
+    JSR fname
+    LDY #1
+    LDA ARGH+1
+    CMP #$FF
+    BEQ ld_own
+    DEY
+ld_own:
+    LDA #1
+    LDX #8
+    JSR $FFBA
+    LDA #0
+    LDX ARGL+1
+    LDY ARGH+1
+    JMP $FFD5
+
+; save name, address, length
+s_save:
+    LDX #3
+    JSR getargs
+    LDX #0
+    JSR fname
+    LDA #1
+    LDX #8
+    LDY #0
+    JSR $FFBA
+    LDA ARGL+1
+    STA PTR
+    LDA ARGH+1
+    STA PTR+1
+    CLC
+    LDA ARGL+1
+    ADC ARGL+2
+    TAX
+    LDA ARGH+1
+    ADC ARGH+2
+    TAY
+    LDA #PTR
+    JMP $FFD8
+
+; open file, device, secondary [, name]
+s_open:
+    LDX #4
+    JSR getargs
+    LDX #3
+    LDA ARGH+3
+    CMP #$FF
+    BEQ op_noname
+    JSR fname
+    JMP op_lfs
+op_noname:
+    LDA #0
+    JSR $FFBD
+op_lfs:
+    LDA ARGL
+    LDX ARGL+1
+    LDY ARGL+2
+    JSR $FFBA
+    JMP $FFC0
+
+; close file
+s_close:
+    JSR pop
+    JMP $FFC3
+
+; print# file: the output goes to the file until s_clrch
+s_chkout:
+    JSR pop
+    TAX
+    JMP $FFC9
+
+s_clrch:
+    JMP $FFCC
+
+; ---------------------------------------------------------------- music (load sid): like ub
+; music play n: init(n), then play 50 times a second from CIA 1 timer A
+s_mplay:
+    JSR pop
+    JSR mp_init
+    SEI
+    LDA #$7F
+    STA $DC0D
+    LDA #$C8            ; 19656 cycles
+    STA $DC04
+    LDA #$4C
+    STA $DC05
+    LDA mp_vec
+    STA $0314
+    LDA mp_vec+1
+    STA $0315
+    LDA #$01
+    STA $DC0E
+    JMP s_mres
+mp_init:
+    JMP (rt_sid)
+mp_vec:
+    .word mp_irq
+mp_irq:
+    LDA $DC0D
+    JSR mp_play
+    JMP $EA81
+mp_play:
+    JMP (rt_sid+2)
+
+s_mstop:
+    JSR s_mpause
+    LDX #$18
+    LDA #0
+ms_sid:
+    STA $D400,X
+    DEX
+    BPL ms_sid
+    RTS
+
+s_mpause:
+    SEI
+    LDA #$7F
+    STA $DC0D
+    CLI
+    RTS
+
+s_mres:
+    SEI
+    LDA #$81
+    STA $DC0D
+    CLI
     RTS
 
 rt_end:

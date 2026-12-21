@@ -7,6 +7,7 @@
 ;   $2003  ia_line:  the line in LBUF -> code through the core's out_byte (at OUTPC);
 ;          R0 = 0 done, 1 the block's } (fix-ups patched), 2 syntax, 3 undefined name (IDBUF / IDLEN),
 ;          4 branch too far, 5 too many labels or fix-ups
+;   $2006  ia_sid:   load sid (the compiler's stmt_loadsid; see there)
 ;
 ; The line: [label:] [mnemonic [operand]] [; or // comment], a raw byte line ($xx $xx, %..., 12), or }.
 ; Operands: #v  v  v,X  v,Y  (v)  (v,X)  (v),Y  A; v = [< or >] term {+ or - term}, a term a number
@@ -25,6 +26,8 @@ R0     = $A70E
 IDLEN  = $A710
 IDBUF  = $A711
 SYMPTR = $A721
+SYM_ADD = $8830
+P4     = $A704
 LBUF   = $A780
 
 ; the assembler's data, in the compiler's token area $BC00-$BCF3 (the lines of a block are not
@@ -75,6 +78,7 @@ M_REL  = 12
 * = $2000
     JMP ia_start
     JMP ia_line
+    JMP ia_sid
 
 ia_start:
     LDA #0
@@ -1061,6 +1065,219 @@ cl_put:
 cl_done:
     LDA #1
     STA R0
+    RTS
+
+; ---------------------------------------------------------------- load sid
+; in:  SIDAT the file name, SIDN its length, SIDEND the address given (0: the file's own), SIDR rt_sid
+; out: SIDN 0 done, 1 not a sid file (or none), 2 not between the program and $C000 (checked here: not
+;      above $C000), 3 sid_init / sid_play already a name (in IDBUF); SIDAT / SIDEND: where its data is
+SIDAT  = $CBD2
+SIDEND = $CBD4
+SIDN   = $CBD6
+SIDR   = $CBD8
+SIDV   = $CBDA          ; init, play (words, as rt_sid holds them)
+SIDL   = $CBDE          ; where the next bytes go
+SIDY   = $CBE0
+SIDBUF = $A100          ; the bytes on their way (the IDE's font: free while compiling)
+
+ia_sid:
+    LDA SIDN
+    LDX SIDAT
+    LDY SIDAT+1
+    JSR $FFBD
+    LDA #3
+    LDX $BA
+    CPX #8
+    BCS ls_dev
+    LDX #8
+ls_dev:
+    LDY #2
+    JSR $FFBA
+    JSR $FFC0
+    LDX #3
+    JSR $FFC6
+    LDA #16
+    JSR ls_rd
+    LDA #1
+    CPY #16
+    BNE ls_bad
+    LDX SIDBUF+1
+    CPX #$53            ; PSID / RSID
+    BEQ ls_ok
+ls_bad:
+    JMP ls_end
+ls_ok:
+    LDA SIDBUF+11       ; (big-endian in the header)
+    STA SIDV
+    LDA SIDBUF+10
+    STA SIDV+1
+    LDA SIDBUF+13
+    STA SIDV+2
+    LDA SIDBUF+12
+    STA SIDV+3
+    LDA SIDBUF+9
+    STA SIDL
+    LDA SIDBUF+8
+    STA SIDL+1
+    SEC
+    LDA SIDBUF+7        ; the rest of the header
+    SBC #16
+    JSR ls_rd
+    LDA SIDL
+    ORA SIDL+1
+    BNE ls_have
+    LDA #2              ; load address 0: the data's first two bytes
+    JSR ls_rd
+    LDA SIDBUF
+    STA SIDL
+    LDA SIDBUF+1
+    STA SIDL+1
+ls_have:
+    LDA SIDEND
+    ORA SIDEND+1
+    BEQ ls_at
+    LDA SIDEND
+    STA SIDL
+    LDA SIDEND+1
+    STA SIDL+1
+ls_at:
+    LDA SIDL
+    STA SIDAT
+    LDA SIDL+1
+    STA SIDAT+1
+ls_loop:
+    LDA #255
+    JSR ls_rd
+    TYA
+    BEQ ls_done
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #<SIDBUF
+    STA $DF02
+    LDA #>SIDBUF
+    STA $DF03
+    LDA SIDL
+    STA $DF04
+    LDA SIDL+1
+    STA $DF05
+    LDA #2
+    STA $DF06
+    LDA #$90
+    STA $DF01
+    TYA
+    CLC
+    ADC SIDL
+    STA SIDL
+    BCC ls_loop
+    INC SIDL+1
+    BNE ls_loop
+    LDA #2              ; past $FFFF
+    BNE ls_end
+ls_done:
+    LDA SIDL
+    STA SIDEND
+    LDA SIDL+1
+    STA SIDEND+1
+    LDA #2
+    LDX SIDEND+1        ; above $C000?
+    CPX #$C0
+    BCC ls_names
+    BNE ls_end
+    LDX SIDEND
+    BNE ls_end
+ls_names:
+    LDA #0              ; sid_init, then sid_play
+    JSR ls_name
+    BCS ls_dup
+    LDA #2
+    JSR ls_name
+    BCS ls_dup
+    LDA #<SIDV          ; init, play -> rt_sid
+    STA $DF02
+    LDA #>SIDV
+    STA $DF03
+    LDA SIDR
+    STA $DF04
+    LDA SIDR+1
+    STA $DF05
+    LDA #2
+    STA $DF06
+    LDA #4
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$90
+    STA $DF01
+    LDA #0
+    BEQ ls_end
+ls_dup:
+    LDA #3
+ls_end:
+    STA SIDN
+    JSR $FFCC
+    LDA #3
+    JMP $FFC3
+
+; the constant sid_init (A = 0) / sid_play (A = 2) = SIDV / SIDV+2; C set when the name is used
+ls_name:
+    STA SIDY
+    LDX #7
+ln_cp:
+    LDA ls_nm,X
+    STA IDBUF,X
+    DEX
+    BPL ln_cp
+    LDA SIDY
+    BEQ ln_i
+    LDX #3
+ln_pl:
+    LDA ls_pl,X
+    STA IDBUF+4,X
+    DEX
+    BPL ln_pl
+ln_i:
+    LDA #8
+    STA IDLEN
+    JSR SYM_FIND
+    LDA R0
+    CMP #$FF
+    SEC
+    BNE ln_ret
+    LDA #3              ; S_CONST
+    STA P0
+    LDA #0
+    STA P1
+    LDX SIDY
+    LDA SIDV,X
+    STA P4
+    LDA SIDV+1,X
+    STA P4+1
+    JSR SYM_ADD
+    CLC
+ln_ret:
+    RTS
+ls_nm:
+    .byte $73, $69, $64, $5F, $69, $6E, $69, $74
+ls_pl:
+    .byte $70, $6C, $61, $79
+
+; up to A bytes of file 3 -> SIDBUF; Y = the number read (fewer at the end of the file)
+ls_rd:
+    STA SIDN
+    LDY #0
+lr_lp:
+    CPY SIDN
+    BEQ lr_e
+    STY SIDY
+    JSR $FFB7           ; READST: the end (or an error) before this byte
+    BNE lr_e
+    JSR $FFCF
+    LDY SIDY
+    STA SIDBUF,Y
+    INY
+    BNE lr_lp
+lr_e:
     RTS
 
 ; ---------------------------------------------------------------- tables (native/tools/mkinasm.py)

@@ -16,14 +16,16 @@ include "defs.ub"
 #   $C100-$CAFF  its second part (the subs after "org $C100"), fetched from UB64HELP at the start
 #   $CB00-$CBEF  RL_USEDE, $CBF0 CE_*
 #   $B000-$BFFF  symbols, tokens, fix-ups, blocks while compiling; then, for linking, rtlink.bin
-#                (from $B000), RL_BASE $BD00, RL_USED $BE00 and RT_BUF $BF00
+#                (from $B000), RL_BASE $BD60, RL_USED $BE60 and RT_BUF $BF00
 const RL_USEDE = $CB00      # 1 per jump-table entry the program calls
-const RL_BASE = $BD00       # new address of every region (word)
-const RL_USED = $BE00       # regions in the program (bit mask, RL_MB bytes)
+const RL_BASE = $BD60       # new address of every region (word)
+const RL_USED = $BE60       # regions in the program (bit mask, RL_MB bytes)
 const NDATA = $CBFA         # the data bytes so far (word)
 const DBYTE = $CBFC
 const DLEN = $CBFD          # data name: where the number of bytes goes (word)
 const DKIND = $CBFF
+const SIDAT = $CBD2         # load sid: where its data starts (word) ...
+const SIDEND = $CBD4        # ... and ends (word; 0: no load sid)
 const ASMON = $CBD1         # 1 inside an asm { } block (its lines go to the line assembler)
 const MDTAB = $CB80         # arrays of more than one dimension: 8 bytes each (md_add), 8 of them
 const MD_N = $CBC0          # the bytes used in MDTAB
@@ -344,7 +346,8 @@ sub lex()
   i = 0
   while err == 0
     ch = peek(LBUF + i)
-    if ch == 0 or ch == 35 or ch == 39 then break
+    if ch == 0 or ch == 39 then break
+    if ch == 35 and (ntok != 1 or peek(TL) != K_PRINT) then break   # (print#: an operator)
     if ch == 32 then
       inc i
       continue
@@ -1414,7 +1417,14 @@ var pk = 0                  # stmt_print: chr$ or spc
 sub stmt_print()
   adv()
   pnl = 1
-  lb = 0                       # 1: print at (no line break at the end, like ub)
+  lb = 0                       # 1: print at (no line break at the end, like ub), 2: print# file
+  if is_op(35) then
+    adv()
+    expr_push()
+    jsr(RT_S_CHKOUT)
+    lb = 2
+    if is_op(44) then adv()
+  end
   if is_kw(K_AT) then
     lb = 1
     adv()
@@ -1469,11 +1479,13 @@ sub stmt_print()
       error(M_SYNTAX)
     end
   wend
-  if pnl == 1 and lb == 0 then
+  if lb == 2 then pnl = 1
+  if pnl == 1 and lb != 1 then
     emit($A9)
     emit(13)
     jsr($FFD2)
   end
+  if lb == 2 then jsr(RT_S_CLRCH)
 end
 
 sub stmt_if()
@@ -2352,6 +2364,7 @@ sub compile()
   poke16 NDATA, 0
   poke MD_N, 0
   poke ASMON, 0
+  poke16 SIDEND, 0
   poke DARR, 255
   nfix = 0
   bsp = 0
@@ -2402,6 +2415,13 @@ sub compile()
     data_flush()
     reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + $1700, $A700 - CHI_LNK   # the linker, over the font
     rt_link()
+  end
+  if err == 0 and peek16(SIDEND) != 0 then
+    if pc_now() > peek16(SIDAT) then
+      error(M_SIDPLACE)
+    else
+      poke16 OUTPC, peek16(SIDEND)   # (what is between them stays as it is: ub fills it with zeros)
+    end
   end
   if err == 0 and pc_now() > CODEEND then error(M_TOOBIG)
 end
@@ -2785,6 +2805,68 @@ sub asm_line()
   end
 end
 
+# ------------------------------------------------------------------ load sid / music
+# load sid "name" [, address]: the PSID / RSID file is read from the disk while the program compiles, by
+# ia_sid of the line assembler's overlay (inasm.asm, fetched over the compiler's code like for asm {):
+# its data to REU bank 2 at its address (above the program, below $C000), init and play into rt_sid
+# (rt.asm) and into the constants sid_init / sid_play
+# (SIDAT, SIDEND: at the top)
+const SIDN = $CBD6          # the name's length; at the end: 0 ok, 1 not a sid, 2 out of place, 3 a name used
+const SIDR = $CBD8          # rt_sid in the program
+const RT_SID = RT_DATA + 4
+const ASM_SID = ASM_W + 6
+
+sub stmt_loadsid()
+  adv()
+  adv()
+  if ct != T_STR then
+    error(M_SYNTAX)
+    return
+  end
+  poke SIDN, peek(TLEN + tp)
+  poke16 SIDAT, LBUF + peek(TPOS + tp)
+  adv()
+  w2 = 0
+  if is_op(44) then
+    adv()
+    w2 = const_expr()
+  end
+  if err != 0 then return
+  poke16 SIDEND, w2
+  poke16 SIDR, RT_SID
+  reu fetch ASM_W, 5, HELPREU + CHI_HOFF + $1D10, ASM_LEN
+  sys ASM_SID
+  reu fetch ASM_W, 5, ASM_W, ASM_LEN
+  k = peek(SIDN)
+  if k == 1 then error(M_NOSID)
+  if k == 2 then error(M_SIDPLACE)
+  if k == 3 then error_name(M_DUP)
+end
+
+# music play [n] / stop / pause / resume
+sub stmt_music()
+  adv()
+  k = cv
+  adv()
+  if k == K_PLAY then
+    if at_end() then
+      emit($A9)
+      emit(0)
+      emit($A8)
+      jsr(RT_PUSH)
+    else
+      expr_push()
+    end
+    jsr(RT_S_MPLAY)
+  elseif k == K_STOP then
+    jsr(RT_S_MSTOP)
+  elseif k == K_PAUSE or k == K_RESUME then
+    jsr(RT_S_MPAUSE + (k - K_PAUSE) * 3)   # (play, pause, resume: keywords in a row; rt.asm: s_mpause, s_mres)
+  else
+    error(M_SYNTAX)
+  end
+end
+
 # ------------------------------------------------------------------ start
 # Run by the IDE through the swapper (S_COMP): the source lines are in the REU, the line table and
 # the core are where the IDE keeps them. The result goes into the block at RS_BLOCK.
@@ -2805,6 +2887,8 @@ memcopy ERRNAME, RS_ENAME, 24
 # $8300-$87FF (CHI_MID): free while the compiler runs (the IDE's messages are there; the swapper
 # restores them). Fetched from UB64HELP like the second part.
 org CHI_MID
+
+
 
 # ------------------------------------------------------------------ sprdef n ... end: a sprite's 63 bytes
 # JMP over them, the bytes at the next 64-byte boundary, then the sprite pointer $07F8 + n. The block
@@ -3380,18 +3464,46 @@ sub stmt_table()
     stmt_input()
     return
   end
-  if tab_find(0) == 0 then
-    stmt_more()
+  if is_kw(K_MUSIC) then
+    stmt_music()
     return
   end
-  tst = te
-  adv()
-  if peek(tst + 1) != 0 then adv()
-  if peek(tst + 2) != 0 then adv()
+  if is_kw(K_LOAD) and peek(TT + tp + 1) == T_KW and peek(TL + tp + 1) == K_SID then
+    stmt_loadsid()
+    return
+  end
+  if tab_find(0) == 0 then
+    if ct != T_KW or cv < K_LOAD or cv > K_CLOSE then
+      stmt_more()
+      return
+    end
+    # load / save / open / close (not in CTAB, which is full): an entry at $BCF1 (bytes 3-6 at
+    # $BCF4-$BCF7, free cells); the keywords and the routines (rt.asm) are in the same order
+    k = cv - K_LOAD
+    tst = $BCF1
+    poke $BCF4, 3
+    poke $BCF5, k + 2
+    if k == 0 then poke $BCF4, 1
+    if k == 3 then
+      poke $BCF4, 1
+      poke $BCF5, 1
+    end
+    poke16 $BCF6, RT_S_LOAD + k * 3
+    adv()
+  else
+    tst = te
+    adv()
+    if peek(tst + 1) != 0 then adv()
+    if peek(tst + 2) != 0 then adv()
+  end
   ta = 0
   if at_end() == 0 then
     loop
-      expr_push()
+      if str_start(tp) == 1 then
+        str_val()                # a file name: its mark (rt.asm fname)
+      else
+        expr_push()
+      end
       if err != 0 then return
       inc ta
       if is_op(44) == 0 then break

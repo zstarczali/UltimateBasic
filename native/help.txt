@@ -163,6 +163,10 @@ Help / Language in the menu opens this help at the description of the language.
   h = sprite_hit()         sprite_bg_hit(), box_hit(l1,t1,r1,b1, l2,t2,r2,b2)
   sound v, freq, frames    waits;  sfx v, freq, frames [, wave] does not wait
   sid volume 15   sid stop
+  load sid "TUNE.SID"      a PSID / RSID file from the disk, built into the
+                           program (at its address, above the program)
+  music play [n]           tune n (0..) at 50 Hz;  music stop / pause / resume
+  sys sid_init, 0          or by hand: sid_init and sid_play are constants
 
 # Memory and machine
   poke $D020, 2   x = peek($D012)    poke16 a, w   w = peek16(a)
@@ -174,6 +178,14 @@ Help / Language in the menu opens this help at the description of the language.
   j = joy(2)               joystick: 1 up 2 down 4 left 8 right 16 fire
   x = abs(n)
   Program $0801-$BFFF, variables $C000, arrays $C200-$CAFF.
+
+# Disk (drive 8)
+  save "SCORES", $C000, 256        bytes from $C000 to a file
+  load "SCORES", $C000             to $C000;  load "SCORES"  to its own address
+  open 2, 8, 2, "LOG,S,W"          file 2 on drive 8, channel 2
+  print# 2, "SCORE ", n            like print, into file 2
+  close 2                          open 15, 8, 15, "S:OLD": a disk command
+  The name can be a string: load f$ + ".DAT".
 
 # Machine code: asm
   asm $A9, 65, $20, $D2, $FF       bytes (constants)
@@ -191,6 +203,6 @@ Help / Language in the menu opens this help at the description of the language.
 
 # Not in UB64C (the PC compiler, ub, has them)
   string arrays, floating point, paint, multicolour and
-  double-buffered bitmaps, charsets, music, disk commands,
+  double-buffered bitmaps, charsets, chain,
   types, irq.
   The same source compiles with ub on the PC (ub build prog.ub).

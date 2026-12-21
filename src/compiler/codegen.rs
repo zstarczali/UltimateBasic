@@ -13469,7 +13469,7 @@ impl Codegen {
                 let name_addr = self.current_addr();
                 let name_start = self.code.len();
                 for c in filename.chars() {
-                    self.emit(ascii_to_petscii(c, false));
+                    self.emit(file_name_byte(c));
                 }
                 self.listing_data(name_start, "ub_load_filename");
                 let after_name = self.current_addr();
@@ -13561,7 +13561,7 @@ impl Codegen {
                 const CODE_LEN: u16 = 46;
                 let name: Vec<u8> = filename
                     .chars()
-                    .map(|c| ascii_to_petscii(c, false))
+                    .map(|c| file_name_byte(c))
                     .collect();
                 let name_addr = CHAIN_BASE + CODE_LEN;
                 let mut stub: Vec<u8> = vec![
@@ -15686,14 +15686,15 @@ impl Codegen {
                 let addr = addr.clone();
                 let len = len.clone();
                 // Emit filename bytes inline (JMP over them)
-                let name_len = filename.len() as u8;
+                let name_len = filename.chars().count() as u8;
                 self.emit(0x4C);
                 let jmp_pos = self.code.len();
                 self.emit(0x00);
                 self.emit(0x00);
                 let name_addr = self.current_addr();
-                for b in filename.bytes() {
-                    self.emit(b);
+                // (like load / open: the raw bytes made a lower case name a different file)
+                for c in filename.chars() {
+                    self.emit(file_name_byte(c));
                 }
                 self.patch_abs(jmp_pos, self.current_addr());
                 // SETNAM: A=len, X=lo, Y=hi
@@ -16360,7 +16361,7 @@ impl Codegen {
                     self.emit16(0x0000);
                     let name_addr = self.current_addr();
                     for c in fname.chars() {
-                        self.emit(ascii_to_petscii(c, false));
+                        self.emit(file_name_byte(c));
                     }
                     self.patch_abs(jmp_pos, self.current_addr());
                     // SETNAM: A=len, X=lo, Y=hi
@@ -17672,6 +17673,12 @@ fn mhz_to_speed_index(mhz: i32) -> u8 {
     const SPEEDS: [i32; 16] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48];
     let idx = SPEEDS.partition_point(|&s| s <= mhz);
     (if idx == 0 { 0 } else { idx - 1 }).min(15) as u8
+}
+
+/// A character of a disk file name: lower case letters as upper case, the way a disk directory (and
+/// the native IDE) writes names, so `load "level1"` finds LEVEL1.
+pub(crate) fn file_name_byte(c: char) -> u8 {
+    ascii_to_petscii(c.to_ascii_uppercase(), false)
 }
 
 pub(crate) fn ascii_to_petscii(c: char, lowercase_mode: bool) -> u8 {

@@ -31,6 +31,7 @@ KEYWORDS = [
     "sprite", "multicolor", "multi", "expand", "priority", "sprite_frame", "sprite_hit", "sprite_bg_hit", "box_hit", "sound",
     "sfx", "sid", "volume", "stop", "sprdef", "sprhit", "sprbghit", "left$", "right$", "mid$",
     "str$", "len", "val", "asc", "string", "input", "asm",
+    "load", "save", "open", "close", "music", "play", "pause", "resume",
 ]
 
 # Statements and functions the compiler takes from a table (CTAB, see stmt_table in compiler.ub): the
@@ -153,27 +154,20 @@ MESSAGES = [
     ("SAVING", "saving..."),
     ("SAVED", "saved"),
     ("DISKERR", "disk error "),
-    ("NEWQ", "clear the program? (y/n)"),
-    ("QUITQ", "quit to basic? (y/n)"),
     ("NOREU", "needs a reu (512 kb or more)"),
     ("GOTO", "go to line: "),
-    ("RUNNING", "running..."),
     ("ERRLINE", " - line "),
     ("LOADED", "loaded - lines: "),
-    ("HELP", "f1 run  f2 check  f3 load  f4 save  f5/f6 page  f7 save prg  f8 new  ^g goto  ^x quit"),
-    ("TITLE", "ub64"),
     ("LN", "ln "),
-    ("COL", "col "),
     ("RECOVERED", "source recovered from the reu"),
     ("PRGNAME", "prg name: "),
-    ("NONAME", "noname"),
-    ("FRESH", "ultimate basic 64 - native ide 1.0 - f1 runs the program, ^x quits"),
-    ("COMPILE_FIRST", "fix the errors first (f2)"),
     ("RETURN", "return without gosub"),
     ("NOTSUP", "not supported by ub64: "),
     ("NOCOMP", "the compiler (ub64c) was not found on the start disk"),
     ("BRANCH", "branch too far"),
     ("ASMOPEN", "asm { without }"),
+    ("NOSID", "no sid file"),
+    ("SIDPLACE", "sid overlaps the program"),
 ]
 
 TABLES_ROWS = 25
@@ -317,6 +311,9 @@ RTLINK = 0xB000      # rtlink.bin while the compiler runs (see rt_link in compil
                      # restores after the compile
 
 
+RT_SHARED = {"s_save", "s_open", "s_close", "s_chkout", "s_clrch", "s_mstop", "s_mpause", "s_mres"}
+
+
 def rt_link_data(vma_exe, rt, rsyms):
     """Relocation data so the compiler copies only the run-time routines a program calls.
 
@@ -339,7 +336,11 @@ def rt_link_data(vma_exe, rt, rsyms):
     nent = len(jump_table("rt", 0x080D, "rt_init")) - 1
     init_addr = rt[0x0D] | rt[0x0E] << 8
     targets = [rt[0x12 + 3 * e] | rt[0x13 + 3 * e] << 8 for e in range(nent)]
-    starts = sorted({init_addr} | set(targets))
+    # entries that share the region of the one before them (a program that calls one gets all: they
+    # are small, and every region costs rtlink.bin about 17 bytes)
+    names = [e for e, _ in jump_table("rt", 0x080D, "rt_data")][1:]
+    assert len(names) == nent
+    starts = sorted({init_addr} | {t for t, nm in zip(targets, names) if nm not in RT_SHARED})
     regions = [(base, starts[0])] + [(a, b) for a, b in zip(starts, starts[1:] + [end])]
     # a relative branch from one region into another needs them side by side: merge the regions
     # it spans (the code is decoded straight through; data decoded as code only merges more)
@@ -424,7 +425,7 @@ def rt_link_data(vma_exe, rt, rsyms):
     open(os.path.join(ASM, "rtlink.bin"), "wb").write(out)
     init = region_of(init_addr)
     print("rtlink.bin %d bytes: %d regions, %d addresses" % (len(out), n, len(relocs)))
-    if RTLINK + len(out) > 0xBD00 or n > 128 or nent > 240:
+    if RTLINK + len(out) > 0xBD60 or n > 128 or nent > 240:
         sys.exit("rtlink.bin is too long (or too many regions / entries)")
     return ["const RL_NREG = %d" % n, "const RL_REG = $%04X" % (RTLINK + 1),
             "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_REL = $%04X" % (RTLINK + rel),
@@ -606,7 +607,7 @@ def main():
     # runs then must not be there
     labels = {m.group(1): int(m.group(2), 16) for m in
               re.finditer(r"^([a-z_][a-z_0-9]*):\n(?:\s*;.*\n)*\s+[a-z]{3}\b.*; \$([0-9A-F]{4}):", lst, re.M)}
-    for name in ("compile", "compile_line", "error", "error_name", "get_line", "asm_line"):
+    for name in ("compile", "compile_line", "error", "error_name", "get_line", "asm_line", "stmt_loadsid"):
         if asm_w <= labels[name] < asm_w + len(inasm):
             sys.exit("%s is where the line assembler goes ($%04X-$%04X)" % (name, asm_w, asm_w + len(inasm) - 1))
     if asm_w + len(inasm) > lo_end:

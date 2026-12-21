@@ -44,6 +44,15 @@ pub struct Cpu {
     pub disk: std::collections::HashMap<Vec<u8>, Vec<u8>>,
     file_name: Vec<u8>,
     file_sec: u8,
+    file_lfn: u8,
+    /// OPENed files: logical number -> (name up to a comma, bytes written); CLOSE puts them on `disk`
+    files: std::collections::HashMap<u8, (Vec<u8>, Vec<u8>)>,
+    /// CHKOUT: CHROUT writes to this file
+    out_file: Option<u8>,
+    /// CHKIN: BASIN reads this file's bytes (and where it is)
+    in_file: Option<(Vec<u8>, usize)>,
+    /// the KERNAL status (READST): $40 after the last byte
+    st: u8,
     /// Stop (step returns false) when GETIN is called with no key left.
     pub halt_when_idle: bool,
     halted: bool,
@@ -109,6 +118,11 @@ impl Cpu {
             disk: Default::default(),
             file_name: vec![],
             file_sec: 0,
+            file_lfn: 0,
+            files: std::collections::HashMap::new(),
+            out_file: None,
+            in_file: None,
+            st: 0,
             halted: false,
         }
     }
@@ -154,7 +168,54 @@ impl Cpu {
         // (is_rom only reports $A000-$BFFF as ROM while BASIC is visible, so a
         //  BASIC call with the ROM banked out runs into RAM and fails there)
         match addr {
-            CHROUT => self.output.push(self.a),
+            CHROUT => match self.out_file {
+                Some(f) => {
+                    if let Some(file) = self.files.get_mut(&f) {
+                        file.1.push(self.a);
+                    }
+                }
+                None => self.output.push(self.a),
+            },
+            0xFFC0 => {
+                // OPEN (the name up to a comma: "DATA,S,W" writes DATA)
+                let name: Vec<u8> = self.file_name.split(|&b| b == b',').next().unwrap_or(&[]).to_vec();
+                self.st = 0;
+                self.files.insert(self.file_lfn, (name, vec![]));
+            }
+            0xFFC9 => self.out_file = Some(self.x), // CHKOUT
+            0xFFC6 => {
+                // CHKIN: a file of the disk (missing: an error status at once)
+                let data = self.files.get(&self.x).and_then(|f| self.disk.get(&f.0)).cloned();
+                self.st = if data.as_ref().map_or(true, |d| d.is_empty()) { 0x42 } else { 0 };
+                self.in_file = Some((data.unwrap_or_default(), 0));
+            }
+            0xFFB7 => {
+                self.a = self.st; // READST
+                self.set_zn(self.a);
+            }
+            0xFFCC => {
+                // CLRCHN
+                self.out_file = None;
+                self.in_file = None;
+            }
+            0xFFC3 => {
+                // CLOSE
+                if let Some((name, data)) = self.files.remove(&self.a) {
+                    // (a file only read, or not written to, stays as it is)
+                    if !name.is_empty() && !data.is_empty() {
+                        self.disk.insert(name, data);
+                    }
+                }
+            }
+            0xFFD8 => {
+                // SAVE: A = the zero page pair of the start, X/Y = the end (excluded)
+                let zp = self.a as usize;
+                let from = u16::from_le_bytes([self.mem[zp], self.mem[zp + 1]]) as usize;
+                let to = u16::from_le_bytes([self.x, self.y]) as usize;
+                let mut f = vec![from as u8, (from >> 8) as u8];
+                f.extend_from_slice(&self.mem[from..to.max(from)]);
+                self.disk.insert(self.file_name.clone(), f);
+            }
             GETIN => {
                 if self.keys.is_empty() && self.halt_when_idle {
                     self.halted = true;
@@ -172,7 +233,11 @@ impl Cpu {
                 let at = u16::from_le_bytes([self.x, self.y]) as usize;
                 self.file_name = self.mem[at..at + self.a as usize].to_vec();
             }
-            0xFFBA => self.file_sec = self.y, // SETLFS
+            0xFFBA => {
+                // SETLFS
+                self.file_lfn = self.a;
+                self.file_sec = self.y;
+            }
             0xFFD5 if self.a == 0 => {
                 // LOAD: secondary 0 -> to X/Y, else to the file's address; X/Y = end, C = error
                 let file = if self.file_name == b"$" { Some(self.directory()) } else { self.disk.get(&self.file_name).cloned() };
@@ -195,6 +260,16 @@ impl Cpu {
                         return;
                     }
                 }
+            }
+            BASIN if self.in_file.is_some() => {
+                let (data, pos) = self.in_file.as_mut().unwrap();
+                let k = data.get(*pos).copied().unwrap_or(13);
+                *pos += 1;
+                if *pos >= data.len() {
+                    self.st |= 0x40;
+                }
+                self.a = k;
+                self.set_zn(k);
             }
             BASIN => {
                 let k = self.input.pop_front().unwrap_or(0x0D);
