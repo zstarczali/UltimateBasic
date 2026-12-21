@@ -32,6 +32,8 @@ const PS1 = $CBE5           # ... and the one after the last
 const CSK = $CBE6           # case_item: the operator of CASE IS
 const S_TYPE = 9            # a type: its element size (value)
 const S_STRU = 10           # an array of a type: its address (value), the type's symbol (info)
+const S_STRA = 12           # a string array: its address (32 bytes an element: 31 characters and a 0)
+const SAS = $CBDE           # sa_elem: ts over the index
 const S_FIELD = 11          # a field (its name: the type's symbol + 1, then its own): its offset
                             # (value), S_BYTE / S_WORD (info; an integer one is unsigned, as in ub)
 const TYS = $CBB0           # type: the type being defined (its fields follow while ASMON is 2)
@@ -1405,6 +1407,10 @@ sub stmt_var(isdim)
       if (k and 15) == S_WORD then
         decl_array(S_ARRW, peek16(MDP))
         if err == 0 then set_signed(s2, k)   # dim t(n) as integer
+      elseif (k and 15) == S_STR then
+        str_mem()
+        load_id(ntp)
+        decl_array(S_STRA, peek16(MDP) * 32)  # dim n(4) as string
       else
         decl_array(S_ARR, peek16(MDP))
       end
@@ -2168,25 +2174,17 @@ sub stmt_name()
       fld_set(s)
       return
     end
-    if k == S_ARR or k == S_ARRW then
+    if k == S_ARR or k == S_ARRW or k == S_STRA then
       ts = s                     # (the index and the value change s and k)
       tk = k
       adv()
-      if is_op(40) == 0 and is_op(91) == 0 then
-        error(M_SYNTAX)
-        return
-      end
-      pk = cv                    # ( or [ (the index changes i)
-      adv()
-      expr_push()
-      md_index()
-      if pk == 40 then
-        need_op(41)
-      else
-        need_op(93)
-      end
+      sa_index()
       need_op(61)
-      expr_push()
+      if tk == S_STRA then
+        str_val()                # (the index, then the mark, on the stack)
+      else
+        expr_push()
+      end
       if err != 0 then return
       w2 = sv(ts)
       emit($A9)
@@ -2195,6 +2193,8 @@ sub stmt_name()
       emit(w2 / 256)
       if tk == S_ARRW then
         jsr(RT_ASETW)
+      elseif tk == S_STRA then
+        jsr(RT_S_STOA)
       else
         jsr(RT_ASET)
       end
@@ -2480,7 +2480,7 @@ fn str_start(t)
   load_id(t)
   poke SQ, sym_find()
   if peek(SQ) == 255 then return 0
-  if sk(peek(SQ)) == S_STR then return 1
+  if sk(peek(SQ)) == S_STR or sk(peek(SQ)) == S_STRA then return 1
   return 0
 end
 
@@ -2619,6 +2619,19 @@ sub str_piece()
     load_id(tp)
     poke SQ, sym_find()
     if peek(SQ) != 255 then
+      if sk(peek(SQ)) == S_STRA then
+        kpush()
+        poke SAS, ts
+        ts = peek(SQ)
+        adv()
+        sa_index()
+        poke SQ, ts
+        str_addr()                 # (LDA / LDY the array)
+        ts = peek(SAS)
+        kpop()
+        jsr(RT_S_VARA)
+        return
+      end
       if sk(peek(SQ)) == S_STR then
         str_addr()
         jsr(RT_S_VAR)
@@ -2845,23 +2858,6 @@ sub fld_tail(x)
   jsr(RT_OP_ADD)
 end
 
-# a[i].f = value
-sub fld_set(x)
-  adv()
-  need_op(91)
-  expr_push()
-  need_op(93)
-  fld_tail(x)
-  x = peek(FK)                   # (the value may read other fields)
-  need_op(61)
-  expr_ay()
-  if err != 0 then return
-  if (x and 15) == S_WORD then
-    jsr(RT_S_POKE16)
-  else
-    jsr(RT_S_POKE)
-  end
-end
 
 # ------------------------------------------------------------------ include
 # the next line of the include file (file 4, opened by stmt_include) -> LBUF, as the IDE loads a file
@@ -3081,6 +3077,23 @@ sub asm_line()
     error(M_BRANCH)
   elseif k == 5 then
     error(M_SYMFULL)
+  end
+end
+
+# ( or [, the index of array ts pushed (more than one: md_index), ) or ]
+sub sa_index()
+  if is_op(40) == 0 and is_op(91) == 0 then
+    error(M_SYNTAX)
+    return
+  end
+  pk = cv                          # (the index changes i)
+  adv()
+  expr_push()
+  md_index()
+  if pk == 40 then
+    need_op(41)
+  else
+    need_op(93)
   end
 end
 
@@ -3380,13 +3393,22 @@ sub stmt_input()
   if s == 255 then s = decl_var(S_BYTE)
   if err != 0 then return
   adv()
+  if sk(s) == S_STRA then          # input n(i): the index first
+    ts = s
+    sa_index()
+    s = ts
+  end
   str_begin()
   jsr(RT_S_INLINE)
   k = sk(s)
-  if k == S_STR then
+  if k == S_STR or k == S_STRA then
     poke SQ, s
     str_addr()
-    jsr(RT_S_STORE)
+    if k == S_STRA then
+      jsr(RT_S_STOA)
+    else
+      jsr(RT_S_STORE)
+    end
   elseif k == S_BYTE or k == S_WORD then
     jsr(RT_S_VAL)
     jsr(RT_POP)
@@ -3675,11 +3697,9 @@ sub map_load()
   poke16 MDST, 0
   poke16 MSKIP, 0
   poke16 MMAX, 0
-  i = 0
   if is_op(44) then
     adv()
     poke16 MDST, const_expr()
-    i = 1
     if peek(MMODE) != 0 and is_op(44) then
       adv()
       poke16 MSKIP, const_expr()
@@ -3691,6 +3711,8 @@ sub map_load()
   end
   if err != 0 then return
   w2 = 0
+  i = 0                            # (an address: i = 1; const_expr changes i)
+  if peek16(MDST) != 0 then i = 1
   if i == 0 then
     if peek(MMODE) == 0 then
       emit($4C)
@@ -3796,6 +3818,24 @@ end
 # ================================================================== the compiler's fourth part
 # $A800-$AFFF (CHI_P4): the IDE's line table (see compile_line), fetched from UB64HELP at the start.
 org CHI_P4
+# a[i].f = value
+sub fld_set(x)
+  adv()
+  need_op(91)
+  expr_push()
+  need_op(93)
+  fld_tail(x)
+  x = peek(FK)                   # (the value may read other fields)
+  need_op(61)
+  expr_ay()
+  if err != 0 then return
+  if (x and 15) == S_WORD then
+    jsr(RT_S_POKE16)
+  else
+    jsr(RT_S_POKE)
+  end
+end
+
 sub stmt_loadsid()
   adv()
   adv()

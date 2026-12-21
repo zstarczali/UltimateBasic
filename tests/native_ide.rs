@@ -1660,3 +1660,61 @@ fn compile_status_with(src: &str, name: &str, file: &[u8]) -> String {
     cpu.run(400_000_000);
     Session { cpu }.status()
 }
+
+/// examples/map_multicolor_demo.ub (incbin of a charset at an address, a VisualAssembler map binary):
+/// after a while the screen, the colours, the charset and the VIC registers are the same as with ub
+#[test]
+fn map_multicolor_demo_like_pc() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let path = dir.join("map_multicolor_demo.ub");
+    let src = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+    let r = ultimate_basic::compiler::compile_with_path(&src, &CompileOptions::default(), Some(&path));
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut cpu = machine();
+    for n in ["charset1.bin", "map-multicolor.bin"] {
+        cpu.disk.insert(n.to_uppercase().into_bytes(), std::fs::read(dir.join(n)).unwrap());
+    }
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(&src));
+    cpu.keys.push_back(F4_COMPILE);
+    cpu.halt_when_idle = true;
+    cpu.run(600_000_000);
+    let s = Session { cpu };
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    let run = |prg: &[u8]| {
+        let mut c = Cpu::new(prg);
+        for _ in 0..2_000_000 {
+            c.step(); // (the demo ends in an endless loop)
+        }
+        c
+    };
+    let (a, b) = (run(&r.prg), run(&s.program()));
+    let map = std::fs::read(dir.join("map-multicolor.bin")).unwrap();
+    assert_eq!(a.mem[0x0400..0x07E8], map[..1000], "ub drew the map");
+    for (lo, hi, what) in [(0x0400, 0x07E8, "screen"), (0xD800, 0xDBE8, "colours"), (0x2000, 0x2800, "charset"),
+                           (0xD016, 0xD017, "$D016"), (0xD018, 0xD019, "$D018"), (0xD020, 0xD024, "$D020-$D023")] {
+        assert_eq!(a.mem[lo..hi], b.mem[lo..hi], "{what}");
+    }
+}
+
+/// dim n(…) as string: elements start as "", take literals, sums, numbers and other elements; read
+/// in a sum, printed, compared, len(); two dimensions
+#[test]
+fn string_arrays_like_pc() {
+    same_as_pc(
+        "dim n(4) as string\ndim s as string\nvar i = 0\nn(0) = \"ZSOLT\"\nn[1] = n(0) + \"!\"\n\
+         for i = 2 to 4\n  n(i) = \"X\" + i\nnext\ns = n(3)\nprint n(0); \" \"; n(1); \" \"; s; \" \";\n\
+         print len(n(4)); \" \"; n(4); \"/\"; n(5 - 5); \"/\"\nif n(2) = \"X2\" then print \"eq\"\n\
+         dim g(1, 2) as string\ng(1, 2) = \"G\" + n(0)\nprint g(1, 2); len(g(0, 1))\n",
+    );
+}
+
+
+/// a string array element as a string parameter and with input
+#[test]
+fn string_array_elements_as_parameters_and_input() {
+    same_as_pc("sub hi(x as string)\n  print \"HI \"; x\nend sub\ndim n(2) as string\nn(1) = \"BOB\"\nhi n(1)\n\
+                hi(n(1) + \"!\")\n");
+    same_as_pc_input("dim n(2) as string\nvar i = 0\nfor i = 0 to 1\n  input n(i)\nnext\nprint n(1); n(0)\n",
+                     "AB\rCD\r");
+}

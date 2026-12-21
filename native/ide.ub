@@ -1896,6 +1896,7 @@ sub menu(m)
   end
   menu_place(m)
   mcmd = 0
+  poke $028A, $40                 # no key repeat in a menu (the KERNAL's: cursor keys, space, DEL)
   loop
     menu_draw()
     event()
@@ -1937,6 +1938,7 @@ sub menu(m)
     end
   end
   menu_close_box()
+  poke $028A, 0                   # (the editor: the KERNAL's repeat again)
   mopen = 255
   draw_bar()
   redraw_from(0)

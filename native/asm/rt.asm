@@ -198,6 +198,8 @@ GETIN  = $FFE4
     JMP s_mapcol
     JMP f_maptile
     JMP f_mapcolor
+    JMP s_vara          ; an element of a string array (A/Y the array, the index on the stack)
+    JMP s_stoa
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -2032,6 +2034,46 @@ ps_back:
     STA SL
     RTS
 
+; string arrays: 32 bytes an element (31 characters). PTR += the index (popped) * 32
+sa_ptr:
+    JSR pop
+    STY T1
+    LDX #5
+sa_sh:
+    ASL A
+    ROL T1
+    DEX
+    BNE sa_sh
+    CLC
+    ADC PTR
+    STA PTR
+    LDA T1
+    ADC PTR+1
+    STA PTR+1
+    RTS
+
+; the element of the string array at A/Y (the index on the stack) as a piece
+s_vara:
+    STA PTR
+    STY PTR+1
+    JSR sa_ptr
+    LDY #0
+    JMP sv_loop
+
+; the piece (at most 31 characters) to the element of the string array at A/Y (the index under the mark)
+s_stoa:
+    STA PTR
+    STY PTR+1
+    JSR pop
+    PHA
+    JSR sa_ptr
+    PLA
+    STA T0
+    TAX
+    LDY #0
+    LDA #31
+    BNE st_go
+
 ; the piece (at most 80 characters) to the string variable at A/Y
 s_store:
     STA PTR
@@ -2040,10 +2082,13 @@ s_store:
     STA T0
     TAX
     LDY #0
+    LDA #80
+st_go:
+    STA T2
 st_l:
     CPX SL
     BEQ st_e
-    CPY #80
+    CPY T2
     BEQ st_e
     LDA SACC,X
     STA (PTR),Y

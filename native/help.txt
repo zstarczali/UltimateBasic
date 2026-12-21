@@ -212,6 +212,9 @@ Help / Language in the menu opens this help at the description of the language.
   The name can be a string: load f$ + ".DAT".
   include "DEFS.UB"                the lines of that file, compiled here (when
                                    compiling; an error shows the include line)
+  incbin "FONT.BIN", $3800         a file's bytes there (when compiling)
+  incbin "F.PRG", $3800, 2, 512    skip 2 bytes, take at most 512
+  incbin "SPR.BIN"                 here in the code, as data (after end)
 
 # Maps: map
   map load "LEVEL.BIN"             a map when compiling: UBMP, a map binary
