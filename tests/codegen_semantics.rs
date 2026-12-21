@@ -1737,3 +1737,12 @@ fn const_plus_byte_product_address_is_16_bit() {
     assert_eq!(r.mem(0xC244), 0);
     assert_eq!(r.byte("v"), 7);
 }
+
+/// A word assignment whose right side reads the variable outside the left operand (`w = 0 - w`,
+/// `w = 5 * k - w`): the left operand used to be built in the variable first, so the right side read
+/// the half-made value (`w = 0 - w` gave 0).
+#[test]
+fn word_assign_reads_its_target_on_the_right() {
+    let src = "var w: word = 2\nvar k: word = 7\nw = 0 - w\nprint w\nw = 5 * k - w\nprint w\nw = w - k * 2\nprint w\n";
+    assert_eq!(run_src(src).output(), "65534\r37\r23\r");
+}

@@ -43,11 +43,15 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
 
 # Memory
   The source lives in the REU (up to 1024 lines of 80 characters).
-  The compiler, UB64C, is loaded from the disk at start.
+  The compiler, UB64C, comes from the cartridge (ide.crt) or, the first
+  time, from the disk; the REU keeps it across a reset.
 
 # The Ultimate Basic language (what UB64C compiles)
-  Keywords and names are case-insensitive. A line can hold several
-  statements separated by ":". Comments: # ... , ' ... or rem ...
+  Keywords and names are case-insensitive; names have at most 11
+  characters. A line can hold several statements separated by ":".
+  Comments: ' ... , # ... or rem ...
+  Write text in capitals: "Hello" prints graphics for the small letters.
+  The full description: UB64.md (native/ in the Ultimate Basic sources).
 
 # Variables and constants
   var x = 10              byte, 0-255 (the default type)
@@ -56,7 +60,8 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
   dim n as integer        signed 16-bit, -32768..32767
   dim a, b as byte        several names, one type
   dim p as word = $0400   with a starting value
-  const LIMIT = 40        a compile-time constant
+  const LIMIT = 40        a constant
+  const AREA = LIMIT * 25 + 2    + - * / of numbers and constants
   Types: byte / int (8 bit), word (16 bit), integer (signed 16 bit).
   Literals: 123  $C000 (hex)  %1010 (binary)
 
@@ -64,20 +69,27 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
   var t = array(10)        10 bytes:  t[0] .. t[9]
   var g = array_word(8)    8 words
   dim m(9) as byte         bound = the highest index (10 elements)
+  dim s(3) as integer      signed elements
   t[i] = 5 : x = t[i] + 1  (index with [ ] or, after dim, with ( ))
+  One dimension; all arrays together 2304 bytes; they start as 0.
 
-# Operators
-  + - * /  mod             arithmetic (byte or 16-bit by the operands)
-  and or xor not           and/or/xor bitwise, not logical
-  shl shr                  shift left / right
-  == != < > <= >=          comparison (= and <> in conditions too)
+# Operators (high to low)
+  -x                       sign
+  * /  mod                 (x / 0 = 65535, x mod 0 = x)
+  + -
+  == != < > <= >=          comparison, 1 or 0 (= and <> in conditions)
+  not                      logical: not 0 = 1
+  shl shr                  shift: write (a shl 2) + 1
+  and,  or xor             bitwise
+  With an integer or a negative number in it, an expression is
+  signed: / mod shr < > <= >= follow the sign.
   x += 1  x -= 2  x *= 3  x /= 4    compound assignment
   inc x   dec x            add / subtract 1
 
 # Output
   print "TEXT", x          items one after another
   print a; b;              ; joins, a trailing ; keeps the line
-  print at 10, 5, "HI"     at column 10, row 5
+  print at 10, 5, "HI"     at column 10, row 5 (no line break)
   print chr$(65), spc(3)   a character by code, spaces
   cursor 0, 24             move the cursor (column, row)
   cls                      clear the screen
@@ -91,14 +103,17 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
   else
     print "OTHER"
   end                      (end if / endif work too)
+  if x > 5 then print "BIG" else print "SMALL"     on one line
   select case x
     case 1, 2   : print "SMALL"
-    case else   : print "BIG"
+    case 3 to 7 : print "MIDDLE"
+    case is > 7 : print "LARGE"
+    case else   : print "?"
   end select
 
 # Loops
   for i = 1 to 10 step 2 ... next
-  for i = 10 to 1 step -1 ... next
+  for i = 10 to 1 step -1 ... next      (step: a constant)
   while x < 10 ... wend
   do ... loop until x == 0   (do while / do until / loop while)
   repeat ... until x == 0
@@ -114,20 +129,28 @@ The IDE is modelled on the LZ80N IDE. C= is the Commodore key.
     sq = v * v             (or: return v * v)
   end function
   print sq(12)
+  exit sub / exit function leave early; up to 14 parameters.
   label top : goto top     jumps; gosub name / return
   No recursion: parameters have fixed places.
+  end / bye                end the program
 
 # Memory and machine
   poke $D020, 2   x = peek($D012)    poke16 a, w   w = peek16(a)
   sys $FFD2, 65            JSR with A = 65
-  wait 50                  50 raster lines;  delay 25   25 frames (1/2 s)
+  wait 50                  50 raster lines;  wait raster 100
+  delay 25                 25 frames (1/2 s)
   x = rnd(10)              0..9;  rnd() 0..255
   k = inkey()              key or 0;  k = getch()  waits for a key
   j = joy(2)               joystick: 1 up 2 down 4 left 8 right 16 fire
   x = abs(n)
-  bye                      back to the IDE
+  Program $0801-$BFFF, variables $C000, arrays $C200-$CAFF.
+
+# Limits
+  1024 lines, 192 names, about 250 variables, 2304 bytes of arrays,
+  39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  strings in variables, floating point, graphics, sprites, sound,
-  music, disk commands, types, data / read, input, asm.
+  strings in variables, input, floating point, graphics, sprites,
+  sound, music, disk commands, data / read, types, arrays of more
+  than one dimension, asm.
   The same source compiles with ub on the PC (ub build prog.ub).

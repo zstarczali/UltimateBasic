@@ -228,8 +228,9 @@ for _op in range(256):
             OPLEN[_op] = 1
 
 
-RTLINK = 0x7A00      # rtlink.bin in the compiler (ub64c), see rt_link in compiler.ub: set by rt_link_data
-                     # just below the compiler's tables at $7F00 (the incbin line in compiler.ub too)
+RTLINK = 0xB000      # rtlink.bin while the compiler runs (see rt_link in compiler.ub): it is kept at the end
+                     # of UB64HELP (REU bank 5) and fetched into the IDE's screen shadow, which the swapper
+                     # restores after the compile
 
 
 def rt_link_data(vma_exe, rt, rsyms):
@@ -322,11 +323,12 @@ def rt_link_data(vma_exe, rt, rsyms):
             if new != deps[r]:
                 deps[r] = new
                 changed = True
+    mb = (n + 7) // 8
     out = bytearray([n])
     for r, (a, b) in enumerate(regions):
         mask = sum(1 << d for d in deps[r])
         out += bytes([(a - base) & 255, (a - base) >> 8, (b - a) & 255, (b - a) >> 8])
-        out += mask.to_bytes(8, "little")
+        out += mask.to_bytes(mb, "little")
     ent = len(out)
     for t in targets:
         out.append(region_of(t))
@@ -336,20 +338,14 @@ def rt_link_data(vma_exe, rt, rsyms):
     open(os.path.join(ASM, "rtlink.bin"), "wb").write(out)
     init = region_of(init_addr)
     print("rtlink.bin %d bytes: %d regions, %d addresses" % (len(out), n, len(relocs)))
-    global RTLINK
-    RTLINK = (0x7F00 - len(out)) & ~0xF
-    cpath = os.path.join(HERE, "compiler.ub")
-    csrc = open(cpath).read()
-    new = re.sub(r'^incbin "asm/rtlink\.bin", \$[0-9A-Fa-f]{4}', 'incbin "asm/rtlink.bin", $%04X' % RTLINK, csrc,
-                 count=1, flags=re.M)
-    if new != csrc:
-        open(cpath, "w", newline="\n").write(new)
-    print("rtlink.bin at $%04X" % RTLINK)
+    if RTLINK + len(out) > 0xBD00 or n > 128 or nent > 240:
+        sys.exit("rtlink.bin is too long (or too many regions / entries)")
     return ["const RL_NREG = %d" % n, "const RL_REG = $%04X" % (RTLINK + 1),
             "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_REL = $%04X" % (RTLINK + rel),
             "const RL_NREL = %d" % len(relocs), "const RL_INIT = %d" % init,
-            "const RT_NENT = %d" % nent,
-            "const RT_CODE = $%04X" % init_addr]
+            "const RT_NENT = %d" % nent, "const RL_MB = %d" % mb, "const RL_RSZ = %d" % (4 + mb),
+            "const RT_CODE = $%04X" % init_addr, "const RL_LEN = %d" % len(out),
+            "const RL_R0LEN = %d" % (regions[0][1] - regions[0][0])]
 
 
 def main():
@@ -360,22 +356,22 @@ def main():
 
     _, rt = vma(vma_exe, "rt")
     _, stub = vma(vma_exe, "stub")
-    if len(rt) > 0x600:
+    if len(rt) > 0x2000:
         sys.exit("rt.bin too large: %d" % len(rt))
     if len(stub) > 0x400:
         sys.exit("stub.bin too large: %d" % len(stub))
     load, core = vma(vma_exe, "core")
-    assert load == 0x8800, hex(load)
+    assert load == 0x8260, hex(load)
     csyms = symbols("core")
     code_end = csyms["core_end"]
-    print("rt.bin %d bytes, stub.bin %d bytes, core code $8800-$%04X, core.bin $8800-$%04X" %
-          (len(rt), len(stub), code_end - 1, 0x8800 + len(core) - 1))
+    print("rt.bin %d bytes, stub.bin %d bytes, core code $8800-$%04X, core.bin $8260-$%04X" %
+          (len(rt), len(stub), code_end - 1, 0x8260 + len(core) - 1))
+    if csyms["ide_tables_end"] > 0x8800:
+        sys.exit("the IDE's tables at $8260 reach the core at $8800")
     if code_end > 0xA0F0:
         sys.exit("core code reaches the font at $A0F0")
     if len(stub) > 0x260:
-        sys.exit("stub.bin reaches the run-time image at $8260")
-    if 0x8260 + len(rt) > 0x8800:
-        sys.exit("rt.bin reaches the core at $8800")
+        sys.exit("stub.bin reaches the core at $8800")
     ssyms = symbols("stub")
     rsyms = symbols("rt")
 
@@ -407,6 +403,12 @@ def main():
     bid = 0
     for f in ("compiler.ub", "defs.ub", "help.txt", "texts.txt", "splash.txt", os.path.join("asm", "rt.asm")):
         bid = zlib.crc32(open(os.path.join(HERE, f), "rb").read(), bid)
+    nhelp = len(open(os.path.join(HERE, "help.txt"), encoding="utf-8").read().splitlines())
+    g.append("const RL_HOFF = %d       # rtlink.bin in UB64HELP: after the help lines" % (5632 + 80 * nhelp))
+    g.append("const RT_HOFF = %d       # rt.bin in UB64HELP: after rtlink.bin" %
+             (5632 + 80 * nhelp + os.path.getsize(os.path.join(ASM, "rtlink.bin"))))
+    g.append("const CHI_HOFF = %d      # the compiler's second part in UB64HELP: after rt.bin" %
+             (5632 + 80 * nhelp + os.path.getsize(os.path.join(ASM, "rtlink.bin")) + len(rt)))
     g.append("const BUILD_ID = $%04X" % (bid & 0xFFFF))
     g.append("const BUILD_ID2 = $%04X" % (bid >> 16))
     g.append("")
@@ -447,13 +449,46 @@ def main():
         if len(line) > 80:
             sys.exit("help.txt: a line over 80 characters: " + line)
         hb += line.encode("ascii").ljust(80, b" ")
+    # then the compiler's run-time linking data (rtlink.bin, RL_HOFF in gen.ub)
+    assert len(hb) == 5632 + 80 * len(hl)
+    hb += open(os.path.join(ASM, "rtlink.bin"), "rb").read()
+    hb += rt                                     # and the run-time library (RT_HOFF)
+
+    # the compiler: the subs before "org $C100" are UB64C ($0801-$87FF); the rest (from $C100) goes at
+    # the end of UB64HELP (CHI_HOFF), and UB64C fetches it from the REU when it starts
+    ub = find_ub()
+    comp = os.path.join(HERE, "ub64c.prg")
+    r = subprocess.run([ub, "build", "compiler.ub", "-o", comp, "--asm"], capture_output=True, text=True, cwd=HERE)
+    if r.returncode != 0:
+        print(r.stdout[-3000:], r.stderr[-3000:])
+        sys.exit("ub build compiler.ub failed")
+    spill = [int(a, 16) for a in re.findall(r"RAM:\$([0-9A-F]{4})", r.stdout)]
+    if spill and max(spill) + 2 > 0xC100:
+        sys.exit("the compiler's RAM variables reach its second part at $C100")
+    lst = open(comp[:-4] + ".asm", encoding="utf-8", errors="replace").read()
+    os.remove(comp[:-4] + ".asm")
+    ins = [(int(a, 16), len(b.split())) for a, b in
+           re.findall(r"^\s+(?!brk)[a-z]{3}\b.*; \$([0-9A-F]{4}): ((?:[0-9A-F]{2} ?)+)$", lst, re.M)]
+    prg = open(comp, "rb").read()
+    full = prg[2:]
+    if 0x0801 + len(full) > 0xC100:
+        lo_end = max(a + n for a, n in ins if a < 0xC100)
+        hi = full[0xC100 - 0x0801:]
+    else:
+        lo_end = 0x0801 + len(full)
+        hi = b""
+    print("ub64c.prg $0801-$%04X, second part $C100-$%04X" % (lo_end - 1, 0xC100 + len(hi) - 1))
+    if lo_end > 0x8800:
+        sys.exit("the compiler reaches the core at $8800")
+    if len(hi) > 0x0A00:
+        sys.exit("the compiler's second part reaches $CB00")
+    open(comp, "wb").write(prg[:2] + full[:lo_end - 0x0801])
+    hb += hi
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
     if len(hb) > 0x77F0:   # REU bank 5 from $8801 to below the build id at $FFF8
         sys.exit("ub64help.prg is too long")
 
-    ub = find_ub()
-    comp = os.path.join(HERE, "ub64c.prg")
     # the sample programs (samples/*.ub) go on the disk as SEQ files "NAME.UB", the way the IDE
     # saves a source (ub --add takes a file named *.seq as SEQ)
     seqdir = tempfile.mkdtemp(prefix="ub64seq")
@@ -464,8 +499,7 @@ def main():
             out = os.path.join(seqdir, f + ".seq")
             open(out, "wb").write(text.replace("\n", "\r").encode("ascii"))
             samples += ["--add", out]
-    for src, out, extra in (("compiler.ub", comp, []),
-                            ("ide.ub", os.path.join(HERE, "ide.prg"), []),
+    for src, out, extra in (("ide.ub", os.path.join(HERE, "ide.prg"), []),
                             # the disk: BOOT first (it says "loading" and chains IDE), then the rest
                             ("boot.ub", os.path.join(HERE, "boot.prg"),
                              ["--d64", os.path.join(HERE, "ide.d64"), "--add", os.path.join(HERE, "ide.prg"),
@@ -493,10 +527,6 @@ def main():
         if r.returncode != 0:
             print(r.stdout[-3000:])
             sys.exit("ub build %s failed" % src)
-    end = 0x0801 + os.path.getsize(comp) - 2
-    print("ub64c.prg $0801-$%04X" % (end - 1))
-    if end > 0x8800:
-        sys.exit("the compiler reaches the core at $8800")
     end = 0x0801 + os.path.getsize(os.path.join(HERE, "ide.prg")) - 2
     print("ide.prg ends $%04X" % (end - 1))
     build_crt(find_vma(), comp, helpprg, os.path.join(HERE, "ide.prg"))

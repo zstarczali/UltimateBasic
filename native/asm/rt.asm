@@ -10,6 +10,30 @@
 ; IDE's swapper while a program runs from the IDE.
 
 ESP   = $02
+ARGL  = $57             ; getargs: up to 8 arguments, low bytes ($57-$5E) and high bytes ($5F-$66)
+ARGH  = $5F
+GXL   = $67             ; graphics: the pixel gpix plots (x 16-bit, y 16-bit) and how
+GXH   = $68
+GY    = $69
+GYH   = $6A
+GMODE = $6B             ; 0 set, 1 erase, 2 xor
+RX1L  = $6C             ; rect: its corners
+RX1H  = $6D
+RY1   = $6E
+RX2L  = $6F
+RX2H  = $70
+RY2   = $71
+RYT   = $72
+DXL   = $07             ; line / circle work (BASIC's temporaries $07-$10; $73-$8A is BASIC's CHRGET)
+DXH   = $08
+DYL   = $09
+DYH   = $0A
+ERRL  = $0B
+ERRH  = $0C
+E2L   = $0D
+E2H   = $0E
+SX    = $0F
+SY    = $10
 T0    = $22
 T1    = $23
 T2    = $24
@@ -79,6 +103,37 @@ GETIN  = $FFE4
     JMP op_sgt          ; $08A2
     JMP op_sle          ; $08A5
     JMP op_sge          ; $08A8
+    JMP s_sound         ; $08AB  sound, sprites, graphics (arguments on the stack, first one deepest)
+    JMP s_sfx           ; $08AE
+    JMP s_sidvol        ; $08B1
+    JMP s_sidstop       ; $08B4
+    JMP s_sprite        ; $08B7
+    JMP s_spron         ; $08BA
+    JMP s_sproff        ; $08BD
+    JMP s_sprcol        ; $08C0
+    JMP s_sprmc         ; $08C3
+    JMP s_sprxx         ; $08C6
+    JMP s_spryy         ; $08C9
+    JMP s_sprpri        ; $08CC
+    JMP s_sprframe      ; $08CF
+    JMP f_sprhit        ; $08D2
+    JMP f_sprbg         ; $08D5
+    JMP f_boxhit        ; $08D8
+    JMP s_gon           ; $08DB
+    JMP s_goff          ; $08DE
+    JMP s_gcls          ; $08E1
+    JMP s_dispon        ; $08E4
+    JMP s_dispoff       ; $08E7
+    JMP s_plot          ; $08EA
+    JMP s_plote         ; $08ED
+    JMP s_plotx         ; $08F0
+    JMP s_line          ; $08F3
+    JMP s_linee         ; $08F6
+    JMP s_linex         ; $08F9
+    JMP s_rect          ; $08FC
+    JMP s_recte         ; $08FF
+    JMP s_rectx         ; $0902
+    JMP s_circle        ; $0905
 
 rt_init:
     TSX
@@ -865,5 +920,767 @@ sg_left:
     .byte 0
 sg_res:
     .byte 0
+
+
+; ---------------------------------------------------------------- arguments
+; getargs: X = count; pops them into ARGL/ARGH (the first argument at index 0)
+getargs:
+    DEX
+ga_loop:
+    LDY ESP
+    LDA STLO,Y
+    STA ARGL,X
+    LDA STHI,Y
+    STA ARGH,X
+    DEC ESP
+    DEX
+    BPL ga_loop
+    RTS
+
+; ---------------------------------------------------------------- sound
+; voice ARGL (0-2) -> Y = its register offset (0, 7, 14)
+voice:
+    LDA ARGL
+    AND #3
+    TAY
+    LDA vofs,Y
+    TAY
+    LDA #$0F
+    STA $D418
+    RTS
+vofs:
+    .byte 0, 7, 14, 14
+
+; sound ch, freq, frames: triangle with attack 0 / decay 9 / sustain 15, waits (blocking), gate off
+s_sound:
+    LDX #3
+    JSR getargs
+    JSR voice
+    LDA #$09
+    STA $D405,Y
+    LDA #$F0
+    STA $D406,Y
+    LDA ARGL+1
+    STA $D400,Y
+    LDA ARGH+1
+    STA $D401,Y
+    LDA #$11
+    STA $D404,Y
+    LDX ARGL+2
+    BEQ snd_off
+snd_frame:
+    LDA $D012
+    CMP #200
+    BNE snd_frame
+snd_wait:
+    LDA $D012
+    CMP #200
+    BEQ snd_wait
+    DEX
+    BNE snd_frame
+snd_off:
+    LDA #$10
+    STA $D404,Y
+    RTS
+
+; sfx ch, freq, frames [, wave]: decay from the frames, sustain 0: returns at once
+s_sfx:
+    LDX #4
+    JSR getargs
+    JSR voice
+    LDX #0
+sfx_dec:
+    LDA ARGL+2
+    CMP sfx_tab,X
+    BCC sfx_got
+    INX
+    CPX #11
+    BNE sfx_dec
+sfx_got:
+    INX
+    TXA
+    STA $D405,Y
+    LDA #0
+    STA $D406,Y
+    STA $D402,Y
+    LDA #8
+    STA $D403,Y
+    LDA ARGL+1
+    STA $D400,Y
+    LDA ARGH+1
+    STA $D401,Y
+    LDA ARGL+3
+    LDX ARGH+3
+    BEQ sfx_w
+    LDA #$20
+sfx_w:
+    STA $D404,Y
+    ORA #1
+    STA $D404,Y
+    RTS
+sfx_tab:
+    .byte 2, 4, 5, 8, 10, 12, 14, 27, 57, 98, 136
+
+s_sidvol:
+    JSR pop
+    STA $D418
+    RTS
+
+s_sidstop:
+    LDX #24
+    LDA #0
+sst_loop:
+    STA $D400,X
+    DEX
+    BPL sst_loop
+    RTS
+
+; ---------------------------------------------------------------- sprites
+; sprite number (ARGL) -> X, and its bit in A
+spr_n:
+    LDA ARGL
+    AND #7
+    TAX
+    LDA bits_hi,X
+    RTS
+
+; sprite n, x, y [, address]
+s_sprite:
+    LDX #4
+    JSR getargs
+    JSR spr_n
+    STA T0
+    TXA
+    ASL A
+    TAX
+    LDA ARGL+1
+    STA $D000,X
+    LDA ARGL+2
+    STA $D001,X
+    LDA ARGH+1
+    LSR A
+    LDA $D010
+    ORA T0
+    BCS spr_msb
+    EOR T0
+spr_msb:
+    STA $D010
+    LDA ARGH+3
+    CMP #$FF
+    BEQ spr_done
+    LDA ARGL+3
+    STA T0
+    LDA ARGH+3
+    ASL T0
+    ROL A
+    ASL T0
+    ROL A
+    PHA
+    JSR spr_n
+    PLA
+    STA $07F8,X
+spr_done:
+    RTS
+
+; sprite on n / sprite off n
+s_spron:
+    JSR pop
+    STA ARGL
+    JSR spr_n
+    ORA $D015
+    STA $D015
+    RTS
+s_sproff:
+    JSR pop
+    STA ARGL
+    JSR spr_n
+    EOR #$FF
+    AND $D015
+    STA $D015
+    RTS
+
+; sprite color n, c
+s_sprcol:
+    LDX #2
+    JSR getargs
+    JSR spr_n
+    LDA ARGL+1
+    STA $D027,X
+    RTS
+
+; sprite multicolor / expand x / expand y / priority n, on|off: one bit of a VIC register
+s_sprmc:
+    LDA #$1C
+    JMP spr_bit
+s_sprxx:
+    LDA #$1D
+    JMP spr_bit
+s_spryy:
+    LDA #$17
+    JMP spr_bit
+s_sprpri:
+    LDA #$1B
+spr_bit:
+    STA T1
+    LDX #2
+    JSR getargs
+    JSR spr_n
+    STA T0
+    LDX T1
+    LDA $D000,X
+    ORA T0
+    LDY ARGL+1
+    BNE spb_set
+    EOR T0
+spb_set:
+    STA $D000,X
+    RTS
+
+; sprite_frame n, address  /  sprite_frame n, base, frame (base + frame * 64)
+s_sprframe:
+    LDX #3
+    JSR getargs
+    LDA ARGL+1
+    STA T0
+    LDA ARGH+1
+    ASL T0
+    ROL A
+    ASL T0
+    ROL A
+    LDX ARGH+2
+    CPX #$FF
+    BEQ sfr_set
+    CLC
+    ADC ARGL+2
+sfr_set:
+    PHA
+    JSR spr_n
+    PLA
+    STA $07F8,X
+    RTS
+
+f_sprhit:
+    LDA $D01E
+    JMP push0
+f_sprbg:
+    LDA $D01F
+push0:
+    LDY #0
+    JMP push
+
+; box_hit(l1, t1, r1, b1, l2, t2, r2, b2): 1 if the two boxes overlap
+f_boxhit:
+    LDX #8
+    JSR getargs
+    LDA ARGL+6
+    CMP ARGL
+    BCC box_no
+    LDA ARGL+2
+    CMP ARGL+4
+    BCC box_no
+    LDA ARGL+7
+    CMP ARGL+1
+    BCC box_no
+    LDA ARGL+3
+    CMP ARGL+5
+    BCC box_no
+    LDA #1
+    JMP push0
+box_no:
+    LDA #0
+    JMP push0
+
+; ---------------------------------------------------------------- graphics
+; 320 x 200 hires: the bitmap at $E000 (RAM under the KERNAL), its colours at $D000 (RAM under the
+; I/O), VIC bank 3. The program's own memory ($0801-$CFFF) stays whole.
+s_gon:
+    LDA $D011
+    AND #$EF
+    STA $D011
+    LDA $DD00
+    AND #$FC
+    STA $DD00
+    LDA #$48
+    STA $D018
+    LDA $D016
+    AND #$EF
+    STA $D016
+    LDA $D011
+    ORA #$20
+    STA $D011
+    RTS
+
+s_goff:
+    LDA $D011
+    AND #$EF
+    STA $D011
+    LDA $D016
+    AND #$EF
+    ORA #$08
+    STA $D016
+    LDA #$14
+    STA $D018
+    LDA $DD00
+    ORA #$03
+    STA $DD00
+    LDA #$1B
+    STA $D011
+    RTS
+
+; gcls: bitmap $E000-$FFFF to 0, colours $D000-$D3FF to $10 (white on black)
+s_gcls:
+    PHP
+    SEI
+    LDA $01
+    PHA
+    LDA #$34
+    STA $01
+    LDA #0
+    STA PTR
+    TAY
+    LDX #$E0
+gc_bm:
+    STX PTR+1
+gc_bmb:
+    STA (PTR),Y
+    INY
+    BNE gc_bmb
+    INX
+    CPX #$FF
+    BNE gc_bm
+gc_last:
+    STA $FF00,Y         ; (only to $FF3F: the CPU's vectors are above)
+    INY
+    CPY #$40
+    BNE gc_last
+    LDY #0
+    LDA #$10
+    LDX #$D0
+gc_mx:
+    STX PTR+1
+gc_mxb:
+    STA (PTR),Y
+    INY
+    BNE gc_mxb
+    INX
+    CPX #$D4
+    BNE gc_mx
+    PLA
+    STA $01
+    PLP
+    RTS
+
+s_dispon:
+    LDA $D011
+    ORA #$10
+    STA $D011
+    RTS
+s_dispoff:
+    LDA $D011
+    AND #$EF
+    STA $D011
+    RTS
+
+; gpix: the pixel at GXL/GXH, GY/GYH by GMODE; nothing outside 0-319 x 0-199
+gpix:
+    LDA GYH
+    BNE gp_out
+    LDA GY
+    CMP #200
+    BCS gp_out
+    LDA GXL
+    CMP #$40
+    LDA GXH
+    SBC #$01
+    BCS gp_out
+    LDA GY
+    LSR A
+    LSR A
+    LSR A
+    TAX
+    LDA #0
+    STA T1
+    TXA
+    ASL A
+    ASL A
+    ASL A
+    ASL A
+    ROL T1
+    ASL A
+    ROL T1
+    ASL A
+    ROL T1
+    STA T0
+    LDA GXL
+    AND #$F8
+    CLC
+    ADC T0
+    STA PTR
+    TXA
+    ADC T1
+    ADC GXH
+    ADC #$E0
+    STA PTR+1
+    LDA GY
+    AND #7
+    TAY
+    LDA GXL
+    AND #7
+    TAX
+    PHP
+    SEI
+    LDA $01
+    PHA
+    LDA #$35
+    STA $01
+    LDA GMODE
+    BEQ gp_set
+    LSR A
+    BCC gp_xor
+    LDA bits_hi,X
+    EOR #$FF
+    AND (PTR),Y
+    JMP gp_st
+gp_xor:
+    LDA (PTR),Y
+    EOR bits_hi,X
+    JMP gp_st
+gp_set:
+    LDA (PTR),Y
+    ORA bits_hi,X
+gp_st:
+    STA (PTR),Y
+    PLA
+    STA $01
+    PLP
+gp_out:
+    RTS
+bits_hi:
+    .byte $80, $40, $20, $10, $08, $04, $02, $01
+
+; plot [erase | xor] x, y
+s_plot:
+    LDA #0
+    JMP plot_c
+s_plote:
+    LDA #1
+    JMP plot_c
+s_plotx:
+    LDA #2
+plot_c:
+    STA GMODE
+    LDX #2
+    JSR getargs
+    LDA ARGL
+    STA GXL
+    LDA ARGH
+    STA GXH
+    LDA ARGL+1
+    STA GY
+    LDA ARGH+1
+    STA GYH
+    JMP gpix
+
+; line [erase | xor] x1, y1, x2, y2
+s_line:
+    LDA #0
+    JMP line_c
+s_linee:
+    LDA #1
+    JMP line_c
+s_linex:
+    LDA #2
+line_c:
+    STA GMODE
+    LDX #4
+    JSR getargs
+; gline: from ARG0, ARGL+1 to ARG2, ARGL+3 (y 0-255), Bresenham
+gline:
+    LDA #0
+    STA GYH
+    SEC
+    LDA ARGL+2
+    SBC ARGL
+    STA DXL
+    LDA ARGH+2
+    SBC ARGH
+    STA DXH
+    LDX #1
+    BCS gl_sxp
+    LDA #0
+    SEC
+    SBC DXL
+    STA DXL
+    LDA #0
+    SBC DXH
+    STA DXH
+    LDX #$FF
+gl_sxp:
+    STX SX
+    SEC
+    LDA ARGL+3
+    SBC ARGL+1
+    LDX #1
+    BCS gl_syp
+    EOR #$FF
+    ADC #1
+    LDX #$FF
+gl_syp:
+    STX SY
+    EOR #$FF
+    CLC
+    ADC #1
+    STA DYL
+    LDA #$FF
+    ADC #0
+    STA DYH
+    CLC
+    LDA DXL
+    ADC DYL
+    STA ERRL
+    LDA DXH
+    ADC DYH
+    STA ERRH
+    LDA ARGL
+    STA GXL
+    LDA ARGH
+    STA GXH
+    LDA ARGL+1
+    STA GY
+gl_loop:
+    JSR gpix
+    LDA GXL
+    CMP ARGL+2
+    BNE gl_go
+    LDA GXH
+    CMP ARGH+2
+    BNE gl_go
+    LDA GY
+    CMP ARGL+3
+    BNE gl_go
+    RTS
+gl_go:
+    LDA ERRL
+    ASL A
+    STA E2L
+    LDA ERRH
+    ROL A
+    STA E2H
+    SEC
+    LDA E2L
+    SBC DYL
+    LDA E2H
+    SBC DYH
+    BMI gl_nox
+    CLC
+    LDA ERRL
+    ADC DYL
+    STA ERRL
+    LDA ERRH
+    ADC DYH
+    STA ERRH
+    LDA SX
+    BMI gl_xdec
+    INC GXL
+    BNE gl_nox
+    INC GXH
+    JMP gl_nox
+gl_xdec:
+    LDA GXL
+    BNE gl_xd
+    DEC GXH
+gl_xd:
+    DEC GXL
+gl_nox:
+    SEC
+    LDA DXL
+    SBC E2L
+    LDA DXH
+    SBC E2H
+    BMI gl_loop
+    CLC
+    LDA ERRL
+    ADC DXL
+    STA ERRL
+    LDA ERRH
+    ADC DXH
+    STA ERRH
+    CLC
+    LDA GY
+    ADC SY
+    STA GY
+    JMP gl_loop
+
+; rect [erase | xor] x1, y1, x2, y2: the four edges, every pixel once
+s_rect:
+    LDA #0
+    JMP rect_c
+s_recte:
+    LDA #1
+    JMP rect_c
+s_rectx:
+    LDA #2
+rect_c:
+    STA GMODE
+    LDX #4
+    JSR getargs
+    LDA ARGL
+    STA RX1L
+    LDA ARGH
+    STA RX1H
+    LDA ARGL+1
+    STA RY1
+    LDA ARGL+2
+    STA RX2L
+    LDA ARGH+2
+    STA RX2H
+    LDA ARGL+3
+    STA RY2
+    LDA RY1
+    JSR rc_hline
+    LDA RY2
+    CMP RY1
+    BEQ rc_sides
+    JSR rc_hline
+rc_sides:
+    LDA RY1
+    CLC
+    ADC #1
+    CMP RY2
+    BCS rc_done
+    STA RYT
+    LDA RX1L
+    LDX RX1H
+    JSR rc_vline
+    LDA RX2L
+    CMP RX1L
+    BNE rc_right
+    LDA RX2H
+    CMP RX1H
+    BEQ rc_done
+rc_right:
+    LDA RX2L
+    LDX RX2H
+; x = A/X, y = RYT .. RY2 - 1
+rc_vline:
+    STA ARGL
+    STA ARGL+2
+    STX ARGH
+    STX ARGH+2
+    LDA RYT
+    STA ARGL+1
+    LDX RY2
+    DEX
+    STX ARGL+3
+    JMP gline
+; y = A, x = x1 .. x2
+rc_hline:
+    STA ARGL+1
+    STA ARGL+3
+    LDA RX1L
+    STA ARGL
+    LDA RX1H
+    STA ARGH
+    LDA RX2L
+    STA ARGL+2
+    LDA RX2H
+    STA ARGH+2
+    JMP gline
+rc_done:
+    RTS
+
+; circle x, y, r: x = r, y = 0, a = r; plot the 8 points; until y >= x: y + 1, a - y, if a < 0: x - 1, a + x
+s_circle:
+    LDA #0
+    STA GMODE
+    LDX #3
+    JSR getargs
+    LDA ARGL+2
+    STA DXL             ; DXL/DXH: x
+    STA ERRL            ; ERRL/ERRH: a
+    LDA ARGH+2
+    STA DXH
+    STA ERRH
+    LDA #0
+    STA DYL             ; DYL/DYH: y
+    STA DYH
+ci_loop:
+    LDA DXL
+    LDX DXH
+    LDY DYL
+    JSR ci_four
+    LDA DYL
+    LDX DYH
+    LDY DXL
+    JSR ci_four
+    LDA DYL
+    CMP DXL
+    LDA DYH
+    SBC DXH
+    BCS ci_done
+    INC DYL
+    BNE ci_y
+    INC DYH
+ci_y:
+    SEC
+    LDA ERRL
+    SBC DYL
+    STA ERRL
+    LDA ERRH
+    SBC DYH
+    STA ERRH
+    BPL ci_loop
+    LDA DXL
+    BNE ci_xd
+    DEC DXH
+ci_xd:
+    DEC DXL
+    CLC
+    LDA ERRL
+    ADC DXL
+    STA ERRL
+    LDA ERRH
+    ADC DXH
+    STA ERRH
+    JMP ci_loop
+ci_done:
+    RTS
+; the four points cx +- (A/X), cy +- Y
+ci_four:
+    STA E2L
+    STX E2H
+    STY SY
+    CLC
+    LDA ARGL
+    ADC E2L
+    STA GXL
+    LDA ARGH
+    ADC E2H
+    STA GXH
+    JSR ci_two
+    SEC
+    LDA ARGL
+    SBC E2L
+    STA GXL
+    LDA ARGH
+    SBC E2H
+    STA GXH
+ci_two:
+    CLC
+    LDA ARGL+1
+    ADC SY
+    STA GY
+    LDA #0
+    ADC #0
+    STA GYH
+    JSR gpix
+    SEC
+    LDA ARGL+1
+    SBC SY
+    STA GY
+    LDA #0
+    SBC #0
+    STA GYH
+    JMP gpix
 
 rt_end:

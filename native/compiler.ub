@@ -5,11 +5,16 @@
 
 include "gen.ub"
 include "defs.ub"
-incbin "asm/rtlink.bin", $9000
 
-const RL_USEDE = $7F00      # 1 per jump-table entry the program calls
-const RL_BASE = $7F40       # new address of every region (word)
-const RL_USED = $7FC0       # regions in the program (bit mask, 8 bytes)
+# Memory of the compiler (the swapper saves $0002-$CFFF before it runs and restores it after):
+#   $0801-$87FF  the compiler's first part (UB64C)    $C000-$C0FF its variables
+#   $C100-$CAFF  its second part (the subs after "org $C100"), fetched from UB64HELP at the start
+#   $CB00-$CBEF  RL_USEDE, $CBF0 CE_*
+#   $B000-$BFFF  symbols, tokens, fix-ups, blocks while compiling; then, for linking, rtlink.bin
+#                (from $B000), RL_BASE $BD00, RL_USED $BE00 and RT_BUF $BF00
+const RL_USEDE = $CB00      # 1 per jump-table entry the program calls
+const RL_BASE = $BD00       # new address of every region (word)
+const RL_USED = $BE00       # regions in the program (bit mask, RL_MB bytes)
 
 # ------------------------------------------------------------------ state
 var li = 0
@@ -765,6 +770,7 @@ sub close_marker()
     emit(w / 256)
     if sk(s) == S_ARRW then
       jsr(RT_AGETW)
+      if (si(s) and 1) == 1 then psigned = 1
     else
       jsr(RT_AGET)
     end
@@ -963,32 +969,32 @@ end
 
 # a constant: [-] number | constant name | true | false
 # a constant expression: numbers and constants with + - * / (* and / first, no parentheses).
-# (It borrows stmt_for's variables: fsl the sum, fst the product, fdn 1 after a minus, lb the
-# operator - more globals would push others out of the zero page and make the whole compiler longer.)
+# The sum, its sign and the operator live in memory, not in variables: new variables would push others
+# out of the zero page and make the whole compiler longer. w2 is the product.
+const CE_SUM = $CBF0
+const CE_NEG = $CBF2
+const CE_OP = $CBF3
 fn const_expr(): word
-  fsl = 0
-  fdn = 0
-  fst = const_val()
+  poke16 CE_SUM, 0
+  poke CE_NEG, 0
+  w2 = const_val()
   while err == 0 and ct == T_OP and (cv == 42 or cv == 47 or cv == 43 or cv == 45)
-    lb = cv
+    poke CE_OP, cv
     adv()
-    if lb == 42 then
-      fst = fst * const_val()
-    elseif lb == 47 then
-      fst = fst / const_val()
+    if peek(CE_OP) == 42 then
+      w2 = w2 * const_val()
+    elseif peek(CE_OP) == 47 then
+      w2 = w2 / const_val()
     else
-      if fdn == 1 then
-        fsl = fsl - fst
-      else
-        fsl = fsl + fst
-      end
-      fdn = 0
-      if lb == 45 then fdn = 1
-      fst = const_val()
+      if peek(CE_NEG) == 1 then w2 = 0 - w2
+      poke16 CE_SUM, peek16(CE_SUM) + w2
+      poke CE_NEG, 0
+      if peek(CE_OP) == 45 then poke CE_NEG, 1
+      w2 = const_val()
     end
   wend
-  if fdn == 1 then return fsl - fst
-  return fsl + fst
+  if peek(CE_NEG) == 1 then w2 = 0 - w2
+  return peek16(CE_SUM) + w2
 end
 
 fn const_val(): word
@@ -1279,6 +1285,7 @@ sub stmt_var(isdim)
       load_id(ntp)
       if (k and 15) == S_WORD then
         decl_array(S_ARRW, w2)
+        if err == 0 then set_signed(s2, k)   # dim t(n) as integer
       else
         decl_array(S_ARR, w2)
       end
@@ -1358,7 +1365,9 @@ var pk = 0                  # stmt_print: chr$ or spc
 sub stmt_print()
   adv()
   pnl = 1
+  lb = 0                       # 1: print at (no line break at the end, like ub)
   if is_kw(K_AT) then
+    lb = 1
     adv()
     expr_push()
     need_op(44)
@@ -1408,7 +1417,7 @@ sub stmt_print()
       error(M_SYNTAX)
     end
   wend
-  if pnl == 1 then
+  if pnl == 1 and lb == 0 then
     emit($A9)
     emit(13)
     jsr($FFD2)
@@ -1980,17 +1989,17 @@ sub stmt_case()
     adv()
     return
   end
-  sa = bget(BLL, n)
-  case_item(sa)
+  lb = n                       # (the case values' expressions change n and sa)
+  case_item(bget(BLL, lb))
   while err == 0 and is_op(44)
     adv()
-    case_item(sa)
+    case_item(bget(BLL, lb))
     jsr(RT_POP)
     jsr(RT_OP_OR)
   wend
   if err != 0 then return
   pend = 0
-  bset(BAL, n, cond_false())
+  bset(BAL, lb, cond_false())
 end
 
 sub stmt_end()
@@ -2069,10 +2078,10 @@ sub stmt_name()
         error(M_SYNTAX)
         return
       end
-      i = cv
+      pk = cv                    # ( or [ (the index changes i)
       adv()
       expr_push()
-      if i == 40 then
+      if pk == 40 then
         need_op(41)
       else
         need_op(93)
@@ -2276,7 +2285,11 @@ sub compile()
   nfix = 0
   bsp = 0
   sys C_SYM_CLEAR
-  sys C_OUT_RT
+  # the BASIC line and the jump table of the run-time library (region 0 of rt.bin) start the program
+  poke16 OUTPC, $0801
+  w = 0
+  w2 = RL_R0LEN
+  rt_copy()
   fill RL_USEDE, RT_NENT, 0
   cl = 0
   w = peek16(LCOUNT)
@@ -2319,15 +2332,15 @@ var rr = 0
 var rk = 0
 var ra: word = 0
 
-# address of region rg's entry in rtlink.bin (12 bytes each)
+# address of region rg's entry in rtlink.bin (RL_RSZ bytes each)
 fn rt_reg(rg: word): word
-  return rg * 12 + RL_REG
+  return rg * RL_RSZ + RL_REG
 end
 
 sub rt_use(r)
   ra = rt_reg(r) + 4
   rk = 0
-  while rk < 8
+  while rk < RL_MB
     poke RL_USED + rk, peek(RL_USED + rk) or peek(ra + rk)
     inc rk
   wend
@@ -2339,8 +2352,25 @@ fn rt_used(r)
 end
 
 # the regions of the called routines (and what they need) after the code; addresses fixed up
+# rt.bin bytes w .. w + w2 - 1 (kept in UB64HELP, REU bank 5) to the program at OUTPC, through
+# RT_BUF (256 bytes)
+const RT_BUF = $BF00
+sub rt_copy()
+  while w2 > 0
+    ra = w2
+    if ra > 256 then ra = 256
+    reu fetch RT_BUF, 5, HELPREU + RT_HOFF + w, ra
+    reu stash RT_BUF, 2, pc_now(), ra
+    poke16 OUTPC, pc_now() + ra
+    w = w + ra
+    w2 = w2 - ra
+  wend
+end
+
 sub rt_link()
-  fill RL_USED, 8, 0
+  # the linking data (rtlink.bin): kept at the end of UB64HELP in REU bank 5
+  reu fetch RL_REG - 1, 5, HELPREU + RL_HOFF, RL_LEN
+  fill RL_USED, RL_MB, 0
   poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
   rt_use(RL_INIT)
   rr = 0
@@ -2353,12 +2383,10 @@ sub rt_link()
   while rr < RL_NREG
     ra = rt_reg(rr)
     if rt_used(rr) != 0 then
-      w = pc_now()
-      poke16 RL_BASE + rr * 2, w
-      ra = $8260 + peek16(ra)
-      w2 = peek16(rt_reg(rr) + 2)
-      reu stash ra, 2, w, w2
-      poke16 OUTPC, w + w2
+      poke16 RL_BASE + rr * 2, pc_now()
+      w = peek16(ra)
+      w2 = peek16(ra + 2)
+      rt_copy()
     end
     inc rr
   wend
@@ -2385,6 +2413,7 @@ end
 # Run by the IDE through the swapper (S_COMP): the source lines are in the REU, the line table and
 # the core are where the IDE keeps them. The result goes into the block at RS_BLOCK.
 poke 1, $36
+reu fetch $C100, 5, HELPREU + CHI_HOFF, $0A00   # the compiler's second part (see the memory above)
 speed max
 compile()
 poke RS_ERR, err

@@ -20,8 +20,7 @@
 lowercase                   # string literals keep their case (PETSCII of the lower case set)
 include "gen.ub"
 incbin "asm/stub.bin", $8000
-incbin "asm/rt.bin", $8260
-incbin "asm/core.bin", $8800
+incbin "asm/core.bin", $8260
 
 include "defs.ub"
 
@@ -29,7 +28,6 @@ const TAILB = $C100         # 80 bytes: the rest of a line
 const CHUNK = $C180         # 128 bytes: clipboard transfers
 const FINDB = $C200         # 32: what Find looks for
 const REPLB = $C220         # 32: what Replace puts in
-const HELPREU = $8801       # UB64HELP in REU bank 5, above the compiler
 const TEXTS = 512           # ... its texts: 64 of 80 characters (byte 79: the length)
 const HELPLN = 5632         # ... its help lines, 80 characters each
 const BOXBUF = $C240        # menu box text, 20 characters per row (row 100 + n for put_str)

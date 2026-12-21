@@ -9892,13 +9892,13 @@ impl Codegen {
                     && !self.is_float_like(r) =>
             {
                 let e = expr.clone();
-                self.eval_expr_word(&e, dst_zp, dst_zp + 1);
+                self.eval_word_into(&e, dst_zp);
                 true
             }
             // float ÷ float: exact Q8.8 division in eval_expr_word
             Expr::BinOp(_, BinOp::Div, r) if self.is_float_like(r) => {
                 let e = expr.clone();
-                self.eval_expr_word(&e, dst_zp, dst_zp + 1);
+                self.eval_word_into(&e, dst_zp);
                 true
             }
             // val(s) into a word: full 16-bit conversion (8-bit loop otherwise)
@@ -11079,14 +11079,14 @@ impl Codegen {
             }
             Expr::StructAddr { .. } => {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // int * int (or const * int) assigned to a word: keep the full 16-bit product
             // (`shl` likewise: `w = b shl 3`)
             Expr::BinOp(_, BinOp::Mul | BinOp::Shl, _) => {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // int +/- something that only fits in 16 bits (e.g. `100 * l + 900`, and a
@@ -11095,7 +11095,7 @@ impl Codegen {
                 if self.can_be_word_result(expr) || Self::has_mul_or_shl(expr) =>
             {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // 16-bit / signed `mod` and `shr` (the fast arms above take unsigned
@@ -11105,7 +11105,7 @@ impl Codegen {
                     && !self.is_float_like(expr) =>
             {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // `/` with a 16-bit, signed or negative divisor (`i / j`, `700 / -7`)
@@ -11115,11 +11115,56 @@ impl Codegen {
                     && !self.is_float_like(r) =>
             {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             _ => false,
         }
+    }
+
+    /// `eval_expr_word` into a variable's two bytes. It builds the left operand in the destination,
+    /// so a right side that reads the variable (`w = 0 - w`, `w = 5 * k - w`) would see the half-made
+    /// value: then the value is built in scratch and copied.
+    fn eval_word_into(&mut self, expr: &Expr, dst_zp: u8) {
+        let safe = match expr {
+            Expr::BinOp(l, _, r) => {
+                !self.expr_reads_zp(r, dst_zp)
+                    && (matches!(l.as_ref(), Expr::Var(n) if self.var_addr(n) == Some(dst_zp))
+                        || !self.expr_reads_zp(l, dst_zp))
+            }
+            _ => !self.expr_reads_zp(expr, dst_zp),
+        };
+        if safe {
+            self.eval_expr_word(expr, dst_zp, dst_zp + 1);
+            return;
+        }
+        let t = self.tmp_zp;
+        self.tmp_zp += 2;
+        self.eval_expr_word(expr, t, t + 1);
+        for i in 0..2 {
+            self.emit(0xA5);
+            self.emit(t + i); // LDA tmp
+            self.emit(0x85);
+            self.emit(dst_zp + i); // STA dst
+        }
+    }
+
+    /// Does the expression read a variable that lives at `zp` (its lo or hi byte)?
+    fn expr_reads_zp(&self, e: &Expr, zp: u8) -> bool {
+        let text = format!("{e:?}");
+        let mut rest = text.as_str();
+        while let Some(i) = rest.find("Var(\"") {
+            rest = &rest[i + 5..];
+            let Some(j) = rest.find('"') else { break };
+            let name = &rest[..j];
+            if let Some(a) = self.var_addr(name) {
+                if a == zp || a == zp.wrapping_add(1) || a.wrapping_add(1) == zp {
+                    return true;
+                }
+            }
+            rest = &rest[j..];
+        }
+        false
     }
 
     /// Store call arguments into the callee's parameter ZP slots (before JSR).

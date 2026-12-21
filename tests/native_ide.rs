@@ -358,6 +358,7 @@ const UP: u8 = 145;
 const DOWN: u8 = 17;
 const F1: u8 = 133;
 const F2: u8 = 137;
+const F6: u8 = 139;
 const STOP: u8 = 3;
 
 impl Session {
@@ -565,15 +566,22 @@ function sq(v as word) as word\n  sq = v * v\nend function\n");
 #[ignore]
 fn debug_snippets() {
     for src in [
-        "var x = 0\nif x == 0 then x = 1 else x = 2\nprint x\n",
-        "var x = 0\nif x == 0 then print 1 else print 2\n",
-        "var x = 0\nif x == 0 then print \"Z\" else print \"N\"\n",
-        "var x = 0\nif x == 0 then\nprint 1\nelse\nprint 2\nend\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\nnext\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\nnext\ng[2] = 1000 : s(1) = -5\n",
+        "var t = array(10)          ' 10 bytes: t[0] .. t[9]\nvar g = array_word(4)      ' 4 words\ndim m(9) as byte           ' dim: the highest index, so 10 elements\ndim s(3) as integer\nvar i = 0\nfor i = 0 to 9\n  t[i] = i * i\n  m(i) = 9 - i\nnext\ng[2] = 1000 : s(1) = -5\nprint t[3]; \" \"; m(2); \" \"; g[2] + 1; \" \"; s(1)\n",
     ] {
         let mut keys = keys_for(src);
         keys.push(F4_COMPILE);
         let r = std::panic::catch_unwind(|| Session::stop(keys).status());
-        println!("{:?} => {}", src.lines().next().unwrap(), r.unwrap_or_else(|_| "HANG".into()));
+        println!("{:?} => {}", src.lines().last().unwrap(), r.unwrap_or_else(|_| "HANG".into()));
     }
 }
 
@@ -605,9 +613,10 @@ fn debug_fn_hang() {
 #[ignore]
 fn debug_same() {
     for src in [
-        "var x = 0\nif x == 0 then x = 1 else x = 2\nprint x\n",
-        "var x = 3\nif x == 0 then print \"Z\" else print \"N\"\n",
-        "const A = 3\nconst B = A * 4 + 2\nconst C = B - A * 2 / 3\nvar t = array(B)\nprint B; \" \"; C\n",
+        "var i = 6\nselect case 0\n  case i mod 3 : print 1\n  case else : print 2\nend select\n",
+        "var i = 6\nvar j = 6\nselect case i\n  case j : print 1\n  case else : print 2\nend select\n",
+        "var i = 0\nfor i = 1 to 3\n  select case i\n    case 2 : print 1\n    case else : print 2\n  end select\nnext\n",
+        "var i = 0\nvar j = 2\nfor i = 1 to 3\n  select case i\n    case j : print 1\n    case else : print 2\n  end select\nnext\n",
     ] {
         let r = std::panic::catch_unwind(|| same_as_pc(src));
         println!("{:?} => {}", src.replace('\n', " | "), if r.is_ok() { "ok" } else { "FAIL" });
@@ -692,6 +701,42 @@ fn debug_worm_kind() {
                 println!("{i:3} {:?} {:02X?}", String::from_utf8_lossy(&e[..12]), &e[12..]);
             }
             break;
+        }
+    }
+}
+
+/// native/UB64.md: every ```ub block compiles with UB64C and runs like ub's program.
+#[test]
+fn ub64_manual_examples() {
+    let md = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/UB64.md"))
+        .unwrap()
+        .replace("\r\n", "\n");
+    let mut n = 0;
+    for block in md.split("```ub\n").skip(1) {
+        let src = &block[..block.find("```").unwrap()];
+        same_as_pc(src);
+        n += 1;
+    }
+    assert!(n >= 11, "{n} examples");
+}
+
+/// Paging the help shows the right lines of help.txt on every row.
+#[test]
+fn help_pages_show_help_txt() {
+    let help: Vec<String> = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/help.txt"))
+        .unwrap()
+        .lines()
+        .map(|l| l.trim_end().to_string())
+        .collect();
+    for pages in 0..6usize {
+        let mut keys = vec![F2];
+        keys.extend(std::iter::repeat(F6).take(pages));
+        let s = with("", &keys);
+        let rows = 23usize;
+        let top = (pages * rows).min(help.len().saturating_sub(rows));
+        for r in 0..rows {
+            let want = help.get(top + r).cloned().unwrap_or_default();
+            assert_eq!(s.row(r).trim_end(), want, "page {pages}, row {r}");
         }
     }
 }
