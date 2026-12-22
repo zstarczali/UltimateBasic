@@ -91,7 +91,8 @@ PARK3 = 0xD000               # ... and after everything else
 
 
 def parked(a):
-    return PARK <= a < PARK_END or PARK2 <= a < PARK2_END or a >= PARK3
+    # (what is past $FFFF there goes on at $0000: it is dropped, only its place must not be UB64C's)
+    return PARK <= a < PARK_END or PARK2 <= a < PARK2_END or a >= PARK3 or a < 0x0801
 
 
 def overlay_source(src, keep):
@@ -106,17 +107,17 @@ def overlay_source(src, keep):
         n[0] += 1
         return m.group(0) if i == keep else ""
     out = OVL_RE.sub(one, src)
-    # by their sizes in the last build (with room to grow), the first park as long as they fit
+    # by their sizes in the last build (with room to grow), each into the first park where it fits
     sizes = ovl_slots(secs)
     p1, p2, p3, used, used2 = "", "", "", 0, 0
     for i, sec in enumerate(secs):
         if i == keep:
             continue
         text = "# overlay %s\n%s# end overlay\n" % sec
-        if not p2 and used + sizes[i] + 128 <= PARK_END - PARK:
+        if used + sizes[i] + 128 <= PARK_END - PARK:
             p1 += text
             used += sizes[i]
-        elif not p3 and used2 + sizes[i] + 128 <= 0xC000 - PARK2:   # (its RAM variables: $C000)
+        elif used2 + sizes[i] + 128 <= 0xC000 - PARK2:   # (its RAM variables: $C000)
             p2 += text
             used2 += sizes[i]
         else:
@@ -137,6 +138,8 @@ def parked_calls(lst):
     bad = []
     for m in re.finditer(r"^\s+(jsr|jmp)\s+([a-z_][a-z_0-9]*)\s*; \$([0-9A-F]{4}):", lst, re.M):
         at, to = int(m.group(3), 16), labs.get(m.group(2))
+        if to is not None and to >= 0xFF81:     # the KERNAL's jump table: its call, not the overlay's there
+            continue
         if to is not None and not m.group(2).startswith("loc_") and parked(to) and not parked(at):
             bad.append("%s at $%04X" % (m.group(2), at))
     return bad

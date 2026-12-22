@@ -14145,7 +14145,7 @@ loc_6ABB:
     bne  loc_6AAA               ; $6AC0: D0 E8
     clc                         ; $6AC2: 18
     lda  $55                    ; $6AC3: A5 55
-    adc  #$3C                   ; $6AC5: 69 3C
+    adc  #$DC                   ; $6AC5: 69 DC
     sta  $55                    ; $6AC7: 85 55
     lda  $56                    ; $6AC9: A5 56
     adc  #$BE                   ; $6ACB: 69 BE
@@ -27691,9 +27691,9 @@ load_compiler:
     sta  $52                    ; $BB1D: 85 52
     lda  $C105                  ; $BB1F: AD 05 C1
     sta  $53                    ; $BB22: 85 53
-    lda  #$77                   ; $BB24: A9 77
+    lda  #$4D                   ; $BB24: A9 4D
     sta  $54                    ; $BB26: 85 54
-    lda  #$7E                   ; $BB28: A9 7E
+    lda  #$42                   ; $BB28: A9 42
     sta  $55                    ; $BB2A: 85 55
     lda  $52                    ; $BB2C: A5 52
     cmp  $54                    ; $BB2E: C5 54
@@ -27711,9 +27711,9 @@ loc_BB3F:
     sta  $56                    ; $BB44: 85 56
     lda  $C107                  ; $BB46: AD 07 C1
     sta  $57                    ; $BB49: 85 57
-    lda  #$B5                   ; $BB4B: A9 B5
+    lda  #$71                   ; $BB4B: A9 71
     sta  $58                    ; $BB4D: 85 58
-    lda  #$87                   ; $BB4F: A9 87
+    lda  #$2E                   ; $BB4F: A9 2E
     sta  $59                    ; $BB51: 85 59
     lda  $56                    ; $BB53: A5 56
     cmp  $58                    ; $BB55: C5 58
@@ -27988,18 +27988,18 @@ loc_BD25:
     lda  $51                    ; $BD46: A5 51
     sta  $C103                  ; $BD48: 8D 03 C1
     ; UB: poke16
-    lda  #$77                   ; $BD4B: A9 77
+    lda  #$4D                   ; $BD4B: A9 4D
     sta  $50                    ; $BD4D: 85 50
-    lda  #$7E                   ; $BD4F: A9 7E
+    lda  #$42                   ; $BD4F: A9 42
     sta  $51                    ; $BD51: 85 51
     lda  $50                    ; $BD53: A5 50
     sta  $C104                  ; $BD55: 8D 04 C1
     lda  $51                    ; $BD58: A5 51
     sta  $C105                  ; $BD5A: 8D 05 C1
     ; UB: poke16
-    lda  #$B5                   ; $BD5D: A9 B5
+    lda  #$71                   ; $BD5D: A9 71
     sta  $50                    ; $BD5F: 85 50
-    lda  #$87                   ; $BD61: A9 87
+    lda  #$2E                   ; $BD61: A9 2E
     sta  $51                    ; $BD63: 85 51
     lda  $50                    ; $BD65: A5 50
     sta  $C106                  ; $BD67: 8D 06 C1

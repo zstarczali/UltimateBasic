@@ -78,11 +78,14 @@ Help / Language in the menu opens this help at the description of the language.
   All arrays together 2304 bytes; they start as 0.
 
 # Types
-  type Enemy               the fields: var name: int / byte / word / integer
+  type Enemy               fields: int, byte, word, integer, float, string * n
     var x: int             (or: x as byte); end type works too
     var hp: word
   endtype
   var e: Enemy = array(4)  4 of them;  e[i].hp = e[i].hp + 25
+  var hp: word = 100       a start value;  var name: string * 6 = "BOB"
+  var pos: Point           a type in a type: e[i].pos.x
+  sub heal(p as Enemy)     p.hp = 9 changes the element: heal(e[2])
 
 # Data
   data 1, 2, $FF           bytes for read (all data lines, in order)
@@ -266,5 +269,5 @@ Help / Language in the menu opens this help at the description of the language.
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  block graphics, nmi, onerr, float and string fields of a type.
+  block graphics, nmi, onerr.
   The same source compiles with ub on the PC (ub build prog.ub).

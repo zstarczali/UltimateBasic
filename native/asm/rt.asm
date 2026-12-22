@@ -249,6 +249,8 @@ GETIN  = $FFE4
     JMP s_chain
     JMP s_chrset
     JMP s_chrdef
+    JMP s_stof          ; types: a string field, the start values
+    JMP s_srep
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -2139,6 +2141,48 @@ s_stoa:
     LDY #0
     LDA #31
     BNE st_go
+
+; the piece (at most A characters) to the string field whose address is under the mark
+s_stof:
+    STA T2
+    JSR pop
+    STA T0
+    JSR pop
+    STA PTR
+    STY PTR+1
+    LDX T0
+    LDY #0
+    LDA T2
+    BNE st_go
+
+; var a: T = array(n), its first element filled (X bytes, its address on the stack): the others, A/Y bytes
+s_srep:
+    STA T0
+    STY T1
+    STX T2
+    JSR pop
+    STA PTR
+    STY PTR+1
+sr_loop:
+    LDA T0
+    ORA T1
+    BEQ sr_end
+    LDY #0
+    LDA (PTR),Y
+    LDY T2
+    STA (PTR),Y
+    INC PTR
+    BNE sr_1
+    INC PTR+1
+sr_1:
+    LDA T0
+    BNE sr_2
+    DEC T1
+sr_2:
+    DEC T0
+    JMP sr_loop
+sr_end:
+    RTS
 
 ; the piece (at most 80 characters) to the string variable at A/Y
 s_store:

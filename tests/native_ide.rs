@@ -416,6 +416,12 @@ fn debug_program() {
 #[test]
 #[ignore]
 fn debug_status() {
+    if let Ok(f) = std::env::var("SRCLIST") {
+        for src in std::fs::read_to_string(f).unwrap().split("===\n") {
+            println!("{}: {}", src.lines().last().unwrap_or(""), compile_status(src));
+        }
+        return;
+    }
     for src in ["print 1\n", "print 1 + 2\n", "var x = 5\n", "var x = 5\nprint x\n"] {
         let mut keys = keys_for(src);
         keys.push(F4_COMPILE);
@@ -2024,4 +2030,51 @@ fn irq_manual_example() {
     let src = &part[start..start + part[start..].find("```").unwrap()];
     let cpu = run_with_irqs(src, 700);
     assert_eq!(String::from_utf8_lossy(&cpu.output), "100\r");
+}
+
+/// Types: start values, string fields, nested types, elements as parameters (the example of MANUAL.md and more)
+#[test]
+fn type_values_strings_nested_parameters_like_pc() {
+    same_as_pc(
+        "TYPE TPoint\nx AS BYTE = 3\ny AS WORD = 1000\nEND TYPE\ntype TEntity\nvar pos: TPoint\nvar hp: word = 100\n\
+         var name: string * 6 = \"NOBODY\"\nvar tag: string\nendtype\nvar e: TEntity = array(20)\nvar i = 5\n\
+         e[5].pos.x = 7\ne[i].name = \"ZS\" + \"OLTIKA\"\nprint e[5].name; \" \"; e[4].name; \" \"; e[19].hp; \" \"; e[19].pos.y\n\
+         sub heal(p AS TEntity, amount AS WORD)\np.hp = p.hp + amount\np.pos.x = p.pos.x + 1\n\
+         p.tag = p.name + \"!\"\nend sub\nsub twice(q: TEntity)\nheal(q, 1)\nheal(q, 2)\nend sub\n\
+         heal(e[i], 25)\ntwice(e[i + 1])\nprint e[5].hp; \" \"; e[5].pos.x; \" \"; e[5].tag\n\
+         print e[6].hp; \" \"; e[6].pos.x; \" \"; e[6].tag; \" \"; e[7].hp\nprint len(e[5].name) + 1; left$(e[4].name, 2)\n\
+         if e[5].name = \"ZSOLTI\" then print \"same\"\nif e[5].tag <> \"X\" then print \"other\"\n\
+         var s: string = e[5].name\nprint s\n",
+    );
+    same_as_pc("dim n(3) as string\nn(1) = \"abc\"\nvar x = 0\nx = 3 + len(n(1))\nprint x\nprint 2 * (1 + len(n(1)))\n");
+}
+
+/// Float fields: 5 bytes in UB64C (Q8.8 in ub), so they are compared with numbers here
+#[test]
+fn type_float_fields() {
+    let src = "type V\nvar r: float = 1.5\nvar q: single = -3\nvar b: byte = 2\nendtype\ntype B\nvar n: byte\n\
+         var v: V\nvar z: float = -0.25\nendtype\nvar a: B = array(3)\nvar r = 7.5\nvar i = 1\n\
+         print a[2].v.r; \" \"; a[0].v.q\nprint a[1].z; \" \"; a[2].v.b\na[i].v.r = a[i].v.r * 2 + r\n\
+         a[a[2].v.b].v.q = a[a[0].v.b - 1].v.r / 4\nprint a[1].v.r; \" \"; a[2].v.q\n\
+         sub add(p as B, d as double)\np.v.r = p.v.r + d\nif p.v.r > 10 then p.n = 9\nend\nadd(a[1], 0.75)\n\
+         print a[1].v.r; \" \"; a[1].n\nprint a[0].n; \" \"; str$(a[1].v.r)\ni = a[1].v.r\nprint i\n";
+    println!("{}", compile_status(src));
+    let s = type_and_run(src);
+    assert_eq!(s.output(), "1.5 -3\r-.25 2\r10.5 2.625\r11.25 9\r0 11.25\r11\r", "status: {}", s.status());
+}
+
+#[test]
+fn type_errors_nested() {
+    assert!(compile_status("type T\nvar a: T\nendtype\n").contains("line 2"));
+    assert!(compile_status("type T\nvar a: string * 254\nvar b: byte\nendtype\n").contains("line 3"));
+    assert!(compile_status("type T\nvar a: byte\nendtype\nvar x: T = array(2)\nx[0] = 1\n").contains("line 5"));
+}
+
+/// The example of UB64.md, "Types"
+#[test]
+fn type_manual_example() {
+    let md = std::fs::read_to_string("native/UB64.md").unwrap().replace("\r\n", "\n");
+    let part = &md[md.find("type Point\n").unwrap()..];
+    let s = type_and_run(&part[..part.find("```").unwrap()]);
+    assert_eq!(s.output(), "ZSOLT 125 4\r", "status: {}", s.status());
 }

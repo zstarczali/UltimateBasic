@@ -1,12 +1,12 @@
 link 603
 rel 1226
 fexp 1135
-fopd 1460
+fopd 1499
 fstm 563
-subc 1539
+subc 1490
 fcal 374
 fuse 1515
-irq 772
+irq 940
 fsig 845
 ffor 1040
 case 1385
@@ -15,4 +15,6 @@ stmt 1339
 data 1266
 fin 1290
 map 1458
-type 748
+type 1479
+tvar 1548
+fld 883

@@ -97,6 +97,13 @@ const FFLR = $CB3F          # ... its floor
 const CHRB = $CB28          # charset: its address (word) ...
 const CHRU = $CB2A          # ... 1: the program puts characters there
 const B_CHRDEF = 11         # a block like B_SPRDEF
+const S_SREF = 15           # a parameter of a type: the variable with the element's address, the type (info)
+const TYSL = $CB2B          # types: their number (each has 512 bytes of REU bank 3 from TYREU: the start values
+const TYREU = $D000         # of an element, then, from byte 256, the floating-point ones: ty_real)
+const TYLP = $CB2C          # type: the end of that list (word)
+const TYDF = $CB2E          # type: 1 when it has start values
+const FKN = $CB2F           # fld: the length of a string field; 1 before the overlay: an assignment
+const TYX = $CB30           # type, tvar: the next byte in the bank (word)
 const FUT = $CB20           # print using: the format's token ...
 const FUP = $CB21           # ... the place in it
 const FUK = $CB22           # ... the field found: 0 none (the end), 1 a number, 2 a string
@@ -923,13 +930,6 @@ sub close_marker()
     builtin(s, argc)
   elseif k == 32 then
     fn_call(s, argc)
-  elseif k == 34 then
-    fld_tail(s)                  # a[i].f
-    if (peek(FK) and 15) == S_WORD then   # (an integer field is unsigned, as in ub)
-      jsr(RT_F_PEEK16)
-    else
-      jsr(RT_F_PEEK)
-    end
   else
     if argc != 1 then md_close()
     w = sv(s)
@@ -986,17 +986,21 @@ sub id_operand()
   elseif k == S_CONST then
     operand(1, sv(s))
     adv()
-  elseif k == S_ARR or k == S_ARRW or k == S_STRU then
+  elseif k == S_STRU or k == S_SREF then
+    overlay(OVL_FLD)             # a[i].f, p.f; a[i] or p alone: the element's address
+    if (peek(FK) and 15) == S_WORD then   # (an integer field is unsigned, as in ub)
+      jsr(RT_F_PEEK16)
+    elseif peek(FK) != 64 then
+      jsr(RT_F_PEEK)
+    end
+    expect = 0
+  elseif k == S_ARR or k == S_ARRW then
     if i == 0 then
       error_name(M_KIND)
       return
     end
     adv()
-    if k == S_STRU then
-      open_marker(34, s)
-    else
-      open_marker(33, s)
-    end
+    open_marker(33, s)
   elseif k == S_ROUT then
     if i == 1 then
       adv()
@@ -1075,8 +1079,9 @@ rs_out:
     BMI rs_end
 rs_id:
     LDA TL,X
-    BEQ rs_next
-    BNE rs_yes
+    CMP #1
+    BNE rs_next
+    BEQ rs_yes
 rs_kw:
     LDA TL,X
     CMP #K_SQR
@@ -1111,9 +1116,15 @@ sub real_mark()
       load_id(n)
       s2 = sym_find()
       k = 0
+      if n != 0 then
+        if peek(TL + n - 1) == 46 and peek(TT + n - 1) == T_OP then s2 = 255   # .field
+      end
       if s2 != 255 then
-        if sk(s2) == S_REAL or sk(s2) == S_REALA then k = 1
-        if sk(s2) == S_ROUT then
+        if sk(s2) == S_STRU or sk(s2) == S_SREF then
+          fld_mark()
+        elseif sk(s2) == S_REAL or sk(s2) == S_REALA then
+          k = 1
+        elseif sk(s2) == S_ROUT then
           poke FSG, s2
           poke FSN, 16
           sig_bit()
@@ -1123,6 +1134,44 @@ sub real_mark()
       poke TL + n, k
     end
     inc n
+  wend
+end
+
+# DBYTE -> the list of a type's floating-point start values (overlays type, tvar)
+sub ty_list()
+  if peek(TYLP) >= 254 and (peek(TYLP + 1) and 1) == 1 then error(M_COMPLEX)
+  reu stash DBYTE, 3, peek16(TYLP), 1
+  poke16 TYLP, peek16(TYLP) + 1
+end
+
+# the name at n is an array or a parameter of a type: k = 1 when its field is floating point, 2 a string
+sub fld_mark()
+  j = n + 1
+  if sk(s2) == S_STRU then
+    while peek(TT + j) != T_EOL
+      if peek(TT + j) == T_OP then
+        i = peek(TL + j)
+        if i == 40 or i == 91 then inc k
+        if i == 41 or i == 93 then
+          dec k
+          if k == 0 then break
+        end
+      end
+      inc j
+    wend
+    inc j
+    k = 0
+  end
+  poke STY, si(s2)
+  while peek(TT + j) == T_OP and peek(TL + j) == 46 and peek(TT + j + 1) == T_ID
+    load_id(j + 1)
+    fld_pre(peek(STY))
+    s2 = sym_find()
+    if s2 == 255 then return
+    if si(s2) == S_REAL then k = 1
+    if si(s2) == S_STR then k = 2
+    poke STY, sv(s2) / 256
+    j = j + 2
   wend
 end
 
@@ -1755,7 +1804,7 @@ sub stmt_var(isdim)
           if err != 0 then return
           load_id(ntp)
           if dk == 64 then
-            overlay(OVL_TYPE)        # (type_ovl: var a: T = array(n))
+            overlay(OVL_TVAR)        # var a: T = array(n)
           elseif s == K_ARRAY_WORD then
             decl_array(S_ARRW, peek16(MDP))
           else
@@ -2191,7 +2240,7 @@ sub stmt_name()
   s = sym_find()
   ntp = tp
   if s != 255 and s == fsym and peek(TT + tp + 1) == T_OP and peek(TL + tp + 1) == 61 then s = fvar
-  if peek(TL + tp) == 1 and sk(s) >= S_REAL then
+  if peek(TL + tp) == 1 and sk(s) >= S_REAL and sk(s) != S_SREF then
     poke FSEL, 1
     overlay(OVL_FSTM)
     return
@@ -2259,8 +2308,9 @@ sub stmt_name()
   end
   if s != 255 then
     k = sk(s)
-    if k == S_STRU then
-      fld_set(s)
+    if k == S_STRU or k == S_SREF then
+      poke FKN, 1
+      overlay(OVL_FLD)
       return
     end
     if k == S_ARR or k == S_ARRW or k == S_STRA then
@@ -2311,7 +2361,7 @@ sub stmt()
   elseif k == K_DIM then
     stmt_var(1)
   elseif k == K_CONST then
-    overlay(OVL_SUBC)
+    overlay(OVL_IRQ)
   elseif k == K_PRINT then
     stmt_print()
   elseif k == K_IF then
@@ -2476,6 +2526,8 @@ sub compile()
   poke OVD, 0
   poke RANY, 0
   poke RSN, 0
+  poke TYSL, 0
+  poke FKN, 0
   poke16 CHRB, $3800
   poke CHRU, 0
   poke FMODE, 0
@@ -2579,6 +2631,7 @@ fn str_start(t)
     return 0
   end
   if peek(SQ) != T_ID then return 0
+  if peek(TL + t) == 2 then return 1       # (a string field: real_mark)
   load_id(t)
   poke SQ, sym_find()
   if peek(SQ) == 255 then return 0
@@ -2723,6 +2776,12 @@ sub str_piece()
     end
   end
   if ct == T_ID then
+    if peek(TL + tp) == 2 then
+      overlay(OVL_FLD)
+      jsr(RT_POP)
+      jsr(RT_S_VAR)
+      return
+    end
     load_id(tp)
     poke SQ, sym_find()
     if peek(SQ) != 255 then
@@ -2925,43 +2984,6 @@ sub name_up()
 end
 
 # ------------------------------------------------------------------ types
-# the field named by the token (of type STY): its symbol, or 255 (and an error)
-fn fld_find()
-  load_id(tp)
-  fld_pre(peek(STY))
-  n = sym_find()
-  if n != 255 then
-    if sk(n) == S_FIELD then return n
-  end
-  load_id(tp)
-  error_name(M_UNDEF)
-  return 255
-end
-
-# after the index of array x of a type (on the stack): .field -> its address on the stack, FK its info
-sub fld_tail(x)
-  poke STY, si(x)
-  need_op(46)
-  if ct != T_ID then
-    error(M_EXP_NAME)
-    return
-  end
-  n = fld_find()
-  if n == 255 then return
-  poke FK, si(n)
-  w2 = sv(n)
-  adv()
-  pv = sv(peek(STY))
-  if pv != 1 then
-    pend = 1
-    emit_load()
-    jsr(RT_OP_MUL)
-  end
-  pv = sv(x) + w2
-  pend = 1
-  emit_load()
-  jsr(RT_OP_ADD)
-end
 
 
 # ------------------------------------------------------------------ include
@@ -3248,7 +3270,8 @@ sub sa_index()
   end
   pk = cv                          # (the index changes i)
   adv()
-  expr_push()
+  str_num()                        # (a string array's element may be inside an expression)
+  flush()
   md_index()
   if pk == 40 then
     need_op(41)
@@ -3707,8 +3730,11 @@ sub fopd()
       w2 = sv(s)
       emit_w2()
       adv()
-    else
+    elseif sk(s) == S_REALA then
       f_elem()
+    else
+      overlay(OVL_FLD)
+      jsr(RT_POP)
     end
     jsr(RT_FL_LOAD)
   else
@@ -3875,13 +3901,9 @@ end
 # end overlay
 
 # overlay subc
-# the header of a routine (FSEL = 1: a function), or const
+# the header of a routine (FSEL = 1: a function)
 sub subc()
-  if is_kw(K_CONST) then
-    stmt_const()
-  else
-    stmt_sub()
-  end
+  stmt_sub()
 end
 
 sub stmt_sub()
@@ -3931,16 +3953,17 @@ sub stmt_sub()
         return
       end
       par_hide()
-      if (k and 15) == S_STR then
+      if k == S_STR then
         str_mem()
         decl_array(S_STR, 81)
-        poke PLIST + argc, s2
       elseif k == S_REAL then
         decl_array(S_REAL, 5)
-        poke PLIST + argc, s2
+      elseif k == 64 then
+        s2 = sym_add(S_SREF, peek(STY), new_slot())
       else
-        poke PLIST + argc, decl_var(k and 15)
+        s2 = decl_var(k and 15)
       end
+      poke PLIST + argc, s2
       inc argc
       if is_op(44) then adv()
     wend
@@ -3964,6 +3987,9 @@ sub stmt_sub()
     elseif sk(peek(SQ)) == S_REAL then
       str_addr()
       jsr(RT_FR_PST)
+    elseif sk(peek(SQ)) == S_SREF then
+      jsr(RT_POP)
+      store_slot(sv(peek(SQ)))
     else
       jsr(RT_POP)
       store_var(peek(SQ))
@@ -4002,30 +4028,6 @@ sub stmt_sub()
   bset(BAL, 0, fw2)
 end
 
-sub stmt_const()
-  adv()
-  if ct != T_ID then
-    error(M_EXP_NAME)
-    return
-  end
-  ntp = tp
-  adv()
-  k = 0
-  real_init()
-  if k == S_REAL then
-    real_decl()
-    return
-  end
-  need_op(61)
-  w2 = const_expr()
-  if err != 0 then return
-  load_id(ntp)
-  if sym_find() != 255 then
-    error_name(M_DUP)
-    return
-  end
-  s = sym_add(S_CONST, 0, w2)
-end
 
 # end overlay
 
@@ -4211,6 +4213,10 @@ end
 # overlay irq
 # irq handler [, line], irq_exit, cia_timer cycles, handler, chain name [, drive], charset, chardef
 sub irq_ovl()
+  if is_kw(K_CONST) then
+    stmt_const()
+    return
+  end
   pk = cv
   adv()
   if pk == K_IRQ then
@@ -4274,6 +4280,31 @@ sub irq_ovl()
     w2 = const_expr()
     if err == 0 then poke16 CHRB, w2
   end
+end
+
+sub stmt_const()
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  ntp = tp
+  adv()
+  k = 0
+  real_init()
+  if k == S_REAL then
+    real_decl()
+    return
+  end
+  need_op(61)
+  w2 = const_expr()
+  if err != 0 then return
+  load_id(ntp)
+  if sym_find() != 255 then
+    error_name(M_DUP)
+    return
+  end
+  s = sym_add(S_CONST, 0, w2)
 end
 
 # the handler: a routine (its address, through ri_irq of rt.asm), or an address
@@ -5085,42 +5116,16 @@ end
 # end overlay
 
 # overlay type
-# type Name ... endtype: the type's symbol (S_TYPE), then one field (S_FIELD) per line while ASMON is 2
-# (asm_line sends those lines here): var f: int / f as word / f: integer ..., endtype or end type
+# a line of type Name ... endtype (its first one: overlay tvar): the type's symbol (S_TYPE: its size, the number of its start values + 1 in the
+# high byte), then one field (S_FIELD) per line while ASMON is 2: its offset, in the high byte the
+# length of a string or the type of a nested one (info 64)
 sub type_ovl()
-  if peek(ASMON) != 2 and is_kw(K_TYPE) == 0 then
-    # var a: T = array(n) (stmt_var; the name in IDBUF, n in MDP)
-    decl_array(S_ARR, peek16(MDP) * sv(peek(STY)))
-    if err == 0 then
-      symsel(s2)
-      poke sp + 12, S_STRU
-      poke sp + 13, peek(STY)
-    end
-    return
-  end
-  if peek(ASMON) != 2 then
-    adv()
-    if ct != T_ID then
-      error(M_EXP_NAME)
-      return
-    end
-    load_id(tp)
-    fld_pre(254)
-    if sym_find() != 255 then
-      load_id(tp)
-      error_name(M_DUP)
-      return
-    end
-    poke TYS, sym_add(S_TYPE, 0, 0)
-    poke TYO, 0
-    poke ASMON, 2
-    adv()
-    return
-  end
   if ct == T_EOL then return
   if is_kw(K_ENDTYPE) or is_kw(K_END) then
     poke ASMON, 0
-    set_sv(peek(TYS), peek(TYO))
+    poke DBYTE, 0
+    ty_list()
+    inc_types()
     return
   end
   if is_kw(K_VAR) or is_kw(K_DIM) then adv()
@@ -5132,8 +5137,14 @@ sub type_ovl()
   adv()
   k = opt_type()
   if k == 0 then k = S_BYTE
-  if k == 64 then error(M_SYNTAX)
-  if k == S_STR then error(M_STRING)
+  poke FK, k
+  poke FKN, 15
+  if k == S_STR and is_op(42) then
+    adv()
+    w2 = const_expr()
+    if w2 == 0 or w2 > 254 then error(M_TOOBIG)
+    poke FKN, w2
+  end
   if err != 0 then return
   load_id(ntp)
   fld_pre(peek(TYS))
@@ -5142,34 +5153,413 @@ sub type_ovl()
     error_name(M_DUP)
     return
   end
-  n = sym_add(S_FIELD, k, peek(TYO))
-  n = 1
-  if (k and 15) == S_WORD then n = 2
-  if peek(TYO) + n > 255 then error(M_TOOBIG)
-  poke TYO, peek(TYO) + n
+  k = peek(FK)
+  w = 1
+  w2 = peek(TYO)
+  if (k and 15) == S_WORD then w = 2
+  if k == S_REAL then
+    w = 5
+    poke RANY, 1
+  end
+  if k == S_STR then
+    w = peek(FKN) + 1
+    w2 = peek(FKN) * 256 + peek(TYO)
+    poke RANY, 1
+  end
+  if k == 64 then
+    if peek(STY) == peek(TYS) then
+      error(M_NOTSUP)
+      return
+    end
+    w = sv(peek(STY)) and 255
+    w2 = peek(STY) * 256 + peek(TYO)
+  end
+  sa = w + peek(TYO)
+  if sa > 255 then
+    error(M_TOOBIG)
+    return
+  end
+  n = sym_add(S_FIELD, k, w2)
+  poke16 TYX, TYREU + peek(TYSL) * 512 + peek(TYO)
+  n = w                            # its bytes
+  ty_value()
+  poke TYO, sa
+end
+
+sub inc_types()
+  w2 = peek(TYO)
+  if peek(TYDF) == 1 then w2 = w2 + (peek(TYSL) + 1) * 256
+  set_sv(peek(TYS), w2)
+  poke TYSL, peek(TYSL) + 1
+end
+
+# the start value of a field of n bytes: after its =, or 0
+sub ty_value()
+  poke DBYTE, 0
+  if peek(FK) == 64 then
+    ty_nested()
+    return
+  end
+  if is_op(61) then
+    adv()
+    poke TYDF, 1
+    if peek(FK) == S_STR then
+      if ct != T_STR then
+        error(M_STRING)
+        return
+      end
+      i = 0
+      while i < peek(TLEN + tp) and n > 1
+        poke DBYTE, lit_ch(peek(LBUF + peek(TPOS + tp) + i))
+        ty_put()
+        inc i
+        dec n
+      wend
+      poke DBYTE, 0
+      adv()
+    elseif peek(FK) == S_REAL then
+      overlay(OVL_TVAR)            # (ty_real; DBYTE = 0 after it)
+    else
+      dn = n
+      w2 = const_expr()
+      n = dn
+      if err != 0 then return
+      poke DBYTE, w2
+      ty_put()
+      dec n
+      poke DBYTE, w2 / 256
+    end
+  end
+  while n > 0
+    ty_put()
+    dec n
+  wend
+end
+
+
+# a field of type STY: the start values of that type
+sub ty_nested()
+  i = sv(peek(STY)) / 256
+  if i != 0 then poke TYDF, 1
+  w2 = TYREU - 512 + i * 512
+  while n > 0
+    if i != 0 then ty_get()
+    ty_put()
+    dec n
+  wend
+  overlay(OVL_TVAR)                # (ty_nlist)
+end
+
+sub ty_get()
+  reu fetch DBYTE, 3, w2, 1
+  inc w2
+end
+
+sub ty_put()
+  reu stash DBYTE, 3, peek16(TYX), 1
+  poke16 TYX, peek16(TYX) + 1
+end
+
+# end overlay
+
+# overlay tvar
+# var a: T = array(n) (stmt_var; the name in IDBUF, n in MDP): the array, then its start values: the first
+# element, and from it the others
+sub tvar()
+  if peek(ASMON) == 2 then
+    if peek(FK) == 64 then
+      ty_nlist()
+    else
+      ty_real()
+    end
+    return
+  end
+  if is_kw(K_TYPE) then
+    ty_header()
+    return
+  end
+  poke TYO, sv(peek(STY))
+  decl_array(S_ARR, peek16(MDP) * peek(TYO))
+  if err != 0 then return
+  poke TYS, s2
+  symsel(s2)
+  poke sp + 12, S_STRU
+  poke sp + 13, peek(STY)
+  tv_values()
+  real_mark()
+  s2 = peek(TYS)                 # (md_add)
+end
+
+# type Name (its fields: overlay type)
+sub ty_header()
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  fld_pre(254)
+  if sym_find() != 255 then
+    load_id(tp)
+    error_name(M_DUP)
+    return
+  end
+  if peek(TYSL) >= 16 then
+    error(M_COMPLEX)
+    return
+  end
+  poke TYS, sym_add(S_TYPE, 0, 0)
+  poke TYO, 0
+  poke TYDF, 0
+  poke16 TYLP, TYREU + 256 + peek(TYSL) * 512
+  poke ASMON, 2
+  adv()
+  return
+end
+
+# the floating-point start values of the nested type STY -> the list, their offsets from TYO on
+sub ty_nlist()
+  i = sv(peek(STY)) / 256
+  if i == 0 then return
+  poke16 TYX, TYREU - 256 + i * 512
+  loop
+    tv_get()
+    if peek(DBYTE) == 0 then return
+    poke DBYTE, peek(DBYTE) + peek(TYO)
+    ty_list()
+    tv_get()
+    ty_list()
+    tv_get()
+    ty_list()
+    n = peek(DBYTE)
+    if n == 0 then n = 2
+    while n > 0
+      tv_get()
+      ty_list()
+      dec n
+    wend
+  end
+end
+
+# a floating-point one -> the list: its offset + 1, 1 when it is negative, the length of its text (0: a
+# word follows), the text; the list ends with a 0
+sub ty_real()
+  poke DBYTE, peek(TYO) + 1
+  ty_list()
+  poke DBYTE, 0
+  if is_op(45) then
+    adv()
+    poke DBYTE, 1
+  end
+  ty_list()
+  if ct == T_REAL then
+    poke DBYTE, peek(TLEN + tp)
+    ty_list()
+    i = 0
+    while i < peek(TLEN + tp)
+      poke DBYTE, peek(LBUF + peek(TPOS + tp) + i)
+      ty_list()
+      inc i
+    wend
+  elseif ct == T_NUM then
+    poke DBYTE, 0
+    ty_list()
+    poke DBYTE, cv
+    ty_list()
+    poke DBYTE, cv / 256
+    ty_list()
+  else
+    error(M_SYNTAX)
+  end
+  adv()
+  poke DBYTE, 0
+end
+
+sub tv_values()
+  i = sv(peek(STY)) / 256
+  if i == 0 then return
+  dec i
+  poke16 TYX, TYREU + i * 512
+  jsr(RT_S_AINIT)
+  emit2(sv(s2))
+  emit2(peek(TYO))
+  j = 0
+  while j < peek(TYO)
+    tv_get()
+    emit(peek(DBYTE))
+    inc j
+  wend
+  poke16 TYX, TYREU + 256 + i * 512
+  loop
+    tv_get()
+    if peek(DBYTE) == 0 then break
+    w = sv(s2) + peek(DBYTE) - 1
+    tv_get()
+    lb = peek(DBYTE)
+    tv_get()
+    n = peek(DBYTE)
+    if n == 0 then
+      tv_get()
+      w2 = peek(DBYTE)
+      tv_get()
+      w2 = w2 + peek(DBYTE) * 256
+      emit_w2()
+      jsr(RT_FL_FROMU16)
+    else
+      jsr(RT_FR_LIT)
+      j = 0
+      while j < 6
+        emit(0)
+        inc j
+      wend
+      while n > 0
+        tv_get()
+        emit(peek(DBYTE))
+        dec n
+      wend
+      emit(0)
+    end
+    if lb == 1 then jsr(RT_FL_ADDP + 15)     # (the sign: code 18)
+    w2 = w
+    emit_w2()
+    jsr(RT_FL_STORE)
+  end
+  if peek16(MDP) > 1 then
+    w2 = sv(s2)
+    emit_w2()
+    jsr(RT_PUSH)
+    w2 = (peek16(MDP) - 1) * peek(TYO)
+    emit_w2()
+    emit($A2)
+    emit(peek(TYO))
+    jsr(RT_S_SREP)
+  end
+end
+
+sub tv_get()
+  reu fetch DBYTE, 3, peek16(TYX), 1
+  poke16 TYX, peek16(TYX) + 1
+end
+# end overlay
+
+# overlay fld
+# a[i].f, a[i], p.f, p at the name (a an array of a type, p a parameter): the address on the evaluation
+# stack, FK the field's kind (64: the element or a nested one), FKN the length of a string. With FKN = 1
+# before it: the assignment. The index may have fields too: SQ and STKK keep what is needed after it.
+sub fld_ovl()
+  if peek(FKN) == 1 then
+    poke FKN, 0
+    fl_set()
+  else
+    fl_ref()
+    poke FKN, 0
+  end
+end
+
+sub fl_ref()
+  load_id(tp)
+  poke SQ, sym_find()
+  adv()
+  w2 = 0
+  if sk(peek(SQ)) == S_STRU then
+    if is_op(91) == 0 and is_op(40) == 0 then
+      error(M_SYNTAX)
+      return
+    end
+    adv()
+    kpush()
+    str_num()
+    flush()
+    kpop()
+    if is_op(93) == 0 and is_op(41) == 0 then
+      error(M_SYNTAX)
+      return
+    end
+    adv()
+    poke STY, si(peek(SQ))
+    pv = sv(peek(STY)) and 255
+    if pv != 1 then
+      pend = 1
+      emit_load()
+      jsr(RT_OP_MUL)
+    end
+    w2 = sv(peek(SQ))
+  else
+    poke STY, si(peek(SQ))
+    pend = 3
+    pv = sv(peek(SQ))
+    flush()
+  end
+  poke FK, 64
+  while is_op(46)
+    adv()
+    if ct != T_ID then
+      error(M_EXP_NAME)
+      return
+    end
+    load_id(tp)
+    fld_pre(peek(STY))
+    s = sym_find()
+    if s == 255 or peek(FK) != 64 then
+      load_id(tp)
+      error_name(M_UNDEF)
+      return
+    end
+    adv()
+    poke FK, si(s)
+    w = sv(s)
+    w2 = w2 + (w and 255)
+    poke FKN, w / 256
+    poke STY, w / 256
+  wend
+  if w2 != 0 then
+    pend = 1
+    pv = w2
+    emit_load()
+    jsr(RT_OP_ADD)
+  end
+  pend = 0
+end
+
+sub fl_set()
+  fl_ref()
+  poke SQ, peek(FKN)
+  kpush()
+  poke FKN, 0
+  poke SQ, peek(FK)
+  kpush()
+  need_op(61)
+  if err != 0 then return
+  if peek(FK) == 64 then
+    error(M_SYNTAX)
+  elseif peek(FK) == S_STR then
+    str_val()
+  elseif peek(FK) == S_REAL then
+    fs_value()
+  else
+    expr_ay()
+  end
+  if err != 0 then return
+  kpop()
+  k = peek(SQ)
+  kpop()
+  if k == S_STR then
+    emit($A9)
+    emit(peek(SQ))
+    jsr(RT_S_STOF)
+  elseif k == S_REAL then
+    jsr(RT_FR_ASTORE)
+  elseif (k and 15) == S_WORD then
+    jsr(RT_S_POKE16)
+  else
+    jsr(RT_S_POKE)
+  end
 end
 # end overlay
 
 # ================================================================== the compiler's fourth part
 # $A800-$AFFF (CHI_P4): the IDE's line table (see compile_line), fetched from UB64HELP at the start.
 org CHI_P4
-# a[i].f = value
-sub fld_set(x)
-  adv()
-  need_op(91)
-  expr_push()
-  need_op(93)
-  fld_tail(x)
-  x = peek(FK)                   # (the value may read other fields)
-  need_op(61)
-  expr_ay()
-  if err != 0 then return
-  if (x and 15) == S_WORD then
-    jsr(RT_S_POKE16)
-  else
-    jsr(RT_S_POKE)
-  end
-end
 
 sub stmt_loadsid()
   adv()
@@ -5611,7 +6001,7 @@ sub stmt_table()
     return
   end
   if is_kw(K_TYPE) then
-    overlay(OVL_TYPE)              # (type_ovl)
+    overlay(OVL_TVAR)              # (tvar)
     return
   end
   if is_kw(K_SPRDEF) or is_kw(K_INPUT) or is_kw(K_MUSIC) then
