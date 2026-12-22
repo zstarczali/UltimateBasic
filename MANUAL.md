@@ -456,7 +456,13 @@ call greet           # call keyword (no parens)
 set_color(6)
 ```
 
-Parameters are passed via dedicated zero-page slots. No recursion (slots are static).
+Parameters are passed via dedicated zero-page slots, so a routine that calls itself (directly or
+through others) overwrites its own parameters: a compile error. A program that keeps its own
+state (for example in arrays) can allow it with a line of its own (1.7.1):
+
+```basic
+option recursion
+```
 Typed parameters are supported: `sub draw(x, y:int)` or `sub copy(src:string)` — string
 parameters receive a 2-byte pointer so the callee can index the source string via `src[i]`.
 
@@ -2126,6 +2132,8 @@ done:
 - Inside `asm { }`, comments are `;` or `//` to end of line. (`#` is the immediate prefix, not a comment.)
 - A branch whose target is more than 128 bytes away is a compile error (1.6.8): invert it over a
   `JMP` (`BNE skip` / `JMP far` / `skip:`). A label that is not defined in the block is an error too.
+- The program's constants can be used by name (1.7.1): after `const SCREEN2 = $0400`,
+  `STA SCREEN2+40` and `LDA #<SCREEN2` work. `label+n` / `label-n` address bytes near a label.
 
 **Mixing `asm { }` with subroutine parameters**
 
@@ -2214,6 +2222,24 @@ ub build <input.ub> [OPTIONS]
   --basic-print         C64 BASIC PRINT spacing: spaces around numbers, ',' = 10-column zones
   -h, --help            Show help
 ```
+
+### Syntax errors
+
+The compiler reports one syntax error per line and writes no file (1.7.1; many of these used to
+compile and crash the program):
+
+```
+line 5: expected a value, got the end of the line
+line 9: expected a name after 'goto', got 'bye'
+line 12: 'while' without 'end'
+```
+
+- a missing operand (`if`, `x =`, `poke 1`), name (`goto`, `sub`), `to`, `)`, `]` or closing quote;
+- a block that is still open at the end of the file (the line is the one that opened it);
+- `break` / `continue` outside a loop;
+- a keyword used as a name (`goto bye`, `label exit`);
+- `sys` with a name that is not a constant, `save` without address and length;
+- an `include` file that cannot be read.
 
 ### Warnings
 
@@ -2369,7 +2395,8 @@ same bytes as the `.prg`. A name that an assembler would misread — a register,
 digits only, such as `x`, `dec`, `c` — gets a `_` behind it, and a name used twice (the same
 parameter in two routines) a number.
 
-`--add` requires `--d64`. The compiled `.ub` program is always the first file on the
+`--add` requires `--d64`. An added `.seq` file becomes a SEQ file on the disk (1.7.1), every
+other one a PRG. The compiled `.ub` program is always the first file on the
 disk; each `--add` file is appended after it. File names on the disk are derived from
 the source file stem, uppercased (e.g. `music.prg` → `MUSIC`).
 
