@@ -1089,6 +1089,9 @@ fn single_line_if_forms() {
 #[test]
 fn runtime_strings() {
     let cases: &[(&str, &str)] = &[
+        // `var` without a type takes the type of a string value; chr$ alone stays a byte
+        ("var s = \"ABC\"\nvar t = s\nvar u = left$(s, 2)\nvar v = \"<\" + s\ns = \"Z\"\nprint t; u; v\nvar c = chr$(65)\nprint c\n", "ABCAB<ABC\r65\r"),
+        ("type T\nvar q: string = \"field\"\nendtype\nvar e: T = array(2)\nvar f = e[1].q\nprint f\n", "field\r"),
         ("DIM s AS STRING\nDIM t AS STRING\ns = \"AB\"\nt = s + \"CD\"\nprint t\n", "ABCD\r"),
         ("DIM s AS STRING\ns = \"X\"\ns = s + \"Y\"\ns = \"<\" + s + \">\"\nprint s\n", "<XY>\r"),
         ("var s = \"HELLO WORLD\"\nprint left$(s, 5); \".\"; right$(s, 5); \".\"; mid$(s, 7, 3); \".\"; mid$(s, 7)\n", "HELLO.WORLD.WOR.WORLD\r"),

@@ -3,12 +3,11 @@
 .label H_PAGE=$0083
 .label RP=$00fb
 .label X_LEN=$0917
-.label BUILD_ID2=$2e71
-.label BUILD_ID=$424d
-.label H_LEN=$60fb
-.label C_LEN=$77bc
-.label R_LEN=$b622
+.label BUILD_ID2=$1eb7
+.label H_LEN=$61e1
+.label C_LEN=$78bc
 .label I_LEN=$b72e
+.label R_LEN=$bce7
 .label I_END=$bf2f
 .label pt_loop=$c009
 .label pt_end=$c03d
@@ -39,4 +38,5 @@
 .label bid=$c1e6
 .label msg=$c1ee
 .label buf=$c400
+.label BUILD_ID=$cd7e
 .label REU_CMD=$df01

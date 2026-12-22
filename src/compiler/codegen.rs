@@ -11708,6 +11708,9 @@ fa: .res 1\nfb: .res 1\n",
                 // Infer type from expr when not annotated
                 let effective = vtype.clone().or_else(|| match expr {
                     Expr::StringLit(_) => Some(VarType::Str),
+                    // chr$ alone stays the byte value of its code
+                    Expr::ChrStr(_) => None,
+                    e if self.is_string_expr(e) => Some(VarType::Str),
                     _ => None,
                 });
                 match effective {

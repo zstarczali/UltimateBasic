@@ -37,19 +37,20 @@ KEYWORDS = [
     "screen", "min", "max", "mouse_x", "mouse_y", "mouse_btn", "mouse_x_hi",
     "reu", "stash", "fetch", "swap", "reu_present", "reudet", "include", "type", "endtype", "map", "map_tile", "map_color", "incbin",
     "sqr", "exp", "log", "atn", "tan", "fix", "sgn", "cint", "single", "float", "using",
-    "irq", "irq_exit", "cia_timer", "chain", "charset", "chardef",   # (sqr-cint: in this order)
+    "irq", "irq_exit", "cia_timer", "chain", "charset", "chardef", "block", "plot4", "circle4", "hex", "bin",   # (sqr-cint: in this order)
 ]
 
 # Statements and functions the compiler takes from a table (CTAB, see stmt_table in compiler.ub): the
 # words (keywords; "x" / "y" are the names x and y), the fewest and most arguments (a missing optional
 # one is $FFFF), the run-time routine (it pops the arguments; a function pushes its value), function?
 TABLE = [
-    (["graphics", "on", "multicolor"], 0, 0, "s_gonm"), (["graphics", "on", "double"], 0, 0, "s_gond"), (["graphics", "on"], 0, 0, "s_gon"), (["graphics", "off"], 0, 0, "s_goff"), (["gcls"], 0, 0, "s_gcls"),
+    (["graphics", "on", "multicolor"], 0, 0, "s_gonm"), (["graphics", "on", "double"], 0, 0, "s_gond"), (["graphics", "on", "block"], 0, 0, "s_gonb"), (["graphics", "on"], 0, 0, "s_gon"), (["graphics", "off"], 0, 0, "s_goff"), (["gcls"], 0, 0, "s_gcls"),
     (["display", "on"], 0, 0, "s_dispon"), (["display", "off"], 0, 0, "s_dispoff"),
     (["plot", "erase"], 2, 2, "s_plote"), (["plot", "xor"], 2, 2, "s_plotx"), (["plot"], 2, 2, "s_plot"),
     (["line", "erase"], 4, 4, "s_linee"), (["line", "xor"], 4, 4, "s_linex"), (["line"], 4, 4, "s_line"),
     (["rect", "erase"], 4, 4, "s_recte"), (["rect", "xor"], 4, 4, "s_rectx"), (["rect"], 4, 4, "s_rect"),
-    (["circle"], 3, 3, "s_circle"),
+    (["circle"], 3, 3, "s_circle"), (["circle4"], 3, 3, "s_circ4"),
+    (["plot4", "erase"], 2, 2, "s_plot4e"), (["plot4"], 2, 2, "s_plot4"),
     (["sprite", "on"], 1, 1, "s_spron"), (["sprite", "off"], 1, 1, "s_sproff"),
     (["sprite", "color"], 2, 2, "s_sprcol"), (["sprite", "multicolor"], 2, 2, "s_sprmc"),
     (["sprite", "expand", "x"], 2, 2, "s_sprxx"),
@@ -69,7 +70,7 @@ TABLE = [
     (["screen"], 3, 4, "s_screen"), (["min"], 2, 2, "f_min", True), (["max"], 2, 2, "f_max", True),
     (["mouse_x"], 0, 0, "f_mousex", True), (["mouse_y"], 0, 0, "f_mousey", True),
     (["mouse_btn"], 0, 0, "f_mousebtn", True), (["mouse_x_hi"], 0, 0, "f_mousexh", True),
-    (["flip"], 0, 0, "s_flip"), (["cls", "fast"], 0, 0, "s_clsf"), (["cls"], 0, 0, "s_cls"), (["scroll", "x"], 1, 1, "s_scrx"), (["scroll", "y"], 1, 1, "s_scry"),
+    (["flip"], 0, 0, "s_flip"), (["cls", "fast"], 0, 0, "s_clsf"), (["cls"], 0, 0, "s_cls"),
 ]
 HELPREU = 0x8301            # UB64HELP in REU bank 5 (defs.ub HELPREU)
 RTREU = 0x2001              # UB64RT (rtlink.bin + rt.bin) in REU bank 7, after UB64X
@@ -144,6 +145,7 @@ def parked_calls(lst):
             bad.append("%s at $%04X" % (m.group(2), at))
     return bad
 CTAB_SIZE = 0x180           # the tables at $C100 (statements, 256 bytes) and FTAB $C200 (functions, 128)
+TOKENS = 0x8210             # the compiler's token arrays (defs.ub: TT), after its first part
 CHI_MID = 0x8300            # the compiler's third part: $8300-$87FF
 CHI_LNK = 0xA0F0            # the compiler's linker: an overlay over the IDE's font ($A0F0-$A6FF)
 CHI_P4 = 0xA800             # the compiler's fourth part: over the IDE's line table ($A800-$AFFF)
@@ -803,8 +805,8 @@ def main():
     print("ub64c.prg $0801-$%04X, third part $%04X-$%04X, linker $%04X-$%04X, fourth part $%04X-$%04X, "
           "second part $%04X-$%04X" % (lo_end - 1, CHI_MID, mid_end - 1, CHI_LNK, lnk_end - 1, CHI_P4,
                                        p4_end - 1, org, org + len(hi) - 1))
-    if lo_end > CHI_MID:
-        sys.exit("the compiler's first part reaches its third part at $%04X" % CHI_MID)
+    if lo_end > TOKENS:
+        sys.exit("the compiler's first part reaches its token arrays at $%04X" % TOKENS)
     if mid_end > 0x8800:
         sys.exit("the compiler's third part reaches the core at $8800")
     if lnk_end > 0xA700:

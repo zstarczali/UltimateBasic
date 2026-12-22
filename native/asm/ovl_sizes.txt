@@ -6,12 +6,12 @@ fstm 563
 subc 1490
 fcal 374
 fuse 1515
-irq 940
+irq 1520
 fsig 845
 ffor 1040
 case 1385
 loop 1173
-stmt 1339
+stmt 1391
 data 1266
 fin 1290
 map 1458

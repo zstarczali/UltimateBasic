@@ -474,8 +474,8 @@ fn debug_trace() {
             println!("error {} line {} tp {} ct {}", cpu.mem[var("code")], m[var("cl")], m[var("tp")], m[var("ct")]);
             println!("LBUF {:?}", String::from_utf8_lossy(&m[0xA780..0xA7C0]).trim_end());
             for k in 0..ntok {
-                let (p, l) = (m[0xBC78 + k] as usize, m[0xBCA0 + k] as usize);
-                print!("[{} {} {:?}] ", m[0xBC00 + k], m[0xBC28 + k] as u16 | (m[0xBC50 + k] as u16) << 8, String::from_utf8_lossy(&m[0xA780 + p..0xA780 + p + l]));
+                let (p, l) = (m[0xBC00 + k] as usize, m[0xBC50 + k] as usize);
+                print!("[{} {} {:?}] ", m[0x8210 + k], m[0x8260 + k] as u16 | (m[0x82B0 + k] as u16) << 8, String::from_utf8_lossy(&m[0xA780 + p..0xA780 + p + l]));
             }
             println!();
             let stack: Vec<u16> = m[0x101 + cpu.sp as usize..0x200].chunks(2).filter(|c| c.len() == 2).map(|c| (c[0] as u16 | (c[1] as u16) << 8) + 1).collect();
@@ -902,10 +902,10 @@ fn debug_worm_kind() {
     while cpu.step() {
         n += 1;
         if n > 300_000_000 { break; }
-        let before = cpu.mem[0xBC10];
+        let before = cpu.mem[0x8220];
         let pc0 = cpu.pc;
         if !cpu.step() { break; }
-        if before == 5 && cpu.mem[0xBC10] == 0 && cpu.mem[0xBC28 + 16] == 0x3D && cpu.mem[0xBC00..0xBC03] == [4, 5, 2] {
+        if before == 5 && cpu.mem[0x8220] == 0 && cpu.mem[0x8260 + 16] == 0x3D && cpu.mem[0x8210..0x8213] == [4, 5, 2] {
             println!("write at {:04X} A {:02X} X {:02X} Y {:02X}", pc0, cpu.a, cpu.x, cpu.y);
             let sp = cpu.sp as usize;
             for i in 0..8 { print!("{:04X} ", (cpu.mem[0x101 + sp + 2 * i] as u16 | (cpu.mem[0x102 + sp + 2 * i] as u16) << 8) + 1); }
@@ -918,8 +918,8 @@ fn debug_worm_kind() {
             let ret = (m[0x101 + sp] as u16 | (m[0x102 + sp] as u16) << 8) + 1;
             println!("ret {:04X} tp {}", ret, m[0x38]);
             println!("LBUF {:?}", String::from_utf8_lossy(&m[0xA780..0xA7D2]));
-            println!("TT {:02X?}", &m[0xBC00..0xBC14]);
-            println!("TL {:02X?}", &m[0xBC28..0xBC3C]);
+            println!("TT {:02X?}", &m[0x8210..0x8224]);
+            println!("TL {:02X?}", &m[0x8260..0x8274]);
             println!("s {} sp {:04X} fsym {} fvar {} k {}", s, m[0x42] as u16 | (m[0x43] as u16) << 8, m[0xC006], m[0xC008], m[0x48]);
             for i in 0..16 {
                 let e = &m[0xB000 + i * 16..0xB010 + i * 16];
@@ -2077,4 +2077,67 @@ fn type_manual_example() {
     let part = &md[md.find("type Point\n").unwrap()..];
     let s = type_and_run(&part[..part.find("```").unwrap()]);
     assert_eq!(s.output(), "ZSOLT 125 4\r", "status: {}", s.status());
+}
+
+/// A field deep in an expression (its overlay once wrote over the waiting operators), and a line of 79 tokens
+#[test]
+fn fields_in_brackets_and_long_lines_like_pc() {
+    same_as_pc("type T\nvar b: byte = 7\nvar w: word = 3\nendtype\nvar e: T = array(3)\nprint 200 - (2 * (3 + e[1].b))\n\
+                print 200 - (2 * (3 * (1 + e[1].b)))\nprint 1000 - (2 * (3 + 4 * (5 - e[e[1].w - 1].w)))\n");
+    let long = |n: usize| format!("x={}\n", vec!["1"; n].join("+"));
+    same_as_pc(&format!("var x=0\n{}print x\n", long(39)));
+    assert!(compile_status(&format!("var x=0\n{}", long(39))).starts_with("ok"));
+    same_as_pc("var c=chr$(65):print c+1\nvar a=1:var b=2:a=b+1:b=a+1:a=b+1:b=a+1:a=b+1:b=a+1:a=b+1:b=a+1:print a;b\n");
+}
+
+/// graphics on block: the same blocks as ub, which has characters 0-15 of its own for them
+#[test]
+fn block_graphics_like_pc() {
+    let src = "var i = 0\ngraphics on block\ngcls\nfor i = 0 to 79\nplot4 i, i / 2\nplot4 i, 49\nnext\ncircle4 40, 25, 22\n\
+               circle4 5, 6, 9\ncircle4 60, 36, 1\nfor i = 20 to 60\nplot4 erase i, 25\nplot4 erase i, i - 15\nnext\ndisplay on\n";
+    let r = ultimate_basic::compiler::compile(src, &CompileOptions::default());
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut pc = Cpu::new(&r.prg);
+    pc.run(50_000_000);
+    let mut keys = keys_for(src);
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    let mut cpu = Cpu::new(&s.program());
+    cpu.run(50_000_000);
+    let chars = [0x20, 0x6C, 0x7B, 0x62, 0x7C, 0xE1, 0xFF, 0xFE, 0x7E, 0x7F, 0x61, 0xFC, 0xE2, 0xFB, 0xEC, 0xA0u8];
+    let want: Vec<u8> = pc.mem[0x0400..0x07E8].iter().map(|&c| chars[c as usize]).collect();
+    assert!(want.iter().filter(|&&c| c != 0x20).count() > 100);
+    assert_eq!(&cpu.mem[0x0400..0x07E8], &want[..]);
+    assert_eq!(cpu.mem[0xD800..0xDBE8], pc.mem[0xD800..0xDBE8]);
+    assert_eq!((cpu.mem[0xD011] & 0x7F, cpu.mem[0xD018]), (0x1B, 0x14));
+}
+
+#[test]
+fn hex_bin_dec_like_pc() {
+    same_as_pc("var b = 200\nprint hex(b); \" \"; bin(b); \" \"; dec(b, 5); \"!\"; dec(b, 2); \"!\"\nprint hex($D020)\n\
+                print dec(7, b - 197), hex(b + 1)\nprint at 0, 3, \"code: \", dec(0, 3), hex(175)\nprint dec(10, 4); dec(99, 2); dec(100, 4)\n");
+    let s = type_and_run("dim n(2) as string\nn(1) = \"A\"\nprint chr$(asc(n(1))); dec(1000, 6); dec(65535, 6); dec(9999, 3)\n");
+    assert_eq!(s.output(), "A  1000 655359999\r", "status: {}", s.status());
+}
+
+/// color screen, scroll x n narrow / wide, scroll row n left
+#[test]
+fn screen_colour_and_scroll_like_pc() {
+    let src = "var i = 0\nfor i = 0 to 39\nscreen i, 12, i + 1\nnext\nscreen 0, 13, 99\nscroll row 12 left\nscreen 39, 12, 77\n\
+               color screen 5, 24, 7\ni = 3\ncolor screen i, i + 1, i\nscroll x 5 narrow\npoke $0340, peek($D016)\n\
+               scroll x i wide\npoke $0341, peek($D016)\nscroll y 2\nscroll x 1\n";
+    let r = ultimate_basic::compiler::compile(src, &CompileOptions::default());
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut keys = keys_for(src);
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    let (mut pc, mut cpu) = (Cpu::new(&r.prg), Cpu::new(&s.program()));
+    pc.run(50_000_000);
+    cpu.run(50_000_000);
+    for range in [0x0400..0x07E8, 0xD800..0xDBE8, 0x0340..0x0342, 0xD011..0xD012, 0xD016..0xD017] {
+        assert_eq!(&cpu.mem[range.clone()], &pc.mem[range.clone()], "{range:X?}");
+    }
+    assert_eq!(cpu.mem[0x0400 + 12 * 40], 2);
 }

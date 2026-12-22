@@ -126,6 +126,9 @@ Help / Language in the menu opens this help at the description of the language.
   screen 3, 2, 42 [, 7]    character 42 at column 3, row 2 (and colour 7)
   cls                      clear the screen;  cls fast: quicker, white text
   scroll x 3   scroll y 2  fine scroll (0-7) of the text screen
+  scroll x 7 narrow (38 columns), wide (40)     scroll row 12 left
+  color screen col, row, c the colour of a character
+  print hex(n), bin(n), dec(n, w)   dec: w characters wide
   color border 0 : color bg 6 : color text 1
   lowercase                the lower / upper case set; "Hello" then shows
   uppercase                as Hello. uppercase: back to the graphics set
@@ -178,6 +181,7 @@ Help / Language in the menu opens this help at the description of the language.
   plot erase x, y          erase clears, xor flips (plot, line, rect)
   paint x, y               fills the clear pixels around x, y
   graphics on multicolor   160 x 200, 4 colours: mplot x, y, c (c 0-3)
+  graphics on block        80 x 50 blocks: plot4 x, y  circle4 x, y, r
   graphics on double       draw unseen, flip shows it (program below $8C00)
   sprdef n ... end         63 bytes of sprite n (21 rows of 3)
   sprite n, x, y [, addr]  sprite on n / off n / color n, c / multicolor n, on
@@ -266,8 +270,8 @@ Help / Language in the menu opens this help at the description of the language.
 
 # Limits
   1024 lines, 192 names, about 250 variables,
-  39 tokens a line, 16 nested blocks, a program up to $BFFF.
+  79 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  block graphics, nmi, onerr.
+  nmi, onerr.
   The same source compiles with ub on the PC (ub build prog.ub).

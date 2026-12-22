@@ -251,6 +251,16 @@ GETIN  = $FFE4
     JMP s_chrdef
     JMP s_stof          ; types: a string field, the start values
     JMP s_srep
+    JMP s_gonb          ; block graphics
+    JMP s_plot4
+    JMP s_plot4e
+    JMP s_circ4
+    JMP s_colscr        ; color screen, scroll, hex, bin, dec
+    JMP s_scrow
+    JMP s_scrmd
+    JMP s_hex
+    JMP s_bin
+    JMP s_dec
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -1425,8 +1435,196 @@ s_goff:
     STA $D011
     RTS
 
+; ---------------------------------------------------------------- block graphics: 80 x 50
+; graphics on block: the text screen at $0400 with the ROM's characters; its 16 quarter-block characters are
+; the 16 ways to set the 2 x 2 blocks of a cell (ub makes a character set at $2800 for them: here
+; the program is there). The display stays off until display on, as with ub.
+s_gonb:
+    LDA #0
+    LDX #$04
+    JSR gd_set
+    LDA #$0B
+    STA $D011
+    LDA #0
+    STA $D015
+    LDA $D016
+    AND #$EF
+    ORA #$08
+    STA $D016
+    LDA $DD00
+    ORA #$03
+    STA $DD00
+    LDA #$14
+    STA $D018
+    RTS
+
+s_plot4e:
+    LDA #1
+    BNE b4_plot
+s_plot4:
+    LDA #0
+b4_plot:
+    STA GMODE
+    LDX #2
+    JSR getargs
+    LDA ARGH
+    ORA ARGH+1
+    BNE b4_out
+    LDA ARGL
+    STA GXL
+    LDA ARGL+1
+    STA GY
+; the block at GXL, GY: set (GMODE 0) or erased (1); nothing outside 0-79 x 0-49
+b4_pix:
+    LDA GXL
+    CMP #80
+    BCS b4_out
+    LDA GY
+    CMP #50
+    BCS b4_out
+    LSR A
+    ASL A
+    ASL A
+    ASL A               ; row * 8
+    STA T0
+    STA PTR
+    LDA #0
+    STA PTR+1
+    ASL PTR
+    ROL PTR+1
+    ASL PTR
+    ROL PTR+1
+    CLC
+    LDA PTR
+    ADC T0
+    STA PTR
+    LDA PTR+1
+    ADC #$04
+    STA PTR+1
+    LDA GY
+    AND #1
+    STA T1
+    LDA GXL
+    LSR A
+    TAY
+    ROL T1
+    LDX T1
+    LDA b4_mask,X
+    STA T2
+    LDA (PTR),Y
+    LDX #15
+b4_find:
+    CMP b4_char,X
+    BEQ b4_found
+    DEX
+    BNE b4_find         ; (another character: an empty cell)
+b4_found:
+    LDA GMODE
+    BNE b4_erase
+    TXA
+    ORA T2
+    BNE b4_set
+b4_erase:
+    TXA
+    ORA T2
+    EOR T2
+b4_set:
+    TAX
+    LDA b4_char,X
+    STA (PTR),Y
+b4_out:
+    RTS
+b4_mask:
+    .byte 8, 4, 2, 1
+b4_char:                ; bit 3 top left, 2 top right, 1 bottom left, 0 bottom right
+    .byte $20, $6C, $7B, $62, $7C, $E1, $FF, $FE, $7E, $7F, $61, $FC, $E2, $FB, $EC, $A0
+
+; circle4 x, y, r: the same blocks as ub's
+s_circ4:
+    LDX #3
+    JSR getargs
+    LDA #0
+    STA GMODE
+    STA DYL
+    LDA ARGL+2
+    STA DXL
+    SEC
+    LDA #1
+    SBC DXL
+    STA ERRL
+c4_loop:
+    LDA DXL
+    LDX DYL
+    JSR c4_four
+    LDA DYL
+    LDX DXL
+    JSR c4_four
+    LDA DYL
+    CMP DXL
+    BCS b4_out2
+    INC DYL
+    LDA ERRL
+    BMI c4_neg
+    DEC DXL
+    SEC
+    LDA DYL
+    SBC DXL
+    JMP c4_add
+c4_neg:
+    LDA DYL
+c4_add:
+    ASL A
+    CLC
+    ADC #1
+    CLC
+    ADC ERRL
+    STA ERRL
+    JMP c4_loop
+b4_out2:
+    RTS
+c4_four:
+    STA E2L
+    STX E2H
+    CLC
+    ADC ARGL
+    STA GXL
+    JSR c4_two
+    SEC
+    LDA ARGL
+    SBC E2L
+    STA GXL
+c4_two:
+    CLC
+    LDA ARGL+1
+    ADC E2H
+    STA GY
+    JSR b4_pix
+    SEC
+    LDA ARGL+1
+    SBC E2H
+    STA GY
+    JMP b4_pix
+
 ; gcls: bitmap $E000-$FFFF to 0, colours $D000-$D3FF to $10 (white on black)
 s_gcls:
+    LDA gbase
+    BNE gc_hires
+    TAX                 ; graphics on block: the text screen, spaces, white
+gc_blk:
+    LDA #$20
+    STA $0400,X
+    STA $0500,X
+    STA $0600,X
+    STA $0700,X
+    LDA #1
+    STA $D800,X
+    STA $D900,X
+    STA $DA00,X
+    STA $DB00,X
+    INX
+    BNE gc_blk
+    RTS
+gc_hires:
     PHP
     SEI
     LDA $01
@@ -3338,6 +3536,122 @@ fp_b:
 s_screen:
     LDX #4
     JSR getargs
+    JSR scr_adr
+    LDY #0
+    LDA ARGL+2
+    STA (PTR),Y
+    LDA ARGH+3          ; no color: $FFFF
+    CMP #$FF
+    BEQ scr_done
+    LDA ARGL+3
+scr_col:
+    PHA
+    LDA PTR+1           ; $0400 -> $D800
+    CLC
+    ADC #$D4
+    STA PTR+1
+    PLA
+    LDY #0
+    STA (PTR),Y
+scr_done:
+    RTS
+
+; color screen col, row, c
+s_colscr:
+    LDX #3
+    JSR getargs
+    JSR scr_adr
+    LDA ARGL+2
+    JMP scr_col
+
+; scroll row A left: the 40 characters of the row
+s_scrow:
+    STA ARGL+1
+    LDA #0
+    STA ARGL
+    JSR scr_adr
+sw_loop:
+    INY
+    LDA (PTR),Y
+    DEY
+    STA (PTR),Y
+    INY
+    CPY #39
+    BNE sw_loop
+    RTS
+
+; scroll x n narrow / wide: A = 0 / 8, the 38 / 40 columns
+s_scrmd:
+    STA T0
+    LDA $D016
+    AND #$F7
+    ORA T0
+    STA $D016
+    RTS
+
+; print hex(A), bin(A), dec(n, A)
+s_hex:
+    PHA
+    LSR A
+    LSR A
+    LSR A
+    LSR A
+    JSR hx_digit
+    PLA
+    AND #$0F
+hx_digit:
+    CMP #10
+    BCC hx_out
+    ADC #6
+hx_out:
+    ADC #$30
+    JMP CHROUT
+s_bin:
+    STA T0
+    LDX #8
+bn_loop:
+    LDA #$18
+    ASL T0
+    ROL A
+    JSR CHROUT
+    DEX
+    BNE bn_loop
+    RTS
+s_dec:
+    STA T5
+    JSR pop
+    STA T2
+    STY T3
+    LDX #1              ; its digits
+    LDY #0
+dc_len:
+    LDA T2
+    CMP dc_lo,Y
+    LDA T3
+    SBC dc_hi,Y
+    BCC dc_pad
+    INX
+    INY
+    CPY #4
+    BNE dc_len
+dc_pad:
+    CPX T5
+    BCS dc_num
+    LDA #$20
+    JSR CHROUT
+    INX
+    BNE dc_pad
+dc_num:
+    LDA T2
+    LDY T3
+    JMP prnum
+dc_lo:
+    .byte 10, 100, $E8, $10
+dc_hi:
+    .byte 0, 0, 3, $27
+
+; the screen address of ARGL (column), ARGL+1 (row) -> PTR; Y = 0
+scr_adr:
     LDA ARGL+1          ; row * 8
     STA T0
     LDA #0
@@ -3371,18 +3685,6 @@ s_screen:
     ADC #$04
     STA PTR+1
     LDY #0
-    LDA ARGL+2
-    STA (PTR),Y
-    LDA ARGH+3          ; no color: $FFFF
-    CMP #$FF
-    BEQ scr_done
-    LDA PTR+1           ; $0400 -> $D800
-    CLC
-    ADC #$D4
-    STA PTR+1
-    LDA ARGL+3
-    STA (PTR),Y
-scr_done:
     RTS
 
 ; min(a, b) / max(a, b): of the low bytes (like ub: 8-bit, unsigned)

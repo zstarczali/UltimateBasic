@@ -75,7 +75,7 @@ const DOFF = $CBEC          # data name: the bytes the lines before gave the arr
 const DARR = $CBEE          # ... if it was this one (a line for another array starts again at 0)
 const RT_DATA = $0812 + RT_NENT * 3   # rt.asm: rt_data, after the jump table
 const RT_MAP = RT_DATA + 8  # rt.asm: rt_map
-const OVS = $BCC8           # overlay(): the overlay of each level (word; OVS + 2 the first)
+const OVS = $BCA0           # overlay(): the overlay of each level (word; OVS + 2 the first)
 const OVD = $CB32           # ... and the level times 2 (0: none)
 # floating point (see "floating point" below)
 const S_REAL = 13           # a SINGLE / DOUBLE variable: 5 bytes in the array memory
@@ -1302,6 +1302,10 @@ sub expr()
       id_operand()
     elseif ct == T_KW then
       k = cv
+      if k == K_CHRS and expect == 1 then
+        adv()                    # chr$(n) as a number is n
+        continue
+      end
       if k == K_TRUE or k == K_FALSE or k == K_ON or k == K_OFF then
         if k == K_TRUE or k == K_ON then
           operand(1, 1)
@@ -1907,6 +1911,19 @@ sub stmt_print()
       else
         jsr(RT_S_SPC)
       end
+    elseif is_kw(K_HEX) or is_kw(K_BIN) or is_kw(K_DEC) then
+      pk = cv
+      adv()
+      need_op(40)
+      if pk == K_DEC then
+        expr_push()
+        need_op(44)
+      end
+      expr_ay()
+      need_op(41)
+      if pk == K_HEX then jsr(RT_S_HEX)
+      if pk == K_BIN then jsr(RT_S_BIN)
+      if pk == K_DEC then jsr(RT_S_DEC)
     elseif str_start(tp) == 1 then
       str_val()
       jsr(RT_S_PRINT)
@@ -2484,7 +2501,7 @@ sub stmt()
     stmt_select()
   elseif k == K_CASE then
     overlay(OVL_CASE)
-  elseif k >= K_IRQ and k <= K_CHARDEF then
+  elseif (k >= K_IRQ and k <= K_CHARDEF) or k == K_SCROLL then
     overlay(OVL_IRQ)               # (irq_ovl)
   else
     stmt_table()
@@ -3268,15 +3285,14 @@ sub sa_index()
     error(M_SYNTAX)
     return
   end
-  pk = cv                          # (the index changes i)
   adv()
   str_num()                        # (a string array's element may be inside an expression)
   flush()
   md_index()
-  if pk == 40 then
-    need_op(41)
+  if is_op(93) then
+    adv()
   else
-    need_op(93)
+    need_op(41)
   end
 end
 
@@ -4219,7 +4235,9 @@ sub irq_ovl()
   end
   pk = cv
   adv()
-  if pk == K_IRQ then
+  if pk == K_SCROLL then
+    scroll_stmt()
+  elseif pk == K_IRQ then
     irq_handler()
     if is_op(44) then
       adv()
@@ -4305,6 +4323,56 @@ sub stmt_const()
     return
   end
   s = sym_add(S_CONST, 0, w2)
+end
+
+# scroll x n [narrow / wide], scroll y n, scroll row n left (the words are names, not keywords)
+sub scroll_stmt()
+  load_id(tp)
+  poke FT, peek(IDBUF)
+  if ct != T_ID or (peek(FT) != 120 and peek(FT) != 121 and peek(FT) != 114) then
+    error(M_SYNTAX)
+    return
+  end
+  adv()
+  # the word after the number: a keyword here, so that the expression ends before it
+  n = tp + 1
+  while n < ntok
+    k = peek(TL + n - 1)
+    if peek(TT + n) == T_OP and peek(TL + n) == 58 then break
+    if peek(TT + n) == T_ID and (peek(TT + n - 1) != T_OP or k == 41 or k == 93) then
+      poke TT + n, T_KW
+      poke TL + n, K_SCROLL
+      break
+    end
+    inc n
+  wend
+  expr_push()
+  if peek(FT) == 120 then jsr(RT_S_SCRX)
+  if peek(FT) == 121 then jsr(RT_S_SCRY)
+  if peek(FT) == 114 then
+    jsr(RT_POP)
+    jsr(RT_S_SCROW)
+  end
+  if is_kw(K_SCROLL) then
+    load_id(tp)
+    k = peek(IDBUF)
+    adv()
+    if peek(FT) == 114 then
+      if k != 108 then error(M_NOTSUP)       # left
+      return
+    end
+    if peek(FT) != 120 or (k != 110 and k != 119) then
+      error(M_SYNTAX)
+      return
+    end
+    emit($A9)
+    if k == 119 then
+      emit(8)
+    else
+      emit(0)
+    end
+    jsr(RT_S_SCRMD)
+  end
 end
 
 # the handler: a routine (its address, through ri_irq of rt.asm), or an address
@@ -4624,6 +4692,16 @@ sub stmt_color()
   if is_kw(K_BORDER) then w2 = $D020
   if is_kw(K_BG) then w2 = $D021
   if is_kw(K_TEXT) then w2 = $0286
+  if is_kw(K_SCREEN) then
+    adv()
+    expr_push()
+    need_op(44)
+    expr_push()
+    need_op(44)
+    expr_push()
+    jsr(RT_S_COLSCR)
+    return
+  end
   if w2 == 0 then
     error(M_SYNTAX)
     return

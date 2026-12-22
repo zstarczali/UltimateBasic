@@ -35,12 +35,13 @@ const RES_ERR = $02C6
 const SBANK = $02C8         # S_LOADC: the REU bank for the file
 
 # tokens of the current line
-const TT = $BC00
-const TL = $BC28
-const TH = $BC50
-const TPOS = $BC78
-const TLEN = $BCA0
-const MAXTOK = 39
+# (TT, TL, TH after the compiler's first part, build.py: TOKENS; $BCA0-$BCC7: OVS in compiler.ub)
+const TT = $8210
+const TL = $8260
+const TH = $82B0
+const TPOS = $BC00
+const TLEN = $BC50
+const MAXTOK = 79
 # operator stack of the expression compiler
 const OPS = $BCC8
 const OPA = $BCD8
