@@ -244,6 +244,10 @@ pub struct Parser {
     /// Parsing the body of a routine closed by `end sub` / `end function`: a
     /// bare `end` alone on its line there ends the program (QBasic).
     qb_routine: bool,
+    /// Line of the last `syntax_error`: one report per line, the rest are its consequences.
+    syntax_error_line: Option<usize>,
+    /// Loops around the statement being parsed (`break` / `continue` need one).
+    loop_depth: usize,
     /// Struct types as byte layouts (fields in order, nested types flattened).
     struct_layouts: std::collections::HashMap<String, Vec<StructField>>,
     /// Struct-typed parameters of the routine being parsed: name → type.
@@ -284,6 +288,8 @@ impl Parser {
             select_depth: 0,
             real_names: std::collections::HashSet::new(),
             qb_routine: false,
+            syntax_error_line: None,
+            loop_depth: 0,
             struct_layouts: std::collections::HashMap::new(),
             struct_vars: std::collections::HashMap::new(),
             pending_struct_params: vec![],
@@ -321,6 +327,8 @@ impl Parser {
             select_depth: 0,
             real_names: std::collections::HashSet::new(),
             qb_routine: false,
+            syntax_error_line: None,
+            loop_depth: 0,
             struct_layouts: std::collections::HashMap::new(),
             struct_vars: std::collections::HashMap::new(),
             pending_struct_params: vec![],
@@ -361,6 +369,8 @@ impl Parser {
             select_depth: 0,
             real_names: std::collections::HashSet::new(),
             qb_routine: false,
+            syntax_error_line: None,
+            loop_depth: 0,
             struct_layouts: std::collections::HashMap::new(),
             struct_vars: std::collections::HashMap::new(),
             pending_struct_params: vec![],
@@ -402,6 +412,8 @@ impl Parser {
             select_depth: 0,
             real_names: std::collections::HashSet::new(),
             qb_routine: false,
+            syntax_error_line: None,
+            loop_depth: 0,
             struct_layouts: std::collections::HashMap::new(),
             struct_vars: std::collections::HashMap::new(),
             pending_struct_params: vec![],
@@ -414,7 +426,7 @@ impl Parser {
 
     /// Enable `explicit` mode: every `var`, `sub`-param, and `fn`-param
     /// declaration must carry a `:type` annotation. Enabled by the CLI flag
-    /// `--explicit`, not by any source-level keyword.
+    /// `--explicit`; a line `option explicit` in the source does the same.
     pub fn set_explicit(&mut self, on: bool) {
         self.explicit_types = on;
     }
@@ -446,6 +458,18 @@ impl Parser {
             {
                 self.basic_print = true;
                 self.tokens.drain(i..i + 3);
+                if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
+                    self.tokens.remove(i);
+                }
+                continue;
+            }
+            // `option explicit`: every declaration needs a type (`--explicit`)
+            if at_start
+                && matches!(&self.tokens[i], Token::Ident(o) if o == "option")
+                && matches!(&self.tokens[i + 1], Token::Ident(e) if e == "explicit")
+            {
+                self.explicit_types = true;
+                self.tokens.drain(i..i + 2);
                 if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
                     self.tokens.remove(i);
                 }
@@ -1311,6 +1335,9 @@ impl Parser {
                     }
                     params.push((p, ptype));
                 } else {
+                    if self.peek() != &Token::Newline {
+                        self.syntax_error(format!("expected a parameter name, got {}", self.found()));
+                    }
                     self.advance();
                 }
                 if self.peek() == &Token::Comma {
@@ -1319,7 +1346,9 @@ impl Parser {
             }
             if self.peek() == &Token::RParen {
                 self.advance();
-            } // )
+            } else {
+                self.syntax_error("missing ')'");
+            }
         }
         params
     }
@@ -1704,7 +1733,7 @@ impl Parser {
     /// After `if <cond>`: `[then] body [elseif <cond> [then] body]… [else body] end`.
     /// Each `elseif` becomes a nested `if` in the else branch; the single
     /// closing `end` (`end if`) is consumed by the innermost one.
-    fn parse_if_rest(&mut self, cond: Expr) -> Stmt {
+    fn parse_if_rest(&mut self, cond: Expr, line: usize) -> Stmt {
         if self.peek() == &Token::Then {
             self.advance();
         }
@@ -1756,7 +1785,7 @@ impl Parser {
                         self.statement_lines.push(self.line);
                         self.parse_condition()
                     };
-                    let nested = self.parse_if_rest(c);
+                    let nested = self.parse_if_rest(c, line);
                     return Stmt::If(cond, then_body, Some(vec![nested]));
                 }
             }
@@ -1777,7 +1806,7 @@ impl Parser {
             // the nested `if` is one more statement for codegen's line map
             self.statement_lines.push(self.line);
             let c = self.parse_condition();
-            let nested = self.parse_if_rest(c);
+            let nested = self.parse_if_rest(c, line);
             return Stmt::If(cond, then_body, Some(vec![nested]));
         }
         let mut else_body = None;
@@ -1796,6 +1825,7 @@ impl Parser {
             }
             else_body = Some(eb);
         }
+        self.check_closed("if", "end", line);
         if self.peek() == &Token::End {
             self.advance();
         }
@@ -1816,6 +1846,7 @@ impl Parser {
             _ => None,
         };
         self.expect_newline();
+        self.loop_depth += 1;
         let mut body = vec![];
         loop {
             self.skip_newlines();
@@ -1840,6 +1871,7 @@ impl Parser {
                 body.push(s);
             }
         }
+        self.loop_depth -= 1;
         if self.peek() == &Token::Loop {
             self.advance();
         }
@@ -2093,6 +2125,169 @@ impl Parser {
             vtype,
             expr,
         })
+    }
+
+    /// Report a syntax error, once per source line.
+    fn syntax_error(&mut self, message: impl std::fmt::Display) {
+        if self.syntax_error_line != Some(self.line) {
+            self.syntax_error_line = Some(self.line);
+            self.errors.push(format!("line {}: {}", self.line, message));
+        }
+    }
+
+    /// The next token as an error message names it.
+    fn found(&self) -> String {
+        match self.peek() {
+            Token::Newline => "the end of the line".into(),
+            Token::Eof => "the end of the file".into(),
+            t => token_label(t),
+        }
+    }
+
+    /// No operand can follow: the statement ends here.
+    fn at_stmt_end(&self) -> bool {
+        matches!(
+            self.peek(),
+            Token::Newline
+                | Token::Eof
+                | Token::Colon
+                | Token::Semicolon
+                | Token::End
+                | Token::Else
+                | Token::ElseIf
+        )
+    }
+
+    fn skip_line(&mut self) {
+        while !matches!(self.peek(), Token::Newline | Token::Eof) {
+            self.advance();
+        }
+    }
+
+    /// The name a statement needs after its keyword; an error (and the line skipped) without one.
+    fn expect_name(&mut self, after: &str) -> Option<String> {
+        if let Token::Ident(n) = self.peek().clone() {
+            self.advance();
+            return Some(n);
+        }
+        self.syntax_error(format!("expected a name after '{after}', got {}", self.found()));
+        self.skip_line();
+        None
+    }
+
+    /// The quoted file name of `load` / `save`.
+    fn expect_filename(&mut self, after: &str) -> Option<String> {
+        if let Token::StringLit(s) = self.peek().clone() {
+            self.advance();
+            return Some(s);
+        }
+        self.syntax_error(format!("expected a quoted file name after '{after}', got {}", self.found()));
+        self.skip_line();
+        None
+    }
+
+    /// A compile-time constant operand.
+    fn expect_const(&mut self, what: &str) -> i16 {
+        match self.parse_expr() {
+            Expr::Number(n) => n,
+            _ => {
+                self.syntax_error(format!("{what} must be a constant"));
+                0
+            }
+        }
+    }
+
+    fn expect_on_off(&mut self, command: &str) -> bool {
+        match self.peek() {
+            Token::On => {
+                self.advance();
+                true
+            }
+            Token::Off => {
+                self.advance();
+                false
+            }
+            _ => {
+                self.syntax_error(format!("{command}: expected 'on' or 'off', got {}", self.found()));
+                false
+            }
+        }
+    }
+
+    /// The file ended inside a block that started on `line`.
+    fn check_closed(&mut self, what: &str, closer: &str, line: usize) {
+        if self.peek() == &Token::Eof {
+            self.errors.push(format!("line {line}: '{what}' without '{closer}'"));
+        }
+    }
+
+    fn expect_to(&mut self) {
+        if self.peek() == &Token::To {
+            self.advance();
+        } else {
+            self.syntax_error(format!("expected 'to', got {}", self.found()));
+        }
+    }
+
+    /// `for i = 10 to 1` without a step would never run.
+    fn check_for_range(&mut self, from: &Expr, to: &Expr, step: &Option<Expr>) {
+        if let (Expr::Number(f), Expr::Number(t), None) = (from, to, step) {
+            if f > t {
+                self.syntax_error(format!(
+                    "for-loop from {f} to {t} never runs with the default step of 1 (use 'step -1' to count down)"
+                ));
+            }
+        }
+    }
+
+    /// Arguments after `(`, up to and including `)`.
+    fn parse_call_args(&mut self) -> Vec<Expr> {
+        let mut args = vec![];
+        while !matches!(self.peek(), Token::RParen | Token::Eof | Token::Newline) {
+            let before = self.pos;
+            args.push(self.parse_expr());
+            if self.peek() == &Token::Comma {
+                self.advance();
+            }
+            if self.pos == before {
+                break; // a token no expression starts with (already reported)
+            }
+        }
+        if self.peek() == &Token::RParen {
+            self.advance();
+        } else {
+            self.syntax_error("missing ')'");
+        }
+        args
+    }
+
+    /// Constant bytes of `chardef` / `sprdef`: comma or line separated, up to `end`.
+    fn parse_byte_rows(&mut self, what: &str, line: usize) -> Vec<u8> {
+        let mut bytes = vec![];
+        loop {
+            self.expect_newline();
+            match self.peek() {
+                Token::End => {
+                    self.advance();
+                    break;
+                }
+                Token::Eof => {
+                    self.check_closed(what, "end", line);
+                    break;
+                }
+                _ => {}
+            }
+            let before = self.pos;
+            bytes.push(self.expect_const(&format!("{what}: a byte value")) as u8);
+            if self.peek() == &Token::Comma {
+                self.advance();
+            }
+            if self.pos == before {
+                self.advance(); // a token no expression starts with (already reported)
+            }
+        }
+        self.expect_newline();
+        bytes
     }
 
     fn reject_stmt(&mut self, message: &str) -> Option<Stmt> {
@@ -2430,6 +2625,8 @@ impl Parser {
         }
         if self.peek() == &RBracket {
             self.advance();
+        } else {
+            self.syntax_error("missing ']'");
         }
         idxs
     }
@@ -2531,8 +2728,15 @@ impl Parser {
                             self.errors.extend(sub.errors);
                             stmts.extend(sub_stmts);
                         }
-                        Err(e) => eprintln!("include '{}': {}", resolved.display(), e),
+                        Err(e) => self.errors.push(format!(
+                            "line {}: include: cannot read '{}': {}",
+                            self.line,
+                            resolved.display(),
+                            e
+                        )),
                     }
+                } else {
+                    self.syntax_error(format!("expected a quoted file name after 'include', got {}", self.found()));
                 }
                 self.expect_newline();
             } else if let Some(s) = self.parse_stmt() {
@@ -2565,14 +2769,19 @@ impl Parser {
                     // Unknown identifier: consume it anyway so callers that loop
                     // until Newline/Eof (e.g. the tune-block operand list) always
                     // make progress instead of spinning forever on the same token.
+                    self.syntax_error(format!("'{name}' is not a constant (a constant address or number is needed here)"));
                     self.advance();
                     0
                 }
             }
-            Token::Newline | Token::Eof => 0,
+            Token::Newline | Token::Eof => {
+                self.syntax_error(format!("expected a constant address or number, got {}", self.found()));
+                0
+            }
             _ => {
                 // Any other unexpected token must still be consumed here, for the
                 // same reason as above.
+                self.syntax_error(format!("expected a constant address or number, got {}", self.found()));
                 self.advance();
                 0
             }
@@ -2647,6 +2856,7 @@ impl Parser {
         let outer = std::mem::replace(&mut self.qb_routine, qbasic);
         let structs = std::mem::take(&mut self.pending_struct_params).into_iter().collect();
         let outer_structs = std::mem::replace(&mut self.struct_vars, structs);
+        let outer_loops = std::mem::replace(&mut self.loop_depth, 0);
         let mut body = vec![];
         loop {
             self.skip_newlines();
@@ -2657,12 +2867,15 @@ impl Parser {
                 body.push(s);
             }
         }
+        self.loop_depth = outer_loops;
         self.qb_routine = outer;
         self.struct_vars = outer_structs;
         body
     }
 
-    fn parse_body(&mut self) -> Vec<Stmt> {
+    /// Body of a `loop` / `while` / `times`, with its `end`.
+    fn parse_body(&mut self, what: &str, line: usize) -> Vec<Stmt> {
+        self.loop_depth += 1;
         let mut body = vec![];
         loop {
             self.skip_newlines();
@@ -2673,6 +2886,8 @@ impl Parser {
                 body.push(s);
             }
         }
+        self.loop_depth -= 1;
+        self.check_closed(what, "end", line);
         if self.peek() == &Token::End {
             self.advance();
         }
@@ -2700,7 +2915,8 @@ impl Parser {
 
     /// For loop body: stops at `next` (or `end` for backward compat).
     /// Optionally consumes the loop variable name after `next` (e.g. `next i`).
-    fn parse_for_body(&mut self) -> Vec<Stmt> {
+    fn parse_for_body(&mut self, line: usize) -> Vec<Stmt> {
+        self.loop_depth += 1;
         let mut body = vec![];
         loop {
             self.skip_newlines();
@@ -2711,6 +2927,8 @@ impl Parser {
                 body.push(s);
             }
         }
+        self.loop_depth -= 1;
+        self.check_closed("for", "next", line);
         if matches!(self.peek(), Token::Next | Token::End) {
             self.advance();
         }
@@ -2735,6 +2953,7 @@ impl Parser {
 
     fn parse_stmt_inner(&mut self) -> Option<Stmt> {
         self.skip_newlines();
+        let start_line = self.line;
         match self.peek().clone() {
             Token::Inc => {
                 self.advance();
@@ -2796,12 +3015,8 @@ impl Parser {
             Token::Dim => self.parse_dim(),
             Token::Var => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    self.declared_vars.insert(n.clone());
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("var")?;
+                self.declared_vars.insert(name.clone());
                 let vtype = if self.peek() == &Token::Colon {
                     self.advance();
                     match self.peek().clone() {
@@ -2918,7 +3133,12 @@ impl Parser {
                         expr: size,
                     });
                 }
-                let expr = self.parse_expr();
+                // `var x` alone starts at 0
+                let expr = if self.tokens[self.pos - 1] != Token::Assign && self.at_stmt_end() {
+                    Expr::Number(0)
+                } else {
+                    self.parse_expr()
+                };
                 self.expect_newline();
                 if self.explicit_types && vtype.is_none() {
                     self.errors.push(format!(
@@ -3137,16 +3357,7 @@ impl Parser {
                 } else if self.peek() == &Token::LParen {
                     // name(arg1, arg2, ...) → Call with args
                     self.advance(); // (
-                    let mut args = vec![];
-                    while !matches!(self.peek(), Token::RParen | Token::Eof | Token::Newline) {
-                        args.push(self.parse_expr());
-                        if self.peek() == &Token::Comma {
-                            self.advance();
-                        }
-                    }
-                    if self.peek() == &Token::RParen {
-                        self.advance();
-                    } // )
+                    let args = self.parse_call_args();
                     self.expect_newline();
                     Some(Stmt::Call(name, args, self.line))
                 } else {
@@ -3188,10 +3399,7 @@ impl Parser {
                 }
                 let mut args = vec![];
                 // Collect comma-separated exprs until end of line, colon, or semicolon
-                if !matches!(
-                    self.peek(),
-                    Token::Newline | Token::Eof | Token::Colon | Token::Semicolon
-                ) {
+                if !self.at_stmt_end() {
                     args.push(self.parse_expr());
                     // `,` or a QBasic-style `;` between items (`print "A"; x; "B"`)
                     while self.peek() == &Token::Comma
@@ -3201,10 +3409,7 @@ impl Parser {
                         if comma && self.basic_print {
                             args.push(Expr::PrintZone);
                         }
-                        if !matches!(
-                            self.peek(),
-                            Token::Newline | Token::Eof | Token::Colon | Token::Semicolon
-                        ) {
+                        if !self.at_stmt_end() {
                             args.push(self.parse_expr());
                         }
                     }
@@ -3223,31 +3428,25 @@ impl Parser {
             Token::If => {
                 self.advance();
                 let cond = self.parse_condition();
-                Some(self.parse_if_rest(cond))
+                Some(self.parse_if_rest(cond, start_line))
             }
             Token::For => {
                 // for i = expr to expr [step expr]
                 //   body
                 // next [i]
                 self.advance();
-                let var = if let Token::Ident(n) = self.advance() {
-                    if !self.is_declared(&n) {
-                        self.errors.push(format!(
-                            "line {}: for-loop variable '{}' is not declared (use 'var {}' first)",
-                            self.line, n, n
-                        ));
-                    }
-                    n
-                } else {
-                    return None;
-                };
+                let var = self.expect_name("for")?;
+                if !self.is_declared(&var) {
+                    self.errors.push(format!(
+                        "line {}: for-loop variable '{}' is not declared (use 'var {}' first)",
+                        self.line, var, var
+                    ));
+                }
                 if self.peek() == &Token::Assign {
                     self.advance();
                 }
                 let from = self.parse_expr();
-                if self.peek() == &Token::To {
-                    self.advance();
-                }
+                self.expect_to();
                 let to = self.parse_expr();
                 let step = if self.peek() == &Token::Step {
                     self.advance();
@@ -3255,8 +3454,9 @@ impl Parser {
                 } else {
                     None
                 };
+                self.check_for_range(&from, &to, &step);
                 self.expect_newline();
-                let body = self.parse_for_body();
+                let body = self.parse_for_body(start_line);
                 Some(Stmt::ForLoop {
                     var,
                     from,
@@ -3279,10 +3479,7 @@ impl Parser {
                         }
                         self.advance();
                         let from = self.parse_expr();
-                        // expect 'to'
-                        if self.peek() == &Token::To {
-                            self.advance();
-                        }
+                        self.expect_to();
                         let to = self.parse_expr();
                         let step = if self.peek() == &Token::Step {
                             self.advance();
@@ -3290,8 +3487,9 @@ impl Parser {
                         } else {
                             None
                         };
+                        self.check_for_range(&from, &to, &step);
                         self.expect_newline();
-                        let body = self.parse_body();
+                        let body = self.parse_body("loop", start_line);
                         return Some(Stmt::ForLoop {
                             var,
                             from,
@@ -3310,14 +3508,14 @@ impl Parser {
                     0
                 }; // 0 = infinite loop
                 self.expect_newline();
-                let body = self.parse_body();
+                let body = self.parse_body("loop", start_line);
                 Some(Stmt::Loop(count, body))
             }
             Token::While => {
                 self.advance();
                 let cond = self.parse_condition();
                 self.expect_newline();
-                let body = self.parse_body();
+                let body = self.parse_body("while", start_line);
                 Some(Stmt::WhileLoop(cond, body))
             }
             Token::Times => {
@@ -3327,13 +3525,17 @@ impl Parser {
                     self.advance();
                     n.clamp(0, 255) as u8
                 } else {
+                    self.syntax_error(format!("times: expected a number, got {}", self.found()));
                     0
                 };
                 self.expect_newline();
-                let body = self.parse_body();
+                let body = self.parse_body("times", start_line);
                 Some(Stmt::Loop(count, body))
             }
             Token::Break => {
+                if self.loop_depth == 0 {
+                    self.syntax_error("'break' outside a loop");
+                }
                 self.advance();
                 self.expect_newline();
                 Some(Stmt::Break)
@@ -3350,6 +3552,9 @@ impl Parser {
                 Some(Stmt::EndProgram)
             }
             Token::Continue => {
+                if self.loop_depth == 0 {
+                    self.syntax_error("'continue' outside a loop");
+                }
                 self.advance();
                 self.expect_newline();
                 Some(Stmt::Continue)
@@ -3386,8 +3591,15 @@ impl Parser {
                             self.skip_newlines();
                             else_body = Some(self.parse_select_body());
                         }
-                        Token::End | Token::Eof => break,
-                        _ => break,
+                        Token::End => break,
+                        Token::Eof => {
+                            self.check_closed("select", "end", start_line);
+                            break;
+                        }
+                        _ => {
+                            self.syntax_error(format!("select: expected 'case', 'else' or 'end', got {}", self.found()));
+                            break;
+                        }
                     }
                 }
                 if self.peek() == &Token::End {
@@ -3502,7 +3714,11 @@ impl Parser {
                     self.advance(); // consume '{'
                     self.parse_asm_block()
                 } else {
-                    self.parse_asm_line()
+                    let bytes = self.parse_asm_line();
+                    if bytes.is_empty() {
+                        self.errors.push(format!("line {start_line}: asm: expected bytes or {{ … }}"));
+                    }
+                    bytes
                 };
                 Some(Stmt::AsmBytes(bytes))
             }
@@ -3527,11 +3743,7 @@ impl Parser {
             }
             Token::NumStr => {
                 self.advance();
-                let var = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let var = self.expect_name("numstr")?;
                 if self.peek() == &Token::Comma {
                     self.advance();
                 }
@@ -3583,11 +3795,7 @@ impl Parser {
             }
             Token::Sub => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("sub")?;
                 // parse optional parameter list: (p1, p2, ...)
                 let params = self.parse_param_list();
                 // Add sub parameters to declared_vars so they can be used in the body
@@ -3598,6 +3806,7 @@ impl Parser {
                 let body_start = self.pos;
                 let body = self.parse_routine_body();
                 self.record_calls(&name, body_start, self.pos);
+                self.check_closed("sub", "end", start_line);
                 if self.peek() == &Token::End {
                     self.advance();
                 }
@@ -3606,11 +3815,7 @@ impl Parser {
             }
             Token::Fn => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("fn")?;
                 // parse optional parameter list: (p1, p2, ...)
                 let params = self.parse_param_list();
                 // Add fn parameters to declared_vars so they can be used in the body
@@ -3679,6 +3884,7 @@ impl Parser {
                     );
                     body.push(Stmt::Return(Some(Expr::Var(hidden))));
                 }
+                self.check_closed("fn", "end", start_line);
                 if self.peek() == &Token::End {
                     self.advance();
                 }
@@ -3687,10 +3893,7 @@ impl Parser {
             }
             Token::Return => {
                 self.advance();
-                let expr = if matches!(
-                    self.peek(),
-                    Token::Newline | Token::Eof | Token::Colon | Token::Else
-                ) {
+                let expr = if self.at_stmt_end() {
                     None
                 } else {
                     Some(self.parse_expr())
@@ -3708,11 +3911,7 @@ impl Parser {
             }
             Token::Const => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("const")?;
                 if self.peek() == &Token::Assign {
                     self.advance();
                 }
@@ -3811,62 +4010,29 @@ impl Parser {
             }
             Token::Label => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("label")?;
                 self.expect_newline();
                 Some(Stmt::Label(name))
             }
             Token::Goto => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("goto")?;
                 let line = self.line;
                 self.expect_newline();
                 Some(Stmt::Goto(name, line))
             }
             Token::Gosub => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("gosub")?;
                 let line = self.line;
                 self.expect_newline();
                 Some(Stmt::Gosub(name, line))
             }
             Token::Chardef => {
                 self.advance();
-                let id = match self.parse_expr() {
-                    Expr::Number(n) => n as u8,
-                    _ => panic!("chardef: id must be a constant"),
-                };
-                self.expect_newline();
-                // bytes: newline-separated / comma-separated constants until 'end'
-                let mut bytes: Vec<u8> = Vec::new();
-                loop {
-                    while self.peek() == &Token::Newline {
-                        self.advance();
-                    }
-                    if self.peek() == &Token::End {
-                        self.advance();
-                        break;
-                    }
-                    match self.parse_expr() {
-                        Expr::Number(n) => bytes.push(n as u8),
-                        _ => panic!("chardef: byte values must be constants"),
-                    }
-                    if self.peek() == &Token::Comma {
-                        self.advance();
-                    }
-                }
-                self.expect_newline();
+                let id = self.expect_const("chardef: the id") as u8;
+                // constants, newline / comma separated, until 'end'
+                let bytes = self.parse_byte_rows("chardef", start_line);
                 Some(Stmt::Chardef { id, bytes })
             }
             Token::Charset if matches!(self.peek2(), Token::On | Token::Off) => {
@@ -3877,10 +4043,7 @@ impl Parser {
             }
             Token::Charset => {
                 self.advance();
-                let addr = match self.parse_expr() {
-                    Expr::Number(n) => n as u16,
-                    _ => panic!("charset: address must be a constant"),
-                };
+                let addr = self.expect_const("charset: the address") as u16;
                 self.expect_newline();
                 Some(Stmt::CharsetBase(addr))
             }
@@ -4122,7 +4285,7 @@ impl Parser {
                     Token::Play => {
                         self.advance();
                         let song = match self.peek() {
-                            Token::Newline | Token::Eof => Expr::Number(0),
+                            _ if self.at_stmt_end() => Expr::Number(0),
                             _ => self.parse_expr(),
                         };
                         self.expect_newline();
@@ -4144,8 +4307,8 @@ impl Parser {
                         Some(Stmt::MusicResume)
                     }
                     _ => {
-                        self.expect_newline();
-                        None
+                        let message = format!("music: expected play, stop, pause or resume, got {}", self.found());
+                        self.reject_stmt(&message)
                     }
                 }
             }
@@ -4155,11 +4318,7 @@ impl Parser {
                 if self.peek() == &Token::Goto {
                     self.advance();
                 }
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("onerr goto")?;
                 let line = self.line;
                 self.expect_newline();
                 Some(Stmt::OnErrGoto(name, line))
@@ -4531,12 +4690,7 @@ impl Parser {
                     self.expect_newline();
                     return self.parse_load_sid(&filename, override_addr);
                 }
-                let filename = if let Token::StringLit(s) = self.peek().clone() {
-                    self.advance();
-                    s
-                } else {
-                    String::new()
-                };
+                let filename = self.expect_filename("load")?;
                 let addr = if self.peek() == &Token::Comma {
                     self.advance();
                     Some(self.parse_expr())
@@ -4575,12 +4729,7 @@ impl Parser {
             }
             Token::Save => {
                 self.advance();
-                let filename = if let Token::StringLit(s) = self.peek().clone() {
-                    self.advance();
-                    s
-                } else {
-                    String::new()
-                };
+                let filename = self.expect_filename("save")?;
                 let (addr, len) = if self.peek() == &Token::Comma {
                     self.advance();
                     let a = self.parse_expr();
@@ -4590,6 +4739,7 @@ impl Parser {
                     let l = self.parse_expr();
                     (Some(a), Some(l))
                 } else {
+                    self.syntax_error("save needs an address and a length: save \"NAME\", addr, len");
                     (None, None)
                 };
                 self.expect_newline();
@@ -4614,15 +4764,19 @@ impl Parser {
                 self.expect_newline();
                 self.skip_newlines();
                 let mut body = vec![];
+                self.loop_depth += 1;
                 while !matches!(self.peek(), Token::Until | Token::Eof) {
                     if let Some(s) = self.parse_stmt() {
                         body.push(s);
                     }
                     self.skip_newlines();
                 }
-                if matches!(self.peek(), Token::Until) {
-                    self.advance();
+                self.loop_depth -= 1;
+                if self.peek() == &Token::Eof {
+                    self.check_closed("repeat", "until", start_line);
+                    return None;
                 }
+                self.advance(); // until
                 let cond = self.parse_condition();
                 self.expect_newline();
                 Some(Stmt::RepeatLoop(body, cond))
@@ -4650,7 +4804,7 @@ impl Parser {
                     }
                     name
                 } else {
-                    String::new()
+                    self.expect_name("input")? // reports the error
                 };
                 // `input t(i)` / `input t[i, j]`: read into a hidden variable of
                 // the element type, then store it into the element
@@ -4931,9 +5085,11 @@ impl Parser {
                         Token::Comma => {
                             self.advance();
                         }
-                        Token::Newline | Token::Eof => break,
                         _ => break,
                     }
+                }
+                if items.is_empty() {
+                    self.syntax_error(format!("data: expected a number, got {}", self.found()));
                 }
                 self.expect_newline();
                 match target {
@@ -4943,8 +5099,8 @@ impl Parser {
             }
             Token::Read => {
                 self.advance();
-                if let Token::Ident(name) = self.peek().clone() {
-                    self.advance();
+                {
+                    let name = self.expect_name("read")?;
                     if !self.is_declared(&name) {
                         self.errors.push(format!(
                             "line {}: variable '{}' is not declared (use 'var {}' first)",
@@ -4953,9 +5109,6 @@ impl Parser {
                     }
                     self.expect_newline();
                     Some(Stmt::Read(name))
-                } else {
-                    self.expect_newline();
-                    None
                 }
             }
             Token::Wait => {
@@ -5005,10 +5158,7 @@ impl Parser {
             }
             Token::Org => {
                 self.advance();
-                let addr = match self.parse_expr() {
-                    Expr::Number(n) => n as u16,
-                    _ => panic!("org: address must be a constant"),
-                };
+                let addr = self.expect_const("org: the address") as u16;
                 self.expect_newline();
                 Some(Stmt::Org(addr))
             }
@@ -5073,7 +5223,7 @@ impl Parser {
                         if self.peek() == &Token::Comma {
                             self.advance();
                         }
-                        let on = matches!(self.advance(), Token::On);
+                        let on = self.expect_on_off("sprite multicolor");
                         self.expect_newline();
                         Some(Stmt::SpriteMulticolor { id, on })
                     }
@@ -5083,22 +5233,28 @@ impl Parser {
                         if self.peek() == &Token::Comma {
                             self.advance();
                         }
-                        let on = matches!(self.advance(), Token::On);
+                        let on = self.expect_on_off("sprite multicolor");
                         self.expect_newline();
                         Some(Stmt::SpriteMulticolor { id, on })
                     }
                     Token::Expand => {
                         self.advance();
                         // next token: ident "x" or "y"
-                        let axis_x = match self.advance() {
-                            Token::Ident(s) => s.to_lowercase() == "x",
-                            _ => true, // default to x on unexpected token
+                        let axis_x = match self.peek().clone() {
+                            Token::Ident(s) if s == "x" || s == "y" => {
+                                self.advance();
+                                s == "x"
+                            }
+                            _ => {
+                                self.syntax_error(format!("sprite expand: expected 'x' or 'y', got {}", self.found()));
+                                true
+                            }
                         };
                         let id = self.parse_expr();
                         if self.peek() == &Token::Comma {
                             self.advance();
                         }
-                        let on = matches!(self.advance(), Token::On);
+                        let on = self.expect_on_off("sprite expand");
                         self.expect_newline();
                         if axis_x {
                             Some(Stmt::SpriteExpandX { id, on })
@@ -5112,7 +5268,7 @@ impl Parser {
                         if self.peek() == &Token::Comma {
                             self.advance();
                         }
-                        let on = matches!(self.advance(), Token::On);
+                        let on = self.expect_on_off("sprite priority");
                         self.expect_newline();
                         Some(Stmt::SpritePriority { id, on })
                     }
@@ -5144,40 +5300,24 @@ impl Parser {
             }
             Token::Sprdef => {
                 self.advance();
-                let id = match self.parse_expr() {
-                    Expr::Number(n) => n as u8,
-                    _ => panic!("sprdef: id must be a constant"),
-                };
-                self.expect_newline();
-                // bytes: newline-separated rows, comma-separated within rows, until 'end'
-                let mut bytes: Vec<u8> = Vec::new();
-                loop {
-                    while self.peek() == &Token::Newline {
-                        self.advance();
-                    }
-                    if self.peek() == &Token::End {
-                        self.advance();
-                        break;
-                    }
-                    match self.parse_expr() {
-                        Expr::Number(n) => bytes.push(n as u8),
-                        _ => panic!("sprdef: byte values must be constants"),
-                    }
-                    if self.peek() == &Token::Comma {
-                        self.advance();
-                    }
-                }
-                self.expect_newline();
+                let id = self.expect_const("sprdef: the id") as u8;
+                // constants, newline / comma separated, until 'end'
+                let bytes = self.parse_byte_rows("sprdef", start_line);
                 Some(Stmt::SpriteDef { id, bytes })
             }
             Token::Reu => {
                 self.advance();
                 // parse op: stash / fetch / swap
-                let op = match self.advance() {
+                let op = match self.peek() {
                     Token::Stash => crate::compiler::ast::ReuOp::Stash,
                     Token::Fetch => crate::compiler::ast::ReuOp::Fetch,
-                    _ => crate::compiler::ast::ReuOp::Swap,
+                    Token::Ident(w) if w == "swap" => crate::compiler::ast::ReuOp::Swap,
+                    _ => {
+                        let message = format!("reu: expected 'stash', 'fetch' or 'swap', got {}", self.found());
+                        return self.reject_stmt(&message);
+                    }
                 };
+                self.advance();
                 let c64_addr = self.parse_expr();
                 if self.peek() == &Token::Comma {
                     self.advance();
@@ -5213,34 +5353,18 @@ impl Parser {
             }
             Token::Call => {
                 self.advance();
-                let name = if let Token::Ident(n) = self.advance() {
-                    n
-                } else {
-                    return None;
-                };
+                let name = self.expect_name("call")?;
                 let mut args = vec![];
                 if self.peek() == &Token::LParen {
                     self.advance(); // (
-                    while !matches!(self.peek(), Token::RParen | Token::Eof | Token::Newline) {
-                        args.push(self.parse_expr());
-                        if self.peek() == &Token::Comma {
-                            self.advance();
-                        }
-                    }
-                    if self.peek() == &Token::RParen {
-                        self.advance();
-                    } // )
+                    args = self.parse_call_args();
                 }
                 self.expect_newline();
                 Some(Stmt::Call(name, args, self.line))
             }
             _ => {
-                let tok = self.advance();
-                self.errors.push(format!(
-                    "line {}: unexpected {}",
-                    self.line,
-                    token_label(&tok)
-                ));
+                self.syntax_error(format!("unexpected {}", token_label(self.peek())));
+                self.advance();
                 while !matches!(self.peek(), Token::Newline | Token::Eof) {
                     self.advance();
                 }
@@ -5384,6 +5508,43 @@ impl Parser {
     }
 
     fn parse_primary(&mut self) -> Expr {
+        let is_name = matches!(self.peek(), Token::Ident(_));
+        let opens = match self.peek() {
+            Token::LParen => true,
+            Token::Number(_) | Token::Addr(_) | Token::FixedLit(..) | Token::StringLit(_) => false,
+            _ => self.peek2() == &Token::LParen,
+        };
+        let e = self.parse_primary_inner();
+        // `name(…)` may also be an array element with a field after it
+        if opens
+            && (!is_name || matches!(e, Expr::FnCall(..)))
+            && !matches!(self.tokens.get(self.pos.wrapping_sub(1)), Some(Token::RParen | Token::RBracket))
+        {
+            self.syntax_error("missing ')'");
+        }
+        e
+    }
+
+    fn parse_primary_inner(&mut self) -> Expr {
+        // not the start of a value: report it, and leave what ends the expression to the caller
+        if matches!(
+            self.peek(),
+            Token::Newline
+                | Token::Eof
+                | Token::End
+                | Token::Else
+                | Token::ElseIf
+                | Token::Then
+                | Token::To
+                | Token::Step
+                | Token::Next
+                | Token::Comma
+                | Token::RParen
+                | Token::RBracket
+        ) {
+            self.syntax_error(format!("expected a value, got {}", self.found()));
+            return Expr::Number(0);
+        }
         match self.advance() {
             // unary minus after an operator: `a < -10`, `x * -2`
             Token::Minus => match self.parse_primary() {
@@ -5507,16 +5668,7 @@ impl Parser {
                 } else if self.peek() == &Token::LParen {
                     // fn_call(args) expression — n is a function name, not a variable
                     self.advance(); // (
-                    let mut args = vec![];
-                    while !matches!(self.peek(), Token::RParen | Token::Eof | Token::Newline) {
-                        args.push(self.parse_expr());
-                        if self.peek() == &Token::Comma {
-                            self.advance();
-                        }
-                    }
-                    if self.peek() == &Token::RParen {
-                        self.advance();
-                    } // )
+                    let args = self.parse_call_args();
                     Expr::FnCall(n, args)
                 } else {
                     if !self.skip_var_check && !self.is_declared(&n) {
@@ -5533,9 +5685,15 @@ impl Parser {
                 if self.peek() == &Token::LParen {
                     self.advance();
                 }
-                let val = if let Token::StringLit(s) = self.advance() {
-                    s.trim().parse::<i16>().unwrap_or(0)
+                let val = if let Token::StringLit(s) = self.peek().clone() {
+                    self.advance();
+                    s.trim().parse::<i16>().unwrap_or_else(|_| {
+                        self.syntax_error(format!("str_to_int: \"{s}\" is not a number from -32768 to 32767"));
+                        0
+                    })
                 } else {
+                    self.syntax_error("str_to_int converts a literal at compile time (use val() for a string variable)");
+                    self.parse_expr();
                     0
                 };
                 if self.peek() == &Token::RParen {
@@ -5694,10 +5852,15 @@ impl Parser {
                 if self.peek() == &Token::LParen {
                     self.advance();
                 } // skip (
-                let port = match self.advance() {
-                    Token::Number(1) => 1u8,
-                    Token::Number(2) => 2u8,
-                    _ => 2u8, // default to port 2
+                let port = match self.peek() {
+                    Token::RParen => 2u8, // `joy()`: port 2
+                    _ => match self.parse_expr() {
+                        Expr::Number(n @ 1..=2) => n as u8,
+                        _ => {
+                            self.syntax_error("joy: the port must be the constant 1 or 2");
+                            2
+                        }
+                    },
                 };
                 if self.peek() == &Token::RParen {
                     self.advance();
@@ -5990,7 +6153,10 @@ impl Parser {
                 }
                 Expr::DecFmt(Box::new(n), Box::new(width))
             }
-            _ => Expr::Number(0),
+            other => {
+                self.syntax_error(format!("expected a value, got {}", token_label(&other)));
+                Expr::Number(0)
+            }
         }
     }
 }

@@ -94,12 +94,14 @@ fn crt_export_wraps_prg_as_magic_desk() {
     assert_eq!(crt[bank0_off + 0x07], 0x38);
     assert_eq!(crt[bank0_off + 0x08], 0x30);
 
-    let payload_start = bank0_off + 0x80;
+    let payload_start = bank0_off + 0x100;
     assert_eq!(crt[payload_start], prg[2]);
 
-    let exit_stub = bank0_off + 0x7D;
-    assert_eq!(crt[exit_stub], 0x4C);
-    assert_eq!([crt[exit_stub + 1], crt[exit_stub + 2]], [0x01, 0x08]);
+    // the start code ends with CLI / JMP to the program, past its BASIC line (it was $0801)
+    let loader = &crt[bank0_off..payload_start];
+    assert!(loader.windows(4).any(|w| w == [0x58, 0x4C, 0x0D, 0x08]));
+    let raw = build_magic_desk_crt(&compile_raw("print \"HI\""), "demo").unwrap();
+    assert!(raw[bank0_off..payload_start].windows(4).any(|w| w == [0x58, 0x4C, 0x01, 0x08]));
 }
 
 // Full 6502 emulator shared with the semantic codegen tests.
@@ -1069,17 +1071,14 @@ fn for_next_positive_step_still_uses_bcc() {
 }
 
 #[test]
-#[should_panic(expected = "for-loop: from (10) > to (1) with default step +1")]
-fn for_loop_from_gt_to_with_default_step_panics() {
+fn for_loop_from_gt_to_with_default_step_is_an_error() {
     // `loop i = 10 to 1` (no explicit step -1) is a silent-skip trap.
     // We now reject it at compile time.
-    let _ = compile_raw("var i = 0\nloop i = 10 to 1\n  print i\nend");
-}
-
-#[test]
-#[should_panic(expected = "for-loop: from (20) > to (0) with default step +1")]
-fn for_next_from_gt_to_with_default_step_panics() {
-    let _ = compile_raw("var i = 0\nfor i = 20 to 0\n  print i\nnext");
+    for src in ["var i = 0\nloop i = 10 to 1\n  print i\nend", "var i = 0\nfor i = 10 to 1\n  print i\nnext"] {
+        let errors = compile(src, &CompileOptions { basic_stub: true, explicit: false, basic_print: false }).errors;
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].starts_with("line 2: for-loop from 10 to 1 never runs"), "{errors:?}");
+    }
 }
 
 // ── Type structs (array-of-struct) ─────────────────────────────────────────

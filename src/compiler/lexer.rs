@@ -456,11 +456,15 @@ impl Lexer {
         while let Some(c) = self.peek() {
             if c == '"' {
                 self.advance();
+                return Token::StringLit(s);
+            }
+            if c == '\n' || c == '\r' {
                 break;
             }
             s.push(c);
             self.advance();
         }
+        self.errors.push(format!("line {}: a string without its closing '\"'", self.line));
         Token::StringLit(s)
     }
 
@@ -637,7 +641,10 @@ impl Lexer {
                     let mut src = String::new();
                     loop {
                         match self.peek() {
-                            None => break,
+                            None => {
+                                self.errors.push(format!("line {}: 'asm {{' without '}}'", self.line));
+                                break;
+                            }
                             Some('}') => {
                                 self.advance();
                                 break;
