@@ -370,6 +370,7 @@ impl Codegen {
             Expr::FnCall(name, args) if self.real_fns.contains_key(name) => {
                 let (name, args) = (name.clone(), args.clone());
                 self.emit_param_stores(&name, &args);
+                let saved = self.emit_save_scratch();
                 self.emit(0x20); // JSR fn
                 if let Some(&addr) = self.subs.get(&name) {
                     self.emit16(addr);
@@ -378,6 +379,7 @@ impl Codegen {
                     self.emit16(0);
                     self.sub_patches.push((patch, name.clone(), 0));
                 }
+                self.emit_restore_scratch(saved, false);
                 let slot = self.real_fns[&name];
                 self.emit_ay(ROp::Addr(slot));
                 self.flt_call("f_load");

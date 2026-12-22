@@ -1,4 +1,4 @@
-# Ultimate Basic v1.7.0 — Language Manual
+# Ultimate Basic v1.7.1 — Language Manual
 
 Complete language and CLI reference for Ultimate Basic, a BASIC-like language that
 compiles directly to 6502 machine code for the Commodore 64. Output: `.prg` files
@@ -753,7 +753,8 @@ heal(e[5], 25)                     # pass an element
 
 Rules and constraints:
 
-- Field types: `int` / `byte` (1 byte), `word` / `integer` (2 bytes LE, unsigned),
+- Field types: `int` / `byte` (1 byte), `word` (2 bytes LE, unsigned),
+  `integer` (2 bytes LE, signed; unsigned before 1.7.1),
   `float` (2 bytes Q8.8), `string * n` (a fixed-length string of up to n characters,
   1–254, n + 1 bytes in the element; `string` alone is `string * 15`), and another
   struct type (nested: `arr[i].pos.x`). Fields are written `var name: type` or, QBasic
@@ -1280,18 +1281,21 @@ load sid "tune.sid"         # embed SID file (defines sid_init / sid_play)
 music play                  # initialise sub-tune 0 + start CIA1 50 Hz IRQ
 music play 1                # start from sub-tune 1 (song number 0-based)
 music stop                  # stop playback + zero all 25 SID registers ($D400-$D418)
-music pause                 # disable CIA1 timer A IRQ (music freezes, SID unchanged)
-music resume                # re-enable CIA1 timer A IRQ (continues from pause point)
+music pause                 # stop playing (SID unchanged); the KERNAL's interrupt goes on
+music resume                # play again (continues from the pause point)
 ```
 
 | Statement | Effect |
 |---|---|
 | `music play [n]` | call `sid_init(n)`, configure CIA1 timer A at 19 656 cycles (~50 Hz PAL), install IRQ wrapper |
-| `music stop` | disable CIA1 IRQ + zero all 25 SID registers |
-| `music pause` | disable CIA1 IRQ (SID output remains frozen) |
-| `music resume` | re-enable CIA1 IRQ (continues from pause point) |
+| `music stop` | the IRQ vector back to the KERNAL (`$EA31`) + zero all 25 SID registers |
+| `music pause` | the IRQ vector back to the KERNAL (SID output remains frozen) |
+| `music resume` | the IRQ vector to the player again (continues from pause point) |
 
-The IRQ wrapper (emitted once at the end of the program) does: ACK CIA1 timer A → `JSR sid_play` → `JMP $EA81`.
+The IRQ wrapper (emitted once at the end of the program) does: ACK CIA1 timer A → `JSR sid_play` →
+`JMP $EA31`, so the KERNAL still scans the keyboard: `getch()`, `inkey()` and `input` work while the
+music plays and after it stops. (Before 1.7.1 the wrapper ended with `JMP $EA81` and stop / pause
+switched the CIA interrupt off, so the keyboard was dead.)
 
 ### Sprites
 
@@ -1839,6 +1843,7 @@ print bin(n)             # print as 8-bit binary string
 ```basic
 var n = len(msg)         # length of null-terminated string var (0–255)
 var c = asc(msg)         # PETSCII code of first character (0 if empty)
+var c = asc(mid$(msg, 2)) # any string expression
 var c = asc("A")         # compile-time: constant PETSCII code
 var n = val(s)           # runtime: parse decimal PETSCII string → 8-bit int (e.g. "042" → 42)
 var c = msg[i]           # string character at index i: PETSCII code of msg[i]
@@ -1980,7 +1985,7 @@ PAL timing: clock = 985 248 Hz. Period for 50 Hz = 985 248 / 50 = 19 705 cycles 
 ### Error handling
 
 ```basic
-onerr goto err_handler   # set KERNAL I/O error vector ($0300/$0301) to a label
+onerr goto err_handler   # where the program goes on when a disk command fails
 
 ...
 
@@ -1989,9 +1994,14 @@ label err_handler
   bye
 ```
 
-`onerr goto label` writes the label address (lo, hi) to KERNAL locations `$0300` and `$0301`.
-When a KERNAL I/O error occurs (e.g. a failed `load` or `open`) the KERNAL executes `JMP ($0300)`,
-which branches to the label. Forward references (label defined after `onerr goto`) are supported.
+When a `load`, `save`, `open`, `chain` or `print#` after it fails (the KERNAL returns with the carry
+set: file not found on `load`, no drive, …), the program goes on at the label, with the stack as it
+was at the `onerr goto`; so the error may also happen inside a `sub`, and the label belongs in the
+same routine as the `onerr goto`. Without an `onerr goto` the program goes on after the failed
+command. A later `onerr goto` replaces the label. Forward references are supported.
+
+`open` of a file that is not on the disk is not an error for the KERNAL: only the drive's error
+channel (`open 15, 8, 15`) tells. Before 1.7.1 `onerr goto` had no effect.
 
 ### Compile-time file embedding (`incbin` skip / length new in 1.5.7)
 
@@ -2396,7 +2406,7 @@ Use `--asm` to see the generated code for your own program.
 | Binary literals | `%01010101` (since 1.6.4), `$hex` and decimal |
 | Subroutines | No recursion — ZP parameter slots are statically allocated (a recursive call is a compile error) |
 | `END` in QBasic routines | In a SUB / FUNCTION closed by `END SUB` / `END FUNCTION`, an `END` alone on its line ends the program; blocks in such a routine must be closed QBasic-style (`END IF`, `WEND`, …), a UB-style `if … ⏎ end` there reads as program end |
-| Struct types | One subscript per struct array (no `array(8, 8)` of a struct); an element is at most 256 bytes; `word` / `integer` fields are unsigned 16-bit; string fields are fixed-length (up to 254 characters); a struct parameter passes the element by reference |
+| Struct types | One subscript per struct array (no `array(8, 8)` of a struct); an element is at most 256 bytes; string fields are fixed-length (up to 254 characters); a struct parameter passes the element by reference |
 | Floating point | `single` / `double` are 5-byte floating point since 1.6.4 (the routines a program uses, ~2–5 KB, are added to it); `float` stays Q8.8 (0–255.99) |
 | Unary minus | Since 1.6.4 a leading `-` binds to its operand: `-5 - 3` is -8 (it was -(5 - 3) = -2) |
 | String vars | Computed values live in an 80-character buffer per variable (longer results are cut), string-array element values in 31-character slots — `option strings n, m` raises both (up to 255); no shared heap; `<` / `>` order is PETSCII byte order |
@@ -2413,4 +2423,4 @@ Use `--asm` to see the generated code for your own program.
 | `chr$` | No PETSCII↔ASCII mapping — n is passed as-is to CHROUT |
 | `music play` | Requires `load sid` or a `tune` block; only one CIA1 wrapper is emitted (last `music play` wins) |
 | `graphics on double` | Hires only; uses `$4000–$7FFF` for the back buffer, so program code must stay below `$4400`; not combinable with sprites or multicolor |
-| Error reporting | Compile-time only; `onerr goto` handles KERNAL I/O errors at runtime |
+| Error reporting | Compile-time only; `onerr goto` handles failed disk commands at runtime |

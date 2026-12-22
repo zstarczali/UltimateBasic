@@ -5,7 +5,7 @@ use std::collections::HashMap;
 mod float;
 pub mod float_lib;
 mod opt;
-pub(crate) mod rtasm;
+pub mod rtasm;
 mod strings;
 use opt::{Pred, Target, Truth};
 
@@ -478,6 +478,18 @@ pub(crate) fn assemble_inline_checked(src: &str, base_addr: u16) -> (Vec<u8>, Ve
             continue;
         }
 
+        // "name = value": an equate (the parser puts the program's constants that the block
+        // names in front of it this way)
+        if let Some(eq) = line.find('=') {
+            let name = line[..eq].trim();
+            if !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                if let Some((v, _)) = asm_parse_num(line[eq + 1..].trim()) {
+                    labels.insert(name.to_uppercase(), v);
+                    continue;
+                }
+            }
+        }
+
         // Detect "label:" possibly followed by an instruction on the same line
         let rest = if let Some(cp) = line.find(':') {
             let candidate = line[..cp].trim();
@@ -551,10 +563,21 @@ pub(crate) fn assemble_inline_checked(src: &str, base_addr: u16) -> (Vec<u8>, Ve
             let _is_lo = lab.starts_with('<');
             let is_hi = lab.starts_with('>');
             let key = lab.trim_start_matches(|c| c == '<' || c == '>').trim();
+            // `label+n` / `label-n`
+            let (key, add) = match key.rfind(|c| c == '+' || c == '-') {
+                Some(p) if p > 0 => match asm_parse_num(key[p + 1..].trim()) {
+                    Some((n, _)) => {
+                        let n = n as i32;
+                        (key[..p].trim(), if key.as_bytes()[p] == b'+' { n } else { -n })
+                    }
+                    None => (key, 0),
+                },
+                _ => (key, 0),
+            };
             let target = if key == "*" {
-                base_addr + item.offset
+                (base_addr + item.offset).wrapping_add(add as u16)
             } else if let Some(addr) = labels.get(key) {
-                *addr
+                addr.wrapping_add(add as u16)
             } else {
                 errors.push(format!("asm: undefined label '{key}' ({})", item.mnem.to_uppercase()));
                 0
@@ -579,8 +602,10 @@ pub(crate) fn assemble_inline_checked(src: &str, base_addr: u16) -> (Vec<u8>, Ve
                 }
                 (Rel, dist as i8 as u8 as u16)
             } else {
-                // Keep indexed / indirect modes for label operands (`label,X`, `label,Y`, `JMP (label)`).
-                (if matches!(item.mode, Abx | Aby | Ind) { item.mode } else { Abs }, target)
+                // Keep indexed / indirect modes for label operands (`label,X`, `label,Y`, `JMP (label)`,
+                // `(label),Y`, `(label,X)`: these two were emitted absolute, a byte longer than pass 1
+                // counted, which moved every later label of the block).
+                (if matches!(item.mode, Abx | Aby | Ind | Izx | Izy) { item.mode } else { Abs }, target)
             }
         } else if item.mode == Rel {
             // Numeric branch operand is an absolute target address
@@ -634,6 +659,8 @@ pub struct Codegen {
     generated_code_len: usize, // code bytes before addressed data (incbin ,addr / sid / koala) was appended
     code_gaps: Vec<(u16, u16)>, // address ranges skipped by `org` (zero-filled, free for data)
     perm_zp: u8,
+    /// Permanent zero page asked for beyond $FF (`perm_zp` stops at $FF instead of wrapping to $00).
+    zp_extra: u16,
     tmp_zp: u8,
     /// `Some((zp, pos))`: A (and the N/Z flags) hold the byte variable at `zp`
     /// when code position `pos` is reached by fall-through from the preceding
@@ -655,6 +682,8 @@ pub struct Codegen {
     extra_array_bytes: u16,
     // variables in RAM (compiler/spill.rs): second pass when zero page runs out
     spill_plan: Option<super::spill::SpillPlan>,
+    /// Shared parameter slots (`set_param_overlay`): call graph + interrupt handlers.
+    param_overlay: Option<(HashMap<String, std::collections::BTreeSet<String>>, std::collections::BTreeSet<String>)>,
     spill_set: std::collections::HashSet<String>,
     spill_home: HashMap<String, u16>,
     spill_home_range: Option<(u16, u16)>,
@@ -759,6 +788,7 @@ pub struct Codegen {
     mouse_zp: Option<u8>, // base of 6-byte ZP block for mouse helper
     mouse_patches: Vec<usize>, // JSR targets to patch to mouse_read_helper
     music_wrap_patches: Vec<(usize, usize)>, // (lo_pos, hi_pos) in music play setup code
+    onerr_check: Option<u16>, // `onerr goto` used: the routine a failed I/O call goes to
     onerr_patches: Vec<(usize, usize, String, usize)>, // (lo_pos, hi_pos, label, src_line)
     strn_zp: Option<u8>,  // 2-byte ZP ptr pair for str$() result (lo=strn_zp, hi=strn_zp+1)
     strn_tmp_zp: Option<u8>, // 1-byte perm ZP working scratch for strn_helper digit extraction
@@ -828,6 +858,7 @@ impl Codegen {
             generated_code_len: 0,
             code_gaps: vec![],
             perm_zp: ZP_BASE,
+            zp_extra: 0,
             tmp_zp: TMP_BASE,
             a_cache: None,
             break_patches: vec![],
@@ -841,6 +872,7 @@ impl Codegen {
             array_errors: vec![],
             check_errors: vec![],
             extra_array_bytes: 0,
+            param_overlay: None,
             spill_plan: None,
             spill_set: std::collections::HashSet::new(),
             spill_home: HashMap::new(),
@@ -930,6 +962,7 @@ impl Codegen {
             mouse_zp: None,
             mouse_patches: vec![],
             music_wrap_patches: vec![],
+            onerr_check: None,
             onerr_patches: vec![],
             strn_zp: None,
             strn_tmp_zp: None,
@@ -1715,7 +1748,7 @@ impl Codegen {
         // before dispatching to the mplot helper).
         if Self::has_plot_stmt(stmts) || Self::has_line_stmt(stmts) || Self::has_mcircle_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 6;
+            self.bump_zp(6);
             self.plot_zp = Some(zp);
         }
 
@@ -1725,7 +1758,7 @@ impl Codegen {
         // programs keep the original, faster plot helper untouched.
         if Self::has_color_pen_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 3;
+            self.bump_zp(3);
             self.pen_color_zp = Some(zp);
             self.pen_color_ptr_zp = Some(zp + 1);
         }
@@ -1742,7 +1775,7 @@ impl Codegen {
             || Self::has_bitmap_base_use(stmts)
         {
             let zp = self.perm_zp;
-            self.perm_zp += 2;
+            self.bump_zp(2);
             self.db_base_zp = Some(zp);
             self.db_mtx_zp = Some(zp + 1);
         }
@@ -1750,7 +1783,7 @@ impl Codegen {
         // Reserve 24 ZP bytes for the midpoint circle helper (hires circle + mcircle).
         if Self::has_circle_stmt(stmts) || Self::has_mcircle_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 24;
+            self.bump_zp(24);
             self.circle_zp = Some(zp);
         }
 
@@ -1760,7 +1793,7 @@ impl Codegen {
         // mline/mrect commands, which reuse the same helper.
         if Self::has_line_stmt(stmts) || Self::has_mc_draw_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 15;
+            self.bump_zp(15);
             self.line_zp = Some(zp);
         }
 
@@ -1768,7 +1801,7 @@ impl Codegen {
         // Layout: x1_lo,x1_hi,y1, x2_lo,x2_hi,y2, cx_lo,cx_hi,cy
         if Self::has_rect_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 9;
+            self.bump_zp(9);
             self.rect_zp = Some(zp);
         }
 
@@ -1776,14 +1809,14 @@ impl Codegen {
         // Also needed by mline/mrect, which plot each pixel through the mplot helper.
         if Self::has_mplot_stmt(stmts) || Self::has_mc_draw_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 7;
+            self.bump_zp(7);
             self.mplot_zp = Some(zp);
         }
 
         // Reserve 3 ZP bytes for str$(): 2-byte ptr pair + 1 scratch byte for digit extraction.
         if Self::has_strn_expr(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 3; // lo=zp, hi=zp+1, scratch=zp+2
+            self.bump_zp(3); // lo=zp, hi=zp+1, scratch=zp+2
             self.strn_zp = Some(zp);
             self.strn_tmp_zp = Some(zp + 2);
         }
@@ -1792,14 +1825,14 @@ impl Codegen {
         // prev_raw_y, init_flag, tmp, accum_x_hi.
         if Self::has_mouse_expr(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 8;
+            self.bump_zp(8);
             self.mouse_zp = Some(zp);
         }
 
         // Reserve 2 ZP bytes for the data pointer (lo/hi) if data/read is used.
         if Self::has_data_or_read(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 2;
+            self.bump_zp(2);
             self.data_zp = Some(zp);
             self.data_bytes = Self::collect_data_bytes(stmts);
         }
@@ -1812,7 +1845,7 @@ impl Codegen {
 
         if Self::has_circle4_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 7;
+            self.bump_zp(7);
             self.circle4_zp = Some(zp);
         }
 
@@ -1825,11 +1858,17 @@ impl Codegen {
         // floating point: runtime pointer, and 5-byte slots after the arrays
         if float::program_uses_reals(stmts) {
             self.flt_zp = Some(self.perm_zp);
-            self.perm_zp += 2;
+            self.bump_zp(2);
         }
         let real_slots = if self.flt_zp.is_some() { self.scan_reals(stmts) } else { 0 };
-        // `end` / `bye` inside a routine: remember the entry stack pointer
+        // `end` / `bye` inside a routine, or anywhere with `gosub`: remember the entry stack pointer
         let mut exit_in_routine = false;
+        let (mut gosub, mut exits) = (false, false);
+        float::each_stmt(stmts, &mut |s| {
+            gosub |= matches!(s, Stmt::Gosub(..));
+            exits |= matches!(s, Stmt::EndProgram | Stmt::Bye);
+        });
+        exit_in_routine |= gosub && exits;
         for st in stmts {
             if let Stmt::SubDef(_, _, body) | Stmt::FnDef(_, _, _, body) = st {
                 float::each_stmt(body, &mut |s| {
@@ -1839,7 +1878,7 @@ impl Codegen {
         }
         if exit_in_routine {
             self.exit_sp_zp = Some(self.perm_zp);
-            self.perm_zp += 1;
+            self.bump_zp(1);
         }
         if self.flt_zp.is_some() {
             self.scan_float_handlers(stmts);
@@ -1879,7 +1918,7 @@ impl Codegen {
         // $C000 area for the paint flood-fill helper.
         if Self::has_paint_stmt(stmts) {
             let zp = self.perm_zp;
-            self.perm_zp += 2;
+            self.bump_zp(2);
             self.paint_zp = Some(zp);
             self.paint_stack_addr = Some(self.array_ptr);
             self.array_ptr += 512;
@@ -1935,17 +1974,33 @@ impl Codegen {
             self.perm_zp = self.perm_zp.saturating_add(pool.min(255) as u8);
         }
 
+        let overlay = self.param_overlay_offsets(stmts);
+        let overlay_base = self.perm_zp;
+        if let Some((_, frame)) = &overlay {
+            self.bump_zp((*frame).min(255) as u8);
+        }
         for stmt in stmts {
             match stmt {
                 Stmt::SubDef(name, params, _) | Stmt::FnDef(name, params, _, _) => {
                     let mut addrs = vec![];
+                    let mut next = overlay
+                        .as_ref()
+                        .and_then(|(offsets, _)| offsets.get(name))
+                        .map(|&o| overlay_base as u16 + o);
                     for (_, ptype) in params {
                         if matches!(ptype, Some(VarType::Real)) {
                             addrs.push((0, ptype.clone())); // 5-byte RAM slot (real_params)
                             continue;
                         }
-                        let addr = self.perm_zp;
-                        self.perm_zp += 2; // 2 bytes per slot (pointer/value pair)
+                        let addr = if let Some(a) = next.as_mut() {
+                            let at = (*a).min(0xFF) as u8;
+                            *a += 2;
+                            at
+                        } else {
+                            let at = self.perm_zp;
+                            self.bump_zp(2); // 2 bytes per slot (pointer/value pair)
+                            at
+                        };
                         addrs.push((addr, ptype.clone()));
                     }
                     self.sub_params.insert(name.clone(), addrs);
@@ -1983,10 +2038,16 @@ impl Codegen {
             if let Stmt::FnDef(name, _, Some(ret_ty @ (VarType::Word | VarType::Float)), _) = stmt {
                 if self.fn_ret_zp.is_none() {
                     self.fn_ret_zp = Some(self.perm_zp);
-                    self.perm_zp += 2;
+                    self.bump_zp(2);
                 }
                 self.fn_ret_types.insert(name.clone(), ret_ty.clone());
             }
+        }
+    }
+
+    fn emit_bytes(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.emit(b);
         }
     }
 
@@ -2053,9 +2114,31 @@ impl Codegen {
             return addr;
         }
         let addr = self.perm_zp;
-        self.perm_zp += 2; // 16-bit vars (lo/hi)
+        self.bump_zp(2); // 16-bit vars (lo/hi)
         self.vars.insert(name.to_string(), addr);
         addr
+    }
+
+    /// Undo a routine's parameter bindings (see `Stmt::SubDef`), last first.
+    fn restore_params(&mut self, saved: Vec<(String, Option<u8>, Option<VarType>)>) {
+        for (name, addr, ty) in saved.into_iter().rev() {
+            match addr {
+                Some(a) => {
+                    self.vars.insert(name.clone(), a);
+                }
+                None => {
+                    self.vars.remove(&name);
+                }
+            }
+            match ty {
+                Some(t) => {
+                    self.var_types.insert(name, t);
+                }
+                None => {
+                    self.var_types.remove(&name);
+                }
+            }
+        }
     }
 
     fn var_addr(&self, name: &str) -> Option<u8> {
@@ -2103,6 +2186,22 @@ impl Codegen {
         }
         if let (Expr::BinOp(..), Some(n)) = (expr, crate::compiler::ast::fold_int(expr)) {
             return self.eval_expr(&Expr::Number(n));
+        }
+        // `/`, `mod` and `shr` of a 16-bit value: the low byte of the result depends on the high
+        // byte too (`poke a, w / 256` divided the low byte by 0 and gave 255)
+        if let Expr::BinOp(l, BinOp::Div | BinOp::Mod | BinOp::Shr, r) = expr {
+            if (self.can_be_word_result(l) || self.can_be_word_result(r))
+                && !self.is_float_like(l)
+                && !self.is_float_like(r)
+            {
+                let t = self.tmp_zp;
+                self.tmp_zp += 2;
+                let e = expr.clone();
+                self.eval_expr_word(&e, t, t + 1);
+                self.emit(0xA5);
+                self.emit(t); // LDA lo
+                return;
+            }
         }
         match expr {
             Expr::PrintZone => {} // a print separator (BASIC spacing), no value
@@ -2316,6 +2415,7 @@ impl Codegen {
             Expr::FnCall(name, args) => {
                 // Store args into the function's parameter ZP slots, then JSR.
                 self.emit_param_stores(name, args);
+                let saved = self.emit_save_scratch();
                 self.emit(0x20); // JSR
                 if let Some(&addr) = self.subs.get(name) {
                     self.emit16(addr);
@@ -2335,6 +2435,7 @@ impl Codegen {
                     }
                 }
                 // For 8-bit return fns, result is already in A from callee's RTS
+                self.emit_restore_scratch(saved, true);
             }
             Expr::StrLen(inner) => {
                 let inner = inner.clone();
@@ -2394,6 +2495,10 @@ impl Codegen {
                             self.emit(0xA9);
                             self.emit(0x00);
                         }
+                    }
+                    e if self.is_string_expr(e) => {
+                        let e = e.clone();
+                        self.emit_str_asc(&e); // computed string: build it, then its first character
                     }
                     _ => {
                         self.eval_expr(&inner);
@@ -3603,7 +3708,7 @@ impl Codegen {
     fn can_be_word_result(&self, expr: &Expr) -> bool {
         match expr {
             Expr::StructAddr { .. } => true,
-            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Float, .. } => true,
+            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Integer | FieldKind::Float, .. } => true,
             Expr::Number(n) => *n > 255_i16 || *n < 0_i16,
             Expr::FixedLit(..) => true,
             Expr::Var(name) => matches!(
@@ -3621,6 +3726,8 @@ impl Codegen {
             Expr::Abs(e) => self.is_signed_expr(e),
             // val() reads 16-bit numbers (1.6.3)
             Expr::Val(_) => true,
+            // `w = peek16(a) + peek16(b)` added only the low bytes
+            Expr::Peek16(_) => true,
             _ => false,
         }
     }
@@ -3655,6 +3762,7 @@ impl Codegen {
                     && (self.is_signed_expr(l) || self.is_signed_expr(r))
             }
             Expr::FnCall(f, _) => self.signed_fns.contains(f.as_str()),
+            Expr::StructGet { field_kind: FieldKind::Integer, .. } => true,
             _ => false,
         }
     }
@@ -3668,6 +3776,156 @@ impl Codegen {
 
     /// A divisor the 16÷8 division cannot take: 16-bit, signed or a negative
     /// constant.
+    /// lo/hi = `x op constant` in 16 bits with the constant as an immediate (no scratch pair, no
+    /// multiply or divide loop): `+ - and or xor` of any constant, `*` by a power of two (shifts),
+    /// unsigned `/` and `mod` by a power of two (shifts / a mask; `w / 256` is the high byte). False
+    /// (and nothing emitted) for anything else, Q8.8 and real operands included.
+    fn word_const_op(&mut self, expr: &Expr, lo: u8, hi: u8) -> bool {
+        let Expr::BinOp(l, op, r) = expr else { return false };
+        if self.is_float_like(l) || self.is_float_like(r) || self.is_real_number(l) || self.is_real_number(r) {
+            return false;
+        }
+        if self.is_string_expr(l) || self.is_string_expr(r) {
+            return false;
+        }
+        let num = |e: &Expr| match e {
+            Expr::Number(n) => Some(*n),
+            _ => None,
+        };
+        let (x, n) = match (num(r), num(l), op) {
+            (Some(n), _, _) => (l.as_ref().clone(), n),
+            (None, Some(n), BinOp::Add | BinOp::And | BinOp::Or | BinOp::Xor | BinOp::Mul) => {
+                (r.as_ref().clone(), n)
+            }
+            _ => return false,
+        };
+        if num(&x).is_some() {
+            return false; // constant op constant: folded elsewhere
+        }
+        let c = n as u16;
+        let shift = c.is_power_of_two().then(|| c.trailing_zeros() as u8);
+        match op {
+            BinOp::Add | BinOp::Sub | BinOp::And | BinOp::Or | BinOp::Xor => {
+                let ins = match op {
+                    BinOp::Add => 0x69, // ADC #
+                    BinOp::Sub => 0xE9, // SBC #
+                    BinOp::And => 0x29, // AND #
+                    BinOp::Or => 0x09,  // ORA #
+                    _ => 0x49,          // EOR #
+                };
+                self.eval_expr_word(&x, lo, hi);
+                match op {
+                    BinOp::Add => self.emit(0x18), // CLC
+                    BinOp::Sub => self.emit(0x38), // SEC
+                    _ => {}
+                }
+                self.emit(0xA5);
+                self.emit(lo); // LDA lo
+                self.emit(ins);
+                self.emit(c as u8);
+                self.emit(0x85);
+                self.emit(lo); // STA lo
+                let carry = matches!(op, BinOp::Add | BinOp::Sub);
+                let hi_kept = (c >> 8) as u8 == if matches!(op, BinOp::And) { 0xFF } else { 0 };
+                if carry && (c >> 8) == 0 {
+                    // the high byte only takes the carry / borrow
+                    if matches!(op, BinOp::Add) {
+                        self.emit(0x90);
+                        self.emit(0x02); // BCC +2
+                        self.emit(0xE6);
+                        self.emit(hi); // INC hi
+                    } else {
+                        self.emit(0xB0);
+                        self.emit(0x02); // BCS +2
+                        self.emit(0xC6);
+                        self.emit(hi); // DEC hi
+                    }
+                } else if !(hi_kept && !carry) {
+                    self.emit(0xA5);
+                    self.emit(hi); // LDA hi
+                    self.emit(ins);
+                    self.emit((c >> 8) as u8);
+                    self.emit(0x85);
+                    self.emit(hi); // STA hi
+                }
+                true
+            }
+            BinOp::Mul if shift.is_some() => {
+                let k = shift.unwrap();
+                self.eval_expr_word(&x, lo, hi);
+                if k >= 8 {
+                    self.emit(0xA5);
+                    self.emit(lo); // LDA lo
+                    for _ in 8..k {
+                        self.emit(0x0A); // ASL A
+                    }
+                    self.emit(0x85);
+                    self.emit(hi); // STA hi
+                    self.emit(0xA9);
+                    self.emit(0x00);
+                    self.emit(0x85);
+                    self.emit(lo); // lo = 0
+                } else {
+                    for _ in 0..k {
+                        self.emit(0x06);
+                        self.emit(lo); // ASL lo
+                        self.emit(0x26);
+                        self.emit(hi); // ROL hi
+                    }
+                }
+                true
+            }
+            BinOp::Div | BinOp::Mod if shift.is_some() && n > 0 && !self.is_signed_expr(&x) => {
+                let k = shift.unwrap();
+                self.eval_expr_word(&x, lo, hi);
+                if matches!(op, BinOp::Div) {
+                    if k >= 8 {
+                        self.emit(0xA5);
+                        self.emit(hi); // LDA hi
+                        for _ in 8..k {
+                            self.emit(0x4A); // LSR A
+                        }
+                        self.emit(0x85);
+                        self.emit(lo); // STA lo
+                        self.emit(0xA9);
+                        self.emit(0x00);
+                        self.emit(0x85);
+                        self.emit(hi); // hi = 0
+                    } else {
+                        for _ in 0..k {
+                            self.emit(0x46);
+                            self.emit(hi); // LSR hi
+                            self.emit(0x66);
+                            self.emit(lo); // ROR lo
+                        }
+                    }
+                } else if k <= 8 {
+                    if k < 8 {
+                        self.emit(0xA5);
+                        self.emit(lo);
+                        self.emit(0x29);
+                        self.emit(((1u16 << k) - 1) as u8);
+                        self.emit(0x85);
+                        self.emit(lo); // lo &= c - 1
+                    }
+                    self.emit(0xA9);
+                    self.emit(0x00);
+                    self.emit(0x85);
+                    self.emit(hi); // hi = 0
+                } else {
+                    self.emit(0xA5);
+                    self.emit(hi);
+                    self.emit(0x29);
+                    self.emit(((c >> 8) - 1) as u8);
+                    self.emit(0x85);
+                    self.emit(hi); // hi &= (c >> 8) - 1
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn div_needs_16(&self, r: &Expr) -> bool {
         match r {
             Expr::Number(n) => *n < 0 || *n > 255,
@@ -3696,6 +3954,10 @@ impl Codegen {
     /// negative when exactly one operand is, the remainder has the sign of the
     /// dividend (QBasic). `x mod 0` = x, `x / 0` = $FFFF.
     fn emit_word_divmod(&mut self, l: &Expr, r: &Expr, lo: u8, hi: u8, quotient: bool) {
+        let op = if quotient { BinOp::Div } else { BinOp::Mod };
+        if self.word_const_op(&Expr::BinOp(Box::new(l.clone()), op, Box::new(r.clone())), lo, hi) {
+            return;
+        }
         let t = self.tmp_zp;
         self.tmp_zp += 6;
         let (nlo, nhi, dlo, dhi, rlo, rhi) = (t, t + 1, t + 2, t + 3, t + 4, t + 5);
@@ -3819,8 +4081,9 @@ impl Codegen {
     fn split_const_plus_byte(&self, expr: &Expr) -> Option<(u16, Expr)> {
         match expr {
             Expr::BinOp(l, BinOp::Add, r) => match (l.as_ref(), r.as_ref()) {
+                // a product / shift can pass 255 (`BOXBUF + r * 20`): that goes to the 16-bit path
                 (Expr::Number(n), e) | (e, Expr::Number(n))
-                    if !self.can_be_word_result(e) && !self.is_real_expr(e) =>
+                    if !self.can_be_word_result(e) && !self.is_real_expr(e) && !Self::has_mul_or_shl(e) =>
                 {
                     Some((*n as u16, e.clone()))
                 }
@@ -3851,6 +4114,7 @@ impl Codegen {
         }
         let wide = self.can_be_word_result(expr)
             || self.is_real_expr(expr)
+            || matches!(expr, Expr::Peek16(_)) // `poke16 a, peek16(b)` copied only the low byte
             || matches!(expr, Expr::BinOp(_, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Shl, _));
         if wide {
             self.eval_expr_word(expr, lo, hi);
@@ -3873,6 +4137,9 @@ impl Codegen {
         }
         if let (Expr::BinOp(..), Some(n)) = (expr, crate::compiler::ast::fold_int(expr)) {
             return self.eval_expr_word(&Expr::Number(n), lo, hi);
+        }
+        if self.word_const_op(expr, lo, hi) {
+            return;
         }
         match expr {
             Expr::Val(inner) => {
@@ -3909,7 +4176,28 @@ impl Codegen {
                     self.emit(hi);
                 }
             }
-            // Word-array element: both bytes (the generic path loaded only lo)
+            // Word-array element / peek16: both bytes (the generic path loaded only lo)
+            Expr::Peek16(_) => {
+                let e = expr.clone();
+                let tmp = if hi == lo.wrapping_add(1) {
+                    lo
+                } else {
+                    let t = self.tmp_zp;
+                    self.tmp_zp += 2;
+                    t
+                };
+                self.gen_word_assign(tmp, &e);
+                if tmp != lo {
+                    self.emit(0xA5);
+                    self.emit(tmp);
+                    self.emit(0x85);
+                    self.emit(lo);
+                    self.emit(0xA5);
+                    self.emit(tmp + 1);
+                    self.emit(0x85);
+                    self.emit(hi);
+                }
+            }
             Expr::ArrayGet(name, _) if self.word_arrays.contains(name.as_str()) => {
                 let e = expr.clone();
                 if hi == lo.wrapping_add(1) {
@@ -4525,7 +4813,7 @@ impl Codegen {
                 self.emit_word_divmod(&l, &r, lo, hi, false);
             }
             // a word / float struct field: both bytes (gen_word_assign's load)
-            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Float, .. } => {
+            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Integer | FieldKind::Float, .. } => {
                 let e = expr.clone();
                 if hi == lo + 1 {
                     self.gen_word_assign(lo, &e);
@@ -7395,422 +7683,61 @@ impl Codegen {
     /// Stack: 512 bytes at paint_stack_addr; each entry = 3 bytes (x_lo, x_hi, y)
     ///        = up to 170 pending pixels. Overflows silently wrap (known limitation).
     fn emit_paint_helper(&mut self, plot_addr: u16) {
-        let zp = match self.plot_zp {
-            Some(z) => z,
-            None => return,
+        let (Some(zp), Some(pz), Some(stk), Some(db)) =
+            (self.plot_zp, self.paint_zp, self.paint_stack_addr, self.db_base_zp)
+        else {
+            return;
         };
-        let paint_zp = match self.paint_zp {
-            Some(z) => z,
-            None => return,
-        };
-        let stack_base = match self.paint_stack_addr {
-            Some(a) => a,
-            None => return,
-        };
-
-        // ── paint_main ───────────────────────────────────────────────────────
-
-        // 1. Initialise stack pointer
-        self.emit(0xA9);
-        self.emit(stack_base as u8); // LDA #<stack_base
-        self.emit(0x85);
-        self.emit(paint_zp); // STA stk_head_lo
-        self.emit(0xA9);
-        self.emit((stack_base >> 8) as u8); // LDA #>stack_base
-        self.emit(0x85);
-        self.emit(paint_zp + 1); // STA stk_head_hi
-
-        // 2. If initial pixel is already set, return immediately.
-        let check_pixel_jsr_1 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR check_pixel (patched later)
-        self.emit(0xD0); // BNE → done
-        let bne_to_done_1 = self.code.len();
-        self.emit(0x00);
-
-        // 3. Push initial point
-        let push_triplet_jsr_1 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_triplet (patched later)
-
-        // ── fill_loop ────────────────────────────────────────────────────────
-        let fill_loop_addr = self.current_addr();
-
-        // 4. Empty check: stk_head == stack_base?
-        self.emit(0xA5);
-        self.emit(paint_zp); // LDA stk_head_lo
-        self.emit(0xC9);
-        self.emit(stack_base as u8); // CMP #<stack_base
-        self.emit(0xD0); // BNE → not_empty
-        let bne_not_empty = self.code.len();
-        self.emit(0x00);
-        self.emit(0xA5);
-        self.emit(paint_zp + 1); // LDA stk_head_hi
-        self.emit(0xC9);
-        self.emit((stack_base >> 8) as u8); // CMP #>stack_base
-        self.emit(0xF0); // BEQ → done (stack empty)
-        let beq_done = self.code.len();
-        self.emit(0x00);
-        self.patch_bxx(bne_not_empty, self.current_addr()); // not_empty:
-
-        // 5. Pop (x_lo, x_hi, y) → plot_zp+0,+1,+2
-        let pop_triplet_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR pop_triplet (patched later)
-
-        // 6. Test pixel: if already set, skip fill and loop
-        let check_pixel_jsr_2 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR check_pixel (patched later)
-        self.emit(0xD0); // BNE → skip_fill (pixel set)
-        let bne_skip_fill = self.code.len();
-        self.emit(0x00);
-
-        // 7. Set the pixel
-        self.emit(0x20);
-        self.emit(plot_addr as u8);
-        self.emit((plot_addr >> 8) as u8); // JSR plot_helper
-
-        // 8. Push up: y-1  (if y > 0)
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA y
-        self.emit(0xF0); // BEQ → skip_up
-        let beq_skip_up = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(zp + 2); // DEC y
-        let pic_up_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        self.emit(0xE6);
-        self.emit(zp + 2); // INC y  (restore)
-        self.patch_bxx(beq_skip_up, self.current_addr()); // skip_up:
-
-        // 9. Push down: y+1  (if y < 199)
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA y
-        self.emit(0xC9);
-        self.emit(199u8); // CMP #199
-        self.emit(0xB0); // BCS → skip_down
-        let bcs_skip_down = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 2); // INC y
-        let pic_down_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        self.emit(0xC6);
-        self.emit(zp + 2); // DEC y  (restore)
-        self.patch_bxx(bcs_skip_down, self.current_addr()); // skip_down:
-
-        // 10. Push left: x-1  (if x > 0)
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x05);
-        self.emit(zp + 1); // ORA x_hi  → non-zero means x != 0
-        self.emit(0xF0); // BEQ → skip_left
-        let beq_skip_left = self.code.len();
-        self.emit(0x00);
-        // Decrement 16-bit x
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0xD0); // BNE → dec_lo_left
-        let bne_dec_lo = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(zp + 1); // DEC x_hi  (borrow)
-        self.patch_bxx(bne_dec_lo, self.current_addr()); // dec_lo_left:
-        self.emit(0xC6);
-        self.emit(zp + 0); // DEC x_lo
-        let pic_left_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        // Restore: increment 16-bit x
-        self.emit(0xE6);
-        self.emit(zp + 0); // INC x_lo
-        self.emit(0xD0); // BNE → no_inc_hi
-        let bne_no_inc_hi = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 1); // INC x_hi  (carry)
-        self.patch_bxx(bne_no_inc_hi, self.current_addr()); // no_inc_hi:
-        self.patch_bxx(beq_skip_left, self.current_addr()); // skip_left:
-
-        // 11. Push right: x+1  (if x <= 318, i.e., incremented x <= 319)
-        self.emit(0xE6);
-        self.emit(zp + 0); // INC x_lo
-        self.emit(0xD0); // BNE → no_carry_right
-        let bne_no_carry_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 1); // INC x_hi  (carry)
-        self.patch_bxx(bne_no_carry_right, self.current_addr()); // no_carry_right:
-        // Check x <= 319: x_hi==0 → always ok; x_hi==1 and x_lo < 64 → ok; else skip
-        self.emit(0xA5);
-        self.emit(zp + 1); // LDA x_hi
-        self.emit(0xF0); // BEQ → in_range_right (x_hi==0, x<256)
-        let beq_in_range_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC9);
-        self.emit(0x01); // CMP #1
-        self.emit(0xD0); // BNE → skip_right (x_hi >= 2)
-        let bne_skip_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0xC9);
-        self.emit(0x40); // CMP #$40 (64)  x >= 320 if hi==1 && lo>=64
-        self.emit(0xB0); // BCS → skip_right
-        let bcs_skip_right = self.code.len();
-        self.emit(0x00);
-        self.patch_bxx(beq_in_range_right, self.current_addr()); // in_range_right:
-        let pic_right_jsr = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_if_clear (patched later)
-        self.patch_bxx(bne_skip_right, self.current_addr()); // skip_right:
-        self.patch_bxx(bcs_skip_right, self.current_addr());
-        // Restore: decrement 16-bit x
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0xD0); // BNE → no_dec_hi_right
-        let bne_no_dec_hi_right = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(zp + 1); // DEC x_hi
-        self.patch_bxx(bne_no_dec_hi_right, self.current_addr()); // no_dec_hi_right:
-        self.emit(0xC6);
-        self.emit(zp + 0); // DEC x_lo
-
-        // skip_fill / end of fill body: JMP fill_loop  (both the normal path and skip-pixel path converge here)
-        self.patch_bxx(bne_skip_fill, self.current_addr()); // BNE skip_fill lands here
-        self.emit(0x4C);
-        self.emit(fill_loop_addr as u8);
-        self.emit((fill_loop_addr >> 8) as u8); // JMP fill_loop
-
-        // done:
-        let done_addr = self.current_addr();
-        self.patch_bxx(bne_to_done_1, done_addr); // initial pixel-set branch
-        self.patch_bxx(beq_done, done_addr); // empty-stack branch
-        self.emit(0x60); // RTS
-
-        // ── check_pixel ──────────────────────────────────────────────────────
-        // Same address computation as emit_plot_helper, but final step is
-        //   LDA (ptr),Y / AND mask  →  returns A non-zero if pixel set, zero if clear.
-        let check_pixel_addr = self.current_addr();
-
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA Y
-        self.emit(0x4A);
-        self.emit(0x4A);
-        self.emit(0x4A); // LSR×3 → b = Y>>3
-        self.emit(0x85);
-        self.emit(zp + 3); // STA b
-
-        self.emit(0x0A);
-        self.emit(0x0A);
-        self.emit(0x0A); // ASL×6 → b*64 (lo byte)
-        self.emit(0x0A);
-        self.emit(0x0A);
-        self.emit(0x0A);
-        self.emit(0x85);
-        self.emit(zp + 4); // STA ptr_lo
-
-        self.emit(0xA5);
-        self.emit(zp + 3); // LDA b
-        self.emit(0x4A);
-        self.emit(0x4A); // LSR×2 → b>>2
-        self.emit(0x18); // CLC
-        self.emit(0x65);
-        self.emit(zp + 3); // ADC b
-        self.emit_adc_bmp_base(); // ADC db_base (or #$20)
-        self.emit(0x85);
-        self.emit(zp + 5); // STA ptr_hi
-
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x29);
-        self.emit(0xF8); // AND #$F8
-        self.emit(0x18); // CLC
-        self.emit(0x65);
-        self.emit(zp + 4); // ADC ptr_lo
-        self.emit(0x85);
-        self.emit(zp + 4); // STA ptr_lo
-        self.emit(0x90); // BCC skip_inc1
-        let bcc1 = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 5); // INC ptr_hi
-        self.patch_bxx(bcc1, self.current_addr()); // skip_inc1:
-
-        self.emit(0xA5);
-        self.emit(zp + 1); // LDA x_hi
-        self.emit(0xF0); // BEQ skip_xhi
-        let beq_xhi = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 5); // INC ptr_hi
-        self.patch_bxx(beq_xhi, self.current_addr()); // skip_xhi:
-
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA Y
-        self.emit(0x29);
-        self.emit(0x07); // AND #$07
-        self.emit(0x18); // CLC
-        self.emit(0x65);
-        self.emit(zp + 4); // ADC ptr_lo
-        self.emit(0x85);
-        self.emit(zp + 4); // STA ptr_lo
-        self.emit(0x90); // BCC skip_inc2
-        let bcc2 = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(zp + 5); // INC ptr_hi
-        self.patch_bxx(bcc2, self.current_addr()); // skip_inc2:
-
-        // bit mask = $80 >> (x_lo & 7)
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x29);
-        self.emit(0x07); // AND #$07
-        self.emit(0xAA); // TAX  (shift count)
-        self.emit(0xA9);
-        self.emit(0x80); // LDA #$80
-        self.emit(0xE0);
-        self.emit(0x00); // CPX #0
-        self.emit(0xF0); // BEQ done_mask
-        let beq_mask = self.code.len();
-        self.emit(0x00);
-        let shift_top = self.current_addr();
-        self.emit(0x4A); // LSR
-        self.emit(0xCA); // DEX
-        self.emit(0xD0); // BNE shift_top
-        let bne_shift = self.code.len();
-        self.emit(0x00);
-        self.patch_bxx(bne_shift, shift_top);
-        self.patch_bxx(beq_mask, self.current_addr()); // done_mask:
-
-        self.emit(0x85);
-        self.emit(zp + 3); // STA mask  (reuse b slot)
-        self.emit(0xA0);
-        self.emit(0x00); // LDY #0
-        self.emit(0xB1);
-        self.emit(zp + 4); // LDA (ptr_lo),Y
-        self.emit(0x25);
-        self.emit(zp + 3); // AND mask  → non-zero if pixel set
-        self.emit(0x60); // RTS
-
-        // ── push_if_clear ─────────────────────────────────────────────────────
-        let push_if_clear_addr = self.current_addr();
-        let check_pixel_jsr_3 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR check_pixel (patched later)
-        self.emit(0xD0); // BNE → skip_push (pixel set)
-        let bne_skip_push = self.code.len();
-        self.emit(0x00);
-        let push_triplet_jsr_2 = self.code.len();
-        self.emit(0x20);
-        self.emit(0x00);
-        self.emit(0x00); // JSR push_triplet (patched later)
-        self.patch_bxx(bne_skip_push, self.current_addr()); // skip_push:
-        self.emit(0x60); // RTS
-
-        // ── push_triplet ──────────────────────────────────────────────────────
-        // Store (x_lo, x_hi, y) at (paint_zp),Y=0..2, then advance paint_zp by 3.
-        let push_triplet_addr = self.current_addr();
-        self.emit(0xA0);
-        self.emit(0x00); // LDY #0
-        self.emit(0xA5);
-        self.emit(zp + 0); // LDA x_lo
-        self.emit(0x91);
-        self.emit(paint_zp); // STA (stk_head),Y
-        self.emit(0xC8); // INY
-        self.emit(0xA5);
-        self.emit(zp + 1); // LDA x_hi
-        self.emit(0x91);
-        self.emit(paint_zp); // STA (stk_head),Y
-        self.emit(0xC8); // INY
-        self.emit(0xA5);
-        self.emit(zp + 2); // LDA y
-        self.emit(0x91);
-        self.emit(paint_zp); // STA (stk_head),Y
-        // stk_head += 3
-        self.emit(0x18); // CLC
-        self.emit(0xA5);
-        self.emit(paint_zp); // LDA stk_head_lo
-        self.emit(0x69);
-        self.emit(0x03); // ADC #3
-        self.emit(0x85);
-        self.emit(paint_zp); // STA stk_head_lo
-        self.emit(0x90); // BCC no_carry_push
-        let bcc_push = self.code.len();
-        self.emit(0x00);
-        self.emit(0xE6);
-        self.emit(paint_zp + 1); // INC stk_head_hi
-        self.patch_bxx(bcc_push, self.current_addr()); // no_carry_push:
-        self.emit(0x60); // RTS
-
-        // ── pop_triplet ───────────────────────────────────────────────────────
-        // stk_head -= 3, then load (x_lo, x_hi, y) from (paint_zp),Y=0..2.
-        let pop_triplet_addr = self.current_addr();
-        self.emit(0x38); // SEC
-        self.emit(0xA5);
-        self.emit(paint_zp); // LDA stk_head_lo
-        self.emit(0xE9);
-        self.emit(0x03); // SBC #3
-        self.emit(0x85);
-        self.emit(paint_zp); // STA stk_head_lo
-        self.emit(0xB0); // BCS no_borrow_pop
-        let bcs_pop = self.code.len();
-        self.emit(0x00);
-        self.emit(0xC6);
-        self.emit(paint_zp + 1); // DEC stk_head_hi
-        self.patch_bxx(bcs_pop, self.current_addr()); // no_borrow_pop:
-        self.emit(0xA0);
-        self.emit(0x00); // LDY #0
-        self.emit(0xB1);
-        self.emit(paint_zp); // LDA (stk_head),Y
-        self.emit(0x85);
-        self.emit(zp + 0); // STA x_lo
-        self.emit(0xC8); // INY
-        self.emit(0xB1);
-        self.emit(paint_zp); // LDA (stk_head),Y
-        self.emit(0x85);
-        self.emit(zp + 1); // STA x_hi
-        self.emit(0xC8); // INY
-        self.emit(0xB1);
-        self.emit(paint_zp); // LDA (stk_head),Y
-        self.emit(0x85);
-        self.emit(zp + 2); // STA y
-        self.emit(0x60); // RTS
-
-        // ── Patch all internal JSR addresses ──────────────────────────────────
-        // JSR check_pixel (occurrences 1, 2, 3)
-        for &pos in &[check_pixel_jsr_1, check_pixel_jsr_2, check_pixel_jsr_3] {
-            self.code[pos + 1] = check_pixel_addr as u8;
-            self.code[pos + 2] = (check_pixel_addr >> 8) as u8;
-        }
-        // JSR push_triplet (occurrences 1, 2)
-        for &pos in &[push_triplet_jsr_1, push_triplet_jsr_2] {
-            self.code[pos + 1] = push_triplet_addr as u8;
-            self.code[pos + 2] = (push_triplet_addr >> 8) as u8;
-        }
-        // JSR pop_triplet
-        self.code[pop_triplet_jsr + 1] = pop_triplet_addr as u8;
-        self.code[pop_triplet_jsr + 2] = (pop_triplet_addr >> 8) as u8;
-        // JSR push_if_clear (up, down, left, right)
-        for &pos in &[pic_up_jsr, pic_down_jsr, pic_left_jsr, pic_right_jsr] {
-            self.code[pos + 1] = push_if_clear_addr as u8;
-            self.code[pos + 2] = (push_if_clear_addr >> 8) as u8;
-        }
+        // A run of a row at a time: the runs to do wait on the
+        // 512-byte stack (x lo, x hi, y); when it is full a run is left out rather than written
+        // past it (the pixel-at-a-time fill before 1.7.1 wrote over the rest of memory).
+        let src = format!(
+            "XL = ${xl:02X}\nXH = ${xh:02X}\nYY = ${yy:02X}\nMK = ${mk:02X}\nPT = ${pt:02X}\nDB = ${db:02X}\n\
+SP = ${sp:02X}\nSTK = ${stk:04X}\nLIM = ${lim:04X}\nPLOT = ${plot:04X}\n\
+paint:\n LDA #<STK\n STA SP\n LDA #>STK\n STA SP+1\n JSR push\n\
+next:\n LDA SP\n CMP #<STK\n BNE pop1\n LDA SP+1\n CMP #>STK\n BNE pop1\n RTS\n\
+pop1:\n SEC\n LDA SP\n SBC #3\n STA SP\n BCS pop2\n DEC SP+1\n\
+pop2:\n LDY #0\n LDA (SP),Y\n STA XL\n INY\n LDA (SP),Y\n STA XH\n INY\n LDA (SP),Y\n STA YY\n\
+ JSR test\n BNE next\n\
+left:\n LDA XL\n ORA XH\n BEQ span\n JSR xdec\n JSR test\n BEQ left\n JSR xinc\n\
+span:\n LDA #0\n STA fa\n STA fb\n\
+run:\n JSR test\n BNE next\n JSR PLOT\n LDA YY\n BEQ below\n DEC YY\n JSR test\n BNE a0\n\
+ LDA fa\n BNE a1\n JSR push\n LDA #1\n STA fa\n BNE a1\n\
+a0:\n LDA #0\n STA fa\n\
+a1:\n INC YY\n\
+below:\n LDA YY\n CMP #199\n BCS inc\n INC YY\n JSR test\n BNE b0\n\
+ LDA fb\n BNE b1\n JSR push\n LDA #1\n STA fb\n BNE b1\n\
+b0:\n LDA #0\n STA fb\n\
+b1:\n DEC YY\n\
+inc:\n JSR xinc\n JMP run\n\
+test:\n LDA YY\n CMP #200\n BCS out\n LDA XL\n CMP #$40\n LDA XH\n SBC #1\n BCS out\n\
+ LDA YY\n LSR A\n LSR A\n LSR A\n STA MK\n ASL A\n ASL A\n ASL A\n ASL A\n ASL A\n ASL A\n STA PT\n\
+ LDA MK\n LSR A\n LSR A\n CLC\n ADC MK\n ADC DB\n STA PT+1\n\
+ LDA XL\n AND #$F8\n CLC\n ADC PT\n STA PT\n BCC t1\n INC PT+1\n\
+t1:\n LDA XH\n BEQ t2\n INC PT+1\n\
+t2:\n LDA YY\n AND #7\n CLC\n ADC PT\n STA PT\n BCC t3\n INC PT+1\n\
+t3:\n LDA XL\n AND #7\n TAX\n LDA #$80\n CPX #0\n BEQ t5\n\
+t4:\n LSR A\n DEX\n BNE t4\n\
+t5:\n STA MK\n LDY #0\n LDA (PT),Y\n AND MK\n RTS\n\
+out:\n LDA #1\n RTS\n\
+push:\n LDA SP\n CMP #<LIM\n LDA SP+1\n SBC #>LIM\n BCS full\n\
+ LDY #0\n LDA XL\n STA (SP),Y\n INY\n LDA XH\n STA (SP),Y\n INY\n LDA YY\n STA (SP),Y\n\
+ CLC\n LDA SP\n ADC #3\n STA SP\n BCC full\n INC SP+1\n\
+full:\n RTS\n\
+xdec:\n LDA XL\n BNE xd1\n DEC XH\n\
+xd1:\n DEC XL\n RTS\n\
+xinc:\n INC XL\n BNE xi1\n INC XH\n\
+xi1:\n RTS\n\
+fa: .res 1\nfb: .res 1\n",
+            xl = zp, xh = zp + 1, yy = zp + 2, mk = zp + 3, pt = zp + 4, db = db, sp = pz,
+            stk = stk, lim = stk + 510, plot = plot_addr
+        );
+        let at = self.current_addr();
+        let a = rtasm::assemble(&src, at, &std::collections::HashMap::new())
+            .unwrap_or_else(|e| panic!("paint helper does not assemble: {e}"));
+        let cstart = self.code.len();
+        self.code.extend_from_slice(&a.code);
+        self.listing_data(cstart, "ub_helper_paint");
     }
 
     // Emit helper function for 4×4 block pixel SET.
@@ -9701,14 +9628,19 @@ impl Codegen {
             }
             // StructGet with word field → print as 16-bit decimal
             Expr::StructGet {
-                field_kind: FieldKind::Word,
+                field_kind: field_kind @ (FieldKind::Word | FieldKind::Integer),
                 ..
             } => {
+                let signed = *field_kind == FieldKind::Integer;
                 let arg = arg.clone();
                 let tmp = self.tmp_zp;
                 self.tmp_zp += 2;
                 self.gen_word_assign(tmp, &arg);
-                self.print_decimal_word(tmp);
+                if signed {
+                    self.print_signed_word(tmp);
+                } else {
+                    self.print_decimal_word(tmp);
+                }
             }
             // Word-array element → print as 16-bit decimal (printed 0 before:
             // the generic path did not load word-array elements)
@@ -9805,13 +9737,13 @@ impl Codegen {
                     && !self.is_float_like(r) =>
             {
                 let e = expr.clone();
-                self.eval_expr_word(&e, dst_zp, dst_zp + 1);
+                self.eval_word_into(&e, dst_zp);
                 true
             }
             // float ÷ float: exact Q8.8 division in eval_expr_word
             Expr::BinOp(_, BinOp::Div, r) if self.is_float_like(r) => {
                 let e = expr.clone();
-                self.eval_expr_word(&e, dst_zp, dst_zp + 1);
+                self.eval_word_into(&e, dst_zp);
                 true
             }
             // val(s) into a word: full 16-bit conversion (8-bit loop otherwise)
@@ -9902,20 +9834,20 @@ impl Codegen {
                         if matches!(self.var_types.get(vname.as_str()), Some(VarType::Word)) =>
                     {
                         if let Some(ptr_zp) = self.var_addr(vname) {
-                            // LDA (ptr),Y with Y=0 → lo
-                            self.emit(0xA0);
-                            self.emit(0x00); // LDY #0
-                            self.emit(0xB1);
-                            self.emit(ptr_zp); // LDA (ptr),Y
-                            self.emit(0x85);
-                            self.emit(dst_zp); // STA lo
-                            // LDA (ptr),Y with Y=1 → hi
+                            // hi first, lo last: `p = peek16(p)` must not move the pointer
+                            // before its second byte is read
                             self.emit(0xA0);
                             self.emit(0x01); // LDY #1
                             self.emit(0xB1);
-                            self.emit(ptr_zp); // LDA (ptr),Y
+                            self.emit(ptr_zp); // LDA (ptr),Y → hi
+                            self.emit(0xAA); // TAX
+                            self.emit(0x88); // DEY
+                            self.emit(0xB1);
+                            self.emit(ptr_zp); // LDA (ptr),Y → lo
                             self.emit(0x85);
-                            self.emit(dst_zp + 1); // STA hi
+                            self.emit(dst_zp); // STA lo
+                            self.emit(0x86);
+                            self.emit(dst_zp + 1); // STX hi
                             true
                         } else {
                             false
@@ -10929,6 +10861,7 @@ impl Codegen {
             {
                 // Store args into param ZP slots
                 self.emit_param_stores(name, args);
+                let saved = self.emit_save_scratch();
                 // JSR to the fn
                 self.emit(0x20);
                 if let Some(&addr) = self.subs.get(name) {
@@ -10938,6 +10871,7 @@ impl Codegen {
                     self.emit16(0x0000);
                     self.sub_patches.push((patch, name.clone(), 0));
                 }
+                self.emit_restore_scratch(saved, false);
                 // Read 16-bit result from fn_ret_zp
                 if let Some(ret_zp) = self.fn_ret_zp {
                     self.emit(0xA5);
@@ -10958,7 +10892,7 @@ impl Codegen {
                 field_offset,
                 field_kind,
                 elem_size,
-            } if matches!(field_kind, FieldKind::Word | FieldKind::Float) => {
+            } if matches!(field_kind, FieldKind::Word | FieldKind::Integer | FieldKind::Float) => {
                 let base = self.arrays.get(arr).copied().unwrap_or(0xC000);
                 if let Expr::Number(n) = idx.as_ref() {
                     let addr = base
@@ -10990,14 +10924,14 @@ impl Codegen {
             }
             Expr::StructAddr { .. } => {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // int * int (or const * int) assigned to a word: keep the full 16-bit product
             // (`shl` likewise: `w = b shl 3`)
             Expr::BinOp(_, BinOp::Mul | BinOp::Shl, _) => {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // int +/- something that only fits in 16 bits (e.g. `100 * l + 900`, and a
@@ -11006,7 +10940,7 @@ impl Codegen {
                 if self.can_be_word_result(expr) || Self::has_mul_or_shl(expr) =>
             {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // 16-bit / signed `mod` and `shr` (the fast arms above take unsigned
@@ -11016,7 +10950,7 @@ impl Codegen {
                     && !self.is_float_like(expr) =>
             {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             // `/` with a 16-bit, signed or negative divisor (`i / j`, `700 / -7`)
@@ -11026,11 +10960,56 @@ impl Codegen {
                     && !self.is_float_like(r) =>
             {
                 let expr = expr.clone();
-                self.eval_expr_word(&expr, dst_zp, dst_zp + 1);
+                self.eval_word_into(&expr, dst_zp);
                 true
             }
             _ => false,
         }
+    }
+
+    /// `eval_expr_word` into a variable's two bytes. It builds the left operand in the destination,
+    /// so a right side that reads the variable (`w = 0 - w`, `w = 5 * k - w`) would see the half-made
+    /// value: then the value is built in scratch and copied.
+    fn eval_word_into(&mut self, expr: &Expr, dst_zp: u8) {
+        let safe = match expr {
+            Expr::BinOp(l, _, r) => {
+                !self.expr_reads_zp(r, dst_zp)
+                    && (matches!(l.as_ref(), Expr::Var(n) if self.var_addr(n) == Some(dst_zp))
+                        || !self.expr_reads_zp(l, dst_zp))
+            }
+            _ => !self.expr_reads_zp(expr, dst_zp),
+        };
+        if safe {
+            self.eval_expr_word(expr, dst_zp, dst_zp + 1);
+            return;
+        }
+        let t = self.tmp_zp;
+        self.tmp_zp += 2;
+        self.eval_expr_word(expr, t, t + 1);
+        for i in 0..2 {
+            self.emit(0xA5);
+            self.emit(t + i); // LDA tmp
+            self.emit(0x85);
+            self.emit(dst_zp + i); // STA dst
+        }
+    }
+
+    /// Does the expression read a variable that lives at `zp` (its lo or hi byte)?
+    fn expr_reads_zp(&self, e: &Expr, zp: u8) -> bool {
+        let text = format!("{e:?}");
+        let mut rest = text.as_str();
+        while let Some(i) = rest.find("Var(\"") {
+            rest = &rest[i + 5..];
+            let Some(j) = rest.find('"') else { break };
+            let name = &rest[..j];
+            if let Some(a) = self.var_addr(name) {
+                if a == zp || a == zp.wrapping_add(1) || a.wrapping_add(1) == zp {
+                    return true;
+                }
+            }
+            rest = &rest[j..];
+        }
+        false
     }
 
     /// Store call arguments into the callee's parameter ZP slots (before JSR).
@@ -11039,10 +11018,80 @@ impl Codegen {
     /// - `word` / `float` params get both bytes (only the lo byte was stored
     ///   before, so `f(300)` or a stale hi byte from an earlier call broke).
     /// - everything else: 8-bit `STA`.
+    /// A function called from an expression runs its statements with the scratch pool reset to
+    /// `TMP_BASE`, so it overwrites the caller's live scratch bytes ($50 .. tmp_zp): push them
+    /// before the JSR (`poke row_addr(y) + x, v` kept `v` in $50 and lost it).
+    fn emit_save_scratch(&mut self) -> std::ops::Range<u8> {
+        let live = TMP_BASE..self.tmp_zp.max(TMP_BASE);
+        for z in live.clone() {
+            self.emit(0xA5);
+            self.emit(z); // LDA z
+            self.emit(0x48); // PHA
+        }
+        live
+    }
+
+    /// Pull the bytes `emit_save_scratch` pushed; `keep_a`: the call's result is in A (kept in X).
+    fn emit_restore_scratch(&mut self, live: std::ops::Range<u8>, keep_a: bool) {
+        if live.is_empty() {
+            return;
+        }
+        if keep_a {
+            self.emit(0xAA); // TAX
+        }
+        for z in live.rev() {
+            self.emit(0x68); // PLA
+            self.emit(0x85);
+            self.emit(z); // STA z
+        }
+        if keep_a {
+            self.emit(0x8A); // TXA
+        }
+    }
+
+    /// Does `e` call a user function? (Debug text: `FnCall("name", ...)`.)
+    fn calls_user_fn(&self, e: &Expr) -> bool {
+        let text = format!("{e:?}");
+        text.match_indices("FnCall(\"").any(|(at, m)| {
+            let rest = &text[at + m.len()..];
+            let name = &rest[..rest.find('"').unwrap_or(0)];
+            self.sub_params.contains_key(name)
+        })
+    }
+
     fn emit_param_stores(&mut self, name: &str, args: &[Expr]) {
         let Some(param_addrs) = self.sub_params.get(name).cloned() else {
             return;
         };
+        // With shared parameter slots (`set_param_overlay`), a function called by a later argument
+        // may use the slots this call has already filled: evaluate every argument into scratch
+        // first (kept across the inner calls), then copy them into the slots.
+        let staged = self.param_overlay.is_some()
+            && args.iter().skip(1).any(|a| self.calls_user_fn(a))
+            && !param_addrs.iter().any(|(_, t)| matches!(t, Some(VarType::Real)));
+        if !staged {
+            return self.emit_param_stores_to(name, args, &param_addrs);
+        }
+        let temps: Vec<(u8, Option<VarType>)> = param_addrs
+            .iter()
+            .map(|(_, t)| {
+                let z = self.tmp_zp;
+                self.tmp_zp += 2;
+                (z, t.clone())
+            })
+            .collect();
+        self.emit_param_stores_to(name, args, &temps);
+        for (i, (zp, _)) in param_addrs.iter().enumerate().take(args.len()) {
+            for k in 0..2 {
+                self.emit(0xA5);
+                self.emit(temps[i].0 + k); // LDA temp
+                self.emit(0x85);
+                self.emit(zp + k); // STA slot
+            }
+        }
+    }
+
+    fn emit_param_stores_to(&mut self, name: &str, args: &[Expr], param_addrs: &[(u8, Option<VarType>)]) {
         for (i, arg) in args.iter().enumerate() {
             let Some((zp, ptype)) = param_addrs.get(i).cloned() else {
                 continue;
@@ -11386,6 +11435,76 @@ impl Codegen {
     }
 
     /// Second-pass plan: these variables live in RAM (see compiler/spill.rs).
+    /// Offset of every routine's parameters in the shared frame, and the frame's size.
+    fn param_overlay_offsets(&self, stmts: &[Stmt]) -> Option<(HashMap<String, u16>, u16)> {
+        let (graph, handlers) = self.param_overlay.as_ref()?;
+        let mut size: HashMap<String, u16> = HashMap::new();
+        for stmt in stmts {
+            if let Stmt::SubDef(name, params, _) | Stmt::FnDef(name, params, _, _) = stmt {
+                let n = params.iter().filter(|(_, t)| !matches!(t, Some(VarType::Real))).count();
+                size.insert(name.clone(), 2 * n as u16);
+            }
+        }
+        // routines an interrupt handler can reach
+        let mut irq: std::collections::BTreeSet<String> = handlers.iter().cloned().collect();
+        let mut todo: Vec<String> = irq.iter().cloned().collect();
+        while let Some(r) = todo.pop() {
+            for c in graph.get(&r).into_iter().flatten() {
+                if irq.insert(c.clone()) {
+                    todo.push(c.clone());
+                }
+            }
+        }
+        // longest path: offset(callee) >= offset(caller) + size(caller), per region
+        let mut offset: HashMap<String, u16> = size.keys().map(|n| (n.clone(), 0)).collect();
+        for _ in 0..=size.len() {
+            let mut changed = false;
+            for (caller, callees) in graph {
+                let Some(&from) = offset.get(caller) else { continue };
+                let end = from + size.get(caller).copied().unwrap_or(0);
+                for c in callees {
+                    if irq.contains(caller) != irq.contains(c) {
+                        continue;
+                    }
+                    if let Some(o) = offset.get_mut(c) {
+                        if *o < end {
+                            *o = end;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        let main_frame = offset
+            .iter()
+            .filter(|(n, _)| !irq.contains(*n))
+            .map(|(n, o)| o + size[n])
+            .max()
+            .unwrap_or(0);
+        for (n, o) in offset.iter_mut() {
+            if irq.contains(n) {
+                *o += main_frame;
+            }
+        }
+        let frame = offset.iter().map(|(n, o)| o + size[n]).max().unwrap_or(0);
+        Some((offset, frame))
+    }
+
+    /// Let routines that are never active at the same time share parameter slots: a routine's
+    /// parameters start after those of every routine that can call it (directly or not), so a
+    /// call never overwrites a live parameter. Routines reachable from an interrupt handler keep
+    /// slots of their own after all the others. Used when zero page runs out.
+    pub fn set_param_overlay(
+        &mut self,
+        graph: HashMap<String, std::collections::BTreeSet<String>>,
+        handlers: std::collections::BTreeSet<String>,
+    ) {
+        self.param_overlay = Some((graph, handlers));
+    }
+
     pub fn set_spill(&mut self, plan: super::spill::SpillPlan) {
         self.spill_set = plan.vars.iter().cloned().collect();
         self.extra_array_bytes = (plan.vars.len() * 2) as u16;
@@ -11401,7 +11520,20 @@ impl Codegen {
 
     /// Bytes of permanent zero page needed beyond $4F (None when it fits).
     pub fn zp_overflow(&self) -> Option<u8> {
-        (self.perm_zp > 0x50).then(|| self.perm_zp - 0x50)
+        (self.perm_zp > 0x50).then(|| ((self.perm_zp - 0x50) as u16 + self.zp_extra).min(255) as u8)
+    }
+
+    /// Take `n` bytes of permanent zero page. Past $FF the pointer stays at $FF and the excess is
+    /// counted, so `zp_overflow` / `errors` see it (it used to wrap to $00: variables landed on the
+    /// CPU port and the zero-page check passed).
+    fn bump_zp(&mut self, n: u8) {
+        let total = self.perm_zp as u16 + n as u16;
+        if total > 0xFF {
+            self.zp_extra += total - 0xFF;
+            self.perm_zp = 0xFF;
+        } else {
+            self.perm_zp = total as u8;
+        }
     }
 
     /// Start a code fragment: copy the spilled variables `text` mentions from
@@ -11594,6 +11726,9 @@ impl Codegen {
                 // Infer type from expr when not annotated
                 let effective = vtype.clone().or_else(|| match expr {
                     Expr::StringLit(_) => Some(VarType::Str),
+                    // chr$ alone stays the byte value of its code
+                    Expr::ChrStr(_) => None,
+                    e if self.is_string_expr(e) => Some(VarType::Str),
                     _ => None,
                 });
                 match effective {
@@ -11899,7 +12034,7 @@ impl Codegen {
                     self.emit16(loop_start);
                 } else {
                     let cnt = self.perm_zp;
-                    self.perm_zp += 1; // permanent: persists across iterations
+                    self.bump_zp(1); // permanent: persists across iterations
                     self.emit(0xA9);
                     self.emit(*count);
                     self.emit(0x85);
@@ -12026,7 +12161,7 @@ impl Codegen {
                     Some(opt::Operand::Zp(zp)) if all_vals_pure => zp,
                     _ => {
                         let tmp_select = self.perm_zp;
-                        self.perm_zp += 1;
+                        self.bump_zp(1);
                         self.eval_expr(&expr);
                         self.emit(0x85);
                         self.emit(tmp_select); // STA tmp_select
@@ -12590,6 +12725,7 @@ impl Codegen {
                 self.subs.insert(name.clone(), addr);
                 // Register params as vars with their pre-allocated ZP addresses
                 let mut shadowed_reals = vec![];
+                let mut shadowed_vars: Vec<(String, Option<u8>, Option<VarType>)> = vec![];
                 if let Some(param_addrs) = self.sub_params.get(name).cloned() {
                     for (i, (param_name, _ptype)) in params.iter().enumerate() {
                         if let Some((zp, ptype)) = param_addrs.get(i).cloned() {
@@ -12601,9 +12737,21 @@ impl Codegen {
                                 }
                                 continue;
                             }
+                            // parameters live in the routine's body only: keep what the name meant
+                            // outside (a global, or another routine's parameter) and restore it after
+                            shadowed_vars.push((
+                                param_name.clone(),
+                                self.vars.get(param_name).copied(),
+                                self.var_types.get(param_name).cloned(),
+                            ));
                             self.vars.insert(param_name.clone(), zp);
-                            if let Some(ptype) = ptype {
-                                self.var_types.insert(param_name.clone(), ptype);
+                            match ptype {
+                                Some(ptype) => {
+                                    self.var_types.insert(param_name.clone(), ptype);
+                                }
+                                None => {
+                                    self.var_types.remove(param_name);
+                                }
                             }
                         }
                     }
@@ -12617,12 +12765,14 @@ impl Codegen {
                 self.spill_level = prev_level;
                 self.emit(0x60); // RTS
                 self.restore_real_params(shadowed_reals);
+                self.restore_params(shadowed_vars);
             }
             Stmt::FnDef(name, params, ret_type, body) => {
                 let addr = self.current_addr();
                 self.subs.insert(name.clone(), addr);
                 // Register params as vars with their pre-allocated ZP addresses
                 let mut shadowed_reals = vec![];
+                let mut shadowed_vars: Vec<(String, Option<u8>, Option<VarType>)> = vec![];
                 if let Some(param_addrs) = self.sub_params.get(name).cloned() {
                     for (i, (param_name, _ptype)) in params.iter().enumerate() {
                         if let Some((zp, ptype)) = param_addrs.get(i).cloned() {
@@ -12634,9 +12784,21 @@ impl Codegen {
                                 }
                                 continue;
                             }
+                            // parameters live in the routine's body only: keep what the name meant
+                            // outside (a global, or another routine's parameter) and restore it after
+                            shadowed_vars.push((
+                                param_name.clone(),
+                                self.vars.get(param_name).copied(),
+                                self.var_types.get(param_name).cloned(),
+                            ));
                             self.vars.insert(param_name.clone(), zp);
-                            if let Some(ptype) = ptype {
-                                self.var_types.insert(param_name.clone(), ptype);
+                            match ptype {
+                                Some(ptype) => {
+                                    self.var_types.insert(param_name.clone(), ptype);
+                                }
+                                None => {
+                                    self.var_types.remove(param_name);
+                                }
                             }
                         }
                     }
@@ -12655,6 +12817,7 @@ impl Codegen {
                 self.cur_fn = prev_fn;
                 self.emit(0x60); // RTS
                 self.restore_real_params(shadowed_reals);
+                self.restore_params(shadowed_vars);
             }
             Stmt::Call(name, args, src_line) => {
                 // Store args into the sub's parameter ZP slots before calling
@@ -12912,8 +13075,9 @@ impl Codegen {
             }
             Stmt::EndProgram => {
                 self.emit_restore_exit_sp();
-                // QBasic END: same exit as `bye` (BASIC warm start resets the
-                // stack, so it works inside gosub/sub too) but keeps the screen.
+                // QBasic END: same exit as `bye`, but it keeps the screen. (Up to 1.7.0 both jumped to
+                // BASIC's CLR at $A659, which threw the SYS's return address away: a BRK, and its
+                // warm start cleared the screen.)
                 self.emit(0xA9);
                 self.emit(0x00); // LDA #$00
                 self.emit(0x85);
@@ -12925,8 +13089,7 @@ impl Codegen {
                 self.emit(0x91); // STA $91 — clear stop-key flag
                 self.emit(0x58); // CLI
                 self.emit_basic_rom(true);
-                self.emit(0x4C);
-                self.emit16(0xA659); // JMP $A659
+                self.emit(0x60); // RTS to the SYS that started us
             }
             Stmt::Bye => {
                 self.emit_restore_exit_sp();
@@ -12945,8 +13108,7 @@ impl Codegen {
                 self.emit(0x58); // CLI
                 // Jump into BASIC warm start so we avoid BREAK-line handling path.
                 self.emit_basic_rom(true);
-                self.emit(0x4C);
-                self.emit16(0xA659); // JMP $A659
+                self.emit(0x60); // RTS to the SYS that started us
             }
             Stmt::Incbin {
                 path,
@@ -12972,7 +13134,7 @@ impl Codegen {
                 let name_addr = self.current_addr();
                 let name_start = self.code.len();
                 for c in filename.chars() {
-                    self.emit(ascii_to_petscii(c, false));
+                    self.emit(file_name_byte(c));
                 }
                 self.listing_data(name_start, "ub_load_filename");
                 let after_name = self.current_addr();
@@ -13052,6 +13214,7 @@ impl Codegen {
                 }
                 self.emit(0x20);
                 self.emit16(0xFFD5); // JSR $FFD5 (LOAD)
+                self.emit_onerr_check();
             }
             Stmt::Chain { filename, device } => {
                 // chain "FILE" [, device] — load another program to its own address (usually
@@ -13064,7 +13227,7 @@ impl Codegen {
                 const CODE_LEN: u16 = 46;
                 let name: Vec<u8> = filename
                     .chars()
-                    .map(|c| ascii_to_petscii(c, false))
+                    .map(|c| file_name_byte(c))
                     .collect();
                 let name_addr = CHAIN_BASE + CODE_LEN;
                 let mut stub: Vec<u8> = vec![
@@ -13152,6 +13315,7 @@ impl Codegen {
                 self.emit(0x20);
                 self.emit16(CHAIN_BASE); // JSR $033C — returns only if the LOAD failed
                 self.emit_basic_rom(false);
+                self.emit_onerr_check(); // (the carry is still the loader's)
             }
             Stmt::Input { prompt, var } => {
                 let var = var.clone();
@@ -14054,69 +14218,64 @@ impl Codegen {
                 self.music_wrap_patches.push((lo_pos, hi_pos));
             }
 
-            Stmt::MusicStop => {
-                // Disable CIA1 timer A IRQ
+            // stop / pause give the timer interrupt back to the KERNAL ($EA31): the keyboard is read
+            // again (they used to switch the CIA interrupt off, and getch then waited for ever)
+            Stmt::MusicStop | Stmt::MusicPause => {
+                let stop = matches!(stmt, Stmt::MusicStop);
                 self.emit(0x78); // SEI
-                self.emit(0xA9);
-                self.emit(0x7F);
-                self.emit(0x8D);
-                self.emit(0x0D);
-                self.emit(0xDC); // STA $DC0D — disable CIA1 IRQs
+                self.emit_bytes(&[0xA9, 0x31, 0x8D, 0x14, 0x03, 0xA9, 0xEA, 0x8D, 0x15, 0x03]); // $0314 = $EA31
                 self.emit(0x58); // CLI
-                // Zero all 25 SID registers ($D400–$D418)
-                self.emit(0xA2);
-                self.emit(0x18); // LDX #24
-                self.emit(0xA9);
-                self.emit(0x00); // LDA #0
-                let loop_top = self.current_addr();
-                self.emit(0x9D);
-                self.emit(0x00);
-                self.emit(0xD4); // STA $D400,X
-                self.emit(0xCA); // DEX
-                self.emit(0x10); // BPL opcode
-                let bpl_off = self.code.len();
-                self.emit(0x00); // BPL offset (placeholder)
-                self.patch_bxx(bpl_off, loop_top);
-            }
-
-            Stmt::MusicPause => {
-                // Disable CIA1 timer A IRQ without resetting SID
-                self.emit(0x78); // SEI
-                self.emit(0xA9);
-                self.emit(0x7F);
-                self.emit(0x8D);
-                self.emit(0x0D);
-                self.emit(0xDC); // STA $DC0D — disable CIA1 IRQs
-                self.emit(0x58); // CLI
+                if stop {
+                    // Zero all 25 SID registers ($D400–$D418)
+                    self.emit(0xA2);
+                    self.emit(0x18); // LDX #24
+                    self.emit(0xA9);
+                    self.emit(0x00); // LDA #0
+                    let loop_top = self.current_addr();
+                    self.emit(0x9D);
+                    self.emit(0x00);
+                    self.emit(0xD4); // STA $D400,X
+                    self.emit(0xCA); // DEX
+                    self.emit(0x10); // BPL opcode
+                    let bpl_off = self.code.len();
+                    self.emit(0x00); // BPL offset (placeholder)
+                    self.patch_bxx(bpl_off, loop_top);
+                }
             }
 
             Stmt::MusicResume => {
-                // Re-enable CIA1 timer A IRQ
+                // the player's interrupt routine again (the wrapper, patched like music play's)
                 self.emit(0x78); // SEI
                 self.emit(0xA9);
-                self.emit(0x81);
-                self.emit(0x8D);
-                self.emit(0x0D);
-                self.emit(0xDC); // STA $DC0D — re-enable CIA1 timer A
+                let lo_pos = self.code.len();
+                self.emit(0x00);
+                self.emit_bytes(&[0x8D, 0x14, 0x03, 0xA9]);
+                let hi_pos = self.code.len();
+                self.emit(0x00);
+                self.emit_bytes(&[0x8D, 0x15, 0x03]);
+                self.emit_bytes(&[0xA9, 0x81, 0x8D, 0x0D, 0xDC]); // timer A interrupt on
                 self.emit(0x58); // CLI
+                self.music_wrap_patches.push((lo_pos, hi_pos));
             }
 
             // ── onerr goto label ──────────────────────────────────────────────────
             Stmt::OnErrGoto(label, src_line) => {
-                // Write label address lo/hi to KERNAL IERROR vector $0300/$0301.
-                // When a KERNAL I/O error occurs, it does JMP ($0300) → our label.
+                // The label and the stack pointer of this place, for `emit_onerr_check`. (Up to 1.7.0
+                // the label went to $0300: BASIC's error vector, which the KERNAL never uses.)
+                let check = self.onerr_check.expect("compile() emits the onerr routine");
+                self.emit(0xBA); // TSX
+                self.emit(0x8E);
+                self.emit16(check - 1); // STX sp
                 self.emit(0xA9);
                 let lo_pos = self.code.len();
                 self.emit(0x00); // LDA #lo (placeholder)
                 self.emit(0x8D);
-                self.emit(0x00);
-                self.emit(0x03); // STA $0300
+                self.emit16(check - 3); // STA vector
                 self.emit(0xA9);
                 let hi_pos = self.code.len();
                 self.emit(0x00); // LDA #hi (placeholder)
                 self.emit(0x8D);
-                self.emit(0x01);
-                self.emit(0x03); // STA $0301
+                self.emit16(check - 2); // STA vector + 1
                 // Resolve immediately if label already defined; otherwise defer
                 if let Some(&addr) = self.labels.get(label) {
                     self.code[lo_pos] = addr as u8;
@@ -15189,14 +15348,15 @@ impl Codegen {
                 let addr = addr.clone();
                 let len = len.clone();
                 // Emit filename bytes inline (JMP over them)
-                let name_len = filename.len() as u8;
+                let name_len = filename.chars().count() as u8;
                 self.emit(0x4C);
                 let jmp_pos = self.code.len();
                 self.emit(0x00);
                 self.emit(0x00);
                 let name_addr = self.current_addr();
-                for b in filename.bytes() {
-                    self.emit(b);
+                // (like load / open: the raw bytes made a lower case name a different file)
+                for c in filename.chars() {
+                    self.emit(file_name_byte(c));
                 }
                 self.patch_abs(jmp_pos, self.current_addr());
                 // SETNAM: A=len, X=lo, Y=hi
@@ -15309,6 +15469,7 @@ impl Codegen {
                     self.emit(zp_start); // LDA #zp_start (ZP pointer to start)
                     self.emit(0x20);
                     self.emit16(0xFFD8); // JSR $FFD8 (SAVE)
+                    self.emit_onerr_check();
                 } else {
                     // No addr/len given: call SAVE with null range (A=0, X=Y=0)
                     self.emit(0xA9);
@@ -15319,6 +15480,7 @@ impl Codegen {
                     self.emit(0x00);
                     self.emit(0x20);
                     self.emit16(0xFFD8); // JSR $FFD8 (SAVE)
+                    self.emit_onerr_check();
                 }
             }
             Stmt::Cursor { x, y } => {
@@ -15863,7 +16025,7 @@ impl Codegen {
                     self.emit16(0x0000);
                     let name_addr = self.current_addr();
                     for c in fname.chars() {
-                        self.emit(ascii_to_petscii(c, false));
+                        self.emit(file_name_byte(c));
                     }
                     self.patch_abs(jmp_pos, self.current_addr());
                     // SETNAM: A=len, X=lo, Y=hi
@@ -15906,6 +16068,7 @@ impl Codegen {
 
                 self.emit(0x20);
                 self.emit16(0xFFC0); // JSR $FFC0 (OPEN)
+                self.emit_onerr_check();
             }
             // ── close channel ────────────────────────────────────────────────────
             // KERNAL: CLOSE ($FFC3) with A = logical file number
@@ -15925,6 +16088,7 @@ impl Codegen {
                 self.emit(0xAA); // TAX  (CHKOUT takes channel in X)
                 self.emit(0x20);
                 self.emit16(0xFFC9); // JSR $FFC9 (CHKOUT)
+                self.emit_onerr_check();
                 // Print each argument via CHROUT (same as regular print)
                 for arg in &args {
                     self.print_single_arg(arg);
@@ -16088,6 +16252,11 @@ impl Codegen {
             self.emit(z); // STX exit_sp: the stack as BASIC called us
         }
         self.emit_basic_rom(false); // arrays under the BASIC ROM: bank it out
+        let mut onerr = false;
+        float::each_stmt(stmts, &mut |s| onerr |= matches!(s, Stmt::OnErrGoto(..)));
+        if onerr {
+            self.emit_onerr_routine();
+        }
 
         self.emit_zero_arrays();
         self.emit_array_init_copies();
@@ -16166,9 +16335,15 @@ impl Codegen {
             }
         }
 
-        // Emit plot helper subroutine (once) — needed for direct plot AND for line command
+        // Emit plot helper subroutine (once) — needed for direct plot and for line, circle, rect and
+        // paint, which call it (without a `plot` in the program they used to call $0000)
         let mut plot_helper_addr: Option<u16> = None;
-        if !self.plot_patches.is_empty() || !self.line_patches.is_empty() {
+        if !self.plot_patches.is_empty()
+            || !self.line_patches.is_empty()
+            || !self.circle_patches.is_empty()
+            || !self.rect_patches.is_empty()
+            || !self.paint_patches.is_empty()
+        {
             let addr = self.current_addr();
             plot_helper_addr = Some(addr);
             self.listing_symbol("ub_helper_plot");
@@ -16495,9 +16670,11 @@ impl Codegen {
             self.emit(0x20);
             self.emit(play_addr as u8);
             self.emit((play_addr >> 8) as u8); // JSR sid_play
+            // JMP $EA31: the KERNAL's interrupt goes on (keyboard, clock), so getch / inkey /
+            // input work while the music plays (JMP $EA81 skipped the keyboard scan)
             self.emit(0x4C);
-            self.emit(0x81);
-            self.emit(0xEA); // JMP $EA81 — irq_exit
+            self.emit(0x31);
+            self.emit(0xEA);
             for (lo_pos, hi_pos) in &self.music_wrap_patches.clone() {
                 self.code[*lo_pos] = wrap_addr as u8;
                 self.code[*hi_pos] = (wrap_addr >> 8) as u8;
@@ -16646,6 +16823,49 @@ impl Codegen {
         }
 
         self.code.clone()
+    }
+
+    /// `onerr goto`: its cells (label address, stack pointer) and, behind them, the routine a failed
+    /// I/O call goes to: with a label set the stack is as at the `onerr goto` (the error may be deep
+    /// in routines) and the program goes on there, else after the failed command.
+    fn emit_onerr_routine(&mut self) {
+        // LDA #0, STA vector + 1 (a second RUN starts without one), JMP over it
+        let mut cells = self.current_addr() + 8;
+        let pad = cells & 0xFF == 0xFF; // JMP (vector) cannot read across a page
+        if pad {
+            cells += 1;
+        }
+        self.emit(0xA9);
+        self.emit(0x00);
+        self.emit(0x8D);
+        self.emit16(cells + 1);
+        self.emit(0x4C);
+        self.emit16(cells + 3 + 13);
+        let start = self.code.len();
+        self.code.extend_from_slice(&[0; 4][..3 + pad as usize]);
+        self.listing_data(start, "ub_onerr");
+        self.onerr_check = Some(self.current_addr());
+        self.emit(0xAD);
+        self.emit16(cells + 1); // LDA vector + 1
+        self.emit(0xD0);
+        self.emit(0x01); // BNE set
+        self.emit(0x60); // RTS
+        self.emit(0xAE);
+        self.emit16(cells + 2); // set: LDX sp
+        self.emit(0x9A); // TXS
+        self.emit(0x6C);
+        self.emit16(cells); // JMP (vector)
+    }
+
+    /// After a KERNAL call that reports an error in the carry: `BCC +3 / JSR` the onerr routine.
+    /// Nothing in a program without `onerr goto`.
+    fn emit_onerr_check(&mut self) {
+        if let Some(check) = self.onerr_check {
+            self.emit(0x90);
+            self.emit(0x03); // BCC +3
+            self.emit(0x20);
+            self.emit16(check);
+        }
     }
 
     /// `LDX exit_sp; TXS` before leaving the program from any depth.
@@ -17169,6 +17389,12 @@ fn mhz_to_speed_index(mhz: i32) -> u8 {
     const SPEEDS: [i32; 16] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48];
     let idx = SPEEDS.partition_point(|&s| s <= mhz);
     (if idx == 0 { 0 } else { idx - 1 }).min(15) as u8
+}
+
+/// A character of a disk file name: lower case letters as upper case, the way a disk directory
+/// writes names, so `load "level1"` finds LEVEL1.
+pub(crate) fn file_name_byte(c: char) -> u8 {
+    ascii_to_petscii(c.to_ascii_uppercase(), false)
 }
 
 pub(crate) fn ascii_to_petscii(c: char, lowercase_mode: bool) -> u8 {

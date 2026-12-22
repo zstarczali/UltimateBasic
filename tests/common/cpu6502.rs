@@ -38,6 +38,46 @@ pub struct Cpu {
     in_irq: usize,
     /// Ultimate Command Interface at $DF1C/$DF1D (None: open bus, no interface).
     pub uci: Option<Uci>,
+    /// RAM Expansion Unit at $DF00-$DF0A (None: no REU).
+    pub reu: Option<Reu>,
+    /// A Magic Desk cartridge: its 8 KB banks at $8000-$9FFF, chosen with $DE00 (bit 7: off).
+    pub cart: Option<Vec<Vec<u8>>>,
+    pub cart_bank: u8,
+    /// Files for KERNAL LOAD (SETNAM name in PETSCII -> PRG bytes with the load address).
+    /// no drive: OPEN and SAVE fail (carry set)
+    pub no_drive: bool,
+    pub disk: std::collections::HashMap<Vec<u8>, Vec<u8>>,
+    file_name: Vec<u8>,
+    file_sec: u8,
+    file_lfn: u8,
+    /// OPENed files: logical number -> (name up to a comma, bytes written); CLOSE puts them on `disk`
+    files: std::collections::HashMap<u8, (Vec<u8>, Vec<u8>)>,
+    /// CHKOUT: CHROUT writes to this file
+    out_file: Option<u8>,
+    /// CHKIN: BASIN reads this file's bytes (and where it is)
+    in_file: Option<(Vec<u8>, usize)>,
+    /// where reading stopped in each open file (CHKIN goes on from there, as the KERNAL does)
+    in_pos: std::collections::HashMap<u8, usize>,
+    in_lfn: u8,
+    /// the KERNAL status (READST): $40 after the last byte
+    st: u8,
+    /// Stop (step returns false) when GETIN is called with no key left.
+    pub halt_when_idle: bool,
+    halted: bool,
+}
+
+/// A model of a 1750-type REU: registers $DF02-$DF08 (C64 address, REU address, bank,
+/// length), a command written to $DF01 with bit 7 set runs at once (stash, fetch, swap,
+/// verify); without autoload (bit 5) the address registers end up after the block.
+pub struct Reu {
+    pub mem: Vec<u8>,
+    pub regs: [u8; 11],
+}
+
+impl Reu {
+    pub fn new(size: usize) -> Self {
+        Reu { mem: vec![0; size], regs: [0; 11] }
+    }
 }
 
 /// A model of the Ultimate Command Interface: $DF1D reads $C9, command bytes are written to
@@ -81,6 +121,22 @@ impl Cpu {
             call_depth: 0,
             in_irq: 0,
             uci: None,
+            reu: None,
+            cart: None,
+            cart_bank: 0,
+            halt_when_idle: false,
+            disk: Default::default(),
+            no_drive: false,
+            file_name: vec![],
+            file_sec: 0,
+            file_lfn: 0,
+            files: std::collections::HashMap::new(),
+            out_file: None,
+            in_file: None,
+            in_pos: std::collections::HashMap::new(),
+            in_lfn: 0,
+            st: 0,
+            halted: false,
         }
     }
 
@@ -125,8 +181,73 @@ impl Cpu {
         // (is_rom only reports $A000-$BFFF as ROM while BASIC is visible, so a
         //  BASIC call with the ROM banked out runs into RAM and fails there)
         match addr {
-            CHROUT => self.output.push(self.a),
+            CHROUT => match self.out_file {
+                Some(f) => {
+                    if let Some(file) = self.files.get_mut(&f) {
+                        file.1.push(self.a);
+                    }
+                }
+                None => self.output.push(self.a),
+            },
+            0xFFC0 => {
+                if self.no_drive {
+                    self.a = 5; // DEVICE NOT PRESENT
+                    self.c = true;
+                    return;
+                }
+                // OPEN (the name up to a comma: "DATA,S,W" writes DATA)
+                let name: Vec<u8> = self.file_name.split(|&b| b == b',').next().unwrap_or(&[]).to_vec();
+                self.st = 0;
+                self.files.insert(self.file_lfn, (name, vec![]));
+            }
+            0xFFC9 => self.out_file = Some(self.x), // CHKOUT
+            0xFFC6 => {
+                // CHKIN: a file of the disk (missing: an error status at once)
+                let data = self.files.get(&self.x).and_then(|f| self.disk.get(&f.0)).cloned();
+                let pos = self.in_pos.get(&self.x).copied().unwrap_or(0);
+                self.st = if data.as_ref().map_or(true, |d| d.len() <= pos) { 0x42 } else { 0 };
+                self.in_lfn = self.x;
+                self.in_file = Some((data.unwrap_or_default(), pos));
+            }
+            0xFFB7 => {
+                self.a = self.st; // READST
+                self.set_zn(self.a);
+            }
+            0xFFCC => {
+                // CLRCHN
+                self.out_file = None;
+                if let Some((_, pos)) = self.in_file.take() {
+                    self.in_pos.insert(self.in_lfn, pos);
+                }
+            }
+            0xFFC3 => {
+                // CLOSE
+                self.in_pos.remove(&self.a);
+                if let Some((name, data)) = self.files.remove(&self.a) {
+                    // (a file only read, or not written to, stays as it is)
+                    if !name.is_empty() && !data.is_empty() {
+                        self.disk.insert(name, data);
+                    }
+                }
+            }
+            0xFFD8 => {
+                if self.no_drive {
+                    self.a = 5;
+                    self.c = true;
+                    return;
+                }
+                // SAVE: A = the zero page pair of the start, X/Y = the end (excluded)
+                let zp = self.a as usize;
+                let from = u16::from_le_bytes([self.mem[zp], self.mem[zp + 1]]) as usize;
+                let to = u16::from_le_bytes([self.x, self.y]) as usize;
+                let mut f = vec![from as u8, (from >> 8) as u8];
+                f.extend_from_slice(&self.mem[from..to.max(from)]);
+                self.disk.insert(self.file_name.clone(), f);
+            }
             GETIN => {
+                if self.keys.is_empty() && self.halt_when_idle {
+                    self.halted = true;
+                }
                 self.a = self.keys.pop_front().unwrap_or(0);
                 self.set_zn(self.a);
             }
@@ -134,6 +255,50 @@ impl Cpu {
             0xFFF0 if self.c => {
                 let col = self.output.iter().rev().take_while(|&&b| b != 0x0D).count();
                 self.y = (col % 40) as u8;
+            }
+            0xFFBD => {
+                // SETNAM: A = length, X/Y = name
+                let at = u16::from_le_bytes([self.x, self.y]) as usize;
+                self.file_name = self.mem[at..at + self.a as usize].to_vec();
+            }
+            0xFFBA => {
+                // SETLFS
+                self.file_lfn = self.a;
+                self.file_sec = self.y;
+            }
+            0xFFD5 if self.a == 0 => {
+                // LOAD: secondary 0 -> to X/Y, else to the file's address; X/Y = end, C = error
+                let file = if self.file_name == b"$" { Some(self.directory()) } else { self.disk.get(&self.file_name).cloned() };
+                match file {
+                    Some(f) if f.len() >= 2 => {
+                        let to = if self.file_sec == 0 {
+                            u16::from_le_bytes([self.x, self.y])
+                        } else {
+                            u16::from_le_bytes([f[0], f[1]])
+                        } as usize;
+                        self.mem[to..to + f.len() - 2].copy_from_slice(&f[2..]);
+                        let end = (to + f.len() - 2) as u16;
+                        self.x = end as u8;
+                        self.y = (end >> 8) as u8;
+                        self.c = false;
+                        return;
+                    }
+                    _ => {
+                        self.a = 4; // FILE NOT FOUND
+                        self.c = true;
+                        return;
+                    }
+                }
+            }
+            BASIN if self.in_file.is_some() => {
+                let (data, pos) = self.in_file.as_mut().unwrap();
+                let k = data.get(*pos).copied().unwrap_or(13);
+                *pos += 1;
+                if *pos >= data.len() {
+                    self.st |= 0x40;
+                }
+                self.a = k;
+                self.set_zn(k);
             }
             BASIN => {
                 let k = self.input.pop_front().unwrap_or(0x0D);
@@ -144,6 +309,37 @@ impl Cpu {
             _ => {}
         }
         self.c = false;
+    }
+
+    /// LOAD "$": the disk's directory as a BASIC program at $0801, like a 1541 sends it.
+    fn directory(&self) -> Vec<u8> {
+        let mut lines: Vec<(u16, Vec<u8>)> = vec![(0, b"\x12\"UB DISK         \" 01 2A".to_vec())];
+        let mut names: Vec<&Vec<u8>> = self.disk.keys().collect();
+        names.sort();
+        for n in names {
+            let f = &self.disk[n];
+            let mut t = b"   \"".to_vec();
+            t.extend_from_slice(n);
+            t.push(b'"');
+            t.extend(std::iter::repeat(b' ').take(17 - n.len().min(16)));
+            t.extend_from_slice(if f.first() == Some(&1) && f.get(1) == Some(&8) { b"PRG" } else { b"SEQ" });
+            lines.push((((f.len() + 253) / 254) as u16, t));
+        }
+        lines.push((600, b"BLOCKS FREE.".to_vec()));
+        let mut out = vec![0x01, 0x08];
+        let mut at = 0x0801usize;
+        for (num, text) in lines {
+            let next = at + 4 + text.len() + 1;
+            // a 1541 sends dummy links ($0101); BASIC relinks the lines after LOAD
+            let _ = next;
+            out.extend_from_slice(&[0x01, 0x01]);
+            out.extend_from_slice(&num.to_le_bytes());
+            out.extend_from_slice(&text);
+            out.push(0);
+            at = next;
+        }
+        out.extend_from_slice(&[0, 0]);
+        out
     }
 
     /// PAL raster line derived from the cycle count (63 cycles x 312 lines).
@@ -158,12 +354,30 @@ impl Cpu {
             0xD012 => self.raster_line() as u8,
             0xD011 => (self.mem[0xD011] & 0x7F) | if self.raster_line() > 255 { 0x80 } else { 0 },
             0xD031 => 0xFF, // open bus: no turbo register on a C64
+            0x8000..=0x9FFF if self.cart.is_some() && self.cart_bank & 0x80 == 0 => {
+                self.cart.as_ref().unwrap()[self.cart_bank as usize][(addr - 0x8000) as usize]
+            }
+            0xDF00..=0xDF0A if self.reu.is_some() => {
+                let reu = self.reu.as_ref().unwrap();
+                if addr == 0xDF00 { 0x10 } else { reu.regs[(addr - 0xDF00) as usize] }
+            }
             0xDF1C if self.uci.is_some() => self.uci.as_ref().unwrap().state,
             0xDF1D if self.uci.is_some() => 0xC9,
             _ => self.mem[addr as usize],
         }
     }
     fn wr(&mut self, addr: u16, v: u8) {
+        if self.cart.is_some() && addr == 0xDE00 {
+            self.cart_bank = v;
+            return;
+        }
+        if self.reu.is_some() && (0xDF00..=0xDF0A).contains(&addr) {
+            self.reu.as_mut().unwrap().regs[(addr - 0xDF00) as usize] = v;
+            if addr == 0xDF01 && v & 0x80 != 0 {
+                self.reu_transfer(v);
+            }
+            return;
+        }
         if let (Some(uci), 0xDF1C..=0xDF1D) = (self.uci.as_mut(), addr) {
             if addr == 0xDF1D {
                 uci.pending.push(v);
@@ -177,6 +391,45 @@ impl Cpu {
         }
         self.mem[addr as usize] = v;
     }
+    fn reu_transfer(&mut self, cmd: u8) {
+        let mut reu = self.reu.take().unwrap();
+        let r = reu.regs;
+        let mut c64 = u16::from_le_bytes([r[2], r[3]]);
+        let size = reu.mem.len();
+        let mut ra = (u32::from_le_bytes([r[4], r[5], r[6], 0]) as usize) % size;
+        let len = match u16::from_le_bytes([r[7], r[8]]) {
+            0 => 0x10000,
+            n => n as usize,
+        };
+        for _ in 0..len {
+            match cmd & 3 {
+                // (the cartridge window through rd: the copier stashes straight from the ROM banks)
+                0 if self.cart.is_some() && (0x8000..0xA000).contains(&c64) => reu.mem[ra] = self.rd(c64),
+                0 => reu.mem[ra] = self.mem[c64 as usize],
+                1 => self.mem[c64 as usize] = reu.mem[ra],
+                2 => std::mem::swap(&mut self.mem[c64 as usize], &mut reu.mem[ra]),
+                _ => {}
+            }
+            if r[0x0A] & 0x80 == 0 {
+                c64 = c64.wrapping_add(1); // ($DF0A bit 7: the C64 address fixed, bit 6: the REU's)
+            }
+            if r[0x0A] & 0x40 == 0 {
+                ra = (ra + 1) % size;
+            }
+        }
+        self.cycles += len as u64;
+        if cmd & 0x20 == 0 {
+            reu.regs[2..4].copy_from_slice(&c64.to_le_bytes());
+            reu.regs[4] = ra as u8;
+            reu.regs[5] = (ra >> 8) as u8;
+            reu.regs[6] = (ra >> 16) as u8;
+            reu.regs[7] = 1;
+            reu.regs[8] = 0;
+        }
+        reu.regs[1] &= 0x7F;
+        self.reu = Some(reu);
+    }
+
     fn fetch(&mut self) -> u8 {
         let b = self.rd(self.pc);
         self.pc = self.pc.wrapping_add(1);
@@ -272,6 +525,9 @@ impl Cpu {
 
     /// Execute one instruction. Returns false on the top-level RTS.
     pub fn step(&mut self) -> bool {
+        if self.halted {
+            return false;
+        }
         self.steps += 1;
         let op = self.fetch();
         use Mode::*;
@@ -533,6 +789,9 @@ impl Cpu {
                 if self.is_rom(t) {
                     // JMP into ROM behaves like a tail call: run the trap, then RTS.
                     self.rom_call(t);
+                    if (0xFFC0..=0xFFCF).contains(&t) {
+                        self.mem[0x90] = self.st; // the KERNAL's status byte, as LDA $90 reads it
+                    }
                     return self.do_rts();
                 }
                 self.pc = t;
@@ -549,6 +808,9 @@ impl Cpu {
                 self.cycles += 4;
                 if self.is_rom(t) {
                     self.rom_call(t);
+                    if (0xFFC0..=0xFFCF).contains(&t) {
+                        self.mem[0x90] = self.st; // the KERNAL's status byte, as LDA $90 reads it
+                    }
                 } else {
                     let ret = self.pc.wrapping_sub(1);
                     self.push((ret >> 8) as u8);
