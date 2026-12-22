@@ -1089,6 +1089,9 @@ fn single_line_if_forms() {
 #[test]
 fn runtime_strings() {
     let cases: &[(&str, &str)] = &[
+        // `var` without a type takes the type of a string value; chr$ alone stays a byte
+        ("var s = \"ABC\"\nvar t = s\nvar u = left$(s, 2)\nvar v = \"<\" + s\ns = \"Z\"\nprint t; u; v\nvar c = chr$(65)\nprint c\n", "ABCAB<ABC\r65\r"),
+        ("type T\nvar q: string = \"field\"\nendtype\nvar e: T = array(2)\nvar f = e[1].q\nprint f\n", "field\r"),
         ("DIM s AS STRING\nDIM t AS STRING\ns = \"AB\"\nt = s + \"CD\"\nprint t\n", "ABCD\r"),
         ("DIM s AS STRING\ns = \"X\"\ns = s + \"Y\"\ns = \"<\" + s + \">\"\nprint s\n", "<XY>\r"),
         ("var s = \"HELLO WORLD\"\nprint left$(s, 5); \".\"; right$(s, 5); \".\"; mid$(s, 7, 3); \".\"; mid$(s, 7)\n", "HELLO.WORLD.WOR.WORLD\r"),
@@ -1328,19 +1331,72 @@ fn out_of_zero_page_moves_variables_to_ram() {
     }
 }
 
-/// When nothing can move (sub parameters always stay in zero page), the
-/// original error remains.
+/// When nothing can move (sub parameters always stay in zero page, and a call
+/// chain needs every parameter at once), the original error remains.
 #[test]
 fn zero_page_error_when_nothing_can_move() {
-    let mut src = String::new();
+    let mut src = String::from("s0(0)\n");
     for k in 0..45 {
-        src += &format!("sub s{k}(p{k})\n  print p{k}\nend\ns{k}({k})\n");
+        let call = if k < 44 { format!("  s{}(p{k} + 1)\n", k + 1) } else { String::new() };
+        src += &format!("sub s{k}(p{k})\n  print p{k}\n{call}end\n");
     }
     let res = ultimate_basic::compiler::compile(
         &src,
         &ultimate_basic::compiler::CompileOptions { basic_stub: false, explicit: false, basic_print: false },
     );
     assert!(res.errors.iter().any(|e| e.contains("out of zero page")), "{:?}", res.errors);
+}
+
+/// Routines that are never active at the same time share parameter slots when zero page runs
+/// out: 45 one-parameter subs called from the main program fit.
+#[test]
+fn independent_subs_share_parameter_slots() {
+    let mut src = String::new();
+    for k in 0..45 {
+        src += &format!("sub s{k}(p{k})\n  print p{k} + 1\nend\ns{k}({k})\n");
+    }
+    let r = run_src(&src);
+    let want: String = (0..45).map(|k| format!("{}\r", k + 1)).collect();
+    assert_eq!(r.output(), want);
+}
+
+/// With shared parameter slots, a function called by a later argument does not overwrite the
+/// arguments already stored (`f(a, n, g(...))`).
+#[test]
+fn shared_slots_survive_calls_in_arguments() {
+    let mut src = String::new();
+    for k in 0..40 {
+        src += &format!("sub s{k}(p{k})\n  poke $C100 + {k}, p{k}\nend\ns{k}({k})\n");
+    }
+    src += "fn g(x)\n  var t = x + 1\n  return t\nend\nsub put(a, b, c)\n  poke $C000, a\n  poke $C001, b\n  poke $C002, c\nend\nput(7, 8, g(9))\n";
+    let r = run_src(&src);
+    assert_eq!((r.mem(0xC000), r.mem(0xC001), r.mem(0xC002)), (7, 8, 10));
+}
+
+/// A value kept in scratch zero page survives a function called later in the same statement
+/// (the function's statements reuse the scratch pool).
+#[test]
+fn scratch_survives_function_call() {
+    let r = run_src(
+        "var cy = 0\nvar cx = 3\nvar w: word = 0\nfn row_addr(r): word\n  w = r\n  return w * 80 + $C400\nend\nsub put(c)\n  poke row_addr(cy) + cx, c\nend\nput(65)\nvar v = 7 + row_addr(1) - $C400\n",
+    );
+    assert_eq!(r.mem(0xC403), 65);
+    assert_eq!(r.byte("v"), 87);
+}
+
+/// `/`, `mod`, `shr` of a word in a byte context use all 16 bits.
+#[test]
+fn word_div_mod_shr_in_byte_context() {
+    let r = run_src("var w: word = $1234\nsub put(v: word)\n  poke $C000, v / 256\n  poke $C001, v shr 4\n  poke $C002, v mod 1000\nend\nput(w)\nvar b = w / 16\n");
+    assert_eq!((r.mem(0xC000), r.mem(0xC001), r.mem(0xC002)), (0x12, 0x23, (0x1234u16 % 1000) as u8));
+    assert_eq!(r.byte("b"), 0x23);
+}
+
+/// `poke16 a, peek16(b)` copies both bytes.
+#[test]
+fn poke16_of_peek16_copies_both_bytes() {
+    let r = run_src("poke16 $C010, $4E2D\npoke16 $C000, peek16($C010)\n");
+    assert_eq!((r.mem(0xC000), r.mem(0xC001)), (0x2D, 0x4E));
 }
 
 /// `word var + byte var` as an address is a full 16-bit add (crosses the page here).
@@ -1658,4 +1714,53 @@ fn struct_element_at_most_256_bytes() {
     assert!(ok.errors.is_empty(), "{:?}", ok.errors);
     let bad = ultimate_basic::compiler::compile("type T\n  var a: string * 200\n  var b: string * 60\nendtype\n", &opts);
     assert!(bad.errors.iter().any(|e| e.contains("at most 256 bytes")), "{:?}", bad.errors);
+}
+
+#[test]
+fn word_sum_of_peek16_keeps_16_bits() {
+    let src = "poke16 $C000, $1234\npoke16 $C002, $0F0F\nvar w: word = 0\nw = peek16($C000) + peek16($C002) - 1\npoke16 $C010, w\n";
+    let r = run_src(src);
+    assert_eq!(r.mem(0xC010) as u16 | (r.mem(0xC011) as u16) << 8, 0x1234 + 0x0F0F - 1);
+}
+
+/// `p = peek16(p)` follows the pointer: both bytes come from the old address.
+#[test]
+fn word_var_from_peek16_of_itself() {
+    let r = run_src("poke16 $C000, $1234\nvar p: word = $C000\np = peek16(p)\npoke16 $C010, p\np = $C000\np = $8000 + peek16(p)\npoke16 $C012, p\n");
+    assert_eq!((r.mem(0xC010), r.mem(0xC011)), (0x34, 0x12));
+    assert_eq!((r.mem(0xC012), r.mem(0xC013)), (0x34, 0x92));
+}
+
+#[test]
+fn const_plus_byte_product_address_is_16_bit() {
+    // `$C240 + r * 20` with r = 13 is $C344: the product must not wrap to 8 bits in an address
+    let r = run_src("var r = 13\npoke $C240 + r * 20, 7\nfill $C100 + r * 20, 2, 9\nvar v = peek($C240 + r * 20)\n");
+    assert_eq!(r.mem(0xC344), 7);
+    assert_eq!((r.mem(0xC204), r.mem(0xC205)), (9, 9));
+    assert_eq!(r.mem(0xC244), 0);
+    assert_eq!(r.byte("v"), 7);
+}
+
+/// A word assignment whose right side reads the variable outside the left operand (`w = 0 - w`,
+/// `w = 5 * k - w`): the left operand used to be built in the variable first, so the right side read
+/// the half-made value (`w = 0 - w` gave 0).
+#[test]
+fn word_assign_reads_its_target_on_the_right() {
+    let src = "var w: word = 2\nvar k: word = 7\nw = 0 - w\nprint w\nw = 5 * k - w\nprint w\nw = w - k * 2\nprint w\n";
+    assert_eq!(run_src(src).output(), "65534\r37\r23\r");
+}
+
+/// rect, circle and paint call the plot helper: it is there without a `plot` in the program
+/// (they called $0000 before).
+#[test]
+fn rect_circle_paint_without_plot() {
+    use ultimate_basic::compiler::{compile, CompileOptions};
+    for src in ["graphics on\ngcls\nrect 10, 10, 30, 20\n", "graphics on\ngcls\ncircle 50, 50, 10\n",
+                "graphics on\ngcls\nrect 0, 0, 20, 20\npaint 5, 5\n"] {
+        let r = compile(src, &CompileOptions::default());
+        assert!(r.errors.is_empty(), "{:?}", r.errors);
+        let mut cpu = Cpu::new(&r.prg);
+        cpu.run(50_000_000);
+        assert!(cpu.mem[0x2000..0x3F40].iter().any(|&b| b != 0), "{src}: nothing drawn");
+    }
 }

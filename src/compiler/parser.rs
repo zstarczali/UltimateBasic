@@ -213,6 +213,9 @@ pub struct Parser {
     /// C64 BASIC PRINT spacing (`--basic-print` / `option basic print`): a `,`
     /// between print items becomes `Expr::PrintZone`.
     basic_print: bool,
+    /// `option recursion`: no compile error for call cycles (the program keeps its own state;
+    /// parameters and locals still live in fixed zero-page slots)
+    allow_recursion: bool,
     /// `option strings n, m` (codegen limits, see `SourceOptions`).
     str_cap: u8,
     str_slot: u16,
@@ -268,6 +271,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -304,6 +308,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -343,6 +348,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -383,6 +389,7 @@ impl Parser {
             statement_lines: vec![],
             explicit_types: false,
             basic_print: false,
+            allow_recursion: false,
             str_cap: 80,
             str_slot: 32,
             sub_names: std::collections::HashSet::new(),
@@ -439,6 +446,18 @@ impl Parser {
             {
                 self.basic_print = true;
                 self.tokens.drain(i..i + 3);
+                if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
+                    self.tokens.remove(i);
+                }
+                continue;
+            }
+            // `option recursion`: allow call cycles (check_recursion reports nothing)
+            if at_start
+                && matches!(&self.tokens[i], Token::Ident(o) if o == "option")
+                && matches!(&self.tokens[i + 1], Token::Ident(r) if r == "recursion")
+            {
+                self.allow_recursion = true;
+                self.tokens.drain(i..i + 2);
                 if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
                     self.tokens.remove(i);
                 }
@@ -1609,10 +1628,29 @@ impl Parser {
         self.call_graph.insert(name.to_string(), callees);
     }
 
+    /// Which subs/fns each sub/fn may call (identifiers naming one in its body).
+    pub fn call_graph(&self) -> std::collections::HashMap<String, std::collections::BTreeSet<String>> {
+        self.call_graph.clone()
+    }
+
+    /// Routines installed as `irq` / `nmi` / `cia_timer` handlers.
+    pub fn interrupt_handlers(&self) -> std::collections::BTreeSet<String> {
+        let mut out = std::collections::BTreeSet::new();
+        for k in 1..self.tokens.len() {
+            if let (Token::Irq | Token::Nmi | Token::CiaTimer, Token::Ident(n)) = (&self.tokens[k - 1], &self.tokens[k]) {
+                out.insert(n.clone());
+            }
+        }
+        out
+    }
+
     /// Subs/fns keep parameters and locals in fixed zero-page slots, so a
     /// (direct or indirect) recursive call overwrites the caller's values and
     /// returns wrong results. Report every call cycle as a compile error.
     pub fn check_recursion(&mut self) {
+        if self.allow_recursion {
+            return;
+        }
         let mut reported: std::collections::BTreeSet<Vec<String>> = Default::default();
         let mut names: Vec<&String> = self.call_graph.keys().collect();
         names.sort();
@@ -3468,8 +3506,21 @@ impl Parser {
                 Some(Stmt::AsmBytes(bytes))
             }
             Token::AsmSource(src, _) => {
-                // asm { ... } block: raw source captured by the lexer, assembled at codegen time
-                let src = src.clone();
+                // asm { ... } block: raw source captured by the lexer, assembled at codegen time.
+                // The constants it names (`const` so far) go in front of it as equates.
+                let lower = src.to_lowercase();
+                let words: std::collections::HashSet<&str> = lower
+                    .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                    .filter(|w| !w.is_empty())
+                    .collect();
+                let mut head: Vec<String> = self
+                    .consts
+                    .iter()
+                    .filter(|(name, _)| words.contains(name.as_str()))
+                    .map(|(name, v)| format!("{} = ${:04X}", name, *v as u16))
+                    .collect();
+                head.sort();
+                let src = if head.is_empty() { src.clone() } else { head.join("\n") + "\n" + src.as_str() };
                 self.advance();
                 Some(Stmt::AsmSource(src))
             }

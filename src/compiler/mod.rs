@@ -180,6 +180,8 @@ pub fn compile_with_path(
     }
     let mut ast = ast::flatten_blocks(parser.parse());
     parser.check_recursion();
+    let call_graph = parser.call_graph();
+    let interrupt_handlers = parser.interrupt_handlers();
     let has_upic = parser.finish_upic();
     let mut signed = ast::SignedNames::default();
     ast::extract_signed(&mut ast, &mut signed);
@@ -187,8 +189,12 @@ pub fn compile_with_path(
     let src_opts = parser.source_options();
     let mut errors = lex_errors;
     errors.extend(parser.errors().iter().cloned());
+    let overlay = std::cell::Cell::new(false);
     let build = |plan: Option<spill::SpillPlan>, array_base: Option<u16>| {
         let mut cg = Codegen::new(load_addr);
+        if overlay.get() {
+            cg.set_param_overlay(call_graph.clone(), interrupt_handlers.clone());
+        }
         cg.set_source_lines(source_lines.clone());
         cg.set_signed(signed.clone());
         cg.set_source_options(&src_opts);
@@ -204,7 +210,13 @@ pub fn compile_with_path(
     };
     let mut plan: Option<spill::SpillPlan> = None;
     let (mut cg, mut raw) = build(None, None);
-    // Out of zero page: compile again with the least used variables in RAM
+    // Out of zero page: first let routines that never run at the same time share parameter
+    // slots (programs that fit are never touched) ...
+    if cg.zp_overflow().is_some() {
+        overlay.set(true);
+        (cg, raw) = build(None, None);
+    }
+    // ... then compile again with the least used variables in RAM
     // (compiler/spill.rs). Programs that fit are never touched.
     let force = FORCE_SPILL.with(|f| f.get());
     if let Some(analysis) = force.then(|| spill::analyse(&ast)).flatten() {

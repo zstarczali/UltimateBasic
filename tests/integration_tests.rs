@@ -5922,63 +5922,36 @@ fn mplot_emits_cia_color_args() {
 
 // ── music stop / pause / resume ──────────────────────────────────────────────
 
+/// stop / pause give the timer interrupt back to the KERNAL ($0314 = $EA31: the keyboard is read
+/// again); resume points it at the player again; the player ends with JMP $EA31.
 #[test]
 fn music_stop_compiles() {
-    // music stop: disable CIA1 + zero SID registers
     let prg = compile_raw("music stop\n");
     let bytes = &prg[2..];
-    // SEI = $78, CLI = $58
-    assert!(bytes.contains(&0x78), "music stop: expected SEI ($78)");
-    assert!(bytes.contains(&0x58), "music stop: expected CLI ($58)");
-    // LDA #$7F = $A9 $7F — disable CIA1 IRQs
-    assert!(
-        bytes.windows(2).any(|w| w == [0xA9, 0x7F]),
-        "music stop: expected LDA #$7F"
-    );
-    // STA $DC0D = $8D $0D $DC
-    assert!(
-        bytes.windows(3).any(|w| w == [0x8D, 0x0D, 0xDC]),
-        "music stop: expected STA $DC0D"
-    );
-    // LDX #24 ($A2 $18) — loop counter for SID zero-fill
-    assert!(
-        bytes.windows(2).any(|w| w == [0xA2, 0x18]),
-        "music stop: expected LDX #24 for SID zero loop"
-    );
-    // STA $D400,X = $9D $00 $D4
-    assert!(
-        bytes.windows(3).any(|w| w == [0x9D, 0x00, 0xD4]),
-        "music stop: expected STA $D400,X"
-    );
+    let kernal = [0xA9, 0x31, 0x8D, 0x14, 0x03, 0xA9, 0xEA, 0x8D, 0x15, 0x03];
+    assert!(bytes.windows(kernal.len()).any(|w| w == kernal), "music stop: $0314 = $EA31");
+    assert!(!bytes.windows(3).any(|w| w == [0x8D, 0x0D, 0xDC]), "music stop: the CIA interrupt stays on");
+    assert!(bytes.windows(2).any(|w| w == [0xA2, 0x18]), "music stop: LDX #24 for the SID loop");
+    assert!(bytes.windows(3).any(|w| w == [0x9D, 0x00, 0xD4]), "music stop: STA $D400,X");
 }
 
 #[test]
 fn music_pause_compiles() {
     let prg = compile_raw("music pause\n");
     let bytes = &prg[2..];
-    assert!(
-        bytes.windows(2).any(|w| w == [0xA9, 0x7F]),
-        "music pause: expected LDA #$7F"
-    );
-    assert!(
-        bytes.windows(3).any(|w| w == [0x8D, 0x0D, 0xDC]),
-        "music pause: expected STA $DC0D"
-    );
+    let kernal = [0xA9, 0x31, 0x8D, 0x14, 0x03, 0xA9, 0xEA, 0x8D, 0x15, 0x03];
+    assert!(bytes.windows(kernal.len()).any(|w| w == kernal), "music pause: $0314 = $EA31");
+    assert!(!bytes.windows(3).any(|w| w == [0x9D, 0x00, 0xD4]), "music pause keeps the SID");
 }
 
 #[test]
 fn music_resume_compiles() {
     let prg = compile_raw("music resume\n");
     let bytes = &prg[2..];
-    // LDA #$81 = $A9 $81 — re-enable CIA1 timer A
-    assert!(
-        bytes.windows(2).any(|w| w == [0xA9, 0x81]),
-        "music resume: expected LDA #$81"
-    );
-    assert!(
-        bytes.windows(3).any(|w| w == [0x8D, 0x0D, 0xDC]),
-        "music resume: expected STA $DC0D"
-    );
+    assert!(bytes.windows(5).any(|w| w == [0xA9, 0x81, 0x8D, 0x0D, 0xDC]), "music resume: timer A interrupt on");
+    assert!(bytes.windows(3).any(|w| w == [0x8D, 0x15, 0x03]), "music resume: $0315 set");
+    // the player routine, ending in JMP $EA31
+    assert!(bytes.windows(3).any(|w| w == [0x4C, 0x31, 0xEA]), "the player ends with JMP $EA31");
 }
 
 // ── onerr goto ───────────────────────────────────────────────────────────────

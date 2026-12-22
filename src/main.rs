@@ -218,7 +218,8 @@ fn cmd_build(args: &[String]) {
             .unwrap_or_default()
             .to_string_lossy()
             .to_uppercase();
-        let mut d64_files: Vec<(String, Vec<u8>)> = vec![(prog_name, result.prg.clone())];
+        // (name, bytes, directory type): $82 PRG, $81 SEQ (an added file named *.seq)
+        let mut d64_files: Vec<(String, Vec<u8>, u8)> = vec![(prog_name, result.prg.clone(), 0x82)];
         for f in &extra_files {
             match fs::read(f) {
                 Ok(data) => {
@@ -227,14 +228,17 @@ fn cmd_build(args: &[String]) {
                         .unwrap_or_default()
                         .to_string_lossy()
                         .to_uppercase();
-                    d64_files.push((name, data));
+                    let seq = f
+                        .extension()
+                        .is_some_and(|e| e.eq_ignore_ascii_case("seq"));
+                    d64_files.push((name, data, if seq { 0x81 } else { 0x82 }));
                 }
                 Err(e) => eprintln!("Warning: --add {}: {e}", f.display()),
             }
         }
-        let refs: Vec<(&str, &[u8])> = d64_files
+        let refs: Vec<(&str, &[u8], u8)> = d64_files
             .iter()
-            .map(|(n, d)| (n.as_str(), d.as_slice()))
+            .map(|(n, d, t)| (n.as_str(), d.as_slice(), *t))
             .collect();
         make_d64(&d64_final, "ULTIMATE BASIC", &refs);
     }
@@ -355,7 +359,7 @@ fn print_hex_dump(start_addr: u16, bytes: &[u8]) {
 ///
 /// Layout as the 1541 DOS writes it: BAM at 18/0, directory from 18/1 (32-byte entries, 8 per
 /// sector), file data on tracks 17..1 then 19..35 with the DOS interleave of 10 sectors.
-fn make_d64(path: &PathBuf, disk_name: &str, files: &[(&str, &[u8])]) {
+fn make_d64(path: &PathBuf, disk_name: &str, files: &[(&str, &[u8], u8)]) {
     match build_d64(disk_name, files) {
         Ok(disk) => {
             fs::write(path, &disk).unwrap_or_else(|e| {
@@ -376,7 +380,7 @@ fn make_d64(path: &PathBuf, disk_name: &str, files: &[(&str, &[u8])]) {
     );
 }
 
-fn build_d64(disk_name: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
+fn build_d64(disk_name: &str, files: &[(&str, &[u8], u8)]) -> Result<Vec<u8>, String> {
     // Sectors per track for a standard 1541 disk
     fn sectors_for_track(t: usize) -> usize {
         match t {
@@ -415,7 +419,7 @@ fn build_d64(disk_name: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>, String
     let mut ti = 0usize; // index into track_order
     let mut next_sec = 0usize;
     let mut file_sectors: Vec<Vec<(usize, usize)>> = Vec::new();
-    for (name, data) in files.iter() {
+    for (name, data, _) in files.iter() {
         let n_secs = ((data.len() + 253) / 254).max(1);
         let mut dsec: Vec<(usize, usize)> = Vec::with_capacity(n_secs);
         for _ in 0..n_secs {
@@ -444,7 +448,7 @@ fn build_d64(disk_name: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>, String
     }
 
     // === Write file data into allocated sectors ===
-    for (fi, (_name, data)) in files.iter().enumerate() {
+    for (fi, (_name, data, _)) in files.iter().enumerate() {
         let dsec = &file_sectors[fi];
         let n_secs = dsec.len();
         let mut po = 0usize;
@@ -521,11 +525,11 @@ fn build_d64(disk_name: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>, String
             if fi >= files.len() {
                 break;
             }
-            let (name, _data) = &files[fi];
+            let (name, _data, ftype) = &files[fi];
             let dsec = &file_sectors[fi];
             let n_secs = dsec.len();
             let de = dir + ei * 32;
-            disk[de + 2] = 0x82; // PRG, closed
+            disk[de + 2] = *ftype; // PRG ($82) or SEQ ($81), closed
             disk[de + 3] = dsec[0].0 as u8; // first data track
             disk[de + 4] = dsec[0].1 as u8; // first data sector
             let pn: Vec<u8> = name

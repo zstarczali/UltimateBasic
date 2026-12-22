@@ -65,7 +65,7 @@ impl Codegen {
             return z;
         }
         let z = self.perm_zp;
-        self.perm_zp += 10;
+        self.bump_zp(10);
         self.str_zp = Some(z);
         z
     }
