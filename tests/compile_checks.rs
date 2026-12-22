@@ -53,3 +53,76 @@ fn an_undefined_inline_asm_label_is_an_error() {
     let errs = errors("asm {\n  JMP nowhere\n}\n");
     assert!(errs.iter().any(|e| e.contains("undefined label")), "{errs:?}");
 }
+
+/// Incomplete statements used to compile (a missing operand counted as 0) and crash at run time.
+#[test]
+fn incomplete_statements_are_errors() {
+    for (src, message) in [
+        ("if", "expected a value"),
+        ("if x ==", "expected a value"),
+        ("if x == 1 then", "'if' without 'end'"),
+        ("var", "expected a name after 'var'"),
+        ("var y =", "expected a value"),
+        ("for", "expected a name after 'for'"),
+        ("for x = 0 to", "expected a value"),
+        ("for x = 0 5\nnext", "expected 'to'"),
+        ("for x = 0 to 5", "'for' without 'next'"),
+        ("while x", "'while' without 'end'"),
+        ("repeat", "'repeat' without 'until'"),
+        ("select x", "'select' without 'end'"),
+        ("sub a()", "'sub' without 'end'"),
+        ("fn", "expected a name after 'fn'"),
+        ("goto", "expected a name after 'goto'"),
+        ("goto bye", "expected a name after 'goto', got 'bye'"),
+        ("gosub", "expected a name after 'gosub'"),
+        ("label", "expected a name after 'label'"),
+        ("load", "expected a quoted file name after 'load'"),
+        ("save", "expected a quoted file name after 'save'"),
+        ("save \"A\"", "save needs an address and a length"),
+        ("include \"no-such-file.ub\"", "include: cannot read"),
+        ("break", "'break' outside a loop"),
+        ("continue", "'continue' outside a loop"),
+        ("poke 1", "expected a value"),
+        ("x = 1 +", "expected a value"),
+        ("x = (1", "missing ')'"),
+        ("x = abs(1", "missing ')'"),
+        ("print \"abc", "a string without its closing"),
+        ("music", "music: expected play"),
+        ("read", "expected a name after 'read'"),
+        ("data", "data: expected a number"),
+        ("sys x", "'x' is not a constant"),
+        ("sprite multicolor 0", "expected 'on' or 'off'"),
+        ("sound x, 1, 1", "sound: channel must be a constant"),
+        // these two never came back
+        ("chardef", "'chardef' without 'end'"),
+        ("sprdef 0\n1, 2", "'sprdef' without 'end'"),
+    ] {
+        let errs = errors(&format!("var x = 1\n{src}\n"));
+        assert!(errs.iter().any(|e| e.contains(message)), "{src:?}: {errs:?}");
+    }
+}
+
+#[test]
+fn a_syntax_error_is_reported_once_with_its_line() {
+    let errs = errors("var x = 1\n\npoke\nprint x\n");
+    assert_eq!(errs, ["line 3: expected a value, got the end of the line"]);
+}
+
+#[test]
+fn complete_statements_stay_accepted() {
+    for src in [
+        "var x\nif x then return end\nprint x;\nreturn\n",
+        "var x = 1\nwhile x\nif x == 1 then break end\nend\n",
+        "var x = joy()\nx = (x + 1) * abs(x)\n",
+        "sub a\nend\na\n",
+    ] {
+        assert_eq!(errors(src), Vec::<String>::new(), "{src:?}");
+    }
+}
+
+#[test]
+fn option_explicit_in_the_source() {
+    let errs = errors("option explicit\nvar a: int = 1\nvar b = 2\n");
+    assert_eq!(errs.len(), 1, "{errs:?}");
+    assert!(errs[0].contains("'var b' has no type"), "{errs:?}");
+}

@@ -4,6 +4,7 @@ Ultimate Basic v1.7.1 – Release Notes
 2026-12-21 – Release 1.7.1: music and the keyboard, fixes
 ------------------------------------------------------------------
   New
+  - option explicit: a line of its own, the same as --explicit.
   - option recursion: a line of its own that allows routines calling
     themselves (the program keeps its own state; no compile error).
   - asm { }: the program's constants can be used (LDA #MAXX, STA SCREEN+40),
@@ -45,6 +46,20 @@ Ultimate Basic v1.7.1 – Release Notes
     counted, so every later label of the block was one byte off.
   - load / save / open / chain: a lower case file name is sent in upper
     case ("level1" finds LEVEL1); save sent it unconverted.
+  - A statement without its operand, a block without its end, a missing ')'
+    or a string without its closing quote is a compile error with its line
+    number (if, x =, poke 1, goto, for i = 0 to, while x ...). A missing value
+    counted as 0, a missing name dropped the statement, and the program
+    crashed. chardef / sprdef without end no longer hang the compiler.
+  - break / continue outside a loop, sys with a name that is not a constant,
+    a keyword as a label (goto bye), save without address and length, and an
+    include file that cannot be read are compile errors.
+  - .crt cartridges start: the loader jumped to the BASIC line instead of
+    the program, and left the interrupts off. A program that ends returns
+    to READY.
+  - --asm: KickAssembler and C64 Visual Assembler turn the listing into
+    exactly the bytes of the .prg (comments, asl a, the BASIC line, names
+    used twice, absolute accesses to zero page).
 
 2026-12-19 – Release 1.7.0: UPIC pictures
 ------------------------------------------------------------------

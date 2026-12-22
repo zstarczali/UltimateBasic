@@ -249,6 +249,13 @@ fn mnemonic(mnem: &str, mode: &str, operand: &[u8]) -> String {
     format!("{}{}", mnem.to_ascii_lowercase(), if forced { ".abs" } else { "" })
 }
 
+const MNEMONICS: [&str; 56] = [
+    "adc", "and", "asl", "bcc", "bcs", "beq", "bit", "bmi", "bne", "bpl", "brk", "bvc", "bvs", "clc",
+    "cld", "cli", "clv", "cmp", "cpx", "cpy", "dec", "dex", "dey", "eor", "inc", "inx", "iny", "jmp",
+    "jsr", "lda", "ldx", "ldy", "lsr", "nop", "ora", "pha", "php", "pla", "plp", "rol", "ror", "rti",
+    "rts", "sbc", "sec", "sed", "sei", "sta", "stx", "sty", "tax", "tay", "tsx", "txa", "txs", "tya",
+];
+
 /// Hands out the listing's symbols, each one once (compared without case).
 #[derive(Default)]
 struct Names(HashSet<String>);
@@ -257,11 +264,11 @@ impl Names {
     fn define(&mut self, name: &str) -> String {
         let base = symbol(name);
         let lower = base.to_ascii_lowercase();
-        // registers and mnemonics are not usable as symbols everywhere
-        let reserved = matches!(lower.as_str(), "a" | "x" | "y")
-            || (0..=255u8).any(|op| {
-                listing_opcode(op).is_some_and(|(mnem, _, _)| mnem.eq_ignore_ascii_case(&lower))
-            });
+        // registers and mnemonics are not usable as symbols everywhere, and C64 Visual
+        // Assembler takes a name of hex digits only (`c`, `dec1`) as an absolute address
+        let reserved = matches!(lower.as_str(), "x" | "y")
+            || lower.bytes().all(|b| b.is_ascii_hexdigit())
+            || MNEMONICS.contains(&lower.as_str());
         let mut unique = if reserved { format!("{base}_") } else { base.clone() };
         let mut n = 2;
         while !self.0.insert(unique.to_ascii_lowercase()) {
@@ -303,6 +310,31 @@ mod tests {
         assert!(result.asm.contains("// UB: var x"));
         assert!(result.asm.contains("lda  #$01"));
         assert!(result.asm.contains("sta  x_"));
+    }
+
+    #[test]
+    fn listing_reassembles_to_the_same_bytes() {
+        let opts = CompileOptions { basic_stub: true, explicit: false, basic_print: false };
+        let asm = compile(
+            "var a = 4\nvar c = 2\nsub one(n)\npoke $D020, n\nend\nsub two(n)\npoke $D021, n\nend\n\
+             one(a)\ntwo(c)\nc = peek(a)\na = a shl 1\n",
+            &opts,
+        )
+        .asm;
+        // the BASIC line, so that the assembled file starts like the PRG
+        assert!(asm.contains("* = $0801\n\n    .byte $0B, $08, $0A, $00, $9E"), "{asm}");
+        // `lda $0000,y` / `asl a` / `;` comments are not what KickAssembler expects
+        assert!(asm.contains("lda.abs $0000,y"), "{asm}");
+        assert!(!asm.contains("asl  a"), "{asm}");
+        assert!(!asm.contains(';'), "{asm}");
+        // every symbol is defined once, and none is a register or a hex number
+        let labels: Vec<&str> = asm
+            .lines()
+            .filter_map(|l| l.strip_prefix(".label ").and_then(|l| l.split_whitespace().next()))
+            .collect();
+        let unique: std::collections::HashSet<&str> = labels.iter().copied().collect();
+        assert_eq!(labels.len(), unique.len(), "{labels:?}");
+        assert!(unique.contains("a_") && unique.contains("c_"), "{labels:?}");
     }
 
     #[test]

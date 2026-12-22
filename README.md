@@ -126,6 +126,11 @@ as `data`, maps, sprite/character definitions, lookup tables, SID/Koala payloads
   block by one byte.
 - **File names:** `load`, `save`, `open` and `chain` send a lower case name in upper case, so
   `load "level1"` finds `LEVEL1`.
+- **Syntax errors are reported:** a missing operand, name, `end` or `)` stops the build with its
+  line number (`if`, `x =`, `goto`, `poke 1` on their own compiled and crashed the program).
+- **`.crt` cartridges start** (the loader jumped to the wrong address), and the **`--asm`** listing
+  assembles in KickAssembler and C64 Visual Assembler to the same bytes as the `.prg`.
+- **`option explicit`** in the source is the same as `--explicit`.
 
 ## What's new in 1.7.0
 
