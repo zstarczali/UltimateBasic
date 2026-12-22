@@ -66,7 +66,7 @@ TABLE = [
     (["reu", "stash"], 4, 4, "s_reust"), (["reu", "fetch"], 4, 4, "s_reufe"), (["reu", "swap"], 4, 4, "s_reusw"),
     (["reu_present"], 0, 0, "f_reupres", True),
     (["map_tile"], 2, 2, "f_maptile", True), (["map_color"], 2, 2, "f_mapcolor", True),
-    (["fill"], 3, 3, "s_fill"), (["memcopy"], 3, 3, "s_mcopy"),
+    (["fill", "color"], 1, 1, "s_fillcol"), (["fill"], 3, 3, "s_fill"), (["memcopy"], 3, 3, "s_mcopy"),
     (["screen"], 3, 4, "s_screen"), (["min"], 2, 2, "f_min", True), (["max"], 2, 2, "f_max", True),
     (["mouse_x"], 0, 0, "f_mousex", True), (["mouse_y"], 0, 0, "f_mousey", True),
     (["mouse_btn"], 0, 0, "f_mousebtn", True), (["mouse_x_hi"], 0, 0, "f_mousexh", True),
@@ -88,7 +88,7 @@ PARK_AT = "\norg CHI_LNK\n"
 PARK2 = 0xB000               # ... and those that do not fit there between the fourth and the second part
 PARK2_END = 0xC280
 PARK2_AT = "\norg CHI_ORG\n"
-PARK3 = 0xD000               # ... and after everything else
+PARK3 = 0xCB00               # ... and after everything else
 
 
 def parked(a):

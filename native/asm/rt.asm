@@ -261,6 +261,8 @@ GETIN  = $FFE4
     JMP s_hex
     JMP s_bin
     JMP s_dec
+    JMP s_pen           ; color pen, fill color
+    JMP s_fillcol
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -1774,12 +1776,60 @@ gp_xor:
 gp_set:
     LDA (PTR),Y
     ORA bits_hi,X
+    LDX penc
+    BNE gp_pen
 gp_st:
     STA (PTR),Y
     PLA
     STA $01
     PLP
 gp_out:
+    RTS
+gp_pen:                 ; color pen: the cell's colour too (PTR - the bitmap) / 8 + the matrix
+    STA (PTR),Y
+    LDA #$34
+    STA $01
+    SEC
+    LDA PTR+1
+    SBC gbase
+    LSR A
+    ROR PTR
+    LSR A
+    ROR PTR
+    LSR A
+    ROR PTR
+    CLC
+    ADC gmtx
+    STA PTR+1
+    LDY #0
+    LDA (PTR),Y
+    EOR penc
+    AND #$0F
+    EOR penc
+    JMP gp_st
+penc:                   ; color pen n: n * 16 + 1 (0: no pen, the colours stay)
+    .byte 0
+
+s_pen:
+    ASL A
+    ASL A
+    ASL A
+    ASL A
+    ORA #1
+    STA penc
+    RTS
+
+; fill color c: the 1000 colours of the text screen
+s_fillcol:
+    JSR pop
+    LDX #0
+fc_loop:
+    STA $D800,X
+    STA $D900,X
+    STA $DA00,X
+    STA $DB00,X
+    INX
+    BNE fc_loop
     RTS
 bits_hi:
     .byte $80, $40, $20, $10, $08, $04, $02, $01

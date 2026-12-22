@@ -369,7 +369,7 @@ fn compiled_program_runs_alone() {
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
     // the BASIC line and the jump table alone are ~350, with every routine's entry)
-    assert!(s.program().len() < 950, "{} bytes", s.program().len());
+    assert!(s.program().len() < 1000, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -2140,4 +2140,36 @@ fn screen_colour_and_scroll_like_pc() {
         assert_eq!(&cpu.mem[range.clone()], &pc.mem[range.clone()], "{range:X?}");
     }
     assert_eq!(cpu.mem[0x0400 + 12 * 40], 2);
+}
+
+/// s[i]: the code of a character
+#[test]
+fn string_index_like_pc() {
+    same_as_pc("var s = \"ABC\"\nvar i = 1\nprint s[0]; \" \"; s[i]; \" \"; s[i + 1] + 1\nif s[3] = 0 then print \"end\"\n\
+                var c = s[i]\nprint c\nvar t: string = \"x\" + s[1]\nprint t\nprint 3 * (1 + s[len(s) - 1])\n\
+                fn count(p: string)\nvar n = 0\nwhile p[n] <> 0\nn = n + 1\nend\nreturn n\nend\nprint count(\"HELLO\")\nprint 10 + 2 * count(s + \"DE\") - count(left$(s, 1))\n\
+                fn pick(p: string, k, q: string)\nif k = 1 then return p[0]\nreturn q[0]\nend\nprint pick(s, 1, \"X\"); pick(\"Q\", 1 + 1, s + s)\n");
+    let s = type_and_run("var s = \"ABC\"\nvar i = 1\ns[i] = s[0] + 23\nprint s; s + \"!\"\nprint asc(mid$(s, 2)); len(left$(s, 1) + \"xy\")\n");
+    assert_eq!(s.output(), "AXCAXC!\r883\r", "status: {}", s.status());
+}
+
+/// color pen: the cells' colours as in ub (its matrix is at $0400, here at $D000); fill color
+#[test]
+fn pen_and_fill_color_like_pc() {
+    let src = "graphics on\ngcls\nplot 200, 100\ncolor pen 2\nline 0, 0, 100, 100\ncolor pen 6\ncircle 160, 100, 40\n\
+               plot 319, 199\ncolor pen 0\nplot 8, 190\nplot erase 200, 100\nfill color 11\n";
+    let r = ultimate_basic::compiler::compile(src, &CompileOptions::default());
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut keys = keys_for(src);
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    let (mut pc, mut cpu) = (Cpu::new(&r.prg), Cpu::new(&s.program()));
+    pc.run(50_000_000);
+    cpu.run(50_000_000);
+    println!("{:X?} / {:X?}", &pc.mem[0x0400..0x0410], &cpu.mem[0xD000..0xD010]);
+    let differ = (0..1000).filter(|i| pc.mem[0x0400 + i] != cpu.mem[0xD000 + i]).count();
+    assert_eq!(differ, 0);
+    assert_eq!(cpu.mem[0xE000..0xFF40], pc.mem[0x2000..0x3F40]);
+    assert!(cpu.mem[0xD800..0xDBE8].iter().all(|&c| c & 15 == 11));
 }

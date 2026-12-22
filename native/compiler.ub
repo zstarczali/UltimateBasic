@@ -994,7 +994,7 @@ sub id_operand()
       jsr(RT_F_PEEK)
     end
     expect = 0
-  elseif k == S_ARR or k == S_ARRW then
+  elseif k == S_ARR or k == S_ARRW or (k == S_STR and j == 91) then   # (s[i]: its character)
     if i == 0 then
       error_name(M_KIND)
       return
@@ -1863,99 +1863,6 @@ var pnl = 0
 
 var pk = 0                  # stmt_print: chr$ or spc
 
-sub stmt_print()
-  adv()
-  if is_kw(K_USING) then
-    overlay(OVL_FUSE)
-    return
-  end
-  pnl = 1
-  lb = 0                       # 1: print at (no line break at the end, like ub), 2: print# file
-  if is_op(35) then
-    adv()
-    expr_push()
-    jsr(RT_S_CHKOUT)
-    lb = 2
-    if is_op(44) then adv()
-  end
-  if is_kw(K_AT) then
-    lb = 1
-    adv()
-    expr_push()
-    need_op(44)
-    expr_ay()
-    jsr(RT_S_CURSOR)
-    pnl = 0
-    if is_op(44) then adv()
-  end
-  while err == 0
-    if at_end() then break
-    pnl = 1
-    if ct == T_STR then
-      jsr(RT_PRSTR)
-      i = 0
-      while i < peek(TLEN + tp)
-        emit(lit_ch(peek(LBUF + peek(TPOS + tp) + i)))
-        inc i
-      wend
-      emit(0)
-      adv()
-    elseif is_kw(K_CHRS) or is_kw(K_SPC) then
-      pk = cv                    # (the expression changes k)
-      adv()
-      need_op(40)
-      expr_ay()
-      need_op(41)
-      if pk == K_CHRS then
-        jsr($FFD2)
-      else
-        jsr(RT_S_SPC)
-      end
-    elseif is_kw(K_HEX) or is_kw(K_BIN) or is_kw(K_DEC) then
-      pk = cv
-      adv()
-      need_op(40)
-      if pk == K_DEC then
-        expr_push()
-        need_op(44)
-      end
-      expr_ay()
-      need_op(41)
-      if pk == K_HEX then jsr(RT_S_HEX)
-      if pk == K_BIN then jsr(RT_S_BIN)
-      if pk == K_DEC then jsr(RT_S_DEC)
-    elseif str_start(tp) == 1 then
-      str_val()
-      jsr(RT_S_PRINT)
-    else
-      poke FMODE, 1
-      expr()
-      if err != 0 then return
-      i = psigned
-      if peek(FRES) == 0 then load_ay()
-      if peek(FRES) == 1 then
-        jsr(RT_FR_PRINT)
-      elseif i == 1 then
-        jsr(RT_PRSNUM)
-      else
-        jsr(RT_PRNUM)
-      end
-    end
-    if is_op(59) or is_op(44) or is_op(43) then
-      adv()
-      pnl = 0
-    elseif at_end() == 0 then
-      error(M_SYNTAX)
-    end
-  wend
-  if lb == 2 then pnl = 1
-  if pnl == 1 and lb != 1 then
-    emit($A9)
-    emit(13)
-    jsr($FFD2)
-  end
-  if lb == 2 then jsr(RT_S_CLRCH)
-end
 
 sub stmt_if()
   adv()
@@ -2330,7 +2237,7 @@ sub stmt_name()
       overlay(OVL_FLD)
       return
     end
-    if k == S_ARR or k == S_ARRW or k == S_STRA then
+    if k == S_ARR or k == S_ARRW or k == S_STRA or (k == S_STR and j == 91) then
       ts = s                     # (the index and the value change s and k)
       tk = k
       adv()
@@ -2380,7 +2287,7 @@ sub stmt()
   elseif k == K_CONST then
     overlay(OVL_IRQ)
   elseif k == K_PRINT then
-    stmt_print()
+    overlay(OVL_PRINT)
   elseif k == K_IF then
     stmt_if()
   elseif k == K_ELSE then
@@ -2652,6 +2559,7 @@ fn str_start(t)
   load_id(t)
   poke SQ, sym_find()
   if peek(SQ) == 255 then return 0
+  if peek(TT + t + 1) == T_OP and peek(TL + t + 1) == 91 and sk(peek(SQ)) == S_STR then return 0   # s[i]: a number
   if sk(peek(SQ)) == S_STR or sk(peek(SQ)) == S_STRA then return 1
   return 0
 end
@@ -2815,7 +2723,7 @@ sub str_piece()
         jsr(RT_S_VARA)
         return
       end
-      if sk(peek(SQ)) == S_STR then
+      if sk(peek(SQ)) == S_STR and str_start(tp) == 1 then
         str_addr()
         jsr(RT_S_VAR)
         adv()
@@ -2874,7 +2782,10 @@ sub str_at()
       if cv == O_GE then poke SQ, 6
     end
     if peek(SQ) == 0 then
-      error(M_STRING)
+      # an argument of a routine: its mark stays on the stack (as in arg_push)
+      if osp == peek(OFL) or top_op() != 32 or (is_op(44) == 0 and is_op(41) == 0) then error(M_STRING)
+      pend = 0
+      expect = 0
       return
     end
     adv()
@@ -4226,6 +4137,103 @@ sub fu_num()
 end
 # end overlay
 
+# overlay print
+# print, print at, print#
+sub stmt_print()
+  adv()
+  if is_kw(K_USING) then
+    overlay(OVL_FUSE)
+    return
+  end
+  pnl = 1
+  lb = 0                       # 1: print at (no line break at the end, like ub), 2: print# file
+  if is_op(35) then
+    adv()
+    expr_push()
+    jsr(RT_S_CHKOUT)
+    lb = 2
+    if is_op(44) then adv()
+  end
+  if is_kw(K_AT) then
+    lb = 1
+    adv()
+    expr_push()
+    need_op(44)
+    expr_ay()
+    jsr(RT_S_CURSOR)
+    pnl = 0
+    if is_op(44) then adv()
+  end
+  while err == 0
+    if at_end() then break
+    pnl = 1
+    if ct == T_STR then
+      jsr(RT_PRSTR)
+      i = 0
+      while i < peek(TLEN + tp)
+        emit(lit_ch(peek(LBUF + peek(TPOS + tp) + i)))
+        inc i
+      wend
+      emit(0)
+      adv()
+    elseif is_kw(K_CHRS) or is_kw(K_SPC) then
+      pk = cv                    # (the expression changes k)
+      adv()
+      need_op(40)
+      expr_ay()
+      need_op(41)
+      if pk == K_CHRS then
+        jsr($FFD2)
+      else
+        jsr(RT_S_SPC)
+      end
+    elseif is_kw(K_HEX) or is_kw(K_BIN) or is_kw(K_DEC) then
+      pk = cv
+      adv()
+      need_op(40)
+      if pk == K_DEC then
+        expr_push()
+        need_op(44)
+      end
+      expr_ay()
+      need_op(41)
+      if pk == K_HEX then jsr(RT_S_HEX)
+      if pk == K_BIN then jsr(RT_S_BIN)
+      if pk == K_DEC then jsr(RT_S_DEC)
+    elseif str_start(tp) == 1 then
+      str_val()
+      jsr(RT_S_PRINT)
+    else
+      poke FMODE, 1
+      expr()
+      if err != 0 then return
+      i = psigned
+      if peek(FRES) == 0 then load_ay()
+      if peek(FRES) == 1 then
+        jsr(RT_FR_PRINT)
+      elseif i == 1 then
+        jsr(RT_PRSNUM)
+      else
+        jsr(RT_PRNUM)
+      end
+    end
+    if is_op(59) or is_op(44) or is_op(43) then
+      adv()
+      pnl = 0
+    elseif at_end() == 0 then
+      error(M_SYNTAX)
+    end
+  wend
+  if lb == 2 then pnl = 1
+  if pnl == 1 and lb != 1 then
+    emit($A9)
+    emit(13)
+    jsr($FFD2)
+  end
+  if lb == 2 then jsr(RT_S_CLRCH)
+end
+# end overlay
+
 # overlay irq
 # irq handler [, line], irq_exit, cia_timer cycles, handler, chain name [, drive], charset, chardef
 sub irq_ovl()
@@ -4692,6 +4700,15 @@ sub stmt_color()
   if is_kw(K_BORDER) then w2 = $D020
   if is_kw(K_BG) then w2 = $D021
   if is_kw(K_TEXT) then w2 = $0286
+  if ct == T_ID then
+    load_id(tp)                  # pen (a name, not a keyword)
+    if peek16(IDBUF) == $6570 and peek(IDLEN) == 3 then
+      adv()
+      expr_ay()
+      jsr(RT_S_PEN)
+      return
+    end
+  end
   if is_kw(K_SCREEN) then
     adv()
     expr_push()
