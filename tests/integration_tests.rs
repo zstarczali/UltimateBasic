@@ -2262,10 +2262,10 @@ fn bye_emits_kernal_cls_and_rts() {
     // SEI = 78, CLI = 58
     assert!(bytes.contains(&0x78), "bye should SEI before clearing $91");
     assert!(bytes.contains(&0x58), "bye should CLI after clearing $91");
-    let has_warm_start_jmp = bytes.windows(3).any(|w| w == [0x4C, 0x59, 0xA6]);
+    // CLI, RTS (a JMP $A659 lost the SYS's return address: BRK on a real C64)
     assert!(
-        has_warm_start_jmp,
-        "bye should JMP $A659 (BASIC warm start)"
+        bytes.windows(2).any(|w| w == [0x58, 0x60]),
+        "bye should end with RTS (back to the SYS)"
     );
 }
 
@@ -5957,35 +5957,10 @@ fn music_resume_compiles() {
 // ── onerr goto ───────────────────────────────────────────────────────────────
 
 #[test]
-fn onerr_goto_compiles() {
-    // onerr goto err_handler: writes label address to $0300/$0301
-    let prg = compile_raw("onerr goto err_handler\nlabel err_handler\n");
-    let bytes = &prg[2..];
-    // STA $0300 = $8D $00 $03
-    assert!(
-        bytes.windows(3).any(|w| w == [0x8D, 0x00, 0x03]),
-        "onerr goto: expected STA $0300 ($8D $00 $03); bytes={bytes:?}"
-    );
-    // STA $0301 = $8D $01 $03
-    assert!(
-        bytes.windows(3).any(|w| w == [0x8D, 0x01, 0x03]),
-        "onerr goto: expected STA $0301 ($8D $01 $03)"
-    );
-}
-
-#[test]
-fn onerr_forward_ref_patches() {
-    // Forward reference: label defined after onerr goto
+fn onerr_goto_leaves_the_basic_vector_alone() {
+    // (up to 1.7.0 the label went to $0300: a BASIC error after the program jumped into it)
     let prg = compile_raw("onerr goto my_err\nvar x = 1\nlabel my_err\n");
-    let bytes = &prg[2..];
-    assert!(
-        bytes.windows(3).any(|w| w == [0x8D, 0x00, 0x03]),
-        "onerr forward-ref: expected STA $0300"
-    );
-    assert!(
-        bytes.windows(3).any(|w| w == [0x8D, 0x01, 0x03]),
-        "onerr forward-ref: expected STA $0301"
-    );
+    assert!(!prg.windows(3).any(|w| w == [0x8D, 0x00, 0x03] || w == [0x8D, 0x01, 0x03]));
 }
 
 // ── UBMP character maps ────────────────────────────────────────────────────

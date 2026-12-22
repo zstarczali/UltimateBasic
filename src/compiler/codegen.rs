@@ -788,6 +788,7 @@ pub struct Codegen {
     mouse_zp: Option<u8>, // base of 6-byte ZP block for mouse helper
     mouse_patches: Vec<usize>, // JSR targets to patch to mouse_read_helper
     music_wrap_patches: Vec<(usize, usize)>, // (lo_pos, hi_pos) in music play setup code
+    onerr_check: Option<u16>, // `onerr goto` used: the routine a failed I/O call goes to
     onerr_patches: Vec<(usize, usize, String, usize)>, // (lo_pos, hi_pos, label, src_line)
     strn_zp: Option<u8>,  // 2-byte ZP ptr pair for str$() result (lo=strn_zp, hi=strn_zp+1)
     strn_tmp_zp: Option<u8>, // 1-byte perm ZP working scratch for strn_helper digit extraction
@@ -961,6 +962,7 @@ impl Codegen {
             mouse_zp: None,
             mouse_patches: vec![],
             music_wrap_patches: vec![],
+            onerr_check: None,
             onerr_patches: vec![],
             strn_zp: None,
             strn_tmp_zp: None,
@@ -1859,8 +1861,14 @@ impl Codegen {
             self.bump_zp(2);
         }
         let real_slots = if self.flt_zp.is_some() { self.scan_reals(stmts) } else { 0 };
-        // `end` / `bye` inside a routine: remember the entry stack pointer
+        // `end` / `bye` inside a routine, or anywhere with `gosub`: remember the entry stack pointer
         let mut exit_in_routine = false;
+        let (mut gosub, mut exits) = (false, false);
+        float::each_stmt(stmts, &mut |s| {
+            gosub |= matches!(s, Stmt::Gosub(..));
+            exits |= matches!(s, Stmt::EndProgram | Stmt::Bye);
+        });
+        exit_in_routine |= gosub && exits;
         for st in stmts {
             if let Stmt::SubDef(_, _, body) | Stmt::FnDef(_, _, _, body) = st {
                 float::each_stmt(body, &mut |s| {
@@ -2487,6 +2495,10 @@ impl Codegen {
                             self.emit(0xA9);
                             self.emit(0x00);
                         }
+                    }
+                    e if self.is_string_expr(e) => {
+                        let e = e.clone();
+                        self.emit_str_asc(&e); // computed string: build it, then its first character
                     }
                     _ => {
                         self.eval_expr(&inner);
@@ -3696,7 +3708,7 @@ impl Codegen {
     fn can_be_word_result(&self, expr: &Expr) -> bool {
         match expr {
             Expr::StructAddr { .. } => true,
-            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Float, .. } => true,
+            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Integer | FieldKind::Float, .. } => true,
             Expr::Number(n) => *n > 255_i16 || *n < 0_i16,
             Expr::FixedLit(..) => true,
             Expr::Var(name) => matches!(
@@ -3750,6 +3762,7 @@ impl Codegen {
                     && (self.is_signed_expr(l) || self.is_signed_expr(r))
             }
             Expr::FnCall(f, _) => self.signed_fns.contains(f.as_str()),
+            Expr::StructGet { field_kind: FieldKind::Integer, .. } => true,
             _ => false,
         }
     }
@@ -4800,7 +4813,7 @@ impl Codegen {
                 self.emit_word_divmod(&l, &r, lo, hi, false);
             }
             // a word / float struct field: both bytes (gen_word_assign's load)
-            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Float, .. } => {
+            Expr::StructGet { field_kind: FieldKind::Word | FieldKind::Integer | FieldKind::Float, .. } => {
                 let e = expr.clone();
                 if hi == lo + 1 {
                     self.gen_word_assign(lo, &e);
@@ -9615,14 +9628,19 @@ fa: .res 1\nfb: .res 1\n",
             }
             // StructGet with word field → print as 16-bit decimal
             Expr::StructGet {
-                field_kind: FieldKind::Word,
+                field_kind: field_kind @ (FieldKind::Word | FieldKind::Integer),
                 ..
             } => {
+                let signed = *field_kind == FieldKind::Integer;
                 let arg = arg.clone();
                 let tmp = self.tmp_zp;
                 self.tmp_zp += 2;
                 self.gen_word_assign(tmp, &arg);
-                self.print_decimal_word(tmp);
+                if signed {
+                    self.print_signed_word(tmp);
+                } else {
+                    self.print_decimal_word(tmp);
+                }
             }
             // Word-array element → print as 16-bit decimal (printed 0 before:
             // the generic path did not load word-array elements)
@@ -10874,7 +10892,7 @@ fa: .res 1\nfb: .res 1\n",
                 field_offset,
                 field_kind,
                 elem_size,
-            } if matches!(field_kind, FieldKind::Word | FieldKind::Float) => {
+            } if matches!(field_kind, FieldKind::Word | FieldKind::Integer | FieldKind::Float) => {
                 let base = self.arrays.get(arr).copied().unwrap_or(0xC000);
                 if let Expr::Number(n) = idx.as_ref() {
                     let addr = base
@@ -13057,8 +13075,9 @@ fa: .res 1\nfb: .res 1\n",
             }
             Stmt::EndProgram => {
                 self.emit_restore_exit_sp();
-                // QBasic END: same exit as `bye` (BASIC warm start resets the
-                // stack, so it works inside gosub/sub too) but keeps the screen.
+                // QBasic END: same exit as `bye`, but it keeps the screen. (Up to 1.7.0 both jumped to
+                // BASIC's CLR at $A659, which threw the SYS's return address away: a BRK, and its
+                // warm start cleared the screen.)
                 self.emit(0xA9);
                 self.emit(0x00); // LDA #$00
                 self.emit(0x85);
@@ -13070,8 +13089,7 @@ fa: .res 1\nfb: .res 1\n",
                 self.emit(0x91); // STA $91 — clear stop-key flag
                 self.emit(0x58); // CLI
                 self.emit_basic_rom(true);
-                self.emit(0x4C);
-                self.emit16(0xA659); // JMP $A659
+                self.emit(0x60); // RTS to the SYS that started us
             }
             Stmt::Bye => {
                 self.emit_restore_exit_sp();
@@ -13090,8 +13108,7 @@ fa: .res 1\nfb: .res 1\n",
                 self.emit(0x58); // CLI
                 // Jump into BASIC warm start so we avoid BREAK-line handling path.
                 self.emit_basic_rom(true);
-                self.emit(0x4C);
-                self.emit16(0xA659); // JMP $A659
+                self.emit(0x60); // RTS to the SYS that started us
             }
             Stmt::Incbin {
                 path,
@@ -13197,6 +13214,7 @@ fa: .res 1\nfb: .res 1\n",
                 }
                 self.emit(0x20);
                 self.emit16(0xFFD5); // JSR $FFD5 (LOAD)
+                self.emit_onerr_check();
             }
             Stmt::Chain { filename, device } => {
                 // chain "FILE" [, device] — load another program to its own address (usually
@@ -13297,6 +13315,7 @@ fa: .res 1\nfb: .res 1\n",
                 self.emit(0x20);
                 self.emit16(CHAIN_BASE); // JSR $033C — returns only if the LOAD failed
                 self.emit_basic_rom(false);
+                self.emit_onerr_check(); // (the carry is still the loader's)
             }
             Stmt::Input { prompt, var } => {
                 let var = var.clone();
@@ -14241,20 +14260,22 @@ fa: .res 1\nfb: .res 1\n",
 
             // ── onerr goto label ──────────────────────────────────────────────────
             Stmt::OnErrGoto(label, src_line) => {
-                // Write label address lo/hi to KERNAL IERROR vector $0300/$0301.
-                // When a KERNAL I/O error occurs, it does JMP ($0300) → our label.
+                // The label and the stack pointer of this place, for `emit_onerr_check`. (Up to 1.7.0
+                // the label went to $0300: BASIC's error vector, which the KERNAL never uses.)
+                let check = self.onerr_check.expect("compile() emits the onerr routine");
+                self.emit(0xBA); // TSX
+                self.emit(0x8E);
+                self.emit16(check - 1); // STX sp
                 self.emit(0xA9);
                 let lo_pos = self.code.len();
                 self.emit(0x00); // LDA #lo (placeholder)
                 self.emit(0x8D);
-                self.emit(0x00);
-                self.emit(0x03); // STA $0300
+                self.emit16(check - 3); // STA vector
                 self.emit(0xA9);
                 let hi_pos = self.code.len();
                 self.emit(0x00); // LDA #hi (placeholder)
                 self.emit(0x8D);
-                self.emit(0x01);
-                self.emit(0x03); // STA $0301
+                self.emit16(check - 2); // STA vector + 1
                 // Resolve immediately if label already defined; otherwise defer
                 if let Some(&addr) = self.labels.get(label) {
                     self.code[lo_pos] = addr as u8;
@@ -15448,6 +15469,7 @@ fa: .res 1\nfb: .res 1\n",
                     self.emit(zp_start); // LDA #zp_start (ZP pointer to start)
                     self.emit(0x20);
                     self.emit16(0xFFD8); // JSR $FFD8 (SAVE)
+                    self.emit_onerr_check();
                 } else {
                     // No addr/len given: call SAVE with null range (A=0, X=Y=0)
                     self.emit(0xA9);
@@ -15458,6 +15480,7 @@ fa: .res 1\nfb: .res 1\n",
                     self.emit(0x00);
                     self.emit(0x20);
                     self.emit16(0xFFD8); // JSR $FFD8 (SAVE)
+                    self.emit_onerr_check();
                 }
             }
             Stmt::Cursor { x, y } => {
@@ -16045,6 +16068,7 @@ fa: .res 1\nfb: .res 1\n",
 
                 self.emit(0x20);
                 self.emit16(0xFFC0); // JSR $FFC0 (OPEN)
+                self.emit_onerr_check();
             }
             // ── close channel ────────────────────────────────────────────────────
             // KERNAL: CLOSE ($FFC3) with A = logical file number
@@ -16064,6 +16088,7 @@ fa: .res 1\nfb: .res 1\n",
                 self.emit(0xAA); // TAX  (CHKOUT takes channel in X)
                 self.emit(0x20);
                 self.emit16(0xFFC9); // JSR $FFC9 (CHKOUT)
+                self.emit_onerr_check();
                 // Print each argument via CHROUT (same as regular print)
                 for arg in &args {
                     self.print_single_arg(arg);
@@ -16227,6 +16252,11 @@ fa: .res 1\nfb: .res 1\n",
             self.emit(z); // STX exit_sp: the stack as BASIC called us
         }
         self.emit_basic_rom(false); // arrays under the BASIC ROM: bank it out
+        let mut onerr = false;
+        float::each_stmt(stmts, &mut |s| onerr |= matches!(s, Stmt::OnErrGoto(..)));
+        if onerr {
+            self.emit_onerr_routine();
+        }
 
         self.emit_zero_arrays();
         self.emit_array_init_copies();
@@ -16793,6 +16823,49 @@ fa: .res 1\nfb: .res 1\n",
         }
 
         self.code.clone()
+    }
+
+    /// `onerr goto`: its cells (label address, stack pointer) and, behind them, the routine a failed
+    /// I/O call goes to: with a label set the stack is as at the `onerr goto` (the error may be deep
+    /// in routines) and the program goes on there, else after the failed command.
+    fn emit_onerr_routine(&mut self) {
+        // LDA #0, STA vector + 1 (a second RUN starts without one), JMP over it
+        let mut cells = self.current_addr() + 8;
+        let pad = cells & 0xFF == 0xFF; // JMP (vector) cannot read across a page
+        if pad {
+            cells += 1;
+        }
+        self.emit(0xA9);
+        self.emit(0x00);
+        self.emit(0x8D);
+        self.emit16(cells + 1);
+        self.emit(0x4C);
+        self.emit16(cells + 3 + 13);
+        let start = self.code.len();
+        self.code.extend_from_slice(&[0; 4][..3 + pad as usize]);
+        self.listing_data(start, "ub_onerr");
+        self.onerr_check = Some(self.current_addr());
+        self.emit(0xAD);
+        self.emit16(cells + 1); // LDA vector + 1
+        self.emit(0xD0);
+        self.emit(0x01); // BNE set
+        self.emit(0x60); // RTS
+        self.emit(0xAE);
+        self.emit16(cells + 2); // set: LDX sp
+        self.emit(0x9A); // TXS
+        self.emit(0x6C);
+        self.emit16(cells); // JMP (vector)
+    }
+
+    /// After a KERNAL call that reports an error in the carry: `BCC +3 / JSR` the onerr routine.
+    /// Nothing in a program without `onerr goto`.
+    fn emit_onerr_check(&mut self) {
+        if let Some(check) = self.onerr_check {
+            self.emit(0x90);
+            self.emit(0x03); // BCC +3
+            self.emit(0x20);
+            self.emit16(check);
+        }
     }
 
     /// `LDX exit_sp; TXS` before leaving the program from any depth.

@@ -15,6 +15,15 @@ Ultimate Basic v1.7.1 – Release Notes
   - 16-bit + - and or xor with a constant, * / mod by a power of two, and
     word = / <> a constant or a word variable: shorter code.
   Fixed
+  - end and bye return to BASIC properly. They ran into a BRK, whose
+    warm start cleared the screen, so what a program had printed before
+    its END was gone at once.
+  - onerr goto label works: a failed load, save, open, chain or print#
+    goes on at the label (it had no effect: the label went to a vector
+    the KERNAL does not use).
+  - asc() of a computed string, asc(mid$(s, 2)), and of a string array
+    element (a compile error / a wrong number).
+  - integer fields of a type are signed, like integer variables.
   - var t = s, var t = left$(s, 2), var t = e[1].name: a var without a type
     becomes a string when its value is one (it got a meaningless number).
   - w = 0 - w, w = 5 * k - w: a right side that reads the 16-bit target

@@ -143,6 +143,7 @@ pub enum VarType {
 pub enum FieldKind {
     Int,   // 1 byte, integer
     Word,  // 2 bytes, little-endian unsigned integer
+    Integer, // 2 bytes, little-endian signed integer (`integer`)
     Float, // 2 bytes, Q8.8 fixed-point (hi = integer part, lo = frac × 256)
     /// fixed-length string of up to n characters, stored in the element
     /// (n + 1 bytes with the $00): `var name: string * 20`
@@ -153,7 +154,7 @@ impl FieldKind {
     pub fn width(self) -> u8 {
         match self {
             FieldKind::Int => 1,
-            FieldKind::Word | FieldKind::Float => 2,
+            FieldKind::Word | FieldKind::Integer | FieldKind::Float => 2,
             FieldKind::Str(n) => n + 1,
         }
     }
@@ -623,7 +624,7 @@ pub enum Stmt {
     MusicPause,
     /// `music resume` — re-enable CIA1 timer A IRQ after pause
     MusicResume,
-    /// `onerr goto label` — install KERNAL IERROR handler ($0300/$0301 → label address)
+    /// `onerr goto label` — where a failed load / save / open / chain / print# continues
     OnErrGoto(String, usize),
     /// `lowercase` — switch to lowercase/uppercase charset via CHR$(14) → CHROUT ($FFD2)
     Lowercase,

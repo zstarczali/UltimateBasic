@@ -1598,16 +1598,18 @@ PAL timing: clock = 985 248 Hz. Period for 50 Hz ≈ 19 705 cycles (`$4CC9`). Fo
 ### Error Handling
 
 ```basic
-onerr goto err_handler   # set KERNAL I/O error vector ($0300/$0301) to a label
+onerr goto err_handler   # where the program goes on when a disk command fails
 ```
 
-`onerr goto label` writes the label address (lo, hi) to `$0300` / `$0301`. When a KERNAL I/O
-error occurs the KERNAL executes `JMP ($0300)` → the label. Forward references (label defined
-after `onerr goto`) are fully supported. Unresolved labels are reported as compile-time errors.
+A failed `load` / `save` / `open` / `chain` / `print#` (carry set) continues at the label with the
+stack pointer of the `onerr goto`. `emit_onerr_routine` (program start, only when `onerr` is used) holds
+the cells (vector, SP) and the routine; `emit_onerr_check` puts `BCC +3 / JSR` after each KERNAL call.
+Forward references are supported; unresolved labels are compile-time errors. (Before 1.7.1 the label
+went to `$0300`, BASIC's error vector, which the KERNAL never uses.)
 
 ```basic
 onerr goto disk_err
-load "MISSING", $C000    # if this fails, KERNAL jumps to disk_err
+load "MISSING", $C000    # if this fails, on at disk_err
 ...
 label disk_err
   print "DISK ERROR"
@@ -1968,7 +1970,7 @@ labels. The `.dbg` format does not yet include instruction-to-source-line mappin
 | Zero page budget | Permanent ZP is `$02–$4F` (78 bytes): every variable and sub/fn parameter takes 2 bytes, every running `for` loop 2 more (freed when the loop ends, if its body declared no variables). Since 1.6.4 `compile()` retries with variables spilled to RAM (`spill.rs`, `spill_enter`/`spill_exit` proxy slots); "out of zero page" only when even that fails |
 | Subroutines | No recursion — ZP parameter slots are statically allocated |
 | `END` in QBasic routines | In a routine closed by `END SUB` / `END FUNCTION` a bare `end` alone on its line is program end (`qb_routine`), so its blocks must close QBasic-style |
-| Struct types | One subscript per struct array; element ≤ 256 bytes (fields use an 8-bit Y offset; checked in the `type` parser); `word`/`integer` fields unsigned; string fields fixed-length (≤ 254); struct params by reference |
+| Struct types | One subscript per struct array; element ≤ 256 bytes (fields use an 8-bit Y offset; checked in the `type` parser); `word` fields unsigned, `integer` signed (`FieldKind::Integer`); string fields fixed-length (≤ 254); struct params by reference |
 | String vars | Computed values: 80-char buffer per variable (cut at 80), string-array element values: 31-char slots — `option strings n, m` (`str_cap` / `str_slot`); no heap; ordering is PETSCII byte order (no locale) |
 | `rnd()` | Simple LCG, not cryptographic; period = 256 |
 | `abs()` / `sgn()` / `min()` / `max()` | 8-bit values only; `abs`/`sgn` treat values as signed (bit 7 = negative → `abs` two's-complements, `sgn` returns `$FF`); `min`/`max` are unsigned (0–255) |
@@ -1979,6 +1981,6 @@ labels. The `.dbg` format does not yet include instruction-to-source-line mappin
 | `circle4` | Clips off-screen block pixels; useful radius is roughly 0–49 in 80×50 block mode |
 | `chr$` | No PETSCII↔ASCII mapping — n is passed as-is to CHROUT |
 | `music play` | Requires `load sid`; emits one shared wrapper (last `music play` wins if called multiple times) |
-| Error reporting | Compile-time only; `onerr goto` handles KERNAL I/O errors at runtime |
+| Error reporting | Compile-time only; `onerr goto` handles failed disk commands at runtime |
 | `fn` return values | 16-bit (`: word` / `as integer`) and float returns are word results everywhere since 1.6.3 (`can_be_word_result` knows `fn_ret_types`); a 16-bit result in a pure 8-bit expression still uses the lo byte |
 | `fn` bodies inside `sub` | Not scanned recursively by pre_scan helpers (has_plot_stmt, etc.) — any required ZP helpers must be detected at the top level |

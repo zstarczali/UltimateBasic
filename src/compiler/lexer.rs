@@ -96,7 +96,7 @@ pub enum Token {
     Stop,        // stop — sub-keyword for music stop
     Pause,       // pause — sub-keyword for music pause
     Resume,      // resume — sub-keyword for music resume
-    OnErr,       // onerr goto label — install KERNAL IERROR handler ($0300/$0301)
+    OnErr,       // onerr goto label — where a failed disk command continues
     StrFn(String), // left$ / right$ / mid$
     StrN,        // str$(n) — convert 8-bit integer to 3-digit decimal string pointer
     Int,

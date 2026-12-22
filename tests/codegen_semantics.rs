@@ -1764,3 +1764,77 @@ fn rect_circle_paint_without_plot() {
         assert!(cpu.mem[0x2000..0x3F40].iter().any(|&b| b != 0), "{src}: nothing drawn");
     }
 }
+
+/// `onerr goto`: a failed load / save / open goes on at the label, also from inside routines; without
+/// one (or before it) after the command.
+#[test]
+fn onerr_goto_catches_disk_errors() {
+    let out = |src: &str, no_drive: bool| {
+        let res = compile_src(src);
+        let mut cpu = Cpu::new(&res.prg);
+        cpu.no_drive = no_drive;
+        cpu.disk.insert(b"DATA".to_vec(), vec![0, 0xC8, 7]);
+        cpu.run(2_000_000);
+        String::from_utf8_lossy(&cpu.output).into_owned()
+    };
+    let tail = "\nprint \"A\"\nend\nlabel bad\nprint \"E\"\nend\n";
+    assert_eq!(out(&format!("onerr goto bad\nload \"none\", $C800{tail}"), false), "E\r");
+    assert_eq!(out(&format!("onerr goto bad\nload \"data\", $C800\nprint peek($C800){tail}"), false), "7\rA\r");
+    assert_eq!(out(&format!("onerr goto bad\nsave \"x\", $C800, 5{tail}"), true), "E\r");
+    assert_eq!(out(&format!("onerr goto bad\nopen 1, 8, 2, \"x\"{tail}"), true), "E\r");
+    // no handler yet: on after the failed command
+    assert_eq!(out(&format!("load \"none\", $C800\nonerr goto bad{tail}"), false), "A\r");
+    assert_eq!(out("load \"none\", $C800\nprint \"A\"\n", false), "A\r");
+    // many errors deep in routines: the stack is put back every time
+    let src = "var n = 0\nlabel again\nonerr goto bad\nif n < 200 then outer()\nprint n\nend\n\
+               label bad\nn = n + 1\ngoto again\nsub outer()\ninner()\nend\nsub inner()\nload \"none\", $C800\nprint \"X\"\nend\n";
+    assert_eq!(out(src, false), "200\r");
+}
+
+/// `asc` of a computed string and of a string array element
+#[test]
+fn asc_of_computed_strings() {
+    let r = run_src(
+        "dim n(2) as string\nvar s = \"ABC\"\nvar e = \"\"\nn(1) = \"Q\"\n\
+         print asc(mid$(s, 2)); \" \"; asc(right$(s, 1)) + 1; \" \"; asc(s + \"X\"); \" \"; asc(n(1)); \" \"; asc(left$(e + e, 1))\n\
+         var t = \"<\" + asc(mid$(s, 3)) + \">\" + s\nprint t\nif asc(mid$(s, 2)) = 66 then print \"OK\"\n",
+    );
+    assert_eq!(String::from_utf8_lossy(&r.cpu.output), "66 68 65 81 0\r<67>ABC\rOK\r");
+}
+
+/// `integer` fields are signed like integer variables; `word` fields stay unsigned
+#[test]
+fn integer_struct_fields_are_signed() {
+    let r = run_src(
+        "type T\nvar x: integer = -7\nvar w: word = 65000\nendtype\nvar a: T = array(3)\nvar i = 1\ndim v as integer\n\
+         print a[2].x; \" \"; a[i].w\na[0].x = -5\na[i].x = a[0].x * 3\nprint a[0].x; \" \"; a[i].x\n\
+         if a[i].x < 0 then print \"NEG\"\nif a[i].x > a[0].x then print \"BAD\"\nif a[0].w > 40000 then print \"BIG\"\n\
+         print a[i].x / 2; \" \"; a[i].x mod 4; \" \"; abs(a[i].x); \" \"; str$(a[0].x)\n\
+         v = a[i].x\nv = v + 1\nprint v\nvar u = a[0].x\nprint u\n\
+         sub show(p: T)\np.x = p.x - 1000\nprint \"X=\" + p.x\nend\nshow(a[0])\n\
+         dim d as double\nd = a[i].x\nprint d / 2\n",
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&r.cpu.output),
+        "-7 65000\r-5 -15\rNEG\rBIG\r-7 -3 15 -5\r-14\r-5\rX=-1005\r-7.5\r"
+    );
+}
+
+/// `end` / `bye` return to the caller (the SYS) with its stack, from the main program, a routine and a
+/// gosub
+#[test]
+fn end_returns_with_the_entry_stack() {
+    for src in [
+        "print \"A\"\nend\nprint \"X\"\n",
+        "print \"A\"\nbye\nprint \"X\"\n",
+        "gosub one\nprint \"X\"\nend\nlabel one\ngosub two\nlabel two\nprint \"A\"\nend\n",
+        "sub one()\ntwo()\nend sub\nsub two()\nprint \"A\"\nend\nend sub\none()\nprint \"X\"\n",
+    ] {
+        let prg = compile_src(src).prg;
+        let mut cpu = Cpu::new(&prg);
+        let sp = cpu.sp;
+        cpu.run(1_000_000);
+        assert_eq!(String::from_utf8_lossy(&cpu.output), "A\r", "{src}");
+        assert_eq!(cpu.sp, sp, "{src}"); // (the last RTS is not executed)
+    }
+}

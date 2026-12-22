@@ -44,6 +44,8 @@ pub struct Cpu {
     pub cart: Option<Vec<Vec<u8>>>,
     pub cart_bank: u8,
     /// Files for KERNAL LOAD (SETNAM name in PETSCII -> PRG bytes with the load address).
+    /// no drive: OPEN and SAVE fail (carry set)
+    pub no_drive: bool,
     pub disk: std::collections::HashMap<Vec<u8>, Vec<u8>>,
     file_name: Vec<u8>,
     file_sec: u8,
@@ -124,6 +126,7 @@ impl Cpu {
             cart_bank: 0,
             halt_when_idle: false,
             disk: Default::default(),
+            no_drive: false,
             file_name: vec![],
             file_sec: 0,
             file_lfn: 0,
@@ -187,6 +190,11 @@ impl Cpu {
                 None => self.output.push(self.a),
             },
             0xFFC0 => {
+                if self.no_drive {
+                    self.a = 5; // DEVICE NOT PRESENT
+                    self.c = true;
+                    return;
+                }
                 // OPEN (the name up to a comma: "DATA,S,W" writes DATA)
                 let name: Vec<u8> = self.file_name.split(|&b| b == b',').next().unwrap_or(&[]).to_vec();
                 self.st = 0;
@@ -223,6 +231,11 @@ impl Cpu {
                 }
             }
             0xFFD8 => {
+                if self.no_drive {
+                    self.a = 5;
+                    self.c = true;
+                    return;
+                }
                 // SAVE: A = the zero page pair of the start, X/Y = the end (excluded)
                 let zp = self.a as usize;
                 let from = u16::from_le_bytes([self.mem[zp], self.mem[zp + 1]]) as usize;

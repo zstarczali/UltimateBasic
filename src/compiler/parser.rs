@@ -2327,7 +2327,8 @@ impl Parser {
             Token::Str => FieldKind::Str(15),
             Token::Ident(t) => match t.as_str() {
                 "byte" | "int" => FieldKind::Int,
-                "word" | "integer" => FieldKind::Word,
+                "word" => FieldKind::Word,
+                "integer" => FieldKind::Integer,
                 "string" => FieldKind::Str(15),
                 _ => {
                     // a nested struct type: its fields, prefixed
@@ -2369,7 +2370,7 @@ impl Parser {
             let bad = || format!("type '{tname}': the default of field '{fname}' must be a constant");
             match (kind, fold_int_const(self.parse_expr())) {
                 (FieldKind::Int, Expr::Number(n)) => image[0] = n as u8,
-                (FieldKind::Word, Expr::Number(n)) => image.copy_from_slice(&(n as u16).to_le_bytes()),
+                (FieldKind::Word | FieldKind::Integer, Expr::Number(n)) => image.copy_from_slice(&(n as u16).to_le_bytes()),
                 (FieldKind::Float, Expr::Number(n)) => image.copy_from_slice(&((n as u16) << 8).to_le_bytes()),
                 (FieldKind::Float, Expr::FixedLit(q, _, false)) => image.copy_from_slice(&q.to_le_bytes()),
                 (FieldKind::Str(n), Expr::StringLit(text)) => {
@@ -3786,7 +3787,7 @@ impl Parser {
                     .map(|f| {
                         let t = match f.kind {
                             super::ast::FieldKind::Int => VarType::Int,
-                            super::ast::FieldKind::Word => VarType::Word,
+                            super::ast::FieldKind::Word | super::ast::FieldKind::Integer => VarType::Word,
                             super::ast::FieldKind::Float => VarType::Float,
                             super::ast::FieldKind::Str(_) => VarType::Str,
                         };

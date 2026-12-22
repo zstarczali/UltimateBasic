@@ -988,6 +988,16 @@ impl Codegen {
         self.jsr(len);
     }
 
+    /// A ← the first character of any string expression (0 when it is empty).
+    pub(super) fn emit_str_asc(&mut self, e: &Expr) {
+        self.emit_str_src(e, 1);
+        let src = self.str_zp() + SRC;
+        self.emit(0xA0);
+        self.emit(0x00); // LDY #0
+        self.emit(0xB1);
+        self.emit(src); // LDA (SRC),Y
+    }
+
     /// `names(i) = <string expression>`: copy the value into element `i`'s own
     /// slot (32 bytes = 31 characters by default, `option strings n, m`) and
     /// point the element at it, so elements do not share a buffer
