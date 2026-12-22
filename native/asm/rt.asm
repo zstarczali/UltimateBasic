@@ -201,6 +201,47 @@ GETIN  = $FFE4
     JMP s_vara          ; an element of a string array (A/Y the array, the index on the stack)
     JMP s_stoa
     JMP s_mapview       ; map view x, y
+    JMP fl_load         ; floating point (float_lib.asm and the fr_* routines); the operators from fr_or and
+    ; from fl_addp to fl_int in the order of their codes (compiler.ub f_apply)
+    JMP fl_store
+    JMP fl_push
+    JMP fr_cmpx
+    JMP fr_or
+    JMP fr_xor
+    JMP fr_and
+    JMP fr_not
+    JMP fl_addp
+    JMP fr_sub
+    JMP fl_mulp
+    JMP fr_div
+    JMP fr_mod
+    JMP fl_neg
+    JMP fr_pow
+    JMP fl_sqr
+    JMP fl_exp
+    JMP fl_log
+    JMP fl_atn
+    JMP fl_tan
+    JMP fl_fix
+    JMP fl_sgn
+    JMP fr_cint
+    JMP fl_sin
+    JMP fl_cos
+    JMP fl_abs
+    JMP fl_int
+    JMP fl_fromu16
+    JMP fl_froms16
+    JMP fr_toint
+    JMP fl_rnd
+    JMP fr_lit
+    JMP fr_print
+    JMP fr_str
+    JMP fr_aaddr
+    JMP fr_astore
+    JMP fr_val
+    JMP fr_for
+    JMP fr_pst
+    JMP fr_using
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -210,15 +251,25 @@ rt_sid:
 rt_map:                 ; map load: the characters, the colours (0: none), width, height, flags (1
     .word 0, 0          ; colours, 2 multicolor), 3 background colours (the compiler writes them)
     .byte 0, 0, 0, 0, 0, 0
+rt_alow:
+    .word $C000         ; the lowest array (the compiler writes it): rt_init zeroes from it to $CAFF
+rt_rom:
+    .byte 0             ; 1: the program reaches $A000 or has arrays below $C000: BASIC ROM off ($01 = $36)
 
 rt_init:
     TSX
     STX SAVSP
+    LDA rt_rom
+    BEQ ri_rom
+    LDA $01
+    AND #$FE
+    STA $01
+ri_rom:
     LDA #0
     STA ESP
     STA PTR
-    TAY
-    LDX #$C0
+    LDY rt_alow
+    LDX rt_alow+1
 ri_page:
     STX PTR+1
 ri_byte:
@@ -244,6 +295,9 @@ ri_byte:
 rt_exit:
     LDX SAVSP
     TXS
+    LDA $01             ; (BASIC ROM back on)
+    ORA #$01
+    STA $01
     RTS
 
 push:
@@ -3244,34 +3298,35 @@ md_n:
 ; the hidden screen is built for the next character cell in two halves (13 + 12 rows, one a call).
 ; The colour RAM rows 0-12 are copied behind the beam (from line 70), rows 13-24 right after the
 ; swap. The sprite pointers $07F8-$07FF are copied to $3FF8-$3FFF every call.
-; its variables at $02A7 (unused by the KERNAL and BASIC; not relocated)
-mv_cam   = $02A7 ; the position shown (x, y)
-mv_req   = $02AB ; asked for
-mv_w     = $02AF ; worked on
-mv_max   = $02B3
-mv_nc    = $02B7 ; its cells (x at +0, y at +2)
-mv_vx    = $02BB
-mv_vy    = $02BC
-mv_shx   = $02BD ; the cell shown
-mv_shy   = $02BE
-mv_tx    = $02BF ; the cell of the hidden screen
-mv_ty    = $02C0
-mv_bst   = $02C1 ; the hidden screen: 0 nothing, 1 its first half, 2 ready
-mv_dosw  = $02C2
-mv_swd   = $02C3
-mv_tv    = $02C4
-mv_nxy   = $02C5
-mv_vwx   = $02C6
-mv_brow  = $02C7
-mv_bend  = $02C8
-mv_bhi   = $02C9
-mv_bd18  = $02CA
-mv_ccr   = $02CB
-mv_cce   = $02CC
-mv_dl    = $02CD
-mv_dh    = $02CE
-mv_init  = $02CF
-mv_cs    = $02D0
+; its variables at $02C9-$02F2 (unused by the KERNAL and BASIC, after the IDE swapper's $02A7-$02C8;
+; not relocated)
+mv_cam   = $02C9 ; the position shown (x, y)
+mv_req   = $02CD ; asked for
+mv_w     = $02D1 ; worked on
+mv_max   = $02D5
+mv_nc    = $02D9 ; its cells (x at +0, y at +2)
+mv_vx    = $02DD
+mv_vy    = $02DE
+mv_shx   = $02DF ; the cell shown
+mv_shy   = $02E0
+mv_tx    = $02E1 ; the cell of the hidden screen
+mv_ty    = $02E2
+mv_bst   = $02E3 ; the hidden screen: 0 nothing, 1 its first half, 2 ready
+mv_dosw  = $02E4
+mv_swd   = $02E5
+mv_tv    = $02E6
+mv_nxy   = $02E7
+mv_vwx   = $02E8
+mv_brow  = $02E9
+mv_bend  = $02EA
+mv_bhi   = $02EB
+mv_bd18  = $02EC
+mv_ccr   = $02ED
+mv_cce   = $02EE
+mv_dl    = $02EF
+mv_dh    = $02F0
+mv_init  = $02F1
+mv_cs    = $02F2
 s_mapview:
     LDX #2
     JSR getargs
@@ -3897,5 +3952,265 @@ sintab:
     .byte $DA, $DC, $DE, $E0, $E2, $E4, $E6, $E8, $EA, $EB, $ED, $EF, $F0, $F1, $F3, $F4
     .byte $F5, $F6, $F8, $F9, $FA, $FA, $FB, $FC, $FD, $FD, $FE, $FE, $FE, $FF, $FF, $FF
     .byte $FF
+
+; ---------------------------------------------------------------- floating point
+; float_lib.asm is the PC compiler's runtime (src/compiler/codegen/float_lib.rs; its entries renamed
+; fl_*, by build.py): 5-byte numbers, the accumulator FAC, memory operands at A/Y, its own stack of 16
+; numbers, its RAM at $CE60-$CFD8 (after the IDE's swapper) and the pointer FPTR. The compiler goes from
+; left to right, so a binary operator finds its left operand on the float stack and the right one in
+; FAC: fr_sub, fr_div, fr_mod, fr_pow, fr_cmp (A = $FF / 0 / 1: left < = > right).
+fr_sub:
+    JSR fl_poparg
+    JSR fl_swap
+    JMP fl_subarg
+fr_div:
+    JSR fl_poparg
+    JSR fl_swap
+    JMP fl_divarg
+fr_mod:
+    JSR fl_poparg
+    JSR fl_swap
+    JMP fl_modarg
+fr_cmp:
+    JSR fl_poparg
+    JSR fl_swap
+    JMP fl_cmparg
+fr_pow:
+    JSR fl_poparg
+    JSR fl_push
+    JSR fl_argfac
+    JMP fl_powp
+
+; FAC = 1 when the comparison (left on the float stack, right in FAC) gives a bit of X (1 <, 2 =, 4 >),
+; else 0
+fr_cmpx:
+    STX T5
+    JSR fr_cmp
+    TAX
+    INX
+    LDA fr_bits,X
+    AND T5
+fr_bool:
+    BEQ fr_b0
+    LDA #1
+fr_b0:
+    LDY #0
+    JMP fl_fromu16
+fr_bits:
+    .byte 1, 2, 4
+
+; logical and / or / not of FAC (and the float stack): 1 or 0
+fr_and:
+    JSR fr_nz
+    STA T5
+    JSR fl_poparg
+    JSR fl_argfac
+    JSR fr_nz
+    AND T5
+    JMP fr_bool
+fr_or:
+    JSR fr_nz
+    STA T5
+    JSR fl_poparg
+    JSR fl_argfac
+    JSR fr_nz
+    ORA T5
+    JMP fr_bool
+fr_xor:
+    JSR fr_nz
+    STA T5
+    JSR fl_poparg
+    JSR fl_argfac
+    JSR fr_nz
+    EOR T5
+    JMP fr_bool
+fr_not:
+    JSR fr_nz
+    EOR #1
+    JMP fr_bool
+fr_nz:
+    JSR fl_sgn
+    JSR fl_tos16
+    AND #1
+    RTS
+
+; FAC rounded to the evaluation stack: 0-65535, or signed when it is negative
+fr_toint:
+    JSR fl_push
+    JSR fl_sgn
+    JSR fl_tos16
+    PHA
+    JSR fl_poparg
+    JSR fl_argfac
+    PLA
+    BMI ft_neg
+    JSR fl_rndu16
+    JMP push
+ft_neg:
+    JSR fl_rnds16
+    JMP push
+
+; FAC = the constant after the JSR: a flag (0: not read yet), its 5 bytes, its text and a 0. The
+; first call reads the text (fl_in) into the 5 bytes; the return goes past the text
+fr_lit:
+    PLA
+    STA T0
+    PLA
+    STA T1
+    LDY #1
+    LDA (T0),Y
+    BNE fl_have
+    TYA
+    STA (T0),Y
+    CLC
+    LDA T0
+    ADC #7
+    PHA
+    LDA T1
+    ADC #0
+    TAY
+    PLA
+    JSR fl_in
+    JSR fl_litad
+    JSR fl_store
+    JMP fl_past
+fl_have:
+    JSR fl_litad
+    JSR fl_load
+fl_past:
+    LDY #7
+fl_skip:
+    LDA (T0),Y
+    BEQ fl_end
+    INY
+    BNE fl_skip
+fl_end:
+    TYA
+    CLC
+    ADC T0
+    TAX
+    LDA T1
+    ADC #0
+    PHA
+    TXA
+    PHA
+    RTS
+fl_litad:
+    CLC
+    LDA T0
+    ADC #2
+    PHA
+    LDA T1
+    ADC #0
+    TAY
+    PLA
+    RTS
+
+; print FAC (as ub does: the text of fl_out); fr_str appends it to the work string
+fr_using:                ; print using: A positions, X decimals, Y flags
+    JSR fl_using
+    JMP fp_text
+fr_print:
+    JSR fl_out
+fp_text:
+    STA T0
+    STY T1
+    LDY #0
+fp_loop:
+    LDA (T0),Y
+    BEQ fp_end
+    JSR pnout
+    INY
+    BNE fp_loop
+fp_end:
+    RTS
+fr_str:
+    LDX #$80
+    STX SOUT
+    JSR fr_print
+    JMP sn_off
+
+; A/Y = the element of a SINGLE / DOUBLE array (A/Y its address, the index on the stack): base + 5 * i;
+; fr_astore: FAC to the address on the stack
+fr_aaddr:
+    STA T2
+    STY T3
+    JSR pop
+    STA T0
+    STY T1
+    ASL
+    STA T4
+    TYA
+    ROL
+    STA T5
+    ASL T4
+    ROL T5
+    CLC
+    LDA T4
+    ADC T0
+    STA T4
+    LDA T5
+    ADC T1
+    STA T5
+    CLC
+    LDA T4
+    ADC T2
+    PHA
+    LDA T5
+    ADC T3
+    TAY
+    PLA
+    RTS
+fr_cint:
+    JSR fl_addhalf
+    JMP fl_fix
+
+; a parameter: the number on the float stack -> A/Y
+fr_pst:
+    STA T2
+    STY T3
+    JSR fl_poparg
+    JSR fl_argfac
+    LDA T2
+    LDY T3
+    JMP fl_store
+
+; FAC = the number in the work string from the mark on the stack, which goes (val, input)
+fr_val:
+    LDX SL
+    LDA #0
+    STA SACC,X
+    JSR pop
+    STA SL
+    LDY #>SACC
+    JMP fl_in
+
+; a FOR loop's test: FAC its variable, A/Y its limit and then its step; A = 1 when it is past the limit
+fr_for:
+    STA T2
+    STY T3
+    JSR fl_cmp
+    LDX #$01
+    PHA
+    LDY #6
+    LDA (T2),Y          ; the step's sign (bit 7 of its first mantissa byte)
+    BPL ff_up
+    LDX #$FF
+ff_up:
+    STX T5
+    PLA
+    EOR T5
+    BEQ ff_out
+    LDA #0
+    RTS
+ff_out:
+    LDA #1
+    RTS
+
+fr_astore:
+    JSR pop
+    JMP fl_store
+
+    .include "float_lib.asm"
 
 rt_end:

@@ -22,6 +22,8 @@ fn main() {
     }
     match args[1].as_str() {
         "build" => cmd_build(&args),
+        // (for native/build.py: the floating-point runtime at an address, for UB64C)
+        "float-runtime" => cmd_float_runtime(&args),
         _ => {
             eprintln!("Unknown: {}", args[1]);
             print_help();
@@ -546,4 +548,32 @@ fn build_d64(disk_name: &str, files: &[(&str, &[u8], u8)]) -> Result<Vec<u8>, St
     }
 
     Ok(disk)
+}
+
+/// `ub float-runtime BASE PTR DATA OUT.bin OUT.sym`: the floating-point runtime for UB64C (native/build.py)
+/// assembled at BASE (hex) with the zero-page pointer PTR and its RAM at DATA; the labels as `name = $addr`
+/// lines, then the `<` / `>` bytes as `; byte OFFSET KIND VALUE` lines (KIND 1 low, 2 high).
+fn cmd_float_runtime(args: &[String]) {
+    if args.len() != 7 {
+        eprintln!("ub float-runtime BASE PTR DATA OUT.bin OUT.sym");
+        process::exit(1);
+    }
+    let hex = |s: &str| u16::from_str_radix(s.trim_start_matches('$'), 16).unwrap_or_else(|_| {
+        eprintln!("not a hex number: {s}");
+        process::exit(1)
+    });
+    let a = ultimate_basic::compiler::codegen::float_lib::float_runtime_native(
+        hex(&args[2]),
+        hex(&args[3]) as u8,
+        hex(&args[4]),
+    );
+    std::fs::write(&args[5], &a.code).expect("cannot write the runtime");
+    let mut names: Vec<_> = a.labels.iter().collect();
+    names.sort();
+    let mut sym: String = names.iter().map(|(n, v)| format!("{n} = ${v:04X}\n")).collect();
+    for (off, kind, v) in &a.byte_refs {
+        sym += &format!("; byte {off} {kind} {v}\n");
+    }
+    sym += &format!("; data {}\n", ultimate_basic::compiler::codegen::float_lib::float_data_len());
+    std::fs::write(&args[6], sym).expect("cannot write the labels");
 }

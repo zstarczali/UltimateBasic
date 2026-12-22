@@ -24,6 +24,9 @@ use std::collections::HashMap;
 pub struct Assembled {
     pub code: Vec<u8>,
     pub labels: HashMap<String, u16>,
+    /// every `<expr` / `>expr` byte: its offset in `code`, 1 low / 2 high, and the whole value (a
+    /// relocating linker needs it: native/build.py)
+    pub byte_refs: Vec<(u16, u8, u16)>,
 }
 
 #[derive(Clone, Debug)]
@@ -339,6 +342,7 @@ pub fn assemble(src: &str, base: u16, known: &HashMap<String, u16>) -> Result<As
 
     // pass 2
     let mut code = vec![];
+    let mut byte_refs = vec![];
     let need = |ctx: &Ctx, e: &str, pc: u16, line: usize| -> Result<u16, String> {
         ctx.eval(e, pc, 0)?
             .ok_or_else(|| format!("line {line}: unknown symbol in '{e}'"))
@@ -349,6 +353,11 @@ pub fn assemble(src: &str, base: u16, known: &HashMap<String, u16>) -> Result<As
             Item::Bytes { line, exprs, addr } => {
                 for (k, (e, sel)) in exprs.iter().enumerate() {
                     let v = need(&ctx, e, addr + k as u16, *line)?;
+                    match sel {
+                        ByteSel::Lo => byte_refs.push((code.len() as u16, 1, v)),
+                        ByteSel::Hi => byte_refs.push((code.len() as u16, 2, v)),
+                        ByteSel::Full => {}
+                    }
                     code.push(match sel {
                         ByteSel::Full => {
                             if v > 0xFF && (v as i16) < -128 {
@@ -383,6 +392,11 @@ pub fn assemble(src: &str, base: u16, known: &HashMap<String, u16>) -> Result<As
                     (Imp | Acc, _) => {}
                     (_, Operand::Imm(e, sel)) => {
                         let v = need(&ctx, e, *addr, *line)?;
+                        match sel {
+                            ByteSel::Lo => byte_refs.push((code.len() as u16, 1, v)),
+                            ByteSel::Hi => byte_refs.push((code.len() as u16, 2, v)),
+                            ByteSel::Full => {}
+                        }
                         code.push(match sel {
                             ByteSel::Full => {
                                 if v > 0xFF {
@@ -417,7 +431,7 @@ pub fn assemble(src: &str, base: u16, known: &HashMap<String, u16>) -> Result<As
             labels.insert(k.clone(), v);
         }
     }
-    Ok(Assembled { code, labels })
+    Ok(Assembled { code, labels, byte_refs })
 }
 
 #[cfg(test)]

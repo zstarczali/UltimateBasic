@@ -90,6 +90,35 @@ pub fn float_runtime_for(base: u16, ptr: u8, entries: &[&str]) -> (Vec<u8>, Hash
     assemble_runtime(&prune(&runtime_source(), entries), base, ptr)
 }
 
+/// The whole runtime for the native compiler (UB64C links it region by region, native/build.py):
+/// its RAM (`DATA`) at `data` instead of after the code. Returns the assembly with its labels and the
+/// `<` / `>` bytes (the linker relocates them).
+pub fn float_runtime_native(base: u16, ptr: u8, data: u16) -> super::rtasm::Assembled {
+    let src = runtime_source();
+    let code_part = src.strip_suffix(DATA).expect("the runtime source ends with its data");
+    let mut equ = String::new();
+    let mut at = data;
+    for line in DATA.lines() {
+        if let Some((name, rest)) = line.split_once(':') {
+            let n: u16 = rest.trim().trim_start_matches(".res").trim().parse().expect(".res n");
+            equ += &format!("{} = ${at:04X}\n", name.trim());
+            at += n;
+        }
+    }
+    let mut known = HashMap::new();
+    known.insert("PTR".to_string(), ptr as u16);
+    super::rtasm::assemble(&(equ + code_part), base, &known)
+        .unwrap_or_else(|e| panic!("float runtime does not assemble: {e}"))
+}
+
+/// Bytes of RAM the runtime needs (`float_runtime_native`'s `data`).
+pub fn float_data_len() -> u16 {
+    DATA.lines()
+        .filter_map(|l| l.split_once(':'))
+        .map(|(_, r)| r.trim().trim_start_matches(".res").trim().parse::<u16>().unwrap())
+        .sum()
+}
+
 fn assemble_runtime(src: &str, base: u16, ptr: u8) -> (Vec<u8>, HashMap<String, u16>) {
     let mut known = HashMap::new();
     known.insert("PTR".to_string(), ptr as u16);

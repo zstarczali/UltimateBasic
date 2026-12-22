@@ -16,10 +16,11 @@ include "defs.ub"
 #   $C100-$CAFF  its second part (the subs after "org $C100"), fetched from UB64HELP at the start
 #   $CB00-$CBEF  RL_USEDE, $CBF0 CE_*
 #   $B000-$BFFF  symbols, tokens, fix-ups, blocks while compiling; then, for linking, rtlink.bin
-#                (from $B000), RL_BASE $BDF0, RL_USED $BEE0 and RT_BUF $BF00 (build.py checks it)
-const RL_USEDE = $CB00      # 1 per jump-table entry the program calls
-const RL_BASE = $BDF0       # new address of every region (word)
+#                (from $B000), RL_BASE $BD00, RL_USED $BEE0 and RT_BUF $BF00 (build.py checks it)
+const RL_USEDE = $CB00      # a bit per jump-table entry the program calls (32 bytes)
+const RL_BASE = $BD00       # new address of every region (word)
 const RL_USED = $BEE0       # regions in the program (bit mask, RL_MB bytes)
+const RT_BUF = $BF00        # rt_copy, the addresses of rt_link (256 bytes)
 const NDATA = $CBFA         # the data bytes so far (word)
 const DBYTE = $CBFC
 const DLEN = $CBFD          # data name: where the number of bytes goes (word)
@@ -74,6 +75,45 @@ const DOFF = $CBEC          # data name: the bytes the lines before gave the arr
 const DARR = $CBEE          # ... if it was this one (a line for another array starts again at 0)
 const RT_DATA = $0812 + RT_NENT * 3   # rt.asm: rt_data, after the jump table
 const RT_MAP = RT_DATA + 8  # rt.asm: rt_map
+const OVS = $BCC8           # overlay(): the overlay of each level (word; OVS + 2 the first)
+const OVD = $CB32           # ... and the level times 2 (0: none)
+# floating point (see "floating point" below)
+const S_REAL = 13           # a SINGLE / DOUBLE variable: 5 bytes in the array memory
+const S_REALA = 14          # an array of them
+const RANY = $CB33          # 1: the program has a name of such a kind (real_mark looks for them)
+const FMODE = $CB34         # for the next expr(): 0 an integer is wanted, 1 either (FRES says which),
+                            # 2 floating point, 3 an integer without looking (an operand of fexp)
+const FRES = $CB35          # after expr(): 1 when the value is in FAC
+const FMQ = $CB36           # expr(): FMODE
+const RSP = $CB37           # real_span: the token, then 1 when it is floating point
+const FM = $CB38            # fexp: FMQ
+const FEX = $CB39           # fexp: 1 at an operand, 0 at an operator
+const FGO = $CB3A           # fexp: 0 at the end
+const FOP = $CB3B           # fexp: an operator
+const FPR = $CB3C           # f_reduce: the lowest precedence it takes
+const FQ = $CB3D            # f_prec
+const FOSP = $CB3E          # the stack at FOS: the operators and what fexp keeps while it calls expr()
+const FFLR = $CB3F          # ... its floor
+const FUT = $CB20           # print using: the format's token ...
+const FUP = $CB21           # ... the place in it
+const FUK = $CB22           # ... the field found: 0 none (the end), 1 a number, 2 a string
+const FUW = $CB23           # ... its width (a string: 0 all of it)
+const FUD = $CB24           # ... decimals
+const FUF = $CB25           # ... flags: 1 commas, 2 +, 4 - after it, 8 a point
+const FUO = $CB26           # ... 1: text was compiled before it
+const FUS = $CB27           # ... 1: the format has a field
+const FOS = $CB40           # (48 bytes)
+const FSEL = $CB70          # fstm, ffor, subc: what to compile
+const FT = $CB71             # (2 bytes)
+const FSG = $CB73           # sig_bit: the routine ...
+const FSN = $CB74           # ... its parameter (0-), 15: its value, 16: any
+const RSN = $CB75           # the bytes used in RST
+const RST = $CB76           # routines with floating-point parameters or value: symbol, a bit each (word);
+                            # 18 of them (to ALOW)
+const RT_ALOW = RT_DATA + 18  # rt.asm: rt_alow, then rt_rom
+const ALOW = $CBAE          # the lowest array below $C000 (word; $C000: none; to rt_alow at the end).
+                            # Arrays that do not fit $C200-$CAFF go downwards from $C000, the program
+                            # must end below them (after RL_USEDE: build.py checks the entries)
 
 # ------------------------------------------------------------------ state
 var li = 0
@@ -132,7 +172,15 @@ end
 
 # a call of the run-time library marks its entry: rt_link puts only those routines in the program
 sub rt_mark(a: word)
-  if a >= $0812 and a < $0812 + RT_NENT * 3 then poke RL_USEDE + (a - $0812) / 3, 1
+  if a >= $0812 and a < $0812 + RT_NENT * 3 then
+    a = (a - $0812) / 3
+    poke RL_USEDE + a / 8, peek(RL_USEDE + a / 8) or (1 shl (a and 7))
+  end
+end
+
+# not 0 when the program calls jump-table entry e
+fn rt_called(e)
+  return peek(RL_USEDE + e / 8) and (1 shl (e and 7))
 end
 
 sub jsr(a: word)
@@ -311,7 +359,12 @@ sub decl_array(kind, count: word)
   end
   if kind == S_ARRW then count = count * 2
   if count > peek16(AEND) - arrp then
-    error(M_ARRMEM)
+    if count > peek16(ALOW) - $0801 then
+      error(M_ARRMEM)
+      return
+    end
+    poke16 ALOW, peek16(ALOW) - count
+    s2 = sym_add(kind, 0, peek16(ALOW))
     return
   end
   s2 = sym_add(kind, 0, arrp)
@@ -375,6 +428,11 @@ sub add_tok(t, v: word, p, l)
   inc ntok
 end
 
+fn is_digit(c)
+  if peek(LBUF + c) >= 48 and peek(LBUF + c) <= 57 then return 1
+  return 0
+end
+
 fn is_letter(c)
   if c >= 97 and c <= 122 then return 1
   if c >= 65 and c <= 90 then return 1
@@ -402,14 +460,34 @@ sub lex()
       continue
     end
     j = i
-    if ch >= 48 and ch <= 57 then
+    if is_digit(i) == 1 or (ch == 46 and is_digit(i + 1) == 1) then
       w = 0
-      while ch >= 48 and ch <= 57
+      k = T_NUM
+      while is_digit(i) == 1
+        if w > 6553 or (w == 6553 and ch > 53) then k = T_REAL
         w = w * 10 + ch - 48
         inc i
         ch = peek(LBUF + i)
       wend
-      add_tok(T_NUM, w, j, i - j)
+      if ch == 46 and is_digit(i + 1) == 1 then
+        k = T_REAL
+        inc i
+        while is_digit(i) == 1
+          inc i
+        wend
+      end
+      if (peek(LBUF + i) and $5F) == 69 then          # e / E: an exponent
+        n = i + 1
+        if peek(LBUF + n) == 43 or peek(LBUF + n) == 45 then inc n
+        if is_digit(n) == 1 then
+          k = T_REAL
+          i = n
+          while is_digit(i) == 1
+            inc i
+          wend
+        end
+      end
+      add_tok(k, w, j, i - j)
     elseif ch == 36 or ch == 37 then
       w = 0
       inc i
@@ -934,8 +1012,227 @@ sub id_operand()
   end
 end
 
+# ------------------------------------------------------------------ floating point
+# An expression with a SINGLE / DOUBLE name, a number with a decimal point, ^ or sqr, exp, log, atn, tan,
+# fix, sgn is computed in floating point: expr() hands it to fexp (an overlay), which leaves the value
+# in the run-time library's FAC, or makes it an integer when that is what the caller wants (FMODE).
+
+# RSP = 1 when the expression at tp is one of those (up to a separator outside parentheses)
+sub real_span()
+  poke RSP, tp
+  asm {
+    LDX RSP
+    LDY #0
+    STY RSP
+    BEQ rs_loop
+rs_next:
+    INX
+rs_loop:
+    LDA TT,X
+    BEQ rs_end
+    CMP #6
+    BEQ rs_yes
+    CMP #2
+    BEQ rs_id
+    CMP #4
+    BEQ rs_kw
+    CMP #5
+    BNE rs_next
+    LDA TL,X
+    CMP #94
+    BEQ rs_yes
+    CMP #40
+    BEQ rs_in
+    CMP #91
+    BEQ rs_in
+    CMP #41
+    BEQ rs_out
+    CMP #93
+    BEQ rs_out
+    CPY #0
+    BNE rs_next
+    CMP #44
+    BEQ rs_end
+    CMP #58
+    BEQ rs_end
+    CMP #59
+    BEQ rs_end
+    CMP #43
+    BNE rs_next
+    LDA TT+1,X
+    CMP #3
+    BNE rs_next
+    BEQ rs_end
+rs_in:
+    INY
+    BNE rs_next
+rs_out:
+    DEY
+    BPL rs_next
+    BMI rs_end
+rs_id:
+    LDA TL,X
+    BEQ rs_next
+    BNE rs_yes
+rs_kw:
+    LDA TL,X
+    CMP #K_SQR
+    BCC rs_kw2
+    CMP #K_SINGLE
+    BCC rs_yes
+rs_kw2:
+    CPY #0
+    BNE rs_next
+    CMP #K_THEN
+    BEQ rs_end
+    CMP #K_ELSE
+    BEQ rs_end
+    CMP #K_TO
+    BEQ rs_end
+    CMP #K_STEP
+    BNE rs_next
+    BEQ rs_end
+rs_yes:
+    LDA #1
+    STA RSP
+rs_end:
+  }
+end
+
+# the names of the line that are floating point: TL = 1 (after lex, and after a declaration)
+sub real_mark()
+  if peek(RANY) == 0 then return
+  n = 0
+  while n < ntok
+    if peek(TT + n) == T_ID then
+      load_id(n)
+      s2 = sym_find()
+      k = 0
+      if s2 != 255 then
+        if sk(s2) == S_REAL or sk(s2) == S_REALA then k = 1
+        if sk(s2) == S_ROUT then
+          poke FSG, s2
+          poke FSN, 16
+          sig_bit()
+          k = peek(RSP)
+        end
+      end
+      poke TL + n, k
+    end
+    inc n
+  wend
+end
+
+# RSP = 1 when parameter FSN of routine FSG is floating point (its value: 15; any of them: 16)
+sub sig_bit()
+  asm {
+    LDX #0
+    STX RSP
+sb_loop:
+    CPX RSN
+    BEQ sb_end
+    LDA RST,X
+    CMP FSG
+    BEQ sb_found
+    INX
+    INX
+    INX
+    BNE sb_loop
+sb_found:
+    LDA FSN
+    CMP #16
+    BEQ sb_yes
+    CMP #8
+    BCC sb_low
+    SBC #8
+    INX
+sb_low:
+    TAY
+    LDA RST+1,X
+sb_shift:
+    DEY
+    BMI sb_bit
+    LSR A
+    BPL sb_shift
+sb_bit:
+    AND #1
+    BEQ sb_end
+sb_yes:
+    LDA #1
+    STA RSP
+sb_end:
+  }
+end
+
+# an argument (at it), parameter FSN of FSG: a number, or a string (its s_mark stays on the stack and its
+# text in SACC: the routine stores its string parameters with s_store, the last one first, which takes
+# them off in turn), or a floating-point one on the float stack
+sub arg_push()
+  if str_start(tp) == 1 then
+    str_val()
+    return
+  end
+  sig_bit()
+  if peek(RSP) == 1 then
+    fs_value()
+    jsr(RT_FL_PUSH)
+  else
+    expr_push()
+  end
+end
+
+# FOP on the stack at FOS, and back
+sub f_put()
+  if peek(FOSP) >= 48 then
+    error(M_COMPLEX)
+    return
+  end
+  poke FOS + peek(FOSP), peek(FOP)
+  poke FOSP, peek(FOSP) + 1
+end
+
+sub f_pop()
+  poke FOSP, peek(FOSP) - 1
+  poke FOP, peek(FOS + peek(FOSP))
+end
+
+sub fs_value()
+  poke FMODE, 2
+  expr()
+end
+
+# FAC -> variable s
+sub fs_store()
+  w2 = sv(s)
+  emit_w2()
+  jsr(RT_FL_STORE)
+end
+
+sub fs_load()
+  emit_w2()
+  jsr(RT_FL_LOAD)
+end
+
+# LDA / LDY w2
+sub emit_w2()
+  emit($A9)
+  emit(w2)
+  emit($A0)
+  emit(w2 / 256)
+end
+
 # compile an expression; the value is left pending or on the evaluation stack
 sub expr()
+  poke FRES, 0
+  poke FMQ, peek(FMODE)
+  poke FMODE, 0
+  if peek(FMQ) != 3 then
+    real_span()
+    if peek(RSP) == 1 or peek(FMQ) == 2 then
+      overlay(OVL_FEXP)
+      return
+    end
+  end
   osp = peek(OFL)
   expect = 1
   pend = 0
@@ -1202,6 +1499,11 @@ sub close_for()
   w2 = bget(BLL, n)
   sa = bget(BSL, n)
   k = sk(s)
+  if k == S_REAL then
+    poke FSEL, 3
+    overlay(OVL_FFOR)
+    return
+  end
   pv = sv(s)
   if peek(BX + n) == 0 then
     # exit when limit - var < step
@@ -1221,9 +1523,7 @@ sub close_for()
   emit(sa / 256)
   jsr(RT_OP_LT)
   jsr(RT_POPZ)
-  emit($F0)
-  emit(3)
-  bset(BBL, n, jmp_chain(bget(BBL, n)))
+  emit($08)                    # PHP: the variable takes its step at the end too (as with ub)
   pv = sv(s)
   if sa == 1 and peek(BX + n) == 0 then
     emit($EE)
@@ -1260,6 +1560,9 @@ sub close_for()
     jsr(RT_POP)
     store_var(s)
   end
+  emit($28)                    # PLP
+  emit($D0)
+  emit(3)
   jmp(bget(BAL, n))
   chain_patch(bget(BBL, n), pc_now())
   dec bsp
@@ -1277,6 +1580,11 @@ end
 
 # a function's value without return: what was assigned to its name (FUNCTION f ... f = x)
 sub fn_result()
+  if sk(fvar) == S_REAL then
+    w2 = sv(fvar)
+    fs_load()
+    return
+  end
   load_var(fvar)
   jsr(RT_PUSH)
 end
@@ -1339,6 +1647,10 @@ fn type_kind()
       adv()
       return S_STR
     end
+    if cv == K_SINGLE or cv == K_DOUBLE or cv == K_FLOAT then
+      adv()
+      return S_REAL
+    end
   end
   if ct == T_ID then
     load_id(tp)
@@ -1366,7 +1678,7 @@ fn opt_type()
   if is_op(58) then
     n = peek(TT + tp + 1)
     j = peek(TL + tp + 1)
-    if n == T_ID or (n == T_KW and (j == K_WORD or j == K_INTEGER or j == K_INT or j == K_BYTE or j == K_STRING)) then
+    if n == T_ID or (n == T_KW and (j == K_WORD or j == K_INTEGER or j == K_INT or j == K_BYTE or j == K_STRING or j == K_SINGLE or j == K_DOUBLE or j == K_FLOAT)) then
       adv()
       return type_kind()
     end
@@ -1412,13 +1724,20 @@ sub stmt_var(isdim)
         str_mem()
         load_id(ntp)
         decl_array(S_STRA, peek16(MDP) * 32)  # dim n(4) as string
+      elseif k == S_REAL then
+        decl_array(S_REALA, peek16(MDP) * 5)  # dim r(9) as double
+        poke RANY, 1
       else
         decl_array(S_ARR, peek16(MDP))
       end
       md_add()
     else
       k = opt_type()
-      if k == S_STR or (k == 0 and is_op(61) and str_start(tp + 1) == 1) then
+      real_init()
+      if k == S_REAL then
+        real_decl()
+        if err != 0 then return
+      elseif k == S_STR or (k == 0 and is_op(61) and str_start(tp + 1) == 1) then
         str_decl()
         if err != 0 then return
       elseif is_op(61) then
@@ -1469,24 +1788,20 @@ sub stmt_var(isdim)
   wend
 end
 
-sub stmt_const()
-  adv()
-  if ct != T_ID then
-    error(M_EXP_NAME)
-    return
+# a new name without a type (k = 0) and a floating-point value after its = : S_REAL
+sub real_init()
+  if k == 0 and is_op(61) then
+    real_span()
+    if peek(RSP) == 1 then k = S_REAL
   end
-  ntp = tp
-  adv()
-  need_op(61)
-  w2 = const_expr()
-  if err != 0 then return
-  load_id(ntp)
-  if sym_find() != 255 then
-    error_name(M_DUP)
-    return
-  end
-  s = sym_add(S_CONST, 0, w2)
 end
+
+# the new floating-point variable of token ntp, at its = or after it
+sub real_decl()
+  poke FSEL, 0
+  overlay(OVL_FSTM)
+end
+
 
 var pnl = 0
 
@@ -1494,6 +1809,10 @@ var pk = 0                  # stmt_print: chr$ or spc
 
 sub stmt_print()
   adv()
+  if is_kw(K_USING) then
+    overlay(OVL_FUSE)
+    return
+  end
   pnl = 1
   lb = 0                       # 1: print at (no line break at the end, like ub), 2: print# file
   if is_op(35) then
@@ -1540,11 +1859,14 @@ sub stmt_print()
       str_val()
       jsr(RT_S_PRINT)
     else
+      poke FMODE, 1
       expr()
       if err != 0 then return
       i = psigned
-      load_ay()
-      if i == 1 then
+      if peek(FRES) == 0 then load_ay()
+      if peek(FRES) == 1 then
+        jsr(RT_FR_PRINT)
+      elseif i == 1 then
         jsr(RT_PRSNUM)
       else
         jsr(RT_PRNUM)
@@ -1639,6 +1961,7 @@ var fst: word = 0
 var fdn = 0
 
 sub stmt_for(closer)
+  poke FT, closer
   adv()
   if ct != T_ID then
     error(M_EXP_NAME)
@@ -1652,6 +1975,11 @@ sub stmt_for(closer)
     s = decl_var(k)
   else
     k = sk(s)
+    if k == S_REAL then
+      poke FSEL, 2
+      overlay(OVL_FFOR)
+      return
+    end
     if k != S_BYTE and k != S_WORD then
       error_name(M_KIND)
       return
@@ -1708,74 +2036,9 @@ sub stmt_for(closer)
   bset(BAL, n, pc_now())
 end
 
-sub stmt_loop()
-  if top_block() == B_DO then
-    lb = bsp - 1               # (the expression changes n)
-    adv()
-    chain_patch(bget(BCL, lb), pc_now())
-    if is_kw(K_WHILE) then
-      adv()
-      expr()
-      jump_if(1, bget(BAL, lb))
-    elseif is_kw(K_UNTIL) then
-      adv()
-      expr()
-      jump_if(0, bget(BAL, lb))
-    else
-      jmp(bget(BAL, lb))
-    end
-    chain_patch(bget(BBL, lb), pc_now())
-    dec bsp
-    return
-  end
-  # Ultimate Basic loops: `loop` (endless), `loop n`, `loop i = a to b` ... end
-  if peek(TT + tp + 1) == T_ID and peek(TT + tp + 2) == T_OP and peek(TL + tp + 2) == 61 then
-    stmt_for(B_FOR)
-    return
-  end
-  adv()
-  if at_end() then
-    push_block(B_LOOP)
-    bset(BAL, bsp - 1, pc_now())
-    return
-  end
-  expr_ay()
-  if err != 0 then return
-  w2 = new_slot()
-  store_slot(w2)
-  push_block(B_LOOP)
-  n = bsp - 1
-  bset(BAL, n, pc_now())
-  # counter = 0 -> exit, else counter - 1
-  pend = 3
-  pv = w2
-  bset(BBL, n, cond_false())
-  emit($AD)
-  emit2(w2)
-  emit($D0)
-  emit(3)
-  emit($CE)
-  emit2(w2 + 1)
-  emit($CE)
-  emit2(w2)
-end
 
 var lb = 0                  # stmt_until / stmt_loop: the block
 
-sub stmt_until()
-  if top_block() != B_REPEAT then
-    error(M_UNTIL)
-    return
-  end
-  lb = bsp - 1                 # (the expression changes n)
-  chain_patch(bget(BCL, lb), pc_now())
-  adv()
-  expr()
-  if err != 0 then return
-  jump_if(0, bget(BAL, lb))
-  chain_patch(bget(BBL, lb), pc_now())
-  dec bsp
-end
 
 sub stmt_break(cont)
   n = loop_block()
@@ -1796,6 +2059,8 @@ sub stmt_return()
   if in_routine() and peek(BX) == 1 then
     if at_end() then
       fn_result()
+    elseif sk(fvar) == S_REAL then
+      fs_value()
     else
       expr_push()
     end
@@ -1808,103 +2073,6 @@ var fvar = 0                # ... the variable of its value
 var fntp = 0
 var fw2: word = 0
 
-sub stmt_sub(isfn)
-  if bsp != 0 then
-    error(M_SUBNEST)
-    return
-  end
-  adv()
-  if ct != T_ID then
-    error(M_EXP_NAME)
-    return
-  end
-  load_id(tp)
-  fntp = tp
-  adv()
-  fw2 = jmp_chain(0)           # (the parameters below change w2)
-  s = sym_find()
-  if s == 255 then
-    s = sym_add(S_ROUT, 0, 0)
-  elseif sk(s) != S_ROUT or (si(s) and $80) != 0 then
-    error_name(M_DUP)
-    return
-  end
-  k = si(s)
-  if (k and $20) != 0 and isfn == 0 then
-    error_name(M_NOVALUE)
-    return
-  end
-  set_sv(s, pc_now())
-  argc = 0
-  poke PS0, peek(SYMCOUNT)
-  if is_op(40) then
-    adv()
-    while err == 0 and is_op(41) == 0
-      if ct != T_ID then
-        error(M_EXP_NAME)
-        return
-      end
-      ntp = tp
-      adv()
-      k = opt_type()
-      if k == 0 then k = S_BYTE
-      load_id(ntp)
-      if argc >= 15 then
-        error(M_ARGS)
-        return
-      end
-      par_hide()
-      if (k and 15) == S_STR then
-        str_mem()
-        decl_array(S_STR, 81)
-        poke PLIST + argc, s2
-      else
-        poke PLIST + argc, decl_var(k and 15)
-      end
-      inc argc
-      if is_op(44) then adv()
-    wend
-    need_op(41)
-  end
-  poke PS1, peek(SYMCOUNT)
-  k = opt_type()
-  if err != 0 then return
-  check_args(s, argc)
-  k = si(s) and $7F
-  k = k or $80
-  if isfn == 1 then k = k or $40
-  set_si(s, k)
-  # parameters come on the evaluation stack, the last one on top
-  while argc > 0
-    dec argc
-    poke SQ, peek(PLIST + argc)
-    if sk(peek(SQ)) == S_STR then
-      str_addr()
-      jsr(RT_S_STORE)
-    else
-      jsr(RT_POP)
-      store_var(peek(SQ))
-    end
-  wend
-  if isfn == 1 then
-    # the value assigned to the function's name: a word variable "name~", 0 at the start
-    fsym = s
-    load_id(fntp)
-    if peek(IDLEN) > 14 then poke IDLEN, 14
-    poke IDBUF + peek(IDLEN), 126
-    poke IDLEN, peek(IDLEN) + 1
-    fvar = decl_var(S_WORD)
-    emit($A9)
-    emit(0)
-    emit($A8)
-    store_var(fvar)
-    s = fsym
-  end
-  push_block(B_SUB)
-  poke BV, s
-  poke BX, isfn
-  bset(BAL, 0, fw2)
-end
 
 
 sub stmt_goto(op)
@@ -1924,24 +2092,6 @@ sub stmt_goto(op)
   adv()
 end
 
-sub stmt_label()
-  adv()
-  if ct != T_ID then
-    error(M_EXP_NAME)
-    return
-  end
-  load_id(tp)
-  s = sym_find()
-  if s == 255 then
-    s = sym_add(S_LABEL, $80, pc_now())
-  elseif sk(s) == S_LABEL and (si(s) and $80) == 0 then
-    set_si(s, $80)
-    set_sv(s, pc_now())
-  else
-    error_name(M_DUP)
-  end
-  adv()
-end
 
 # poke / poke16 a, v
 sub stmt_poke(wide)
@@ -2012,89 +2162,9 @@ sub stmt_incdec(isdec)
   adv()
 end
 
-sub stmt_color()
-  adv()
-  w2 = 0
-  if is_kw(K_BORDER) then w2 = $D020
-  if is_kw(K_BG) then w2 = $D021
-  if is_kw(K_TEXT) then w2 = $0286
-  if w2 == 0 then
-    error(M_SYNTAX)
-    return
-  end
-  adv()
-  expr_ay()
-  emit($8D)
-  emit2(w2)
-end
 
-sub stmt_sys()
-  adv()
-  expr()
-  if err != 0 then return
-  if pend == 1 then
-    w2 = pv
-    pend = 0
-    if is_op(44) then
-      adv()
-      expr_ay()
-    end
-    jsr(w2)
-    return
-  end
-  if is_op(44) then
-    flush()
-    adv()
-    expr_ay()
-    jsr(RT_S_SYSA)
-  else
-    load_ay()
-    jsr(RT_S_SYS)
-  end
-end
 
-# lowercase / uppercase: the character set (CHR$ 14 / 142) and the case of string literals (LCASE)
-sub stmt_lcase()
-  poke LCASE, 0
-  emit($A9)
-  if is_kw(K_LOWERCASE) then
-    poke LCASE, 1
-    emit(14)
-  else
-    emit(142)
-  end
-  jsr($FFD2)
-  adv()
-end
 
-sub stmt_case()
-  if top_block() != B_SELECT then
-    error(M_CASE)
-    return
-  end
-  n = bsp - 1
-  if peek(BX + n) != 0 then bset(BBL, n, jmp_chain(bget(BBL, n)))
-  poke BX + n, 1
-  w = bget(BAL, n)
-  if w != 0 then patch16(w, pc_now())
-  bset(BAL, n, 0)
-  adv()
-  if is_kw(K_ELSE) then
-    adv()
-    return
-  end
-  lb = n                       # (the case values' expressions change n and sa)
-  case_item(bget(BLL, lb))
-  while err == 0 and is_op(44)
-    adv()
-    case_item(bget(BLL, lb))
-    jsr(RT_POP)
-    jsr(RT_OP_OR)
-  wend
-  if err != 0 then return
-  pend = 0
-  bset(BAL, lb, cond_false())
-end
 
 sub stmt_end()
   adv()
@@ -2117,6 +2187,12 @@ sub stmt_name()
   load_id(tp)
   s = sym_find()
   ntp = tp
+  if s != 255 and s == fsym and peek(TT + tp + 1) == T_OP and peek(TL + tp + 1) == 61 then s = fvar
+  if peek(TL + tp) == 1 and sk(s) >= S_REAL then
+    poke FSEL, 1
+    overlay(OVL_FSTM)
+    return
+  end
   n = peek(TT + tp + 1)
   j = peek(TL + tp + 1)
   if n == T_OP and (j == 61 or j == O_ADDEQ or j == O_SUBEQ or j == O_MULEQ or j == O_DIVEQ) then
@@ -2127,6 +2203,15 @@ sub stmt_name()
       end
       adv()
       adv()
+      dec tp
+      at_tok()
+      k = 0
+      real_init()
+      if k == S_REAL then
+        real_decl()
+        return
+      end
+      adv()
       k = S_BYTE
       if big_number() then k = S_WORD
       expr_ay()
@@ -2136,7 +2221,7 @@ sub stmt_name()
       store_var(s)
       return
     end
-    if s == fsym then s = fvar   # f = x inside FUNCTION f: the function's value
+    if s == fsym then s = fvar   # f = x inside FUNCTION f: the function's value (as above)
     k = sk(s)
     if k == S_STR then
       adv()
@@ -2188,10 +2273,7 @@ sub stmt_name()
       end
       if err != 0 then return
       w2 = sv(ts)
-      emit($A9)
-      emit(w2)
-      emit($A0)
-      emit(w2 / 256)
+      emit_w2()
       if tk == S_ARRW then
         jsr(RT_ASETW)
       elseif tk == S_STRA then
@@ -2226,7 +2308,7 @@ sub stmt()
   elseif k == K_DIM then
     stmt_var(1)
   elseif k == K_CONST then
-    stmt_const()
+    overlay(OVL_SUBC)
   elseif k == K_PRINT then
     stmt_print()
   elseif k == K_IF then
@@ -2267,13 +2349,13 @@ sub stmt()
   elseif k == K_DO then
     stmt_do()
   elseif k == K_LOOP then
-    stmt_loop()
+    overlay(OVL_LOOP)              # (stmt_loop)
   elseif k == K_REPEAT then
     adv()
     push_block(B_REPEAT)
     bset(BAL, bsp - 1, pc_now())
   elseif k == K_UNTIL then
-    stmt_until()
+    overlay(OVL_CASE)
   elseif k == K_BREAK then
     stmt_break(0)
   elseif k == K_CONTINUE then
@@ -2291,15 +2373,17 @@ sub stmt()
     adv()
     jmp(RT_RT_EXIT)
   elseif k == K_LABEL then
-    stmt_label()
+    overlay(OVL_CASE)
   elseif k == K_GOTO then
     stmt_goto($4C)
   elseif k == K_GOSUB then
     stmt_goto($20)
   elseif k == K_SUB then
-    stmt_sub(0)
+    poke FSEL, 0
+    overlay(OVL_SUBC)
   elseif k == K_FN or k == K_FUNCTION then
-    stmt_sub(1)
+    poke FSEL, 1
+    overlay(OVL_SUBC)
   elseif k == K_RETURN then
     stmt_return()
   elseif k == K_CALL then
@@ -2316,8 +2400,8 @@ sub stmt()
     stmt_poke(0)
   elseif k == K_POKE16 then
     stmt_poke(1)
-  elseif k == K_COLOR then
-    stmt_color()
+  elseif k == K_COLOR or k == K_SYS then
+    overlay(OVL_STMT)              # (stmt_ovl)
   elseif k == K_INC then
     stmt_incdec(0)
   elseif k == K_DEC then
@@ -2343,12 +2427,10 @@ sub stmt()
       at_tok()
       stmt_table()
     end
-  elseif k == K_SYS then
-    stmt_sys()
   elseif k == K_SELECT then
     stmt_select()
   elseif k == K_CASE then
-    stmt_case()
+    overlay(OVL_CASE)
   else
     stmt_table()
   end
@@ -2362,6 +2444,7 @@ sub compile_line()
     return
   end
   lex()
+  real_mark()
   while err == 0 and ct != T_EOL
     if1 = 0
     stmt()
@@ -2384,6 +2467,13 @@ sub compile()
   nvars = 0
   arrp = ARRBASE
   poke16 AEND, ARREND
+  poke16 ALOW, $C000
+  poke OVD, 0
+  poke RANY, 0
+  poke RSN, 0
+  poke FMODE, 0
+  poke FOSP, 0
+  poke FFLR, 0
   poke OFL, 0
   poke SDP, 0
   poke16 NDATA, 0
@@ -2402,9 +2492,11 @@ sub compile()
   w = 0
   w2 = RL_R0LEN
   rt_copy()
-  fill RL_USEDE, RT_NENT, 0
+  fill RL_USEDE, 32, 0
   cl = 0
   poke INCF, 0
+  ntok = 0
+  overlay(OVL_FSIG)                # (the headers with floating point first)
   # the lines of the source; after an include, the lines of its file (cl stays on the include line)
   while err == 0
     if peek(INCF) == 0 then
@@ -2429,6 +2521,7 @@ sub compile()
   if err == 0 then
     data_flush()
     overlay(OVL_LINK)
+    overlay(OVL_REL)
     overlay(OVL_FIN)               # (once more: the end)
   end
 end
@@ -2552,6 +2645,10 @@ end
 
 # the text of a number (pending): signed (SSGN = 1), or as it is
 sub str_numtext()
+  if peek(FRES) == 1 then
+    jsr(RT_FR_STR)
+    return
+  end
   load_ay()
   if peek(SSGN) == 1 then
     jsr(RT_S_SNUM)
@@ -2601,6 +2698,7 @@ sub str_piece()
       need_op(40)
       kpush()
       str_isbyte()                # (uses SQ: after kpush, which keeps it)
+      if peek(STKK + peek(SDP) - 1) == K_STRS then poke FMODE, 1
       str_num()
       kpop()
       need_op(41)
@@ -2608,7 +2706,7 @@ sub str_piece()
       if peek(SQ) == K_CHRS then
         load_ay()
         jsr(RT_S_CHR)
-      elseif peek(SBYT) == 1 then
+      elseif peek(SBYT) == 1 and peek(FRES) == 0 then
         load_ay()
         jsr(RT_S_NUM3)           # str$ of a byte: 3 digits, like ub
       else
@@ -2643,6 +2741,7 @@ sub str_piece()
     end
   end
   # a number: its text
+  poke FMODE, 1
   str_num()
   if err == 0 then str_numtext()
 end
@@ -2662,10 +2761,7 @@ end
 # LDA / LDY the address of string variable SQ
 sub str_addr()
   w2 = sv(peek(SQ))
-  emit($A9)
-  emit(w2)
-  emit($A0)
-  emit(w2 / 256)
+  emit_w2()
 end
 
 # in expr(), at an operand: a comparison of strings, or len / val / asc of one; SRES = 1 when it was one
@@ -3083,6 +3179,61 @@ sub asm_line()
 end
 
 # ( or [, the index of array ts pushed (more than one: md_index), ) or ]
+sub stmt_call(x)
+  argc = 0
+  if is_op(40) then
+    adv()
+    while err == 0 and is_op(41) == 0
+      poke FSG, x
+      poke FSN, argc
+      arg_push()
+      inc argc
+      if is_op(44) then adv()
+    wend
+    need_op(41)
+  else
+    while err == 0 and at_end() == 0
+      poke FSG, x
+      poke FSN, argc
+      arg_push()
+      inc argc
+      if is_op(44) then
+        adv()
+      else
+        break
+      end
+    wend
+  end
+  if err != 0 then return
+  check_args(x, argc)
+  emit_to($20, x)
+  poke FSG, x
+  poke FSN, 15
+  sig_bit()
+  if (si(x) and $40) != 0 and peek(RSP) == 0 then jsr(RT_POP)
+end
+
+# print using: a string in a field: cut to its width or with spaces after it
+sub fu_str()
+  if peek(FUK) == 1 or peek(FUW) == 0 then
+    str_val()
+  else
+    str_begin()
+    str_val()
+    jsr(RT_S_LIT)
+    j = 0
+    while j < peek(FUW)
+      emit(32)
+      inc j
+    wend
+    emit(0)
+    w2 = peek(FUW)
+    emit_w2()
+    jsr(RT_S_LEFT)
+  end
+  jsr(RT_S_PRINT)
+end
+
 sub sa_index()
   if is_op(40) == 0 and is_op(91) == 0 then
     error(M_SYNTAX)
@@ -3099,10 +3250,15 @@ sub sa_index()
   end
 end
 
-# the overlay at a (OVL_NAME) in UB64HELP to CHI_LNK, and its first sub
+# the overlay at a (OVL_NAME) in UB64RT (REU bank 7, OVLREU) to CHI_LNK, and its first sub
+# (an overlay may call code that runs another: the one before comes back into the window after it)
 sub overlay(a: word)
-  reu fetch CHI_LNK, 5, HELPREU + CHI_HOFF + a, OVL_LEN
+  poke OVD, peek(OVD) + 2
+  poke16 OVS + peek(OVD), a
+  reu fetch CHI_LNK, 7, OVLREU + a, OVL_LEN
   sys CHI_LNK
+  poke OVD, peek(OVD) - 2
+  if peek(OVD) != 0 then reu fetch CHI_LNK, 7, OVLREU + peek16(OVS + peek(OVD)), OVL_LEN
 end
 org CHI_MID
 # the field name in IDBUF -> its symbol's name: the type's symbol t + 1 before it (fields of other types
@@ -3120,42 +3276,6 @@ end
 
 
 # call of routine s: (args) or bare args
-sub stmt_call(x)
-  argc = 0
-  if is_op(40) then
-    adv()
-    while err == 0 and is_op(41) == 0
-      arg_push()
-      inc argc
-      if is_op(44) then adv()
-    wend
-    need_op(41)
-  else
-    while err == 0 and at_end() == 0
-      arg_push()
-      inc argc
-      if is_op(44) then
-        adv()
-      else
-        break
-      end
-    wend
-  end
-  if err != 0 then return
-  check_args(x, argc)
-  emit_to($20, x)
-  if (si(x) and $40) != 0 then jsr(RT_POP)
-end
-
-# an argument: a number, or a string (its s_mark stays on the stack and its text in SACC: the routine
-# stores its string parameters with s_store, the last one first, which takes them off in turn)
-sub arg_push()
-  if str_start(tp) == 1 then
-    str_val()
-  else
-    expr_push()
-  end
-end
 
 # ------------------------------------------------------------------ parameters: names of their own
 # A parameter is a new variable even when a global has its name (like ub): the global is hidden
@@ -3264,21 +3384,21 @@ var ra: word = 0
 sub rt_link()
   # the linking data (rtlink.bin, at the start of UB64RT in REU bank 3) in two parts: first what the
   # regions need (RL_MB bytes each) and the entries' regions
-  reu fetch RL_MSK, 3, RTREU, RL_ALEN
+  reu fetch RL_MSK, 7, RTREU, RL_ALEN
   fill RL_USED, RL_MB, 0
   poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
   ra = RL_INIT * RL_MB + RL_MSK
   rt_use()
   rr = 0
   while rr < RT_NENT
-    if peek(RL_USEDE + rr) == 1 then
+    if rt_called(rr) != 0 then
       ra = peek(RL_ENT + rr) * RL_MB + RL_MSK
       rt_use()
     end
     inc rr
   wend
   # then the regions (offset, length; rt_reg) and the addresses inside them, over the first part
-  reu fetch RL_REG, 3, RTREU + RL_BOFF, RL_BLEN
+  reu fetch RL_REG, 7, RTREU + RL_BOFF, RL_BLEN
   poke16 RL_BASE, $0801
   rr = 1
   while rr < RL_NREG
@@ -3290,27 +3410,6 @@ sub rt_link()
       rt_copy()
     end
     inc rr
-  wend
-  # the addresses inside the copied regions (rtlink.bin: 5 bytes each, in the order of their offsets:
-  # rr, the region they are in, follows them)
-  ra = RL_REL
-  w2 = 0
-  rr = 0
-  while w2 < RL_NREL
-    while rr + 1 < RL_NREG and peek16(ra) >= peek16(rt_reg(rr + 1))
-      inc rr
-    wend
-    rk = peek(ra + 4)
-    if rt_used(rr) != 0 and rt_used(rk) != 0 then
-      if rk == 255 then
-        w = RT_CODE
-      else
-        w = peek16(RL_BASE + rk * 2) + peek16(ra + 2) - peek16(rt_reg(rk))
-      end
-      patch16(peek16(RL_BASE + rr * 2) + peek16(ra) - peek16(rt_reg(rr)), w)
-    end
-    ra = ra + 5
-    inc w2
   wend
 end
 
@@ -3324,6 +3423,1054 @@ sub rt_use()
 end
 # end overlay
 
+# overlay rel
+sub rt_reloc()
+  # the addresses inside the copied regions (rtlink.bin: 5 bytes each, in the order of their offsets,
+  # fetched 50 at a time: rr, the region they are in, follows them). The offset's top bits: 0 a word,
+  # 1 the low byte, 2 the high byte of the address
+  w2 = 0
+  rr = 0
+  while w2 < RL_NREL
+    if w2 mod 50 == 0 then
+      reu fetch RT_BUF, 7, RTREU + RL_RELOFF + w2 * 5, 250
+      ra = RT_BUF
+    end
+    while rr + 1 < RL_NREG and (peek16(ra) and $3FFF) >= peek16(rt_reg(rr + 1))
+      inc rr
+    wend
+    rk = peek(ra + 4)
+    if rt_used(rr) != 0 and rt_used(rk) != 0 then
+      if rk == 255 then
+        w = RT_CODE
+      else
+        w = peek16(RL_BASE + rk * 2) + peek16(ra + 2) - peek16(rt_reg(rk))
+      end
+      poke16 P0, peek16(RL_BASE + rr * 2) + (peek16(ra) and $3FFF) - peek16(rt_reg(rr))
+      rk = peek(ra + 1) shr 6
+      if rk == 2 then w = w / 256
+      sys C_OUT_PUT, w
+      if rk == 0 then
+        inc16p()
+        sys C_OUT_PUT, w / 256
+      end
+    end
+    ra = ra + 5
+    inc w2
+  wend
+end
+
+sub inc16p()
+  poke16 P0, peek16(P0) + 1
+end
+# end overlay
+
+# overlay fexp
+# a floating-point expression -> FAC (an integer on the evaluation stack when FMQ = 0). The operand is
+# always in FAC: a binary operator pushes it on the run-time float stack, then the right one is
+# computed, and the operator takes the left one from there. The codes on the stack at FOS: 0 (, 1 or, 2 xor, 3 and,
+# 6 not, 7-12 = <> < > <= >=, 13-17 + - * / mod, 18 the sign, 19 ^, 20-31 sqr( ... int(
+sub fexp()
+  if peek(OVD) > 34 then
+    error(M_COMPLEX)
+    return
+  end
+  poke FOP, peek(FFLR)
+  f_put()
+  poke FOP, peek(FM)
+  f_put()
+  poke FOP, peek(FEX)
+  f_put()
+  poke FFLR, peek(FOSP)
+  poke FM, peek(FMQ)
+  poke FEX, 1
+  poke FGO, 1
+  while err == 0 and peek(FGO) == 1
+    if peek(FEX) == 1 then
+      if ct == T_ID and peek(TL + tp) == 1 then
+        load_id(tp)
+        s = sym_find()
+        if sk(s) == S_ROUT then
+          overlay(OVL_FCAL)
+          continue
+        end
+      end
+      overlay(OVL_FOPD)
+    else
+      f_bin()
+    end
+  wend
+  if err != 0 then return
+  poke FPR, 1
+  f_reduce()
+  if peek(FOSP) != peek(FFLR) then
+    error(M_EXP_RPAR)
+    return
+  end
+  psigned = 1
+  poke FRES, 1
+  if peek(FM) == 0 then
+    jsr(RT_FR_TOINT)
+    poke FRES, 0
+  end
+  pend = 0
+  expect = 0
+  f_pop()
+  poke FEX, peek(FOP)
+  f_pop()
+  poke FM, peek(FOP)
+  f_pop()
+  poke FFLR, peek(FOP)
+  poke FGO, 1
+end
+
+# after an operand: an operator, ) or the end
+sub f_bin()
+  poke FOP, 0
+  k = cv
+  if ct == T_OP then
+    if k == 41 or k == 93 then
+      poke FPR, 1
+      f_reduce()
+      if peek(FOSP) == peek(FFLR) then
+        poke FGO, 0
+        return
+      end
+      f_pop()
+      adv()
+      if peek(FOP) != 0 then f_apply()
+      return
+    end
+    if k == 43 and str_start(tp + 1) == 0 then poke FOP, 13
+    if k == 45 then poke FOP, 14
+    if k == 42 then poke FOP, 15
+    if k == 47 then poke FOP, 16
+    if k == 94 then poke FOP, 19
+    if k == 61 or k == O_EQ2 then poke FOP, 7
+    if k == O_NE then poke FOP, 8
+    if k == 60 then poke FOP, 9
+    if k == 62 then poke FOP, 10
+    if k == O_LE then poke FOP, 11
+    if k == O_GE then poke FOP, 12
+  elseif ct == T_KW then
+    if k == K_OR then poke FOP, 1
+    if k == K_XOR then poke FOP, 2
+    if k == K_AND then poke FOP, 3
+    if k == K_MOD then poke FOP, 17
+  end
+  if peek(FOP) == 0 then
+    poke FGO, 0
+    return
+  end
+  f_prec()
+  poke FPR, peek(FQ)
+  if peek(FOP) == 19 then poke FPR, 15       # (2 ^ 3 ^ 2 from the right, like ub)
+  poke FT, peek(FOP)
+  f_reduce()
+  jsr(RT_FL_PUSH)
+  poke FOP, peek(FT)
+  f_put()
+  adv()
+  poke FEX, 1
+end
+
+# the operators above the floor that bind as strong as FPR or stronger: compiled
+sub f_reduce()
+  while peek(FOSP) > peek(FFLR)
+    poke FOP, peek(FOS - 1 + peek(FOSP))
+    f_prec()
+    if peek(FQ) < peek(FPR) then return
+    poke FOSP, peek(FOSP) - 1
+    f_apply()
+  wend
+end
+
+# FQ = the precedence of FOP (0: a parenthesis)
+sub f_prec()
+  asm {
+    LDX FOP
+    LDA #0
+    CPX #20
+    BCS fp_set
+    LDA fp_tab,X
+fp_set:
+    STA FQ
+    JMP fp_end
+fp_tab:
+    $00 $02 $02 $04 $00 $00 $05 $06 $06 $06 $06 $06 $06 $08 $08 $0A $0A $0A $0C $0E
+fp_mask:
+    $02 $05 $01 $04 $03 $06
+fp_end:
+    LDA fp_mask-7,X
+    STA FT+1
+  }
+end
+
+sub f_apply()
+  k = peek(FOP)
+  if k >= 13 then
+    jsr(RT_FL_ADDP + (k - 13) * 3)
+  elseif k >= 7 then
+    f_prec()
+    emit($A2)
+    emit(peek(FT + 1))
+    jsr(RT_FR_CMPX)
+  elseif k == 6 then
+    jsr(RT_FR_NOT)
+  else
+    jsr(RT_FR_OR + (k - 1) * 3)
+  end
+end
+# end overlay
+
+# overlay fopd
+# an operand of fexp -> FAC, or something before one (a sign, not, a parenthesis, a function)
+sub fopd()
+  poke FOP, 255
+  if ct == T_NUM then
+    w2 = cv
+    emit_w2()
+    jsr(RT_FL_FROMU16)
+    adv()
+  elseif ct == T_REAL then
+    jsr(RT_FR_LIT)                 # (0: not read yet, 5 bytes for the value, the text)
+    j = 0
+    while j < 6
+      emit(0)
+      inc j
+    wend
+    j = 0
+    while j < peek(TLEN + tp)
+      emit(peek(LBUF + peek(TPOS + tp) + j))
+      inc j
+    wend
+    emit(0)
+    adv()
+  elseif ct == T_OP then
+    if cv == 40 then poke FOP, 0
+    if cv == 45 then poke FOP, 18
+    if cv != 43 then
+      if peek(FOP) == 255 then
+        error(M_EXP_EXPR)
+        return
+      end
+      f_put()
+    end
+    adv()
+    return
+  elseif ct == T_KW then
+    if cv >= K_SQR and cv <= K_CINT then poke FOP, cv - K_SQR + 20
+    if cv == K_SIN then poke FOP, 28
+    if cv == K_COS then poke FOP, 29
+    if cv == K_ABS then poke FOP, 30
+    if cv == K_INT then poke FOP, 31
+    if cv == K_NOT then poke FOP, 6
+    if peek(FOP) != 255 then
+      adv()
+      if peek(FOP) != 6 then need_op(40)
+      f_put()
+      return
+    end
+    if cv == K_VAL then
+      adv()
+      need_op(40)
+      str_val()
+      need_op(41)
+      jsr(RT_FR_VAL)
+    elseif cv == K_RND and (peek(TL + tp + 1) != 40 or peek(TL + tp + 2) == 41) then
+      jsr(RT_FL_RND)
+      adv()
+      if is_op(40) then
+        adv()
+        adv()
+      end
+    else
+      f_int()
+    end
+  elseif ct == T_ID and peek(TL + tp) == 1 then
+    load_id(tp)
+    s = sym_find()
+    if sk(s) == S_REAL then
+      w2 = sv(s)
+      emit_w2()
+      adv()
+    else
+      f_elem()
+    end
+    jsr(RT_FL_LOAD)
+  else
+    f_int()
+  end
+  poke FEX, 0
+  poke FGO, 1
+end
+
+# the address of an element of array s -> A/Y
+sub f_elem()
+  poke FOP, ts
+  f_put()
+  poke FOP, pk
+  f_put()
+  poke FOP, s
+  f_put()
+  ts = s
+  adv()
+  sa_index()
+  f_pop()
+  w2 = sv(peek(FOP))
+  f_pop()
+  pk = peek(FOP)
+  f_pop()
+  ts = peek(FOP)
+  emit_w2()
+  jsr(RT_FR_AADDR)
+end
+
+# an integer operand: the line is cut after it (a name with its index or field, a function, a comparison
+# of strings) for expr()
+sub f_int()
+  if ct == T_EOL then
+    error(M_EXP_EXPR)
+    return
+  end
+  poke FT, 0
+  if str_start(tp) == 1 then poke FT, 1
+  n = tp + 1
+  j = 0                            # ( depth
+  while peek(TT + n) != T_EOL
+    k = peek(TL + n)
+    if peek(TT + n) == T_OP then
+      if k == 40 or k == 91 then
+        inc j
+      elseif k == 41 or k == 93 then
+        if j == 0 then break
+        dec j
+      elseif j == 0 and k == 46 then
+        inc n                      # .field
+      elseif j == 0 and peek(FT) == 0 then
+        break
+      end
+    elseif j == 0 then
+      if peek(FT) == 0 then break
+      if peek(TT + n) == T_KW and (k == K_AND or k == K_OR or k == K_XOR or k == K_THEN) then break
+    end
+    inc n
+  wend
+  poke FOP, peek(TT + n)
+  f_put()
+  poke FOP, n
+  f_put()
+  poke TT + n, T_EOL
+  poke FMODE, 3
+  expr()
+  k = psigned
+  if err != 0 then return
+  load_ay()
+  if k == 1 then
+    jsr(RT_FL_FROMS16)
+  else
+    jsr(RT_FL_FROMU16)
+  end
+  f_pop()
+  n = peek(FOP)
+  f_pop()
+  poke TT + n, peek(FOP)
+  at_tok()
+  if tp != n then error(M_SYNTAX)
+end
+# end overlay
+
+# overlay fstm
+# floating-point statements, FSEL: 0 the new variable of token ntp (at its = or after it), 1 an assignment
+# (at the name, s)
+sub fstm()
+  if peek(FSEL) == 0 then
+    load_id(ntp)
+    decl_array(S_REAL, 5)
+    if err != 0 then return
+    poke FOP, s2
+    f_put()
+    poke RANY, 1
+    real_mark()
+    if is_op(61) then
+      adv()
+      fs_value()
+      f_pop()
+      s = peek(FOP)
+      fs_store()
+    else
+      f_pop()
+    end
+  else
+    fs_let()
+  end
+end
+
+
+
+
+sub fs_let()
+  poke FOP, s
+  f_put()
+  if sk(s) == S_REALA then
+    ts = s
+    adv()
+    sa_index()
+    w2 = sv(ts)
+    emit_w2()
+    jsr(RT_FR_AADDR)
+    jsr(RT_PUSH)
+  else
+    adv()
+  end
+  poke FOP, 0
+  if is_op(O_ADDEQ) then poke FOP, 13
+  if is_op(O_SUBEQ) then poke FOP, 14
+  if is_op(O_MULEQ) then poke FOP, 15
+  if is_op(O_DIVEQ) then poke FOP, 16
+  if peek(FOP) == 0 then
+    need_op(61)
+    if err != 0 then return
+  else
+    adv()
+    s = peek(FOS - 1 + peek(FOSP))
+    if sk(s) == S_REALA then
+      emit($BD)                    # the address again: LDA STLO,X (push leaves X and Y)
+      emit2($CAFF)
+      jsr(RT_FL_LOAD)
+    else
+      w2 = sv(s)
+      fs_load()
+    end
+    jsr(RT_FL_PUSH)
+  end
+  f_put()
+  fs_value()
+  if err != 0 then return
+  f_pop()
+  if peek(FOP) != 0 then jsr(RT_FL_ADDP + (peek(FOP) - 13) * 3)
+  f_pop()
+  s = peek(FOP)
+  if sk(s) == S_REALA then
+    jsr(RT_FR_ASTORE)
+  else
+    fs_store()
+  end
+end
+
+
+# end overlay
+
+# overlay subc
+# the header of a routine (FSEL = 1: a function), or const
+sub subc()
+  if is_kw(K_CONST) then
+    stmt_const()
+  else
+    stmt_sub()
+  end
+end
+
+sub stmt_sub()
+  if bsp != 0 then
+    error(M_SUBNEST)
+    return
+  end
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  overlay(OVL_FSIG)
+  load_id(tp)
+  fntp = tp
+  adv()
+  fw2 = jmp_chain(0)           # (the parameters below change w2)
+  s = sym_find()
+  if s == 255 then
+    s = sym_add(S_ROUT, 0, 0)
+  elseif sk(s) != S_ROUT or (si(s) and $80) != 0 then
+    error_name(M_DUP)
+    return
+  end
+  k = si(s)
+  if (k and $20) != 0 and peek(FSEL) == 0 then
+    error_name(M_NOVALUE)
+    return
+  end
+  set_sv(s, pc_now())
+  argc = 0
+  poke PS0, peek(SYMCOUNT)
+  if is_op(40) then
+    adv()
+    while err == 0 and is_op(41) == 0
+      if ct != T_ID then
+        error(M_EXP_NAME)
+        return
+      end
+      ntp = tp
+      adv()
+      k = opt_type()
+      if k == 0 then k = S_BYTE
+      load_id(ntp)
+      if argc >= 15 then
+        error(M_ARGS)
+        return
+      end
+      par_hide()
+      if (k and 15) == S_STR then
+        str_mem()
+        decl_array(S_STR, 81)
+        poke PLIST + argc, s2
+      elseif k == S_REAL then
+        decl_array(S_REAL, 5)
+        poke PLIST + argc, s2
+      else
+        poke PLIST + argc, decl_var(k and 15)
+      end
+      inc argc
+      if is_op(44) then adv()
+    wend
+    need_op(41)
+  end
+  poke PS1, peek(SYMCOUNT)
+  k = opt_type()
+  if err != 0 then return
+  check_args(s, argc)
+  k = si(s) and $7F
+  k = k or $80
+  if peek(FSEL) == 1 then k = k or $40
+  set_si(s, k)
+  # parameters come on the evaluation stack, the last one on top
+  while argc > 0
+    dec argc
+    poke SQ, peek(PLIST + argc)
+    if sk(peek(SQ)) == S_STR then
+      str_addr()
+      jsr(RT_S_STORE)
+    elseif sk(peek(SQ)) == S_REAL then
+      str_addr()
+      jsr(RT_FR_PST)
+    else
+      jsr(RT_POP)
+      store_var(peek(SQ))
+    end
+  wend
+  if peek(FSEL) == 1 then
+    # the value assigned to the function's name: a word variable "name~", 0 at the start
+    fsym = s
+    load_id(fntp)
+    if peek(IDLEN) > 14 then poke IDLEN, 14
+    poke IDBUF + peek(IDLEN), 126
+    poke IDLEN, peek(IDLEN) + 1
+    poke FSG, fsym
+    poke FSN, 15
+    sig_bit()
+    if peek(RSP) == 1 then
+      decl_array(S_REAL, 5)
+      fvar = s2
+      w2 = 0
+      emit_w2()
+      jsr(RT_FL_FROMU16)
+      s = fvar
+      fs_store()
+    else
+      fvar = decl_var(S_WORD)
+      emit($A9)
+      emit(0)
+      emit($A8)
+      store_var(fvar)
+    end
+    s = fsym
+  end
+  push_block(B_SUB)
+  poke BV, s
+  poke BX, peek(FSEL)
+  bset(BAL, 0, fw2)
+end
+
+sub stmt_const()
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  ntp = tp
+  adv()
+  k = 0
+  real_init()
+  if k == S_REAL then
+    real_decl()
+    return
+  end
+  need_op(61)
+  w2 = const_expr()
+  if err != 0 then return
+  load_id(ntp)
+  if sym_find() != 255 then
+    error_name(M_DUP)
+    return
+  end
+  s = sym_add(S_CONST, 0, w2)
+end
+
+# end overlay
+
+# overlay fcal
+# in fexp, at routine s: a call with floating-point parameters or value -> FAC
+sub fcal()
+  poke FOP, s
+  f_put()
+  poke FOP, argc
+  f_put()
+  argc = 0
+  adv()
+  if is_op(40) then
+    adv()
+    while err == 0 and is_op(41) == 0
+      poke FSG, peek(FOS - 2 + peek(FOSP))
+      poke FSN, argc
+      poke FOP, argc
+      f_put()
+      arg_push()
+      f_pop()
+      argc = peek(FOP) + 1
+      if is_op(44) then adv()
+    wend
+    need_op(41)
+  end
+  if err != 0 then return
+  f_pop()
+  poke FT, peek(FOP)
+  f_pop()
+  poke FSG, peek(FOP)
+  fn_call(peek(FSG), argc)
+  argc = peek(FT)
+  poke FSN, 15
+  sig_bit()
+  if peek(RSP) == 0 then
+    jsr(RT_POP)
+    jsr(RT_FL_FROMU16)
+  end
+  poke FEX, 0
+  poke FGO, 1
+end
+# end overlay
+
+# overlay fuse
+# print using "format"; values: the format's text and fields in turn, again from its start while there
+# are values
+sub fuse()
+  adv()
+  if ct != T_STR then
+    error(M_SYNTAX)
+    return
+  end
+  poke FUT, tp
+  poke FUP, 0
+  poke FUS, 0
+  adv()
+  if is_op(59) or is_op(44) then adv()
+  pnl = 1
+  while err == 0 and at_end() == 0
+    fu_next()
+    if peek(FUK) == 0 then
+      if peek(FUS) == 0 then
+        error(M_SYNTAX)
+        return
+      end
+      poke FUP, 0
+      fu_next()
+    end
+    poke FUS, 1
+    if str_start(tp) == 1 then
+      fu_str()
+    elseif peek(FUK) == 2 then
+      error(M_STRING)
+    else
+      fs_value()
+      emit($A9)
+      emit(peek(FUW))
+      emit($A2)
+      emit(peek(FUD))
+      emit($A0)
+      emit(peek(FUF))
+      jsr(RT_FR_USING)
+    end
+    pnl = 1
+    if is_op(59) or is_op(44) then
+      adv()
+      pnl = 0
+    elseif at_end() == 0 then
+      error(M_SYNTAX)
+    end
+  wend
+  fu_next()
+  if pnl == 1 then
+    emit($A9)
+    emit(13)
+    jsr($FFD2)
+  end
+end
+
+# the text up to the next field compiled, then the field (FUK ...)
+sub fu_next()
+  poke FUO, 0
+  k = 0
+  while peek(FUP) < peek(TLEN + peek(FUT))
+    w2 = LBUF + peek(TPOS + peek(FUT)) + peek(FUP)
+    ch = peek(w2)
+    i = peek(w2 + 1)
+    j = peek(w2 + 2)
+    if ch == 43 then
+      if i == 35 or (i == 46 and j == 35) then k = 1
+    elseif ch == 35 or (ch == 46 and i == 35) then
+      k = 1
+    elseif ch == 38 or ch == 33 then
+      k = 2
+      n = 1
+      poke FUW, 0
+      if ch == 33 then poke FUW, 1
+    elseif ch == 92 then
+      n = 1
+      while peek(w2 + n) != 92 and peek(w2 + n) != 34
+        inc n
+      wend
+      if peek(w2 + n) == 92 then
+        k = 2
+        inc n
+        poke FUW, n
+      end
+    elseif ch == 95 then
+      poke FUP, peek(FUP) + 1
+      ch = i
+    elseif (ch == 42 or ch == 36) and i == ch then
+      error(M_SYNTAX)
+      return
+    end
+    if k != 0 then break
+    if peek(FUO) == 0 then
+      jsr(RT_PRSTR)
+      poke FUO, 1
+    end
+    emit(lit_ch(ch))
+    poke FUP, peek(FUP) + 1
+  wend
+  if peek(FUO) == 1 then emit(0)
+  poke FUK, k
+  if k == 2 then poke FUP, peek(FUP) + n
+  if k == 1 then fu_num()
+end
+
+# the number field at w2
+sub fu_num()
+  poke FUW, 0
+  poke FUD, 0
+  poke FUF, 0
+  n = 0
+  if ch == 43 then
+    poke FUF, 2
+    poke FUW, 1
+    n = 1
+  end
+  while peek(w2 + n) == 35 or (peek(w2 + n) == 44 and peek(FUW) > 0)
+    if peek(w2 + n) == 44 then poke FUF, peek(FUF) or 1
+    poke FUW, peek(FUW) + 1
+    inc n
+  wend
+  if peek(w2 + n) == 46 then
+    poke FUF, peek(FUF) or 8
+    inc n
+    while peek(w2 + n) == 35
+      poke FUD, peek(FUD) + 1
+      inc n
+    wend
+  end
+  if peek(w2 + n) == 45 then
+    poke FUF, peek(FUF) or 4
+    inc n
+  end
+  if peek(w2 + n) == 94 or peek(FUD) > 9 or peek(FUW) + peek(FUD) > 30 then error(M_SYNTAX)
+  poke FUP, peek(FUP) + n
+end
+# end overlay
+
+# overlay fsig
+# the routines with floating-point parameters or value -> RST. A call may come before the routine, so
+# compile() looks at every header first (no token yet); stmt_sub calls this at the name (an included file)
+sub fsig()
+  if ntok != 0 then
+    fsig_1()
+    return
+  end
+  while cl < peek16(LCOUNT) and err == 0
+    poke16 P0, cl
+    get_line()
+    n = 0
+    while peek(LBUF + n) == 32
+      inc n
+    wend
+    n = peek(LBUF + n) and $5F
+    if n == 70 or n == 83 then       # f... / s...
+      lex()
+      if is_kw(K_SUB) or is_kw(K_FN) or is_kw(K_FUNCTION) then
+        adv()
+        if ct == T_ID then fsig_1()
+      end
+    end
+    inc cl
+  wend
+  ntok = 0
+  cl = 0
+end
+
+# the header with its name at tp
+sub fsig_1()
+  w = 0                            # the bits
+  sa = 1                           # the parameter's
+  n = tp + 1
+  while n < ntok
+    k = peek(TL + n)
+    if peek(TT + n) == T_OP then
+      if k == 44 then sa = sa + sa
+      if k == 41 then sa = $8000
+      if k == 58 and peek(TT + n + 1) != T_KW then break
+    elseif peek(TT + n) == T_KW and (k == K_SINGLE or k == K_DOUBLE or k == K_FLOAT) then
+      w = w or sa
+    end
+    inc n
+  wend
+  if w == 0 then return
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then s = sym_add(S_ROUT, 0, cl)
+  poke FSG, s
+  poke FSN, 16
+  sig_bit()
+  if peek(RSP) == 1 or err != 0 then return
+  if peek(RSN) >= 54 then
+    error(M_COMPLEX)
+    return
+  end
+  n = peek(RSN)
+  poke RST + n, s
+  poke16 RST + 1 + n, w
+  poke RSN, n + 3
+  poke RANY, 1
+end
+# end overlay
+
+# overlay ffor
+# for and next with a floating-point variable, FSEL: 2 for (at the name, s), 3 next
+sub ffor()
+  if peek(FSEL) == 2 then
+    fs_for()
+  else
+    fs_next()
+  end
+end
+
+# for x = a to b [step c]: the limit and the step in 10 bytes of the array memory; the test at the top
+sub fs_for()
+  fs = s
+  lb = peek(FT)                    # (the closer; the expressions use FT)
+  adv()
+  need_op(61)
+  fs_value()
+  if err != 0 then return
+  s = fs
+  fs_store()
+  if is_kw(K_TO) == 0 then
+    error(M_EXP_TO)
+    return
+  end
+  if peek16(AEND) - arrp < 10 then
+    error(M_ARRMEM)
+    return
+  end
+  fsl = arrp
+  arrp = arrp + 10
+  adv()
+  fs_value()
+  w2 = fsl
+  emit_w2()
+  jsr(RT_FL_STORE)
+  if is_kw(K_STEP) then
+    adv()
+    fs_value()
+  else
+    w2 = 1
+    emit_w2()
+    jsr(RT_FL_FROMU16)
+  end
+  w2 = fsl + 5
+  emit_w2()
+  jsr(RT_FL_STORE)
+  if err != 0 then return
+  sa = pc_now()
+  w2 = sv(fs)
+  fs_load()
+  w2 = fsl
+  emit_w2()
+  jsr(RT_FR_FOR)
+  emit($F0)
+  emit(3)
+  w2 = jmp_chain(0)
+  push_block(lb)
+  n = bsp - 1
+  poke BV + n, fs
+  bset(BLL, n, fsl)
+  bset(BBL, n, w2)
+  bset(BAL, n, sa)
+end
+
+sub fs_next()
+  n = bsp - 1
+  s = peek(BV + n)
+  w2 = sv(s)
+  fs_load()
+  jsr(RT_FL_PUSH)
+  w2 = bget(BLL, n) + 5
+  fs_load()
+  jsr(RT_FL_ADDP)
+  fs_store()
+  jmp(bget(BAL, n))
+  chain_patch(bget(BBL, n), pc_now())
+  dec bsp
+end
+
+# end overlay
+
+# overlay case
+# case, until, label
+sub case_ovl()
+  if is_kw(K_CASE) then
+    stmt_case()
+  elseif is_kw(K_UNTIL) then
+    stmt_until()
+  else
+    stmt_label()
+  end
+end
+
+sub stmt_case()
+  if top_block() != B_SELECT then
+    error(M_CASE)
+    return
+  end
+  n = bsp - 1
+  if peek(BX + n) != 0 then bset(BBL, n, jmp_chain(bget(BBL, n)))
+  poke BX + n, 1
+  w = bget(BAL, n)
+  if w != 0 then patch16(w, pc_now())
+  bset(BAL, n, 0)
+  adv()
+  if is_kw(K_ELSE) then
+    adv()
+    return
+  end
+  lb = n                       # (the case values' expressions change n and sa)
+  case_item(bget(BLL, lb))
+  while err == 0 and is_op(44)
+    adv()
+    case_item(bget(BLL, lb))
+    jsr(RT_POP)
+    jsr(RT_OP_OR)
+  wend
+  if err != 0 then return
+  pend = 0
+  bset(BAL, lb, cond_false())
+end
+
+sub stmt_until()
+  if top_block() != B_REPEAT then
+    error(M_UNTIL)
+    return
+  end
+  lb = bsp - 1                 # (the expression changes n)
+  chain_patch(bget(BCL, lb), pc_now())
+  adv()
+  expr()
+  if err != 0 then return
+  jump_if(0, bget(BAL, lb))
+  chain_patch(bget(BBL, lb), pc_now())
+  dec bsp
+end
+
+sub stmt_label()
+  adv()
+  if ct != T_ID then
+    error(M_EXP_NAME)
+    return
+  end
+  load_id(tp)
+  s = sym_find()
+  if s == 255 then
+    s = sym_add(S_LABEL, $80, pc_now())
+  elseif sk(s) == S_LABEL and (si(s) and $80) == 0 then
+    set_si(s, $80)
+    set_sv(s, pc_now())
+  else
+    error_name(M_DUP)
+  end
+  adv()
+end
+# end overlay
+
+# overlay loop
+# loop (of DO), loop n / loop i = a to b / loop ... end
+sub stmt_loop()
+  if top_block() == B_DO then
+    lb = bsp - 1               # (the expression changes n)
+    adv()
+    chain_patch(bget(BCL, lb), pc_now())
+    if is_kw(K_WHILE) then
+      adv()
+      expr()
+      jump_if(1, bget(BAL, lb))
+    elseif is_kw(K_UNTIL) then
+      adv()
+      expr()
+      jump_if(0, bget(BAL, lb))
+    else
+      jmp(bget(BAL, lb))
+    end
+    chain_patch(bget(BBL, lb), pc_now())
+    dec bsp
+    return
+  end
+  # Ultimate Basic loops: `loop` (endless), `loop n`, `loop i = a to b` ... end
+  if peek(TT + tp + 1) == T_ID and peek(TT + tp + 2) == T_OP and peek(TL + tp + 2) == 61 then
+    stmt_for(B_FOR)
+    return
+  end
+  adv()
+  if at_end() then
+    push_block(B_LOOP)
+    bset(BAL, bsp - 1, pc_now())
+    return
+  end
+  expr_ay()
+  if err != 0 then return
+  w2 = new_slot()
+  store_slot(w2)
+  push_block(B_LOOP)
+  n = bsp - 1
+  bset(BAL, n, pc_now())
+  # counter = 0 -> exit, else counter - 1
+  pend = 3
+  pv = w2
+  bset(BBL, n, cond_false())
+  emit($AD)
+  emit2(w2)
+  emit($D0)
+  emit(3)
+  emit($CE)
+  emit2(w2 + 1)
+  emit($CE)
+  emit2(w2)
+end
+# end overlay
+
 # overlay stmt
 # sprdef, input, music
 sub stmt_ovl()
@@ -3331,10 +4478,56 @@ sub stmt_ovl()
     stmt_sprdef()
   elseif is_kw(K_INPUT) then
     stmt_input()
+  elseif is_kw(K_COLOR) then
+    stmt_color()
+  elseif is_kw(K_SYS) then
+    stmt_sys()
   else
     stmt_music()
   end
 end
+
+sub stmt_color()
+  adv()
+  w2 = 0
+  if is_kw(K_BORDER) then w2 = $D020
+  if is_kw(K_BG) then w2 = $D021
+  if is_kw(K_TEXT) then w2 = $0286
+  if w2 == 0 then
+    error(M_SYNTAX)
+    return
+  end
+  adv()
+  expr_ay()
+  emit($8D)
+  emit2(w2)
+end
+
+sub stmt_sys()
+  adv()
+  expr()
+  if err != 0 then return
+  if pend == 1 then
+    w2 = pv
+    pend = 0
+    if is_op(44) then
+      adv()
+      expr_ay()
+    end
+    jsr(w2)
+    return
+  end
+  if is_op(44) then
+    flush()
+    adv()
+    expr_ay()
+    jsr(RT_S_SYSA)
+  else
+    load_ay()
+    jsr(RT_S_SYS)
+  end
+end
+
 
 # sprdef n ... end: a sprite's 63 bytes: JMP over them, the bytes at the next 64-byte boundary, then
 # the sprite pointer $07F8 + n. The block keeps the JMP's operand (BAL), the number of bytes (BBL) and
@@ -3395,7 +4588,7 @@ sub stmt_input()
   if s == 255 then s = decl_var(S_BYTE)
   if err != 0 then return
   adv()
-  if sk(s) == S_STRA then          # input n(i): the index first
+  if sk(s) == S_STRA or sk(s) == S_REALA then     # input n(i): the index first
     ts = s
     sa_index()
     s = ts
@@ -3415,6 +4608,12 @@ sub stmt_input()
     jsr(RT_S_VAL)
     jsr(RT_POP)
     store_var(s)
+  elseif k == S_REAL or k == S_REALA then
+    jsr(RT_FR_VAL)
+    w2 = sv(s)
+    emit_w2()
+    if k == S_REALA then jsr(RT_FR_AADDR)
+    jsr(RT_FL_STORE)
   else
     error_name(M_KIND)
   end
@@ -3439,6 +4638,22 @@ sub stmt_more()
     load_id(tp)
     error_name(M_NOTSUP)
   end
+end
+
+
+
+# lowercase / uppercase: the character set (CHR$ 14 / 142) and the case of string literals (LCASE)
+sub stmt_lcase()
+  poke LCASE, 0
+  emit($A9)
+  if is_kw(K_LOWERCASE) then
+    poke LCASE, 1
+    emit(14)
+  else
+    emit(142)
+  end
+  jsr($FFD2)
+  adv()
 end
 
 # include "NAME": opens the file (4) and reads its first byte; compile() then takes its lines (inc_line)
@@ -3608,10 +4823,16 @@ sub compile_fin()
       if w2 > peek16(DLO) then error(M_SIDPLACE)
       if peek16(DHI) > pc_now() then poke16 OUTPC, peek16(DHI)
     end
-    if pc_now() > CODEEND then error(M_TOOBIG)
     if peek(MVIEW) != 0 and w2 > $3C00 then
       error(M_MVIEW)
     end
+    w = peek16(ALOW)
+    patch16(RT_ALOW, w)
+    if pc_now() > w then error(M_TOOBIG)
+    if w < $C000 and rt_called((RT_S_FLIP - $0812) / 3) != 0 then error(M_DBLARR)
+    poke SQ, 0                     # BASIC ROM off when the program or its arrays reach $A000-$BFFF
+    if pc_now() > $A000 or w < $C000 then poke SQ, 1
+    reu stash SQ, 2, RT_ALOW + 2, 1
     return
   end
   poke INCF, 3
@@ -4341,12 +5562,11 @@ end
 # the regions of the called routines (and what they need) after the code; addresses fixed up
 # rt.bin bytes w .. w + w2 - 1 (kept in UB64RT, REU bank 3) to the program at OUTPC, through
 # RT_BUF (256 bytes)
-const RT_BUF = $BF00
 sub rt_copy()
   while w2 > 0
     ra = w2
     if ra > 256 then ra = 256
-    reu fetch RT_BUF, 3, RTREU + RT_ROFF + w, ra
+    reu fetch RT_BUF, 7, RTREU + RT_ROFF + w, ra
     reu stash RT_BUF, 2, pc_now(), ra
     poke16 OUTPC, pc_now() + ra
     w = w + ra

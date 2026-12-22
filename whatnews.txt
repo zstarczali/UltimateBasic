@@ -5,7 +5,8 @@ Ultimate Basic v1.7.1 – Release Notes
 ------------------------------------------------------------------
   New
   - native/: Ultimate Basic 64, an 80-column IDE and compiler that run on
-    the C64 itself (with a REU); see native/UB64.md.
+    the C64 itself (with a REU); see native/UB64.md,
+    with floating point (single / double) and print using.
   - option recursion: a line of its own that allows routines calling
     themselves (the program keeps its own state; no compile error).
   - asm { }: the program's constants can be used (LDA #MAXX, STA SCREEN+40),

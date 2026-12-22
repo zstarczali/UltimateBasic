@@ -9,7 +9,8 @@
 ;   $BD00-$BEFF fix-ups        $BF00-$BFFF block stack (the compiler's; while the IDE runs: its code)
 ;   $C000-$C0FF spilled variables, $C100-$C3F7 IDE buffers   $C400-$CBCF shadow text (80 x 25)   $CC00-$CFFF swapper (image at $8000)
 ;   $D000 colours (RAM under the I/O, written with the I/O banked out)   $E000 bitmap (VIC bank 3)
-; REU: banks 0-1 source lines (1024 slots of 128 bytes), 2 program, 3 IDE snapshot, 4 file buffer, 7 recovery.
+; REU: banks 0-1 source lines (1024 slots of 128 bytes), 2 program, 3 IDE snapshot, 4 file buffer, 5 compiler,
+; 7 recovery ($0000), UB64X ($1001), UB64RT ($2001).
 ; Runs with $01 = $36 (BASIC banked out). Uses no zero page: pointers are in the code (self-modifying).
 
 P0      = $A700

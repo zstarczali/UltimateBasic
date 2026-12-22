@@ -7,6 +7,7 @@ Steps: font + tables + messages + keywords -> asm/*.asm; rt.asm, stub.asm, core.
 gen.ub (constants shared by ide.ub and the assembly); ide.ub -> ide.prg (ub).
 The keyword and message lists below are the single source of their numbers.
 """
+from concurrent.futures import ThreadPoolExecutor
 import os
 import re
 import tempfile
@@ -35,6 +36,7 @@ KEYWORDS = [
     "lowercase", "uppercase", "mplot", "paint", "sin", "cos", "fill", "memcopy", "fast", "scroll", "double", "flip",
     "screen", "min", "max", "mouse_x", "mouse_y", "mouse_btn", "mouse_x_hi",
     "reu", "stash", "fetch", "swap", "reu_present", "reudet", "include", "type", "endtype", "map", "map_tile", "map_color", "incbin",
+    "sqr", "exp", "log", "atn", "tan", "fix", "sgn", "cint", "single", "float", "using",   # (sqr-cint: in this order)
 ]
 
 # Statements and functions the compiler takes from a table (CTAB, see stmt_table in compiler.ub): the
@@ -69,7 +71,7 @@ TABLE = [
     (["flip"], 0, 0, "s_flip"), (["cls", "fast"], 0, 0, "s_clsf"), (["cls"], 0, 0, "s_cls"), (["scroll", "x"], 1, 1, "s_scrx"), (["scroll", "y"], 1, 1, "s_scry"),
 ]
 HELPREU = 0x8301            # UB64HELP in REU bank 5 (defs.ub HELPREU)
-RTREU = 0xD001              # UB64RT (rtlink.bin + rt.bin) in REU bank 3
+RTREU = 0x2001              # UB64RT (rtlink.bin + rt.bin) in REU bank 7, after UB64X
 XREU = 0x1001               # UB64X (the compiler's modules: inmap.bin) in REU bank 7 (above the recovery data)
 ASM_HOFF = 0x1700           # inasm.bin in UB64HELP after the compiler's parts (compiler.ub: ASM_HOFF) ...
 ASM_ROOM = 0x0B00           # ... in this much room, then the overlays (OVL_HOFF)
@@ -79,8 +81,16 @@ OVL_RE = re.compile(r"^# overlay (\w+)\n(.*?)^# end overlay\n", re.M | re.S)
 
 
 PARK = 0x8800                # the other overlays while one is compiled at CHI_LNK (dropped): between the
-PARK_END = 0xA0F0            # third part and the window, where UB64C has nothing
+PARK_END = 0xA0F0            # third part and the window, where UB64C has nothing ...
 PARK_AT = "\norg CHI_LNK\n"
+PARK2 = 0xB000               # ... and those that do not fit there between the fourth and the second part
+PARK2_END = 0xC280
+PARK2_AT = "\norg CHI_ORG\n"
+PARK3 = 0xD000               # ... and after everything else
+
+
+def parked(a):
+    return PARK <= a < PARK_END or PARK2 <= a < PARK2_END or a >= PARK3
 
 
 def overlay_source(src, keep):
@@ -95,10 +105,29 @@ def overlay_source(src, keep):
         n[0] += 1
         return m.group(0) if i == keep else ""
     out = OVL_RE.sub(one, src)
-    parked = "".join("# overlay %s\n%s# end overlay\n" % sec for i, sec in enumerate(secs) if i != keep)
-    if PARK_AT not in out:
-        sys.exit("compiler.ub: no org CHI_LNK")
-    return out.replace(PARK_AT, "\norg $%04X\n%s%s" % (PARK, parked, PARK_AT), 1)
+    # by their sizes in the last build (with room to grow), the first park as long as they fit
+    sizes = ovl_slots(secs)
+    p1, p2, p3, used, used2 = "", "", "", 0, 0
+    for i, sec in enumerate(secs):
+        if i == keep:
+            continue
+        text = "# overlay %s\n%s# end overlay\n" % sec
+        if not p2 and used + sizes[i] + 128 <= PARK_END - PARK:
+            p1 += text
+            used += sizes[i]
+        elif not p3 and used2 + sizes[i] + 128 <= 0xC000 - PARK2:   # (its RAM variables: $C000)
+            p2 += text
+            used2 += sizes[i]
+        else:
+            p3 += text
+    if PARK_AT not in out or PARK2_AT not in out:
+        sys.exit("compiler.ub: no org CHI_LNK / CHI_ORG")
+    out = out.replace(PARK_AT, "\norg $%04X\n%s%s" % (PARK, p1, PARK_AT), 1)
+    if p2:
+        out = out.replace(PARK2_AT, "\norg $%04X\n%s%s" % (PARK2, p2, PARK2_AT), 1)
+    if p3:
+        out += "\norg $%04X\n%s" % (PARK3, p3)
+    return out
 
 
 def parked_calls(lst):
@@ -107,7 +136,7 @@ def parked_calls(lst):
     bad = []
     for m in re.finditer(r"^\s+(jsr|jmp)\s+([a-z_][a-z_0-9]*)\s*; \$([0-9A-F]{4}):", lst, re.M):
         at, to = int(m.group(3), 16), labs.get(m.group(2))
-        if to is not None and not m.group(2).startswith("loc_") and PARK <= to < PARK_END and not PARK <= at < PARK_END:
+        if to is not None and not m.group(2).startswith("loc_") and parked(to) and not parked(at):
             bad.append("%s at $%04X" % (m.group(2), at))
     return bad
 CTAB_SIZE = 0x180           # the tables at $C100 (statements, 256 bytes) and FTAB $C200 (functions, 128)
@@ -185,6 +214,7 @@ MESSAGES = [
     ("OPEN", "block not closed, opened in line "),
     ("ARRMEM", "out of array memory"),
     ("TOOBIG", "program too large"),
+    ("DBLARR", "flip: the arrays reach $A000"),
     ("STRING", "strings are not supported here"),
     ("VARS", "too many variables"),
     ("DUP", "name already used: "),
@@ -230,7 +260,7 @@ MESSAGES = [
     ("NOMAP", "cannot read the file"),
     ("SKIP", "skip is past the end of the file"),
     ("SMALLMAP", "map view needs a map of at least 40 x 25"),
-    ("MVIEW", "map view: the program reaches $3C00 (its second screen)"),
+    ("MVIEW", "map view: the program reaches $3C00"),
     ("BADMAP", "not a map file"),
     ("BIGMAP", "the map is too large"),
     ("SIDPLACE", "sid / map / incbin overlaps the program"),
@@ -307,7 +337,7 @@ def ovl_slots(ovl_names):
 
 
 def ovl_offsets(ovl_names):
-    out, off = [], OVL_HOFF
+    out, off = [], 0
     for n in ovl_slots(ovl_names):
         out.append(off)
         off += n
@@ -406,7 +436,38 @@ RTLINK = 0xB000      # rtlink.bin while the compiler runs (see rt_link in compil
 RT_SHARED = {"s_save", "s_open", "s_close", "s_chkout", "s_clrch", "s_mstop", "s_mpause", "s_mres", "s_mplot", "f_sin", "s_mcopy", "s_clsf", "s_scrx", "s_scry", "s_flip"}
 
 
-def rt_link_data(vma_exe, rt, rsyms):
+FPTR = 0x14                 # the floating-point runtime's zero-page pointer (BASIC's LINNUM)
+FDATA = 0xCE60              # ... and its RAM: after the IDE's swapper ($CC00-$CE5F; stub.bin is checked)
+
+
+def float_asm(base, name):
+    """asm/<name>: the PC compiler's floating-point runtime (ub float-runtime) assembled at `base`, as
+    .byte lines with its f_* entries as fl_* = address; returns its length, its <> bytes (offset, kind 1
+    low / 2 high, the whole value) and its RAM size"""
+    ub = find_ub()
+    binf, symf = os.path.join(ASM, "_float.bin"), os.path.join(ASM, "_float.sym")
+    subprocess.run([ub, "float-runtime", "%04X" % base, "%02X" % FPTR, "%04X" % FDATA, binf, symf], check=True)
+    code = open(binf, "rb").read()
+    lines = ["; generated by native/build.py (float_asm) from the PC compiler's floating-point runtime"]
+    refs, data = [], 0
+    for line in open(symf):
+        m = re.match(r"(f_\w+) = \$([0-9A-F]{4})", line)
+        if m:
+            lines.append("fl_%s = $%s" % (m.group(1)[2:], m.group(2)))
+        m = re.match(r"; byte (\d+) (\d) (\d+)", line)
+        if m:
+            refs.append((int(m.group(1)), int(m.group(2)), int(m.group(3))))
+        m = re.match(r"; data (\d+)", line)
+        if m:
+            data = int(m.group(1))
+    os.remove(binf)
+    os.remove(symf)
+    lines += byte_lines(code)
+    write(os.path.join(ASM, name), "\n".join(lines) + "\n")
+    return len(code), refs, data
+
+
+def rt_link_data(vma_exe, rt, rsyms, fbase, frefs):
     """Relocation data so the compiler copies only the run-time routines a program calls.
 
     The image is cut into regions at every jump-table target (region 0 = BASIC line + jump
@@ -414,10 +475,12 @@ def rt_link_data(vma_exe, rt, rsyms):
     bytes that differ are the absolute addresses inside the image (all of them 16-bit)."""
     src = open(os.path.join(ASM, "rt.asm")).read()
     shift = 0x1101
+    float_asm(fbase + shift, "float_shift.asm")
     open(os.path.join(ASM, "rt_shift.asm"), "w", newline="\n").write(
-        src.replace("* = $0801", "* = $%04X" % (0x0801 + shift), 1))
+        src.replace("* = $0801", "* = $%04X" % (0x0801 + shift), 1).replace('.include "float_lib.asm"',
+                                                                          '.include "float_shift.asm"', 1))
     _, rt2 = vma(vma_exe, "rt_shift")
-    for f in ("rt_shift.asm", "rt_shift.bin", "rt_shift.sym"):
+    for f in ("rt_shift.asm", "rt_shift.bin", "rt_shift.sym", "float_shift.asm"):
         if os.path.exists(os.path.join(ASM, f)):
             os.remove(os.path.join(ASM, f))
     assert len(rt2) == len(rt)
@@ -452,7 +515,7 @@ def rt_link_data(vma_exe, rt, rsyms):
                 if (op & 0x1F) == 0x10 and i + 1 < base + len(rt):
                     d = rt[i + 1 - base]
                     t = i + 2 + (d - 256 if d >= 128 else d)
-                    if not a <= t < b:
+                    if not a <= t < b and base <= t < end:   # (data decoded as code can point anywhere)
                         lo = min(r, next(k for k, (x, y) in enumerate(regions) if x <= t < y))
                         hi = max(r, next(k for k, (x, y) in enumerate(regions) if x <= t < y))
                         if lo == 0:
@@ -471,9 +534,16 @@ def rt_link_data(vma_exe, rt, rsyms):
         return 255 if addr == end else None
 
     relocs = []
+    # the floating-point runtime's <label / >label bytes (float_asm): their whole values
+    brefs = {fbase - base + off: (kind, v) for off, kind, v in frefs if base <= v < end}
     i = 0
     while i < len(rt):
-        if rt[i] != rt2[i]:
+        if i in brefs:
+            kind, v = brefs[i]
+            tr = region_of(v)
+            relocs.append((region_of(base + i), i | kind << 14, v - base, tr))
+            i += 1
+        elif rt[i] != rt2[i]:
             w1 = rt[i] | rt[i + 1] << 8
             w2 = rt2[i] | rt2[i + 1] << 8
             if w2 - w1 != shift:
@@ -522,19 +592,20 @@ def rt_link_data(vma_exe, rt, rsyms):
     rel = len(out) - alen
     # 5 bytes each: where (offset), what it points at (offset), that region; in the order of the
     # offsets, so the linker follows the source region as it goes (it is not stored)
-    assert [r[1] for r in relocs] == sorted(r[1] for r in relocs)
+    assert [r[1] & 0x3FFF for r in relocs] == sorted(r[1] & 0x3FFF for r in relocs) and len(rt) < 0x4000
     for sr, so, to, tr in relocs:
         out += bytes([so & 255, so >> 8, to & 255, to >> 8, tr])
     open(os.path.join(ASM, "rtlink.bin"), "wb").write(out)
     init = region_of(init_addr)
-    blen = len(out) - alen
-    print("rtlink.bin %d bytes: %d regions, %d addresses (parts: %d, %d of %d)" %
-          (len(out), n, len(relocs), alen, blen, 0xBDF0 - RTLINK))
-    # compiler.ub: each part up to RL_BASE $BDF0, 2 bytes a region to RL_USED $BEE0, its bit mask to $BF00
-    if RTLINK + max(alen, blen) > 0xBDF0 or 0xBDF0 + 2 * n > 0xBEE0 or mb > 0x20 or nent > 0xB0:   # (RL_USEDE: $CB00 up to TYS $CBB0)
+    blen = rel
+    print("rtlink.bin %d bytes: %d regions, %d addresses (parts: %d, %d of %d; the addresses in pieces)" %
+          (len(out), n, len(relocs), alen, blen, 0xBD00 - RTLINK))
+    # compiler.ub: each part up to RL_BASE $BD00, 2 bytes a region to RL_USED $BEE0, its bit mask to
+    # $BF00; the addresses are fetched 50 at a time to RT_BUF $BF00
+    if RTLINK + max(alen, blen) > 0xBD00 or 0xBD00 + 2 * n > 0xBEE0 or mb > 0x20 or nent > 0xFF:   # (RL_USEDE: a bit each, 32 bytes)
         sys.exit("rtlink.bin is too long (or too many regions / entries)")
     return ["const RL_NREG = %d" % n, "const RL_MSK = $%04X" % RTLINK, "const RL_REG = $%04X" % RTLINK,
-            "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_REL = $%04X" % (RTLINK + rel),
+            "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_RELOFF = %d" % (alen + rel),
             "const RL_NREL = %d" % len(relocs), "const RL_INIT = %d" % init,
             "const RT_NENT = %d" % nent, "const RL_MB = %d" % mb, "const RL_RSZ = 4",
             "const RT_CODE = $%04X" % init_addr, "const RL_ALEN = %d" % alen, "const RL_BOFF = %d" % alen,
@@ -548,13 +619,22 @@ def main():
     gen_asm()
     vma_exe = find_vma()
 
+    # the run-time library with the floating-point runtime at its end (before rt_end): first to learn
+    # where that is, then with it assembled there
+    flen, frefs, fdata = float_asm(0x1000, "float_lib.asm")
     _, rt = vma(vma_exe, "rt")
+    fbase = 0x0801 + len(rt) - flen
+    float_asm(fbase, "float_lib.asm")
+    _, rt = vma(vma_exe, "rt")
+    _, frefs, _ = float_asm(fbase, "float_lib.asm")
+    if FDATA + fdata > 0xD000:
+        sys.exit("the floating-point runtime's RAM reaches $D000")
     _, stub = vma(vma_exe, "stub")
     asm_w, inasm = vma(vma_exe, "inasm")          # the line assembler of asm { } (see inasm.asm)
     map_w, inmap = vma(vma_exe, "inmap")          # map load (see inmap.asm), in UB64X
     if map_w != asm_w:
         sys.exit("inmap.asm does not start where inasm.asm does")
-    if len(rt) > 0x2000:
+    if len(rt) > 0x3C00:              # (rtlink.bin: offsets below $4000)
         sys.exit("rt.bin too large: %d" % len(rt))
     if len(stub) > 0x400:
         sys.exit("stub.bin too large: %d" % len(stub))
@@ -589,8 +669,10 @@ def main():
     g.append("const ASM_LEN = %d" % len(inasm))
     ovl_names = OVL_RE.findall(open(os.path.join(HERE, "compiler.ub"), encoding="utf-8").read())
     for (name, _), off in zip(ovl_names, ovl_offsets(ovl_names)):
-        g.append("const OVL_%s = $%04X      # an overlay in UB64HELP (after CHI_HOFF)" % (name.upper(), off))
-    g.extend(rt_link_data(vma_exe, rt, rsyms))
+        g.append("const OVL_%s = $%04X      # an overlay in UB64RT (after OVLREU)" % (name.upper(), off))
+    g.extend(rt_link_data(vma_exe, rt, rsyms, fbase, frefs))
+    ovlreu = RTREU + os.path.getsize(os.path.join(ASM, "rtlink.bin")) + len(rt)
+    g.append("const OVLREU = $%04X     # the compiler's overlays: REU bank 7, after UB64RT's library" % ovlreu)
     g.append("")
     g.append("# IDE core (core.asm) entries")
     for e, a in jump_table("core", 0x8800, "init"):
@@ -618,7 +700,7 @@ def main():
         sys.exit("help.txt: no '# The Ultimate Basic language' section")
     g.append("const HELP_LANG = %d     # the help line of the language section (Help / Language)" % lang)
     g.append("const LOGO_HOFF = %d     # the opening screen's logo in UB64HELP: after the help lines" % hl_end)
-    g.append("const RTREU = $%04X      # UB64RT in REU bank 3 (above the swapper's copy of $0002-$CFFF): rtlink.bin," % RTREU)
+    g.append("const RTREU = $%04X      # UB64RT in REU bank 7 (after UB64X): rtlink.bin," % RTREU)
     g.append("const RT_ROFF = %d       # ... then rt.bin" % os.path.getsize(os.path.join(ASM, "rtlink.bin")))
     g.append("const XREU = $%04X       # UB64X in REU bank 7: the compiler's modules, run at ASM_W" % XREU)
     g.append("const MAP_XOFF = 0       # ... inmap.bin (map load)")
@@ -666,15 +748,15 @@ def main():
     assert len(hb) == HELPLN
     hb += help_lines_bytes(hl)
     hb += logo_bytes()                           # the logo of the opening screen (LOGO_HOFF)
-    # the compiler's run-time linking data and the run-time library: UB64RT, REU bank 3 at RTREU
+    # the compiler's run-time linking data and the run-time library: UB64RT, REU bank 7 at RTREU
     rtf = open(os.path.join(ASM, "rtlink.bin"), "rb").read() + rt
-    if RTREU + len(rtf) > 0x10000:
-        sys.exit("ub64rt.prg is too long: $%X bytes over" % (RTREU + len(rtf) - 0x10000))
+    if RTREU + len(rtf) > 0xFFE0:
+        sys.exit("ub64rt.prg is too long: $%X bytes over" % (RTREU + len(rtf) - 0xFFE0))
     rtprg = os.path.join(HERE, "ub64rt.prg")
     open(rtprg, "wb").write(b"\x01\x08" + rtf)
     xf = inmap                                   # UB64X, REU bank 7 at XREU (below the result block at $FFE0)
-    if XREU + len(xf) > 0xFFE0:
-        sys.exit("ub64x.prg is too long")
+    if XREU + len(xf) > RTREU:
+        sys.exit("ub64x.prg is too long: it reaches UB64RT")
     xprg = os.path.join(HERE, "ub64x.prg")
     open(xprg, "wb").write(b"\x01\x08" + xf)
 
@@ -709,7 +791,8 @@ def main():
     mid_end = max([a + n for a, n in ins if CHI_MID <= a < PARK] or [CHI_MID])
     lnk_end = max([a + n for a, n in ins if CHI_LNK <= a < CHI_P4] or [CHI_LNK])
     p4_end = max([a + n for a, n in ins if CHI_P4 <= a < 0xB000] or [CHI_P4])
-    hi = full[org - 0x0801:]
+    hi_end = max(a + n for a, n in ins if org <= a < PARK3)
+    hi = full[org - 0x0801:hi_end - 0x0801]
     mid = full[CHI_MID - 0x0801:mid_end - 0x0801]
     lnk = full[CHI_LNK - 0x0801:lnk_end - 0x0801]
     p4 = full[CHI_P4 - 0x0801:p4_end - 0x0801]
@@ -734,12 +817,20 @@ def main():
         sys.exit("inasm.bin is longer than its room in UB64HELP (ASM_ROOM)")
     # the overlays: the compiler once more with each one; only the window may change
     ovls = [lnk]
+
+    def build_ovl(i):
+        name = "_compiler_ovl%d" % i
+        write(os.path.join(HERE, name + ".ub"), overlay_source(csrc, i))
+        r = subprocess.run([ub, "build", name + ".ub", "-o", os.path.join(HERE, name + ".prg"), "--asm"],
+                           capture_output=True, text=True, cwd=HERE)
+        os.remove(os.path.join(HERE, name + ".ub"))
+        return r
+    with ThreadPoolExecutor(max_workers=min(6, max(1, (os.cpu_count() or 2) // 2))) as pool:
+        builds = dict(zip(range(1, len(ovl_names)), pool.map(build_ovl, range(1, len(ovl_names)))))
     for i in range(len(ovl_names)):
         if i > 0:
-            write(vsrc, overlay_source(csrc, i))
-            vprg = os.path.join(HERE, "_compiler_ovl.prg")
-            r = subprocess.run([ub, "build", "_compiler_ovl.ub", "-o", vprg, "--asm"], capture_output=True, text=True,
-                               cwd=HERE)
+            vprg = os.path.join(HERE, "_compiler_ovl%d.prg" % i)
+            r = builds[i]
             if r.returncode != 0:
                 print(r.stdout[-3000:], r.stderr[-3000:])
                 sys.exit("ub build compiler.ub with overlay %s failed" % ovl_names[i][0])
@@ -755,14 +846,15 @@ def main():
             print("overlay %s $%04X-$%04X" % (ovl_names[i][0], CHI_LNK, vend - 1))
             w0, w1 = CHI_LNK - 0x0801, 0xA700 - 0x0801
             p0, p1 = PARK - 0x0801, PARK_END - 0x0801
+            q0, q1, r0 = PARK2 - 0x0801, PARK2_END - 0x0801, PARK3 - 0x0801
             if parked_calls(vl):
                 sys.exit("overlay %s: calls into another overlay: %s" % (ovl_names[i][0], ", ".join(parked_calls(vl))))
 
             def same(a, b):             # (the park, then the window)
-                return a[:p0] == b[:p0] and a[p1:w0] == b[p1:w0] and a[w1:] == b[w1:]
-            if len(vfull) != len(full) or not same(vfull, full):
+                return a[:p0] == b[:p0] and a[p1:w0] == b[p1:w0] and a[w1:q0] == b[w1:q0] and a[q1:r0].rstrip(b"\0") == b[q1:r0].rstrip(b"\0")
+            if not same(vfull, full):
                 d = next((j for j in range(min(len(vfull), len(full)))
-                          if not (w0 <= j < w1 or p0 <= j < p1) and vfull[j] != full[j]),
+                          if not (w0 <= j < w1 or p0 <= j < p1 or q0 <= j < q1 or j >= r0) and vfull[j] != full[j]),
                          min(len(vfull), len(full)))
                 sys.exit("overlay %s changes the compiler outside the overlay window (at $%04X): a parameter, a "
                          "variable, a data line or a run-time helper of its own? (%d / %d bytes)" % (ovl_names[i][0], d + 0x0801,
@@ -797,10 +889,17 @@ def main():
         open(OVL_SIZES, "w").write("".join("%s %d\n" % (nm, len(o)) for (nm, _), o in zip(ovl_names, ovls)))
         print("the overlays changed size: building again")
         sys.stdout.flush()
-        os.execv(sys.executable, [sys.executable] + sys.argv)
+        sys.exit(subprocess.run([sys.executable] + sys.argv).returncode)     # (os.execv does not wait on Windows)
+    # ... at the end of UB64RT (REU bank 7, OVLREU)
+    of = bytearray()
     for o, n in zip(ovls[:-1], slots):           # (gen.ub: OVL_<name>)
-        hb += o.ljust(n, b"\0")
-    hb += ovls[-1]                               # (the last one is not padded: overlay() reads past it)
+        of += o.ljust(n, b"\0")
+    of += ovls[-1]                               # (the last one is not padded: overlay() reads past it)
+    rtf = open(rtprg, "rb").read()[2:] + of
+    if RTREU + len(rtf) - len(ovls[-1]) + OVL_LEN > 0xFFE0:
+        sys.exit("ub64rt.prg with the overlays is too long: $%X bytes over" %
+                 (RTREU + len(rtf) - len(ovls[-1]) + OVL_LEN - 0xFFE0))
+    open(rtprg, "wb").write(b"\x01\x08" + rtf)
     helpprg = os.path.join(HERE, "ub64help.prg")
     open(helpprg, "wb").write(b"\x01\x08" + hb)
     if len(hb) > 0xFFF8 - HELPREU:   # REU bank 5 from HELPREU to below the build id at $FFF8
@@ -869,38 +968,68 @@ def build_id():
     return bid
 
 
+def lz_pack(d):
+    """LZ for the cartridge copier (cart_copy.asm unlz): a byte below $80 = that + 1 literal bytes follow;
+    $80-$FE = a match of (it and $7F) + 3 bytes, then the distance back (2 bytes, never less than the
+    length: the copier moves a match through a buffer); $FF = the end"""
+    out, lit, idx, i, n = bytearray(), bytearray(), {}, 0, len(d)
+
+    def flush():
+        nonlocal lit
+        while lit:
+            c = lit[:128]
+            out.append(len(c) - 1)
+            out.extend(c)
+            lit = lit[128:]
+    while i < n:
+        best, bd = 0, 0
+        for j in reversed(idx.get(d[i:i + 3], [])[-64:]):
+            dist = i - j
+            if dist > 0xFFFF:
+                break
+            ln = 0
+            while i + ln < n and ln < 126 and ln < dist and d[j + ln] == d[i + ln]:
+                ln += 1
+            if ln > best:
+                best, bd = ln, dist
+        if best >= 4:
+            flush()
+            out += bytes([0x80 + best - 3, bd & 255, bd >> 8])
+            for k in range(i, i + best):
+                idx.setdefault(d[k:k + 3], []).append(k)
+            i += best
+        else:
+            idx.setdefault(d[i:i + 3], []).append(i)
+            lit.append(d[i])
+            i += 1
+    flush()
+    out.append(0xFF)
+    return bytes(out)
+
+
 def build_crt(vma_exe, comp, helpprg, rtprg, ide, xprg):
     """ide.crt: a Magic Desk cartridge (8 KB banks) that puts UB64C, UB64HELP and UB64RT into the REU with
     the build id (so the IDE does not load them from the disk) and starts the IDE: no disk load at all."""
     bid = build_id()
     parts = [open(f, "rb").read()[2:] for f in (comp, helpprg, ide, rtprg, xprg)]
     # where each goes in the REU (REU bank, address); the IDE to bank 4 first, then to $0801
-    dest = [(5, 0x0801), (5, HELPREU), (4, 0x0000), (3, RTREU), (7, XREU)]
-    # bank 0: the start code and the copier; then the parts one after the other, without their runs of
-    # 32 zeros or more (the copier fills those in the REU: cart_segs.asm, 8 bytes a piece)
+    dest = [(5, 0x0801), (5, HELPREU), (4, 0x0000), (7, RTREU), (7, XREU)]
+    # bank 0: the start code and the copier; then the parts LZ-packed one after the other (lz_pack; the
+    # copier unpacks them into the REU: cart_segs.asm, 6 bytes a part)
     rom = bytearray()
     segs = []
     for (rb, d), p in zip(dest, parts):
-        pos = 0
-        for m in list(re.finditer(rb"\x00{32,}", p)) + [None]:
-            a, b = (m.start(), m.end()) if m else (len(p), len(p))
-            if a > pos:
-                at0 = 0x2000 + len(rom)
-                segs.append((rb, d + pos, at0 >> 13, at0 & 0x1FFF, a - pos))
-                rom += p[pos:a]
-            if b > a:
-                segs.append((rb, d + a, 0xFF, 0, b - a))
-            pos = b
-    seg_src = ["; generated by native/build.py (build_crt): REU bank, address, cartridge bank ($FF: zeros), "
-               "offset, length"]
-    for rb, d, bk, off, n in segs:
-        seg_src.append("    .byte %d, $%02X, $%02X, $%02X, $%02X, $%02X, $%02X, $%02X" %
-                       (rb, d & 255, d >> 8, bk, off & 255, off >> 8, n & 255, n >> 8))
+        at0 = 0x2000 + len(rom)
+        segs.append((rb, d, at0 >> 13, 0x8000 + (at0 & 0x1FFF)))
+        rom += lz_pack(p)
+    seg_src = ["; generated by native/build.py (build_crt): REU bank, address, cartridge bank, address in its window"]
+    for rb, d, bk, a in segs:
+        seg_src.append("    .byte %d, $%02X, $%02X, %d, $%02X, $%02X" % (rb, d & 255, d >> 8, bk, a & 255, a >> 8))
     seg_src.append("    .byte 0")
     write(os.path.join(ASM, "cart_segs.asm"), "\n".join(seg_src) + "\n")
     at = [0x2000 + sum(len(p) for p in parts[:i]) for i in range(len(parts))]
     banks = [None] + [bytes(rom[i:i + 0x2000]).ljust(0x2000, b"\0") for i in range(0, len(rom), 0x2000)]
-    first = [next(s[2] for s in segs if (s[0], s[1]) == (rb, d) and s[2] != 0xFF) for rb, d in dest]
+    first = [sg[2] for sg in segs]
     if 0x0801 + len(parts[2]) > 0xC000:
         sys.exit("ide.prg is too long for the cartridge copier at $C000")
     tab = ["; generated by native/build.py (build_crt)"]
@@ -932,8 +1061,8 @@ def build_crt(vma_exe, comp, helpprg, rtprg, ide, xprg):
         out += b"CHIP" + (0x2010).to_bytes(4, "big") + (0).to_bytes(2, "big") + n.to_bytes(2, "big") \
             + (0x8000).to_bytes(2, "big") + (0x2000).to_bytes(2, "big") + b
     open(os.path.join(HERE, "ide.crt"), "wb").write(out)
-    print("ide.crt: %d banks, %d pieces (UB64C bank %d, UB64HELP bank %d, IDE bank %d, UB64RT bank %d, UB64X bank %d)" %
-          (len(banks), len(segs), *first))
+    print("ide.crt: %d banks, packed %d bytes (UB64C bank %d, UB64HELP bank %d, IDE bank %d, UB64RT bank %d, UB64X bank %d)" %
+          (len(banks), len(rom), *first))
 
 
 if __name__ == "__main__":

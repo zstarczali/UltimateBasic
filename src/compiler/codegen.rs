@@ -5,7 +5,7 @@ use std::collections::HashMap;
 mod float;
 pub mod float_lib;
 mod opt;
-pub(crate) mod rtasm;
+pub mod rtasm;
 mod strings;
 use opt::{Pred, Target, Truth};
 

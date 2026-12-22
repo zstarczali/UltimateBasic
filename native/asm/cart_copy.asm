@@ -1,86 +1,45 @@
 ; The cartridge copier, at $C000 (copied there by cart.asm): UB64C and UB64HELP into REU bank 5, UB64RT
-; into bank 3, UB64X into bank 7
+; and UB64X into bank 7
 ; with the IDE's build id (bank 5 $FFF8: compiler length, help length, BUILD_ID, BUILD_ID2 - the
 ; same as load_compiler in ide.ub leaves there), so the IDE does not load them from the disk; then
 ; the IDE to $0801, the cartridge off, and RUN.
     .include "cart_tab.asm"
 
 REU_CMD = $DF01
+RP      = $FB           ; the packed bytes' address in the cartridge window
+buf     = $C400         ; (after the copier's four pages)
 
 * = $C000
     LDX #<msg            ; "LOADING..."
     LDY #>msg
     JSR print
-    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:$8301, UB64RT -> REU 3:$D001, UB64X -> REU 7:$1001 and
+    ; UB64C -> REU 5:$0801, UB64HELP -> REU 5:$8301, UB64RT -> REU 7:$2001, UB64X -> REU 7:$1001 and
     ; the IDE -> REU 4:$0000 (then to $0801), straight from the cartridge's banks
-    ; the parts in pieces (cart_segs.asm): rbank, destination, cartridge bank ($FF: zeros), offset
-    ; in it, length; 0 ends the table
-    LDA #<segs
-    STA $FB
-    LDA #>segs
-    STA $FC
-sg_loop:
-    LDY #0
-    LDA ($FB),Y
-    BEQ sg_end
+    ; the parts, LZ-packed one after the other from bank 1 (cart_segs.asm, by build.py: REU bank,
+    ; destination, cartridge bank, address in its window; 0 ends the table)
+    LDX #0
+pt_loop:
+    LDA segs,X
+    BEQ pt_end
     STA rbank
-    INY
-    LDA ($FB),Y
+    LDA segs+1,X
     STA dstl
-    INY
-    LDA ($FB),Y
+    LDA segs+2,X
     STA dsth
-    INY
-    LDA ($FB),Y
+    LDA segs+3,X
     STA bank
-    INY
-    LDA ($FB),Y
-    STA srcl
-    INY
-    LDA ($FB),Y
-    STA srch
-    INY
-    LDA ($FB),Y
-    STA reml
-    INY
-    LDA ($FB),Y
-    STA remh
-    LDA bank
-    CMP #$FF
-    BEQ sg_zero
-    JSR bs_loop
-    JMP sg_next
-sg_zero:                ; zeros: from one zero byte, the C64 address fixed ($DF0A bit 7)
-    LDA #<zero
-    STA $DF02
-    LDA #>zero
-    STA $DF03
-    LDA dstl
-    STA $DF04
-    LDA dsth
-    STA $DF05
-    LDA rbank
-    STA $DF06
-    LDA reml
-    STA $DF07
-    LDA remh
-    STA $DF08
-    LDA #$80
-    STA $DF0A
-    LDA #$90
-    STA REU_CMD
-    LDA #0
-    STA $DF0A
-sg_next:
+    LDA segs+4,X
+    STA RP
+    LDA segs+5,X
+    STA RP+1
+    STX px
+    JSR unlz
+    LDA px
     CLC
-    LDA $FB
-    ADC #8
-    STA $FB
-    BCC sg_jmp
-    INC $FC
-sg_jmp:
-    JMP sg_loop
-sg_end:
+    ADC #6
+    TAX
+    JMP pt_loop
+pt_end:
     ; the build id: REU 5:$FFF8
     LDA #<bid
     STA $DF02
@@ -134,38 +93,86 @@ sg_end:
     JSR $A659            ; CLR
     JMP $A7AE            ; RUN
 
-; reml/remh bytes from cartridge bank `bank` at srcl/srch (on into the next banks) to REU bank rbank
-; at dstl/dsth
-bs_loop:
-    LDA reml
-    ORA remh
-    BNE bs_more
-    RTS
-bs_more:
+; one packed part: tokens from the cartridge (RP, bank) into the REU (rbank: dstl/dsth). A token
+; byte below $80: a literal run of it + 1 bytes; $80-$FE: a match of (it and $7F) + 3 bytes, 2 bytes
+; of distance back follow (never shorter than the match); $FF: the end
+unlz:
     LDA bank
     STA $DE00
-    SEC                 ; n = what is left of this bank ($2000 - offset), at most the rest
-    LDA #0
-    SBC srcl
-    STA nl
-    LDA #$20
-    SBC srch
-    STA nh
-    LDA reml
-    CMP nl
-    LDA remh
-    SBC nh
-    BCS bs_n
-    LDA reml
-    STA nl
-    LDA remh
-    STA nh
-bs_n:
-    LDA srcl
+uz_loop:
+    JSR getb
+    CMP #$FF
+    BNE uz_tok
+    RTS
+uz_tok:
+    CMP #$80
+    BCS uz_match
+    TAX
+    INX
+    STX nl
+    CLC                 ; all of it in this bank's window: straight from the ROM
+    LDA RP
+    ADC nl
+    LDA RP+1
+    ADC #0
+    CMP #$A0
+    BCC uz_ldma
+    LDY #0              ; else byte by byte through buf
+uz_lb:
+    STY yy
+    JSR getb
+    LDY yy
+    STA buf,Y
+    INY
+    CPY nl
+    BNE uz_lb
+    BEQ uz_buf
+uz_ldma:
+    LDA RP
     STA $DF02
-    LDA srch
-    ORA #$80
+    LDA RP+1
     STA $DF03
+    CLC
+    LDA RP
+    ADC nl
+    STA RP
+    BCC uz_stash
+    INC RP+1
+    BNE uz_stash
+uz_match:
+    AND #$7F
+    CLC
+    ADC #3
+    STA nl
+    JSR getb
+    STA ol
+    JSR getb
+    STA oh
+    SEC                 ; the bytes already in the REU, distance back, to buf ...
+    LDA dstl
+    SBC ol
+    STA $DF04
+    LDA dsth
+    SBC oh
+    STA $DF05
+    LDA rbank
+    STA $DF06
+    LDA #<buf
+    STA $DF02
+    LDA #>buf
+    STA $DF03
+    LDA nl
+    STA $DF07
+    LDA #0
+    STA $DF08
+    LDA #$91
+    STA REU_CMD
+uz_buf:                 ; ... and from buf to the destination
+    LDA #<buf
+    STA $DF02
+    LDA #>buf
+    STA $DF03
+uz_stash:
     LDA dstl
     STA $DF04
     LDA dsth
@@ -174,7 +181,7 @@ bs_n:
     STA $DF06
     LDA nl
     STA $DF07
-    LDA nh
+    LDA #0
     STA $DF08
     LDA #$90
     STA REU_CMD
@@ -182,21 +189,28 @@ bs_n:
     LDA dstl
     ADC nl
     STA dstl
-    LDA dsth
-    ADC nh
-    STA dsth
-    SEC
-    LDA reml
-    SBC nl
-    STA reml
-    LDA remh
-    SBC nh
-    STA remh
-    LDA #0
-    STA srcl
-    STA srch
+    BCC uz_next
+    INC dsth
+uz_next:
+    JMP uz_loop
+
+; the next byte of the cartridge (the next bank after $9FFF)
+getb:
+    LDY #0
+    LDA (RP),Y
+    INC RP
+    BNE gb_done
+    INC RP+1
+    LDY RP+1
+    CPY #$A0
+    BNE gb_done
+    LDY #$80
+    STY RP+1
     INC bank
-    JMP bs_loop
+    LDY bank
+    STY $DE00
+gb_done:
+    RTS
 
 print:
     STX $FB
@@ -213,14 +227,6 @@ pr_done:
 
 bank:
     .byte 0
-reml:
-    .byte 0
-remh:
-    .byte 0
-srcl:
-    .byte 0
-srch:
-    .byte 0
 dstl:
     .byte 0
 dsth:
@@ -229,9 +235,13 @@ rbank:
     .byte 0
 nl:
     .byte 0
-nh:
+px:
     .byte 0
-zero:
+yy:
+    .byte 0
+ol:
+    .byte 0
+oh:
     .byte 0
 segs:
     .include "cart_segs.asm"

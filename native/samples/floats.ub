@@ -1,0 +1,25 @@
+' floating point: single / double, functions, print using
+dim pi as double, r as double, x as double
+dim i as byte
+
+function hyp(a as double, b as double) as double
+  hyp = sqr(a ^ 2 + b ^ 2)
+end function
+
+cls
+pi = 4 * atn(1)
+print "pi = "; pi
+print "hyp(3, 4) = "; hyp(3, 4)
+print
+
+print " r     area"
+for r = 0.5 to 3 step 0.5
+  print using "#.#  ###.###"; r; pi * r ^ 2
+next
+print
+
+print " x   sqr(x)   log(x)"
+for i = 1 to 5
+  x = i * 2
+  print using "##  #.#####  #.#####"; x; sqr(x); log(x)
+next

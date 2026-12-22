@@ -75,6 +75,7 @@ const T_ID = 2
 const T_STR = 3
 const T_KW = 4
 const T_OP = 5
+const T_REAL = 6            # a number with a decimal point or an exponent, or above 65535: its text
 # two-character operators (single ones are their ASCII code)
 const O_LE = 1
 const O_GE = 2
@@ -109,7 +110,7 @@ const B_SPRDEF = 10
 
 const VARBASE = $C000
 const ARRBASE = $C200
-const ARREND = $CB00
+const ARREND = $CA00      # (SACC, the strings' work string, at $CA00-$CAFF)
 const CODEEND = $C000
 
 

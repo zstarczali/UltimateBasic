@@ -203,7 +203,18 @@ Help / Language in the menu opens this help at the description of the language.
   reu stash a, bank, off, n   n bytes from a to the REU (fetch: back, swap)
                            banks 0-7: REU banks 8-15 (bank 6 on a 512 KB REU),
                            so the IDE's own banks stay;  reu_present() 1 or 0
-  Program $0801-$BFFF, variables $C000, arrays $C200-$CAFF.
+  Program $0801-, variables $C000, arrays $C200-$C9FF, then down
+  from $C000 (program + arrays: about 49 KB). Reaching $A000: BASIC
+  ROM off while the program runs.
+
+# Floating point: single, double (float)
+  dim x as double, r(9) as single       var y = 2.5
+  x = sqr(y ^ 2 + 1) / 3 * 1.5e3        ^ is the up arrow key
+  sqr exp log atn tan sin cos fix cint sgn abs int   rnd: 0 to 1
+  Computed so when a name, a number or a function in it is; else 7 / 2
+  is 3. An integer variable gets the rounded value.
+  function half(v as double) as double     for x = 0 to 1 step 0.25
+  print using "##.## #,###"; x; y       + sign, - after, & ! strings
 
 # Disk (drive 8)
   save "SCORES", $C000, 256        bytes from $C000 to a file
@@ -241,10 +252,9 @@ Help / Language in the menu opens this help at the description of the language.
   $FB is zero page, $00FB absolute. { and } are shift + and shift -.
 
 # Limits
-  1024 lines, 192 names, about 250 variables, 2304 bytes of arrays,
+  1024 lines, 192 names, about 250 variables,
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  floating point, charsets, chain, irq,
-  print using, float fields.
+  charsets, chain, irq, float and string fields.
   The same source compiles with ub on the PC (ub build prog.ub).

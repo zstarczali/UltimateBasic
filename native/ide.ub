@@ -2450,11 +2450,11 @@ sub load_compiler()
   load_bank($83)                  # (defs.ub: HELPREU)
   help_ready()
   w2 = w                          # (load_bank changes w)
-  poke NAMEBUF + 4, 82            # "UB64RT": the run-time library, REU bank 3 above the swapper's copy
+  poke NAMEBUF + 4, 82            # "UB64RT": the run-time library, REU bank 7 after UB64X
   poke NAMEBUF + 5, 84
   n = 6
-  lbk = 3
-  load_bank($D0)                  # (gen.ub: RTREU)
+  lbk = 7
+  load_bank($20)                  # (gen.ub: RTREU)
   if w == 0 then poke16 CLEN, 0   # without it nothing can be compiled
   poke NAMEBUF + 4, 88            # "UB64X": the compiler's modules (map load), REU bank 7
   n = 5

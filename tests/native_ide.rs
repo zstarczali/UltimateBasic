@@ -49,7 +49,7 @@ fn machine() -> Cpu {
     // the opening screen and the help, written by native/build.py
     let help = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64help.prg");
     cpu.disk.insert(b"UB64HELP".to_vec(), std::fs::read(help).expect("run python native/build.py"));
-    // the run-time library (rtlink.bin + rt.bin), which the IDE keeps in REU bank 3
+    // the run-time library (rtlink.bin + rt.bin), which the IDE keeps in REU bank 7
     let rt = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/ub64rt.prg");
     cpu.disk.insert(b"UB64RT".to_vec(), std::fs::read(rt).expect("run python native/build.py"));
     // the compiler's modules (map load), REU bank 7
@@ -369,7 +369,7 @@ fn compiled_program_runs_alone() {
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
     // the BASIC line and the jump table alone are ~350, with every routine's entry)
-    assert!(s.program().len() < 760, "{} bytes", s.program().len());
+    assert!(s.program().len() < 900, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -847,13 +847,13 @@ fn debug_same() {
 #[test]
 fn samples_on_the_disk_compile() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("native/samples");
-    for name in ["hello", "primes", "fizzbuzz", "funcs", "bars", "worm"] {
+    for name in ["hello", "primes", "fizzbuzz", "funcs", "bars", "worm", "floats"] {
         let src = std::fs::read_to_string(dir.join(format!("{name}.ub"))).unwrap().replace("\r\n", "\n");
         let mut keys = keys_for(&src);
         keys.push(F4_COMPILE);
         let st = Session::stop(keys).status();
         assert!(st.starts_with("ok"), "{name}: {st}");
-        if ["primes", "fizzbuzz", "funcs"].contains(&name) {
+        if ["primes", "fizzbuzz", "funcs", "floats"].contains(&name) {
             same_as_pc(&src);
         }
     }
@@ -1379,7 +1379,7 @@ fn cartridge_fills_the_reu() {
     let (c, h, r) = (file("ub64c.prg"), file("ub64help.prg"), file("ub64rt.prg"));
     assert_eq!(at(5, 0x0801, c.len()), c, "UB64C");
     assert_eq!(at(5, 0x8301, h.len()), h, "UB64HELP");
-    assert_eq!(at(3, 0xD001, r.len()), r, "UB64RT");
+    assert_eq!(at(7, 0x2001, r.len()), r, "UB64RT");
     let x = file("ub64x.prg");
     assert_eq!(at(7, 0x1001, x.len()), x, "UB64X");
     let id = at(5, 0xFFF8, 8);
@@ -1766,4 +1766,190 @@ fn map_view_like_pc() {
         assert_eq!(a.mem[lo..hi], b.mem[lo..hi], "{what}");
     }
     assert_eq!(a.mem[0xD011] & 0x7F, b.mem[0xD011] & 0x7F, "$D011");
+}
+
+/// arrays that do not fit $C200-$CAFF go below $C000 (here into $A000-$BFFF too: BASIC ROM off while
+/// the program runs, back on at its end)
+#[test]
+fn big_arrays_below_c000_same_as_pc() {
+    same_as_pc(r#"dim a(3999) as integer
+dim b(2999) as byte
+dim c(9) as word
+var i: word = 0
+for i = 0 to 3999
+  a(i) = i * 3 - 5000
+next
+for i = 0 to 2999
+  b(i) = i and 255
+next
+c(9) = 777
+print a(0); " "; a(1234); " "; a(3999)
+print b(2999); " "; b(1000); " "; c(9)
+var s: word = 0
+for i = 0 to 2999
+  s = s + b(i)
+next
+print s
+"#);
+}
+
+#[test]
+#[ignore]
+fn debug_big_arrays() {
+    let src = std::fs::read_to_string(std::env::var("SRCFILE").unwrap()).unwrap();
+    let mut keys = keys_for(&src);
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    let p = s.program();
+    eprintln!("status {} len {}", s.status(), p.len());
+    let mut cpu = Cpu::new(&p);
+    cpu.run(50_000_000);
+    eprintln!("out {:?} pc {:04X} $01={:02X} rt_alow area {:02X?}", String::from_utf8_lossy(&cpu.output), cpu.pc, cpu.mem[1], &p[0x1F0..0x200]);
+    let mut keys = keys_for(&src);
+    keys.push(F3_RUN);
+    let mut c = machine();
+    c.keys.push_back(3);
+    c.keys.extend(keys);
+    for _ in 0..300_000_000u64 {
+        if !c.step() || c.pc == 0xCCB1 { break; }
+    }
+    let same = c.mem[0x0801..0x0801 + p.len()] == p[..];
+    eprintln!("same program {} mem $9F00 {:02X?} $C000 {:02X?}", same, &c.mem[0x9F00..0x9F10], &c.mem[0xC000..0xC008]);
+    eprintln!("ide out {:?} pc {:04X} $01={:02X} steps {}", String::from_utf8_lossy(&c.output), c.pc, c.mem[1], c.steps);
+}
+
+/// arrays below $C000: too many for the whole memory, and the code running into them
+#[test]
+fn array_memory_errors() {
+    assert_eq!(compile_status("dim a(25000) as integer\n"), "out of array memory - line 1");
+    assert_eq!(compile_status("dim a(23000) as integer\nprint a(1)\n").split(" - ").next().unwrap(), "ok");
+    let mut src = String::from("dim a(23400) as integer\n");
+    for _ in 0..60 {
+        src += "print a(1) + a(2) + a(3)\n";
+    }
+    assert!(compile_status(&src).starts_with("program too large"));
+    let s = compile_status("dim a(3000) as byte\ngraphics on double\nflip\n");
+    assert!(s.starts_with("flip: the arrays reach $A000"), "{s}");
+    assert!(compile_status("dim a(1000) as byte\ngraphics on double\nflip\n").starts_with("ok"));
+}
+
+/// a program that reaches $A000 runs with the BASIC ROM off (its data under the ROM reads as RAM),
+/// and leaves it on
+#[test]
+fn program_past_a000_runs_with_basic_rom_off() {
+    let data: Vec<u8> = (0..40u8).map(|i| i * 3 + 1).collect();
+    let mut cpu = machine();
+    cpu.disk.insert(b"DATA.BIN".to_vec(), data);
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for("incbin \"data.bin\", $A100\nprint peek($A100); \" \"; peek($A127)\n"));
+    cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert_eq!(s.output(), "1 118\r", "status: {}", s.status());
+}
+
+#[test]
+fn floats_print_and_operators_like_pc() {
+    same_as_pc("dim a as double, b as single\na = 2.5\nb = 4\nprint a; b\nprint a + b * 2\nprint a - b\nprint b / a\nprint a * a - 1\nprint -a\nprint (a + b) * (a - b)\nprint 1 / 3 * a\nprint a mod 2\n");
+    same_as_pc("dim a as double\na = 2\nprint a ^ 10\nprint a ^ 0.5\nprint a ^ -1\nprint -a ^ 2\nprint 2 ^ 3 + a\nprint 1000000 * a\nprint a / 3000\nprint a * 1.5e3\nprint 100000 + a\n");
+    same_as_pc("dim a as double\na = 1.25\na += 2\nprint a\na -= 0.5\nprint a\na *= 3\nprint a\na /= 4\nprint a\n");
+}
+
+#[test]
+fn float_functions_like_pc() {
+    same_as_pc("dim x as double\nx = 2.25\nprint sqr(x)\nprint sin(x)\nprint cos(x)\nprint tan(x)\nprint atn(x)\nprint exp(x)\nprint log(x)\n");
+    same_as_pc("dim x as double\nx = -2.75\nprint abs(x)\nprint int(x)\nprint fix(x)\nprint sgn(x)\nprint sqr(abs(x) + 1)\nprint 4 * atn(1)\n");
+}
+
+#[test]
+fn float_conditions_and_loops_like_pc() {
+    same_as_pc("dim x as double\nx = 0.5\nif x < 1 then print 1\nif x > 1 then print 2 else print 3\nif x = 0.5 and x <> 2 then print 4\nwhile x < 3\nx = x + 0.75\nprint x\nwend\ndo\nx = x - 1\nloop until x <= 0\nprint x\n");
+    same_as_pc("dim x as double\nfor x = 0 to 1 step 0.25\nprint x\nnext\nfor x = 3 to 1 step -0.5\nif x = 2 then continue end\nprint x\nnext x\nfor x = 5 to 1\nprint x\nnext\n");
+}
+
+#[test]
+fn floats_with_integers_like_pc() {
+    same_as_pc("dim x as double, i as integer, w as word\ndim b as byte\ni = -7\nw = 50000\nb = 200\nx = i\nprint x\nx = w\nprint x\nx = b * 1.5\nprint x\nx = i / 2\nprint x\ni = x * 2.4\nprint i\nw = x + 40000.4\nprint w\npoke 49152 + 3000, x + 10\nprint peek(52152)\n");
+}
+
+#[test]
+fn float_arrays_like_pc() {
+    same_as_pc("dim r(9) as double, m(2, 3) as single\ndim i as byte, j as byte\nfor i = 0 to 9\nr(i) = i / 4 + r(0)\nnext\nr(3) = r(3) + 0.5\nprint r(3); r(9)\nprint r(i - 2) * 2\nfor i = 0 to 2\nfor j = 0 to 3\nm(i, j) = i + j / 10\nnext\nnext\nprint m(2, 3)\nprint m(1, 2) + m(0, 1)\nprint r(r(4) + 1)\n");
+}
+
+#[test]
+fn float_text_like_pc() {
+    same_as_pc("dim x as double, s as string\nx = 3.75\ns = \"x=\" + x + \"!\"\nprint s\nprint str$(x * 2)\nprint len(s) + x\nx = val(\"-12.5\") * 2\nprint x\nif s = \"a\" or x < 0 then print \"ok\"\nprint \"v \"; x; \" w\"\n");
+}
+
+#[test]
+fn float_input_const_and_inference_like_pc() {
+    same_as_pc("var x = 1000.5\nprint x\ndim y as double = 0.1\nprint y + y\ndim z as single\nz = 1e-3\nprint z\nprint z * 1e10\nif (x > 1000 or y > 5) and not z > 1 then print \"y\"\n");
+}
+
+#[test]
+fn float_functions_and_parameters_like_pc() {
+    same_as_pc("dim a as double\na = half(5) + hyp(3, 4) * 2\nprint a\nshow 2.5, 7, \"n\"\nshow a, 9, \"m\"\nprint cnt(2.6, 3)\nprint half(half(half(20)))\nend\nfunction half(x as double) as double\nhalf = x / 2\nend function\nfunction hyp(a as double, b as double) as double\nhyp = sqr(a ^ 2 + b ^ 2)\nend function\nsub show(v as single, k as byte, t as string)\nprint t; v; \" \"; k\nend sub\nfunction cnt(x as double, n as word) as word\ncnt = x * n\nend function\n");
+    same_as_pc("fn area(r as double) as double\nif r < 0 then return 0 end\nreturn r * r * 3.5\nend\nprint area(2)\nprint area(-1)\nvar q = area(1.5)\nprint q\n");
+    same_as_pc("dim x as double\nx = 2.6\nprint cint(x)\nprint cint(-x)\n");
+}
+
+/// The whole examples/float_demo.ub.
+#[test]
+fn float_demo_like_pc() {
+    let src = std::fs::read_to_string("examples/float_demo.ub").unwrap().replace("\r\n", "\n");
+    same_as_pc(&src);
+}
+
+#[test]
+fn loop_variable_after_for_like_pc() {
+    same_as_pc("dim i as byte, k as integer\nfor i = 0 to 9\nnext\nprint i\nfor i = 10 to 1 step -3\nnext\nprint i\nfor k = -5 to 300 step 7\nnext\nprint k\nfor k = 1 to 5\nif k = 3 then exit for\nnext\nprint k\nfor k = 5 to 1 step -1\nnext\nprint k\n");
+}
+
+#[test]
+fn print_using_like_pc() {
+    same_as_pc("dim x as double, i as integer\nx = 1234.567\ni = -42\nprint using \"###.##\"; 3.14159\nprint using \"a=#####,.# b=+###!\"; x; 7\nprint using \"####-\"; i\nprint using \"##.#  \"; 1.25; 2.5; 3.75\nprint using \"###_#\"; i;\nprint \".\"\n");
+    same_as_pc("dim s as string\ns = \"hello\"\nprint using \"&: ###\"; s; 5\nprint using \"! .\"; s\nprint using \"#\"; 99\n");
+    same_as_pc("print using \"[\\  \\] #\"; \"ab\"; 1; \"abcdef\"; 2\n");
+}
+
+#[test]
+fn float_input_like_pc() {
+    same_as_pc_input("dim x as double\ninput \"x? \"; x\nprint x * 2\n", "-12.75\r");
+}
+
+#[test]
+fn float_with_arrays_fields_and_functions_like_pc() {
+    same_as_pc("type tp\nvar x: int\nvar w: word\nendtype\nvar p: tp = array(3)\nvar t = array(4)\nvar q = array_word(4)\nvar i = 2\ndim a as double\np[1].x = 7\np[i].w = 1000\nt[3] = 9\nq[2] = 40000\na = p[1].x * 0.5\nprint a\na = p[i].w / 16 + 0.0\nprint a\na = t[i + 1] / 2\nprint a\na = q[i] * 3.5\nprint a\na = peek(49152) * 0 + len(\"abc\") / 2\nprint a\nt[a * 2] = 5.4\nprint t[3]\n");
+}
+
+#[test]
+fn float_errors() {
+    for (src, want) in [
+        ("dim x as double\nx = (1.5 + 2\n", "expected ) - line 2"),
+        ("dim x as double\nx = 1.5 +\n", "expected an expression - line 2"),
+        ("dim x as double\nx = y * 2\n", "undefined name: y - line 2"),
+        ("dim x as double\ninc x\n", "wrong kind of name: x - line 2"),
+        ("dim x as double\nx = \"a\"\n", "strings are not supported here"),
+        ("print sqr 4\n", "syntax error - line 1"),
+    ] {
+        let mut keys = keys_for(src);
+        keys.push(F4_COMPILE);
+        let s = Session::stop(keys);
+        println!("{src:?}: {}", s.status());
+        assert!(s.status().starts_with(want), "{src}: {}", s.status());
+    }
+}
+
+/// The example of UB64.md, "Floating point".
+#[test]
+fn float_manual_example() {
+    let md = std::fs::read_to_string("native/UB64.md").unwrap().replace("\r\n", "\n");
+    let part = &md[md.find("\n## Floating point\n").unwrap()..];
+    let start = part.find("```basic\n").unwrap() + 9;
+    let src = &part[start..start + part[start..].find("```").unwrap()];
+    same_as_pc(src);
+    // forms only UB64C has
+    let s = type_and_run("dim r(3) as double\nr(2) = 1.5\nr(2) += 2\nr[2] *= 3\nprint r(2)\n");
+    assert_eq!(s.output(), "10.5\r", "status: {}", s.status());
 }
