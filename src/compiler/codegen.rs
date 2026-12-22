@@ -12069,18 +12069,6 @@ fa: .res 1\nfb: .res 1\n",
                 step,
                 body,
             } => {
-                // Sanity check: default step (+1) but from>to constant → would loop 0 times silently.
-                if step.is_none() {
-                    if let (Expr::Number(f), Expr::Number(t)) = (from, to) {
-                        if *f > *t {
-                            panic!(
-                                "for-loop: from ({}) > to ({}) with default step +1 loops 0 times — use 'step -1' to count down",
-                                f, t
-                            );
-                        }
-                    }
-                }
-
                 let var = var.clone();
                 let from = from.clone();
                 let to = to.clone();
@@ -12479,7 +12467,10 @@ fa: .res 1\nfb: .res 1\n",
                 let row = row.clone();
                 let row_num = match row {
                     Expr::Number(n) if (0..=24).contains(&n) => n as u16,
-                    _ => panic!("scroll row: row must be a compile-time constant 0-24"),
+                    _ => {
+                        self.check_errors.push("scroll row: row must be a compile-time constant 0-24".into());
+                        0
+                    },
                 };
                 let base = 0x0400u16 + row_num * 40;
                 self.emit(0xA2);
@@ -14886,16 +14877,25 @@ fa: .res 1\nfb: .res 1\n",
             } => {
                 let ch = match channel {
                     Expr::Number(n) if (0..=2).contains(n) => *n as u16,
-                    _ => panic!("sfx: channel must be a constant 0, 1, or 2"),
+                    _ => {
+                        self.check_errors.push("sfx: channel must be a constant 0, 1, or 2".into());
+                        0
+                    },
                 };
                 let frames = match frames {
                     Expr::Number(n) if (1..=255).contains(n) => *n as u32,
-                    _ => panic!("sfx: frames must be a constant 1-255"),
+                    _ => {
+                        self.check_errors.push("sfx: frames must be a constant 1-255".into());
+                        1
+                    },
                 };
                 let wave = match wave {
                     None => 0x20u8, // sawtooth, like `sound`
                     Some(Expr::Number(n)) if matches!(*n, 0x10 | 0x20 | 0x40 | 0x80) => *n as u8,
-                    _ => panic!("sfx: wave must be 16 (triangle), 32 (saw), 64 (pulse) or 128 (noise)"),
+                    _ => {
+                        self.check_errors.push("sfx: wave must be 16 (triangle), 32 (saw), 64 (pulse) or 128 (noise)".into());
+                        0x20
+                    },
                 };
                 // SID decay times in ms; sustain 0 makes the note fade out over that time.
                 const DECAY_MS: [u32; 16] = [
@@ -14986,10 +14986,12 @@ fa: .res 1\nfb: .res 1\n",
                 let duration = duration.clone();
                 // Channel must be a compile-time constant 0, 1, or 2.
                 let ch = match &channel {
-                    Expr::Number(n) => *n as u16,
-                    _ => panic!("sound: channel must be a constant 0, 1, or 2"),
+                    Expr::Number(n) if (0..=2).contains(n) => *n as u16,
+                    _ => {
+                        self.check_errors.push("sound: channel must be a constant 0, 1, or 2".into());
+                        0
+                    },
                 };
-                assert!(ch <= 2, "sound: channel must be 0, 1, or 2");
                 let base = 0xD400u16 + ch * 7;
                 // $D418 master volume = $0F (all voices audible)
                 self.emit(0xA9);

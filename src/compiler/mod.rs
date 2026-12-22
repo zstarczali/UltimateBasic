@@ -273,7 +273,7 @@ pub fn compile_with_path(
 
 const MAGIC_DESK_BANK_SIZE: usize = 0x2000;
 const MAGIC_DESK_BANK_COUNT: usize = 8;
-const MAGIC_DESK_LOADER_SIZE: usize = 0x80;
+const MAGIC_DESK_LOADER_SIZE: usize = 0x100;
 const MAGIC_DESK_MAX_PAYLOAD: usize = MAGIC_DESK_BANK_SIZE * MAGIC_DESK_BANK_COUNT - MAGIC_DESK_LOADER_SIZE;
 
 fn build_magic_desk_loader_bank0(
@@ -287,6 +287,7 @@ fn build_magic_desk_loader_bank0(
     let load_hi = (load_addr >> 8) as u8;
     let payload_lo = (payload_len & 0xFF) as u8;
     let payload_hi = ((payload_len >> 8) & 0xFF) as u8;
+    let [src_lo, src_hi] = (0x8000 + MAGIC_DESK_LOADER_SIZE as u16).to_le_bytes();
     let entry_lo = (entry_addr & 0xFF) as u8;
     let entry_hi = (entry_addr >> 8) as u8;
 
@@ -301,7 +302,27 @@ fn build_magic_desk_loader_bank0(
     bank[0x07] = 0x38;
     bank[0x08] = 0x30;
 
-    let code: &[u8] = &[
+    // Runs from the stack page once the program is in RAM: cartridge off, BASIC set up as after
+    // a LOAD, then the program as if started by SYS, so its RTS (or `end` / `bye`) reaches READY.
+    let end_addr = load_addr.wrapping_add(payload_len as u16);
+    let start: &[u8] = &[
+        0xA9, 0x80,                   // LDA #$80
+        0x8D, 0x00, 0xDE,             // STA $DE00 ; cartridge off
+        0xA2, 0x00, 0xA0, 0xA0,       // LDX #$00 / LDY #$A0
+        0x18,                         // CLC
+        0x20, 0x99, 0xFF,             // JSR $FF99 (MEMTOP: RAMTAS stopped at the cartridge)
+        0x20, 0x53, 0xE4,             // JSR $E453 (BASIC vectors)
+        0x20, 0xBF, 0xE3,             // JSR $E3BF (BASIC RAM)
+        0xA9, end_addr as u8, 0x85, 0x2D, // VARTAB = end of the program
+        0xA9, (end_addr >> 8) as u8, 0x85, 0x2E,
+        0x20, 0x59, 0xA6,             // JSR $A659 (TXTPTR, CLR)
+        0xA9, 0xA4, 0x48,             // return address: $A474 (READY)
+        0xA9, 0x73, 0x48,
+        0x58,                         // CLI
+        0x4C, entry_lo, entry_hi,     // JMP entry
+    ];
+
+    let mut code: Vec<u8> = vec![
         0x78,                         // SEI
         0xA2, 0xFF,                   // LDX #$FF
         0x9A,                         // TXS
@@ -310,9 +331,9 @@ fn build_magic_desk_loader_bank0(
         0x20, 0x50, 0xFD,             // JSR $FD50 (RAMTAS)
         0x20, 0x15, 0xFD,             // JSR $FD15 (RESTOR)
         0x20, 0x5B, 0xFF,             // JSR $FF5B (CINT)
-        0xA9, 0x80,                   // LDA #$80 ; src = $8080
+        0xA9, src_lo,                 // src = $8000 + loader size
         0x85, 0xFB,                   // STA $FB
-        0xA9, 0x80,                   // LDA #$80
+        0xA9, src_hi,
         0x85, 0xFC,                   // STA $FC
         0xA9, load_lo, 0x85, 0xFD,    // dst = load addr
         0xA9, load_hi, 0x85, 0xFE,
@@ -338,26 +359,20 @@ fn build_magic_desk_loader_bank0(
         0xC6, 0x03,
         0xC6, 0x02,
         0x4C, 0x36, 0x80,             // JMP copy_loop
-        0xA2, 0x07,                   // copy exit stub to RAM and execute there
+        0xA2, start.len() as u8 - 1,  // copy the start code to RAM and execute there
         0xBD, 0x78, 0x80,
         0x9D, 0x00, 0x01,
         0xCA,
         0x10, 0xF7,
-        0x4C, 0x00, 0x01,
-        0xA9, 0x80,                   // unmap cart, then JMP entry
-        0x8D, 0x00, 0xDE,
-        0x4C, entry_lo, entry_hi,
+        0x4C, 0x00, 0x01,             // JMP $0100
     ];
-
-    if code.len() != MAGIC_DESK_LOADER_SIZE - 0x09 {
-        return Err(format!(
-            "crt export: Magic Desk loader size mismatch ({} != {})",
-            code.len() + 0x09,
-            MAGIC_DESK_LOADER_SIZE
-        ));
+    debug_assert_eq!(code.len() + 0x09, 0x78, "the copy loop reads the start code at $8078");
+    code.extend_from_slice(start);
+    if code.len() > MAGIC_DESK_LOADER_SIZE - 0x09 {
+        return Err("crt export: the Magic Desk loader does not fit".to_string());
     }
 
-    bank[0x09..0x09 + code.len()].copy_from_slice(code);
+    bank[0x09..0x09 + code.len()].copy_from_slice(&code);
 
     let first_chunk_len = payload.len().min(MAGIC_DESK_BANK_SIZE - MAGIC_DESK_LOADER_SIZE);
     bank[MAGIC_DESK_LOADER_SIZE..MAGIC_DESK_LOADER_SIZE + first_chunk_len]
@@ -385,6 +400,14 @@ pub fn build_magic_desk_crt(prg: &[u8], cart_name: &str) -> Result<Vec<u8>, Stri
         ));
     }
 
+    // the loader writes with the I/O area visible
+    if load_addr as usize + payload.len() > 0xD000 {
+        return Err(format!(
+            "crt export: the program ends at ${:04X}; a cartridge can load up to $CFFF",
+            load_addr as usize + payload.len() - 1
+        ));
+    }
+
     let mut header = [0u8; 0x40];
     header[..16].copy_from_slice(b"C64 CARTRIDGE   ");
     header[0x10..0x14].copy_from_slice(&0x40u32.to_be_bytes());
@@ -402,7 +425,13 @@ pub fn build_magic_desk_crt(prg: &[u8], cart_name: &str) -> Result<Vec<u8>, Stri
         header[0x20 + i] = name_bytes.get(i).copied().unwrap_or(0x20);
     }
 
-    let (bank0, consumed) = build_magic_desk_loader_bank0(load_addr, payload.len(), load_addr, payload)?;
+    // behind a BASIC line the code starts at the address its SYS names
+    let entry = if payload.starts_with(&BASIC_STUB[2..]) {
+        load_addr + (BASIC_STUB.len() - 2) as u16
+    } else {
+        load_addr
+    };
+    let (bank0, consumed) = build_magic_desk_loader_bank0(load_addr, payload.len(), entry, payload)?;
     let mut banks = Vec::with_capacity(MAGIC_DESK_BANK_COUNT);
     banks.push(bank0);
 

@@ -1934,6 +1934,16 @@ labels. The `.dbg` format does not yet include instruction-to-source-line mappin
 4. **Codegen** — `codegen.rs`: implement in `gen_stmt()` or `eval_expr()`
 5. **Tests** — each file has a `#[cfg(test)]` section; add unit tests there and integration tests in `tests/integration_tests.rs`
 
+### Syntax errors in the parser
+
+`Parser::syntax_error` reports one error per line (consequences are dropped); `expect_name`,
+`expect_const`, `expect_filename`, `expect_on_off`, `check_closed` (block open at the end of the file),
+`parse_call_args`, `at_stmt_end`. `parse_primary` reports a missing value and leaves newlines / closers
+to the caller, so a new statement only needs `parse_expr` for its operands. `loop_depth` guards
+`break` / `continue`. Tests: `tests/compile_checks.rs`. The `--asm` listing must reassemble to the PRG
+bytes in KickAssembler and VMA (`asm_listing.rs`: `Names`, `.abs`, BASIC line). CRT: `build_magic_desk_crt`
+starts the program from `$0100` with BASIC set up and `$A474` (READY) as return address.
+
 ### Codegen tests
 
 - `tests/common/cpu6502.rs` — full 6502 emulator (KERNAL calls trapped, `CHROUT` captured).

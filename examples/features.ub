@@ -35,11 +35,11 @@ label main_loop
 
   # Q = kilepes (kis q = 17, nagy Q = 81)
   if key == 81 then
-    goto exit
+    goto finish
   end
 
   if key == 17 then
-    goto exit
+    goto finish
   end
 
   # SPACE = pontszerzes + random szin
@@ -90,7 +90,7 @@ label main_loop
 
   goto main_loop
 
-label exit
+label finish
   cls
   color border 6
   color bg 6
