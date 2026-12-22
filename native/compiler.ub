@@ -2408,6 +2408,8 @@ sub stmt()
     stmt_select()
   elseif k == K_CASE then
     overlay(OVL_CASE)
+  elseif k == K_PALETTE then
+    overlay(OVL_PAL)
   elseif (k >= K_IRQ and k <= K_CHARDEF) or k == K_SCROLL then
     overlay(OVL_IRQ)               # (irq_ovl)
   else
@@ -4398,6 +4400,241 @@ sub irq_handler()
     end
   end
   expr_push()
+end
+# end overlay
+
+# overlay pal
+# palette reset, palette i, $RRGGBB, palette i, r, g, b, palette "FILE" (the 16 colours, read now)
+const PALL = $0340           # a line of the file (95 characters and a 0) ...
+const PALA = $03A0           # ... the colours written #RRGGBB / $RRGGBB / 0xRRGGBB ...
+const PALB = $03D0           # ... and those of lines "RR GG BB" (VICE) or, after "GIMP Palette", "r g b"
+const PST = $0334            # the file's status, the bytes in PALA and PALB
+const PCA = $0335
+const PCB = $0336
+const PGI = $0337            # 0 the first line, 1 no GIMP palette, 2 one
+const PTMP = $0338
+const PXS = $0339
+sub pal_ovl()
+  adv()
+  if ct == T_STR then
+    pal_file()
+    return
+  end
+  if ct == T_ID then
+    load_id(tp)
+    if peek(IDLEN) == 5 and peek(IDBUF) == 114 and peek(IDBUF + 1) == 101 and peek(IDBUF + 2) == 115 then
+      adv()                        # reset
+      jsr(RT_S_UCI)
+      emit(2)
+      emit(4)
+      emit($54)
+      return
+    end
+  end
+  expr_push()
+  need_op(44)
+  if err != 0 then return
+  k = peek(TT + tp + 1)
+  if ct == T_NUM and (k == T_EOL or (k == T_OP and peek(TL + tp + 1) == 58)) then
+    # one number: the red part is in its text only
+    i = peek(TPOS + tp)
+    n = 0
+    if peek(LBUF + i) == 36 then
+      inc i
+      w2 = 0
+      while hexval(peek(LBUF + i)) != 255
+        n = w2 / 4096 + (n shl 4)
+        w2 = w2 * 16 + hexval(peek(LBUF + i))
+        inc i
+      wend
+    end
+    pal_num()
+    n = cv / 256
+    pal_num()
+    n = cv
+    pal_num()
+    adv()
+  else
+    expr_push()
+    need_op(44)
+    expr_push()
+    need_op(44)
+    expr_push()
+  end
+  jsr(RT_S_PALC)
+end
+
+sub pal_num()
+  emit($A9)
+  emit(n)
+  emit($A0)
+  emit(0)
+  jsr(RT_PUSH)
+end
+
+sub pal_file()
+  poke SIDN, peek(TLEN + tp)
+  poke16 SIDAT, LBUF + peek(TPOS + tp)
+  name_up()
+  adv()
+  poke PCA, 0
+  poke PCB, 0
+  poke PGI, 0
+  asm {
+    LDA $D031
+    STA FT
+    AND #$F0
+    STA $D031
+    LDA SIDN
+    LDX SIDAT
+    LDY SIDAT+1
+    JSR $FFBD
+    LDA #5
+    LDX $BA
+    CPX #8
+    BCS pf_dev
+    LDX #8
+pf_dev:
+    LDY #5
+    JSR $FFBA
+    JSR $FFC0
+    LDX #5
+    JSR $FFC6
+  }
+  loop
+    asm {
+    LDA #0
+    STA PXS
+pf_next:
+    JSR $FFCF
+    STA PTMP
+    JSR $FFB7
+    STA PST
+    LDX PXS
+    LDA PTMP
+    CMP #13
+    BEQ pf_line
+    CMP #10
+    BEQ pf_line
+    CPX #95
+    BCS pf_long
+    STA PALL,X
+    INC PXS
+pf_long:
+    LDA PST
+    BEQ pf_next
+    LDX PXS
+pf_line:
+    LDA #0
+    STA PALL,X
+    }
+    if (peek(PST) and $83) != 0 then break
+    pal_line()
+    if peek(PST) != 0 then break
+  end
+  asm {
+    JSR $FFCC
+    LDA #5
+    JSR $FFC3
+    LDA FT
+    STA $D031
+  }
+  if (peek(PST) and $83) != 0 then
+    error(M_NOMAP)
+    return
+  end
+  w2 = PALA
+  if peek(PCA) < 48 then
+    w2 = PALB
+    if peek(PCB) < 48 then
+      error(M_NOPAL)
+      return
+    end
+  end
+  jsr(RT_S_UCI)
+  emit(50)
+  emit(4)
+  emit($52)
+  j = 0
+  while j < 48
+    emit(peek(w2 + j))
+    inc j
+  wend
+end
+
+# the digit at PALL + i -> k (255: none)
+sub pal_hex()
+  k = 255
+  ch = peek(PALL + i) and 127
+  if ch >= 48 and ch <= 57 then k = ch - 48
+  ch = ch or 32
+  if ch >= 97 and ch <= 102 then k = ch - 87
+end
+
+sub pal_blanks()
+  while peek(PALL + i) == 32 or peek(PALL + i) == 9
+    inc i
+  wend
+end
+
+sub pal_line()
+  i = 0
+  if peek(PGI) == 0 then
+    poke PGI, 1
+    if (peek(PALL) and $5F) == 71 and (peek(PALL + 1) and $5F) == 73 and (peek(PALL + 2) and $5F) == 77 then poke PGI, 2
+  end
+  if peek(PGI) == 1 then
+    while peek(PALL + i) != 0 and peek(PCA) < 48
+      ch = peek(PALL + i)
+      inc i
+      if ch == 35 or ch == 36 or (ch and $5F) == 88 then
+        w = PALA + peek(PCA)
+        j = 0
+        while j < 6
+          pal_hex()
+          if k == 255 then break
+          if (j and 1) == 0 then
+            n = k * 16
+          else
+            poke w, n + k
+            inc w
+          end
+          inc j
+          inc i
+        wend
+        pal_hex()
+        if j == 6 and k == 255 then poke PCA, peek(PCA) + 3
+      end
+    wend
+    i = 0
+  end
+  if peek(PCB) >= 48 then return
+  sa = PALB + peek(PCB)
+  n = 0
+  while n < 3
+    pal_blanks()
+    w = 0
+    j = 0
+    loop
+      pal_hex()
+      if k == 255 then break
+      if peek(PGI) == 2 then
+        w = w * 10 + k
+      else
+        w = w * 16 + k
+      end
+      inc i
+      inc j
+      if j > 3 then return
+    end
+    ch = peek(PALL + i)
+    if j == 0 or (j == 3 and peek(PGI) == 1) then return
+    if ch != 0 and ch != 32 and ch != 9 and (ch != 35 or n != 2) then return
+    if w > 255 then w = 255
+    poke sa + n, w
+    inc n
+  wend
+  poke PCB, peek(PCB) + 3
 end
 # end overlay
 

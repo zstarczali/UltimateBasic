@@ -19,3 +19,4 @@ map 1458
 type 1479
 tvar 1548
 fld 883
+pal 1500

@@ -2173,3 +2173,55 @@ fn pen_and_fill_color_like_pc() {
     assert_eq!(cpu.mem[0xE000..0xFF40], pc.mem[0x2000..0x3F40]);
     assert!(cpu.mem[0xD800..0xDBE8].iter().all(|&c| c & 15 == 11));
 }
+
+/// The commands `palette` sends to the Ultimate, from the program UB64C makes of `src` (files on the disk).
+fn palette_commands(src: &str, files: &[(&str, Vec<u8>)]) -> Result<Vec<Vec<u8>>, String> {
+    let mut cpu = machine();
+    for (n, t) in files {
+        cpu.disk.insert(n.as_bytes().to_vec(), t.clone());
+    }
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for(src));
+    cpu.keys.push_back(F4_COMPILE);
+    cpu.halt_when_idle = true;
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    if !s.status().starts_with("ok") {
+        return Err(s.status());
+    }
+    let mut cpu = Cpu::new(&s.program());
+    cpu.uci = Some(Default::default());
+    cpu.run(5_000_000);
+    let mut plain = Cpu::new(&s.program()); // without the interface: nothing happens
+    plain.run(5_000_000);
+    assert_eq!(plain.output, cpu.output);
+    Ok(cpu.uci.unwrap().commands)
+}
+
+#[test]
+fn palette_like_pc() {
+    let src = "var i = 0\npalette reset\npalette 6, $3050C0\npalette 0, $FF00\npalette 15, 0 : palette 1, 200, 100, 50\n\
+               for i = 0 to 3\npalette i + 16, i * 2, 255 - i, 7\nnext\nprint \"ok\"\n";
+    let r = ultimate_basic::compiler::compile(src, &CompileOptions::default());
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut pc = Cpu::new(&r.prg);
+    pc.uci = Some(Default::default());
+    pc.run(5_000_000);
+    assert_eq!(palette_commands(src, &[]).unwrap(), pc.uci.unwrap().commands);
+}
+
+#[test]
+fn palette_files_like_pc() {
+    use ultimate_basic::compiler::u64pal::{palette_colors, palette_data};
+    let example = |f: &str| std::fs::read(format!("examples/{f}")).unwrap();
+    let gimp = "GIMP Palette\nName: x\n#\n".to_string() + &(0..16).map(|i| format!("{:3} 300 {}\tname\n", i, i * 9)).collect::<String>();
+    let hex = "$1234567 no\r\n".to_string() + &(0..16).map(|i| format!("#10{:02x}{:02X}, {}", i, 255 - i, if i % 5 == 4 { "\r\n" } else { "" })).collect::<String>();
+    let c0x: String = (0..17).map(|i| format!("0x0102{:02X}\n", i)).collect();
+    for f in [example("u64-palette-green.vpl"), example("u64-palette-sunset.vpl"), gimp.into_bytes(), hex.into_bytes(), c0x.into_bytes()] {
+        let want = palette_data(&palette_colors(&f).unwrap());
+        let got = palette_commands("palette \"my.vpl\"\nprint \"ok\"\n", &[("MY.VPL", f)]).unwrap();
+        assert_eq!(got, vec![want]);
+    }
+    assert!(palette_commands("palette \"my.vpl\"\n", &[]).unwrap_err().starts_with("cannot read the file"));
+    assert!(palette_commands("palette \"my.vpl\"\n", &[("MY.VPL", b"00 11 22\n".to_vec())]).unwrap_err().starts_with("no 16 colours"));
+}

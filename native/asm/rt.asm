@@ -263,6 +263,8 @@ GETIN  = $FFE4
     JMP s_dec
     JMP s_pen           ; color pen, fill color
     JMP s_fillcol
+    JMP s_uci           ; palette
+    JMP s_palc
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -1436,6 +1438,91 @@ s_goff:
     LDA #$1B
     STA $D011
     RTS
+
+; ---------------------------------------------------------------- the Ultimate's palette
+; A command to the Ultimate Command Interface ($DF1C control / status, $DF1D commands, $C9 there when it
+; is on; without it nothing happens), as ub's u64pal.rs. s_uci: after the JSR its length and its bytes.
+s_uci:
+    PLA
+    STA T0
+    PLA
+    STA T1
+    LDY #1
+    LDA (T0),Y
+    STA T2
+    CLC
+    LDA T0
+    ADC #2
+    STA PTR
+    LDA T1
+    ADC #0
+    STA PTR+1
+    SEC                 ; back to the last byte
+    LDA T0
+    ADC T2
+    TAX
+    LDA T1
+    ADC #0
+    PHA
+    TXA
+    PHA
+uc_send:
+    LDA $DF1D
+    CMP #$C9
+    BNE uc_out
+uc_idle:
+    LDA $DF1C           ; idle? (an answer left there is accepted)
+    AND #$30
+    BEQ uc_go
+    AND #$20
+    BEQ uc_idle
+    LDA #$02
+    STA $DF1C
+    BNE uc_idle
+uc_go:
+    LDY #0
+uc_byte:
+    LDA (PTR),Y
+    STA $DF1D
+    INY
+    CPY T2
+    BNE uc_byte
+    LDA #$01
+    STA $DF1C
+uc_busy:
+    LDA $DF1C
+    AND #$30
+    CMP #$10
+    BEQ uc_busy
+    LDA #$02
+    STA $DF1C
+uc_out:
+    RTS
+
+; palette i, r, g, b
+s_palc:
+    LDX #4
+    JSR getargs
+    LDA ARGL
+    AND #$0F
+    STA pc_cmd+2
+    LDA ARGL+1
+    STA pc_cmd+3
+    LDA ARGL+2
+    STA pc_cmd+4
+    LDA ARGL+3
+    STA pc_cmd+5
+    LDA pc_adr          ; (the linker moves whole addresses only)
+    STA PTR
+    LDA pc_adr+1
+    STA PTR+1
+    LDA #6
+    STA T2
+    JMP uc_send
+pc_adr:
+    .word pc_cmd
+pc_cmd:
+    .byte $04, $53, 0, 0, 0, 0
 
 ; ---------------------------------------------------------------- block graphics: 80 x 50
 ; graphics on block: the text screen at $0400 with the ROM's characters; its 16 quarter-block characters are

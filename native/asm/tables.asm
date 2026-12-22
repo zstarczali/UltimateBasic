@@ -12,7 +12,7 @@ kw_class:
     .byte $30, $30, $A0, $A0, $30, $30, $30, $30, $30, $30, $30, $A0, $A0, $A0, $A0, $A0
     .byte $A0, $30, $30, $30, $30, $A0, $A0, $30, $30, $30, $30, $A0, $A0, $30, $30, $30
     .byte $30, $30, $30, $30, $30, $30, $30, $30, $30, $30, $30, $30, $30, $30, $30, $30
-    .byte $30, $30, $30, $30
+    .byte $30, $30, $30, $30, $30
 sh_lo:
     .byte $00, $50, $A0, $F0, $40, $90, $E0, $30, $80, $D0, $20, $70, $C0, $10, $60, $B0
     .byte $00, $50, $A0, $F0, $40, $90, $E0, $30, $80
@@ -31,3 +31,71 @@ mx_lo:
 mx_hi:
     .byte $D0, $D0, $D0, $D0, $D0, $D0, $D0, $D1, $D1, $D1, $D1, $D1, $D1, $D2, $D2, $D2
     .byte $D2, $D2, $D2, $D2, $D3, $D3, $D3, $D3, $D3
+msg_tab:
+    .word 0
+    .word msg_1
+    .word msg_2
+    .word msg_3
+    .word msg_4
+    .word msg_5
+    .word msg_6
+    .word msg_7
+    .word msg_8
+    .word msg_9
+    .word msg_10
+    .word msg_11
+    .word msg_12
+    .word msg_13
+    .word msg_14
+    .word msg_15
+    .word msg_16
+    .word msg_17
+    .word msg_18
+    .word msg_19
+    .word msg_20
+    .word msg_21
+    .word msg_22
+    .word msg_23
+    .word msg_24
+    .word msg_25
+    .word msg_26
+    .word msg_27
+    .word msg_28
+    .word msg_29
+    .word msg_30
+    .word msg_31
+    .word msg_32
+    .word msg_33
+    .word msg_34
+    .word msg_35
+    .word msg_36
+    .word msg_37
+    .word msg_38
+    .word msg_39
+    .word msg_40
+    .word msg_41
+    .word msg_42
+    .word msg_43
+    .word msg_44
+    .word msg_45
+    .word msg_46
+    .word msg_47
+    .word msg_48
+    .word msg_49
+    .word msg_50
+    .word msg_51
+    .word msg_52
+    .word msg_53
+    .word msg_54
+    .word msg_55
+    .word msg_56
+    .word msg_57
+    .word msg_58
+    .word msg_59
+    .word msg_60
+    .word msg_61
+    .word msg_62
+    .word msg_63
+    .word msg_64
+    .word msg_65
+    .word msg_66
