@@ -267,6 +267,7 @@ impl Cpu {
                         let end = (to + f.len() - 2) as u16;
                         self.x = end as u8;
                         self.y = (end >> 8) as u8;
+                        self.c = false;
                         return;
                     }
                     _ => {

@@ -36,7 +36,8 @@ KEYWORDS = [
     "lowercase", "uppercase", "mplot", "paint", "sin", "cos", "fill", "memcopy", "fast", "scroll", "double", "flip",
     "screen", "min", "max", "mouse_x", "mouse_y", "mouse_btn", "mouse_x_hi",
     "reu", "stash", "fetch", "swap", "reu_present", "reudet", "include", "type", "endtype", "map", "map_tile", "map_color", "incbin",
-    "sqr", "exp", "log", "atn", "tan", "fix", "sgn", "cint", "single", "float", "using",   # (sqr-cint: in this order)
+    "sqr", "exp", "log", "atn", "tan", "fix", "sgn", "cint", "single", "float", "using",
+    "irq", "irq_exit", "cia_timer", "chain", "charset", "chardef",   # (sqr-cint: in this order)
 ]
 
 # Statements and functions the compiler takes from a table (CTAB, see stmt_table in compiler.ub): the
@@ -599,13 +600,13 @@ def rt_link_data(vma_exe, rt, rsyms, fbase, frefs):
     init = region_of(init_addr)
     blen = rel
     print("rtlink.bin %d bytes: %d regions, %d addresses (parts: %d, %d of %d; the addresses in pieces)" %
-          (len(out), n, len(relocs), alen, blen, 0xBD00 - RTLINK))
+          (len(out), n, len(relocs), nent, blen, 0xBD00 - RTLINK))
     # compiler.ub: each part up to RL_BASE $BD00, 2 bytes a region to RL_USED $BEE0, its bit mask to
     # $BF00; the addresses are fetched 50 at a time to RT_BUF $BF00
-    if RTLINK + max(alen, blen) > 0xBD00 or 0xBD00 + 2 * n > 0xBEE0 or mb > 0x20 or nent > 0xFF:   # (RL_USEDE: a bit each, 32 bytes)
+    if RTLINK + max(nent, blen) > 0xBD00 or 0xBD00 + 2 * n > 0xBEE0 or mb > 0x20 or nent > 0xFF:   # (RL_USEDE: a bit each, 32 bytes)
         sys.exit("rtlink.bin is too long (or too many regions / entries)")
     return ["const RL_NREG = %d" % n, "const RL_MSK = $%04X" % RTLINK, "const RL_REG = $%04X" % RTLINK,
-            "const RL_ENT = $%04X" % (RTLINK + ent), "const RL_RELOFF = %d" % (alen + rel),
+            "const RL_ENT = $%04X" % RTLINK, "const RL_EOFF = %d" % ent, "const RL_RELOFF = %d" % (alen + rel),
             "const RL_NREL = %d" % len(relocs), "const RL_INIT = %d" % init,
             "const RT_NENT = %d" % nent, "const RL_MB = %d" % mb, "const RL_RSZ = 4",
             "const RT_CODE = $%04X" % init_addr, "const RL_ALEN = %d" % alen, "const RL_BOFF = %d" % alen,

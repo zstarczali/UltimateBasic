@@ -242,6 +242,13 @@ GETIN  = $FFE4
     JMP fr_for
     JMP fr_pst
     JMP fr_using
+    JMP s_inadr         ; irq, chain, charset
+    JMP s_irq
+    JMP s_ciat
+    JMP s_irqx
+    JMP s_chain
+    JMP s_chrset
+    JMP s_chrdef
 rt_data:
     .word 0             ; the program's data bytes (the compiler writes their address here)
 rt_dptr:
@@ -293,6 +300,10 @@ ri_byte:
     JMP rt_end
 
 rt_exit:
+rt_xh:
+    NOP                 ; (irq / cia_timer make this JSR irq_off)
+    NOP
+    NOP
     LDX SAVSP
     TXS
     LDA $01             ; (BASIC ROM back on)
@@ -2488,6 +2499,350 @@ s_chkout:
 
 s_clrch:
     JMP $FFCC
+
+; ---------------------------------------------------------------- interrupts
+; irq handler, line / cia_timer cycles, handler: a routine of the program as the handler runs through
+; ri_irq, which keeps what the interrupted code has in zero page (the evaluation stack goes on above it),
+; acknowledges the interrupt and leaves by $EA81; a plain address goes into $0314 as it is.
+
+; the JMP after the JSR (to the routine): ri_irq's; the address of ri_irq on the stack
+s_inadr:
+    PLA
+    STA T0
+    PLA
+    STA T1
+    CLC
+    LDA T0
+    ADC #1
+    STA ri_call+1
+    LDA T1
+    ADC #0
+    STA ri_call+2
+    CLC
+    LDA T0
+    ADC #3
+    TAX
+    LDA T1
+    ADC #0
+    PHA
+    TXA
+    PHA
+    LDA ri_vec
+    LDY ri_vec+1
+    JMP push
+ri_vec:
+    .word ri_irq
+ri_offv:
+    .word irq_off
+ri_sv:
+    .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+ri_sp:
+    .byte 0
+
+ri_irq:
+    LDA ESP
+    STA ri_sv+0
+    LDA T0
+    STA ri_sv+1
+    LDA T1
+    STA ri_sv+2
+    LDA T2
+    STA ri_sv+3
+    LDA T3
+    STA ri_sv+4
+    LDA T4
+    STA ri_sv+5
+    LDA T5
+    STA ri_sv+6
+    LDA PTR
+    STA ri_sv+7
+    LDA PTR+1
+    STA ri_sv+8
+    LDA SL
+    STA ri_sv+9
+    LDA SOUT
+    STA ri_sv+10
+    LDA ARGL+0
+    STA ri_sv+11
+    LDA ARGL+1
+    STA ri_sv+12
+    LDA ARGL+2
+    STA ri_sv+13
+    LDA ARGL+3
+    STA ri_sv+14
+    LDA ARGL+4
+    STA ri_sv+15
+    LDA ARGL+5
+    STA ri_sv+16
+    LDA ARGL+6
+    STA ri_sv+17
+    LDA ARGL+7
+    STA ri_sv+18
+    LDA ARGL+8
+    STA ri_sv+19
+    LDA ARGL+9
+    STA ri_sv+20
+    LDA ARGL+10
+    STA ri_sv+21
+    LDA ARGL+11
+    STA ri_sv+22
+    LDA ARGL+12
+    STA ri_sv+23
+    LDA ARGL+13
+    STA ri_sv+24
+    LDA ARGL+14
+    STA ri_sv+25
+    LDA ARGL+15
+    STA ri_sv+26
+    INC ESP             ; (the interrupted code may be in push or pop: its entry stays)
+    INC SL
+    LDA #0
+    STA SOUT
+    LDA $D019
+    STA $D019
+    LDA $DC0D
+    TSX
+    STX ri_sp
+ri_call:
+    JSR ri_end
+    JMP ri_end
+s_irqx:                 ; irq_exit: from anywhere in the handler
+    LDX ri_sp
+    TXS
+ri_end:
+    LDA ri_sv+0
+    STA ESP
+    LDA ri_sv+1
+    STA T0
+    LDA ri_sv+2
+    STA T1
+    LDA ri_sv+3
+    STA T2
+    LDA ri_sv+4
+    STA T3
+    LDA ri_sv+5
+    STA T4
+    LDA ri_sv+6
+    STA T5
+    LDA ri_sv+7
+    STA PTR
+    LDA ri_sv+8
+    STA PTR+1
+    LDA ri_sv+9
+    STA SL
+    LDA ri_sv+10
+    STA SOUT
+    LDA ri_sv+11
+    STA ARGL+0
+    LDA ri_sv+12
+    STA ARGL+1
+    LDA ri_sv+13
+    STA ARGL+2
+    LDA ri_sv+14
+    STA ARGL+3
+    LDA ri_sv+15
+    STA ARGL+4
+    LDA ri_sv+16
+    STA ARGL+5
+    LDA ri_sv+17
+    STA ARGL+6
+    LDA ri_sv+18
+    STA ARGL+7
+    LDA ri_sv+19
+    STA ARGL+8
+    LDA ri_sv+20
+    STA ARGL+9
+    LDA ri_sv+21
+    STA ARGL+10
+    LDA ri_sv+22
+    STA ARGL+11
+    LDA ri_sv+23
+    STA ARGL+12
+    LDA ri_sv+24
+    STA ARGL+13
+    LDA ri_sv+25
+    STA ARGL+14
+    LDA ri_sv+26
+    STA ARGL+15
+    JMP $EA81
+
+s_irq:
+    JSR pop             ; the line
+    STA T2
+    JSR pop
+    SEI
+    STA $0314
+    STY $0315
+    LDA #$7F
+    STA $DC0D
+    LDA $DC0D
+    LDA #$FF
+    STA $D019
+    LDA $D011
+    AND #$7F
+    STA $D011
+    LDA T2
+    STA $D012
+    LDA #1
+    STA $D01A
+irq_set:
+    LDA #$20
+    STA rt_xh
+    LDA ri_offv
+    STA rt_xh+1
+    LDA ri_offv+1
+    STA rt_xh+2
+    CLI
+    RTS
+
+s_ciat:
+    JSR pop
+    STA T2
+    STY T3
+    JSR pop
+    SEI
+    STA $DC04
+    STY $DC05
+    LDA #$7F
+    STA $DC0D
+    LDA T2
+    STA $0314
+    LDA T3
+    STA $0315
+    LDA #$81
+    STA $DC0D
+    LDA #1
+    STA $DC0E
+    JMP irq_set
+
+; the interrupts as BASIC has them (at the end of the program, before chain)
+irq_off:
+    SEI
+    LDA #0
+    STA $D01A
+    LDA #$FF
+    STA $D019
+    LDA #$31
+    STA $0314
+    LDA #$EA
+    STA $0315
+    JSR $FDA3           ; IOINIT
+    CLI
+    RTS
+
+; chain name [, drive]: another program over this one; one that UB made starts at $080D with this one's
+; return address, another by RUN. Goes on after chain when the file cannot be loaded.
+s_chain:
+    LDX #2
+    JSR getargs
+    LDX #0
+    JSR fname
+    LDX ARGL+1
+    LDA ARGH+1
+    CMP #$FF
+    BNE ch_dev
+    LDX $BA
+    CPX #8
+    BCS ch_dev
+    LDX #8
+ch_dev:
+    LDA #1
+    LDY #1
+    JSR $FFBA
+    JSR irq_off
+    LDA #0
+    STA $D418
+    LDA #$37
+    STA $01
+    LDX #0
+ch_copy:
+    LDA ch_code,X
+    STA $033C,X
+    INX
+    CPX #65
+    BNE ch_copy
+    JSR $033C
+    LDA rt_rom
+    BEQ ch_back
+    LDA $01
+    AND #$FE
+    STA $01
+ch_back:
+    RTS
+ch_code:                ; (runs at $033C: no address of its own)
+    LDA #0
+    JSR $FFD5
+    BCC ch_ok
+    RTS
+ch_ok:
+    STX $2D
+    STY $2E
+    LDX SAVSP
+    TXS
+    LDA $0805
+    CMP #$9E
+    BNE ch_run
+    LDA $0806
+    CMP #$32
+    BNE ch_run
+    LDA $0807
+    CMP #$30
+    BNE ch_run
+    LDA $0808
+    CMP #$36
+    BNE ch_run
+    LDA $0809
+    CMP #$31
+    BNE ch_run
+    JMP $080D
+ch_run:
+    JSR $E453
+    JSR $E3BF
+    JSR $A659
+    JMP $A7AE
+
+; ---------------------------------------------------------------- charset, chardef
+s_chrset:               ; charset on / off: A = the bits of $D018
+    STA T0
+    LDA $D018
+    AND #$F1
+    ORA T0
+    STA $D018
+    RTS
+
+; chardef: after the JSR the address and the 8 bytes for it
+s_chrdef:
+    PLA
+    STA T0
+    PLA
+    STA T1
+    LDY #1
+    LDA (T0),Y
+    STA PTR
+    INY
+    LDA (T0),Y
+    STA PTR+1
+    LDX #8
+cd_loop:
+    INY
+    LDA (T0),Y
+    STY T2
+    LDY #0
+    STA (PTR),Y
+    INC PTR
+    LDY T2
+    DEX
+    BNE cd_loop
+    CLC
+    LDA T0
+    ADC #10
+    TAX
+    LDA T1
+    ADC #0
+    PHA
+    TXA
+    PHA
+    RTS
 
 ; ---------------------------------------------------------------- music (load sid): like ub
 ; music play n: init(n), then play 50 times a second from CIA 1 timer A; the player goes on into the

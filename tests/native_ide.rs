@@ -369,7 +369,7 @@ fn compiled_program_runs_alone() {
     assert_eq!(String::from_utf8_lossy(&cpu.output), "3\r");
     // only the run-time routines the program calls are in it (the whole library is ~2800 bytes;
     // the BASIC line and the jump table alone are ~350, with every routine's entry)
-    assert!(s.program().len() < 900, "{} bytes", s.program().len());
+    assert!(s.program().len() < 950, "{} bytes", s.program().len());
 }
 
 #[test]
@@ -1952,4 +1952,76 @@ fn float_manual_example() {
     // forms only UB64C has
     let s = type_and_run("dim r(3) as double\nr(2) = 1.5\nr(2) += 2\nr[2] *= 3\nprint r(2)\n");
     assert_eq!(s.output(), "10.5\r", "status: {}", s.status());
+}
+
+/// Compile `src` in the IDE and run the program alone with an interrupt after every `every` steps while a
+/// handler is set; returns the CPU.
+fn run_with_irqs(src: &str, every: u64) -> Cpu {
+    let mut keys = keys_for(src);
+    keys.push(F4_COMPILE);
+    let s = Session::stop(keys);
+    assert!(s.status().starts_with("ok"), "status: {}", s.status());
+    let mut cpu = Cpu::new(&s.program());
+    cpu.mem[0x0314] = 0x31;
+    cpu.mem[0x0315] = 0xEA;
+    for n in 1..40_000_000u64 {
+        if !cpu.step() {
+            return cpu;
+        }
+        if n % every == 0 && !cpu.i && cpu.mem[0x0315] != 0xEA {
+            cpu.irq();
+        }
+    }
+    panic!("the program does not end (at ${:04X})", cpu.pc);
+}
+
+#[test]
+fn irq_handler_keeps_the_program() {
+    // the handler computes with everything the main loop uses, at many places of it
+    let src = "var c: word = 0\nvar b = 0\nvar s: word = 0\nvar i: word = 0\nvar t: string = \"\"\nirq tick, 100\nfor i = 1 to 300\ns = s + i * 3 mod 7\nt = \"n\" + i\nnext\nwhile c < 5 : wend\nprint s; \" \"; t; \" \"; b\nend\nsub tick()\nc = c + 1\nb = c * 5 / c\nsprite 1, c, 50\nif b > 9 then irq_exit\nb = b + 2\nend\n";
+    let expect: u32 = (1..=300u32).map(|i| i * 3 % 7).sum();
+    for every in [211, 499, 997] {
+        let cpu = run_with_irqs(src, every);
+        assert_eq!(String::from_utf8_lossy(&cpu.output), format!("{expect} n300 7\r"), "every {every}");
+        // the end gives the interrupt back
+        assert_eq!((cpu.mem[0x0314], cpu.mem[0x0315], cpu.mem[0xD01A]), (0x31, 0xEA, 0));
+    }
+}
+
+#[test]
+fn cia_timer_handler_runs() {
+    let cpu = run_with_irqs("var c = 0\ncia_timer 19656, tick\nwhile c < 9 : wend\nprint c\nend\nsub tick()\ninc c\nirq_exit\nend\n", 400);
+    assert_eq!(String::from_utf8_lossy(&cpu.output), "9\r");
+    assert_eq!((cpu.mem[0xDC04], cpu.mem[0xDC05]), (0xC8, 0x4C));
+}
+
+#[test]
+fn charset_like_pc() {
+    let src = "charset $3000\nchardef 1\n$FF, $81, %10111101\n1, 2, 3, 4, 255\nend\nchardef 200\n7\nend\ncharset on\nprint peek($3008); \" \"; peek($3009); \" \"; peek($300A); \" \"; peek($300F)\nprint peek($3640); \" \"; peek($3641); \" \"; peek($D018) and 14\ncharset off\nprint peek($D018) and 14\n";
+    same_as_pc(src);
+    assert!(compile_status("charset $2801\ncharset on\n").starts_with("syntax error"));
+}
+
+#[test]
+fn chain_runs_the_next_program() {
+    let next = ultimate_basic::compiler::compile("print \"second\"\n", &CompileOptions::default()).prg;
+    let mut cpu = machine();
+    cpu.disk.insert(b"NEXT".to_vec(), next);
+    cpu.keys.push_back(3);
+    cpu.keys.extend(keys_for("print \"first\"\nchain \"NONE\"\nprint \"on\"\nchain \"NEXT\"\nprint \"never\"\n"));
+    cpu.keys.extend([F3_RUN, b' ', CTRL_X, b'N']);
+    cpu.run(400_000_000);
+    let s = Session { cpu };
+    assert_eq!(s.output(), "first\ron\rsecond\r", "status: {}", s.status());
+}
+
+/// The example of UB64.md, "Interrupts".
+#[test]
+fn irq_manual_example() {
+    let md = std::fs::read_to_string("native/UB64.md").unwrap().replace("\r\n", "\n");
+    let part = &md[md.find("### Interrupts").unwrap()..];
+    let start = part.find("```basic\n").unwrap() + 9;
+    let src = &part[start..start + part[start..].find("```").unwrap()];
+    let cpu = run_with_irqs(src, 700);
+    assert_eq!(String::from_utf8_lossy(&cpu.output), "100\r");
 }

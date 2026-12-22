@@ -94,6 +94,9 @@ const FPR = $CB3C           # f_reduce: the lowest precedence it takes
 const FQ = $CB3D            # f_prec
 const FOSP = $CB3E          # the stack at FOS: the operators and what fexp keeps while it calls expr()
 const FFLR = $CB3F          # ... its floor
+const CHRB = $CB28          # charset: its address (word) ...
+const CHRU = $CB2A          # ... 1: the program puts characters there
+const B_CHRDEF = 11         # a block like B_SPRDEF
 const FUT = $CB20           # print using: the format's token ...
 const FUP = $CB21           # ... the place in it
 const FUK = $CB22           # ... the field found: 0 none (the end), 1 a number, 2 a string
@@ -1604,7 +1607,7 @@ sub close_block()
     close_for()
   elseif k == B_SUB then
     close_sub()
-  elseif k == B_SPRDEF then
+  elseif k == B_SPRDEF or k == B_CHRDEF then
     sprdef_end()
   elseif k == B_DO then
     error(M_LOOP)
@@ -2431,6 +2434,8 @@ sub stmt()
     stmt_select()
   elseif k == K_CASE then
     overlay(OVL_CASE)
+  elseif k >= K_IRQ and k <= K_CHARDEF then
+    overlay(OVL_IRQ)               # (irq_ovl)
   else
     stmt_table()
   end
@@ -2471,6 +2476,8 @@ sub compile()
   poke OVD, 0
   poke RANY, 0
   poke RSN, 0
+  poke16 CHRB, $3800
+  poke CHRU, 0
   poke FMODE, 0
   poke FOSP, 0
   poke FFLR, 0
@@ -3333,14 +3340,16 @@ end
 # ------------------------------------------------------------------ sprdef n ... end (stmt_sprdef: overlay stmt)
 # a line that does not start with a keyword or a name: the bytes of a sprdef
 sub stmt_other()
-  if top_block() != B_SPRDEF then
+  if top_block() != B_SPRDEF and top_block() != B_CHRDEF then
     error(M_SYNTAX)
     return
   end
   loop
     w2 = const_val()
     if err != 0 then return
-    if peek(BBL + bsp - 1) >= 63 then
+    k = 63
+    if top_block() == B_CHRDEF then k = 8
+    if peek(BBL + bsp - 1) >= k then
       error(M_DATA)
       return
     end
@@ -3353,11 +3362,14 @@ sub stmt_other()
 end
 
 sub sprdef_end()
+  k = 64
+  if top_block() == B_CHRDEF then k = 8
   dec bsp
-  while peek(BBL + bsp) < 64
+  while peek(BBL + bsp) < k
     emit(0)
     poke BBL + bsp, peek(BBL + bsp) + 1
   wend
+  if k == 8 then return
   w = bget(BAL, bsp)
   patch16(w, pc_now())
   emit($A9)
@@ -3382,17 +3394,17 @@ var ra: word = 0
 # overlay link
 # ------------------------------------------------------------------ linking the run-time library
 sub rt_link()
-  # the linking data (rtlink.bin, at the start of UB64RT in REU bank 3) in two parts: first what the
-  # regions need (RL_MB bytes each) and the entries' regions
-  reu fetch RL_MSK, 7, RTREU, RL_ALEN
+  # the linking data (rtlink.bin, at the start of UB64RT in REU bank 3) in two parts: first the
+  # entries' regions (what a region needs, RL_MB bytes each at its start: rt_use fetches it)
+  reu fetch RL_ENT, 7, RTREU + RL_EOFF, RT_NENT
   fill RL_USED, RL_MB, 0
   poke RL_USED, 1                # region 0 (BASIC line, jump table) is already in the program
-  ra = RL_INIT * RL_MB + RL_MSK
+  ra = RL_INIT
   rt_use()
   rr = 0
   while rr < RT_NENT
     if rt_called(rr) != 0 then
-      ra = peek(RL_ENT + rr) * RL_MB + RL_MSK
+      ra = peek(RL_ENT + rr)
       rt_use()
     end
     inc rr
@@ -3413,11 +3425,13 @@ sub rt_link()
   wend
 end
 
-# the regions that a region needs (its bit mask at ra), into RL_USED
+# the regions that region ra needs (its bit mask), into RL_USED
 sub rt_use()
+  ra = ra * RL_MB
+  reu fetch RT_BUF, 7, RTREU + ra, RL_MB
   rk = 0
   while rk < RL_MB
-    poke RL_USED + rk, peek(RL_USED + rk) or peek(ra + rk)
+    poke RL_USED + rk, peek(RL_USED + rk) or peek(RT_BUF + rk)
     inc rk
   wend
 end
@@ -4194,6 +4208,92 @@ sub fu_num()
 end
 # end overlay
 
+# overlay irq
+# irq handler [, line], irq_exit, cia_timer cycles, handler, chain name [, drive], charset, chardef
+sub irq_ovl()
+  pk = cv
+  adv()
+  if pk == K_IRQ then
+    irq_handler()
+    if is_op(44) then
+      adv()
+      expr_push()
+    else
+      emit($A9)
+      emit(0)
+      emit($A8)
+      jsr(RT_PUSH)
+    end
+    jsr(RT_S_IRQ)
+  elseif pk == K_IRQ_EXIT then
+    jsr(RT_S_IRQX)
+  elseif pk == K_CIA_TIMER then
+    expr_push()
+    need_op(44)
+    irq_handler()
+    jsr(RT_S_CIAT)
+  elseif pk == K_CHAIN then
+    str_val()
+    if is_op(44) then
+      adv()
+      expr_push()
+    else
+      emit($A9)
+      emit($FF)
+      emit($A8)
+      jsr(RT_PUSH)
+    end
+    jsr(RT_S_CHAIN)
+  elseif pk == K_CHARDEF then
+    w2 = const_expr()
+    if err != 0 then return
+    push_block(B_CHRDEF)
+    jsr(RT_S_CHRDEF)
+    emit2(peek16(CHRB) + (w2 and 255) * 8)
+    poke CHRU, 1
+  elseif is_kw(K_ON) then
+    if (peek16(CHRB) and $C7FF) != 0 then
+      error(M_SYNTAX)
+      return
+    end
+    adv()
+    poke CHRU, 1
+    emit($A9)
+    emit(peek16(CHRB) / 1024)
+    jsr(RT_S_CHRSET)
+  elseif is_kw(K_OFF) then
+    adv()
+    emit($A9)
+    if peek(LCASE) == 1 then
+      emit(6)
+    else
+      emit(4)
+    end
+    jsr(RT_S_CHRSET)
+  else
+    w2 = const_expr()
+    if err == 0 then poke16 CHRB, w2
+  end
+end
+
+# the handler: a routine (its address, through ri_irq of rt.asm), or an address
+sub irq_handler()
+  if ct == T_ID then
+    load_id(tp)
+    s = sym_find()
+    if s == 255 then s = sym_add(S_ROUT, 0, cl)
+    if sk(s) == S_ROUT then
+      check_args(s, 0)
+      jsr(RT_S_INADR)
+      emit_to($4C, s)
+      adv()
+      return
+    end
+  end
+  expr_push()
+end
+# end overlay
+
 # overlay fsig
 # the routines with floating-point parameters or value -> RST. A call may come before the routine, so
 # compile() looks at every header first (no token yet); stmt_sub calls this at the name (an included file)
@@ -4828,6 +4928,7 @@ sub compile_fin()
     end
     w = peek16(ALOW)
     patch16(RT_ALOW, w)
+    if peek(CHRU) != 0 and (w2 > peek16(CHRB) or w < peek16(CHRB) + $0800) then error(M_TOOBIG)
     if pc_now() > w then error(M_TOOBIG)
     if w < $C000 and rt_called((RT_S_FLIP - $0812) / 3) != 0 then error(M_DBLARR)
     poke SQ, 0                     # BASIC ROM off when the program or its arrays reach $A000-$BFFF

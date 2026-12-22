@@ -229,6 +229,16 @@ Help / Language in the menu opens this help at the description of the language.
   incbin "F.PRG", $3800, 2, 512    skip 2 bytes, take at most 512
   incbin "SPR.BIN"                 here in the code, as data (after end)
 
+# Interrupts: irq, cia_timer. Next program: chain. Characters: charset
+  irq tick, 250                    sub tick() at raster line 250, every frame
+  cia_timer 19656, tick            ... every 19656 cycles (50 a second)
+  irq_exit                         leaves the handler (or its end)
+  Not in a handler: floating point, line, circle, paint; meanwhile no
+  inkey() / getch() (joy() works).
+  chain "GAME"                     loads and starts another program
+  charset $3000                    the place of 256 characters ($3800)
+  chardef 1  8 bytes  end          one of them;  charset on / off
+
 # Maps: map
   map load "LEVEL.BIN"             a map when compiling: UBMP, a map binary
                                    or a Level Editor project of VisualAssembler
@@ -256,5 +266,5 @@ Help / Language in the menu opens this help at the description of the language.
   39 tokens a line, 16 nested blocks, a program up to $BFFF.
 
 # Not in UB64C (the PC compiler, ub, has them)
-  charsets, chain, irq, float and string fields.
+  block graphics, nmi, onerr, float and string fields of a type.
   The same source compiles with ub on the PC (ub build prog.ub).
