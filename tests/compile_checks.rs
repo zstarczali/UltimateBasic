@@ -126,3 +126,14 @@ fn option_explicit_in_the_source() {
     assert_eq!(errs.len(), 1, "{errs:?}");
     assert!(errs[0].contains("'var b' has no type"), "{errs:?}");
 }
+
+#[test]
+fn unknown_type_name_is_one_error() {
+    for src in ["let b: foo = 1\n", "var b as foo\n", "sub s(b: foo)\nend\n", "fn b(): foo\nreturn 1\nend\n"] {
+        let errs = errors(src);
+        assert_eq!(errs.len(), 1, "{src:?}: {errs:?}");
+        assert!(errs[0].starts_with("line 1: ") && errs[0].contains("unknown type 'foo'"), "{errs:?}");
+    }
+    // `:` after a fn head still separates a statement
+    assert_eq!(errors("fn f(a) : return a\nend\nprint f(1)\n"), Vec::<String>::new());
+}

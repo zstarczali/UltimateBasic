@@ -11,7 +11,14 @@ Ultimate Basic v1.7.1 – Release Notes
     and label+n / label-n.
   - sprite_hit() / sprite_bg_hit() work under these names too (the manual's;
     only sprhit / sprbghit did).
+  - reu_present() works under this name too (the manual's; only reudet did).
+  - var / let, parameters and fn results take every type name after ":" or
+    "as": let x: byte, var y as integer, fn f(a: double): double. (: byte
+    was an error on a var, and an extra parameter in a parameter list.)
+  - print at col, row, a; b; accepts ; between and after the items.
   - --add file.seq puts a SEQ file on the --d64 disk.
+  Changed
+  - bye / exit keep the screen, like end. Write cls before bye to clear it.
   Faster
   - 16-bit + - and or xor with a constant, * / mod by a power of two, and
     word = / <> a constant or a word variable: shorter code.

@@ -70,4 +70,5 @@ color border 0
 # ──────────────────────────────────────────────────────────────
 var k2 = getch()
 graphics off
+cls
 bye

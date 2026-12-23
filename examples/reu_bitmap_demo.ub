@@ -104,4 +104,5 @@ display on
 var k3 = getch()
 
 graphics off
+cls
 bye

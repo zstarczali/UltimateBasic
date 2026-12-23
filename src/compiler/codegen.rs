@@ -623,7 +623,17 @@ pub(crate) fn assemble_inline_checked(src: &str, base_addr: u16) -> (Vec<u8>, Ve
             (item.mode, item.value.unwrap_or(0))
         };
 
-        let opcode = asm_opcode(&item.mnem, final_mode).unwrap_or(0xEA); // NOP on unknown
+        let opcode = asm_opcode(&item.mnem, final_mode).unwrap_or_else(|| {
+            let known = [Imp, Acc, Imm, Zp, Zpx, Zpy, Izx, Izy, Rel, Abs, Abx, Aby, Ind]
+                .into_iter()
+                .any(|m| asm_opcode(&item.mnem, m).is_some());
+            errors.push(if known {
+                format!("asm: {} does not have this addressing mode", item.mnem)
+            } else {
+                format!("asm: unknown instruction '{}'", item.mnem)
+            });
+            0xEA
+        });
         out.push(opcode);
         match final_mode {
             Imp | Acc => {}
@@ -752,8 +762,8 @@ pub struct Codegen {
     bin_helper_patches: Vec<usize>, // JSR targets for print_bin helper
     data_bytes: Vec<u8>,   // all data-statement bytes (collected in pre_scan)
     data_zp: Option<u8>,   // ZP pair: lo at zp, hi at zp+1
-    data_ptr_lo_patch: Option<usize>, // code pos of LDA #lo in init sequence
-    data_ptr_hi_patch: Option<usize>, // code pos of LDA #hi in init sequence
+    data_ptr_lo_patch: Vec<usize>, // code pos of LDA #lo in init sequence and each `restore`
+    data_ptr_hi_patch: Vec<usize>, // code pos of LDA #hi
     irq_patches: Vec<(usize, usize, String)>, // (lo_byte_pos, hi_byte_pos, sub_name) for irq forward refs
     nmi_patches: Vec<(usize, usize, String)>, // (lo_byte_pos, hi_byte_pos, sub_name) for nmi forward refs
     word_arrays: std::collections::HashSet<String>, // names of word-typed arrays
@@ -766,7 +776,13 @@ pub struct Codegen {
     str_helpers: [Option<u16>; 8],
     str_var_bufs: HashMap<String, u16>,
     str_param_bufs: HashMap<String, u16>,
-    str_tmp_bufs: Vec<u16>,
+    str_tmp_bufs: HashMap<(Option<String>, usize), u16>,
+    /// Added to the depth of `str_tmp_bufs` inside the arguments of a call.
+    str_base: usize,
+    /// Code for the parts of a string is being generated (DST / ROOM are in use).
+    str_building: bool,
+    /// Functions and the routines they call (`set_fn_routines`).
+    fn_routines: std::collections::HashSet<String>,
     str_num_buf: Option<u16>,
     str_chr_buf: Option<u16>,
     str_errors: Vec<String>,
@@ -927,8 +943,8 @@ impl Codegen {
             bin_helper_patches: vec![],
             data_bytes: vec![],
             data_zp: None,
-            data_ptr_lo_patch: None,
-            data_ptr_hi_patch: None,
+            data_ptr_lo_patch: vec![],
+            data_ptr_hi_patch: vec![],
             irq_patches: vec![],
             nmi_patches: vec![],
             word_arrays: std::collections::HashSet::new(),
@@ -940,7 +956,10 @@ impl Codegen {
             str_helpers: [None; 8],
             str_var_bufs: HashMap::new(),
             str_param_bufs: HashMap::new(),
-            str_tmp_bufs: vec![],
+            str_tmp_bufs: HashMap::new(),
+            str_base: 0,
+            str_building: false,
+            fn_routines: Default::default(),
             str_num_buf: None,
             str_chr_buf: None,
             str_errors: vec![],
@@ -1266,163 +1285,14 @@ impl Codegen {
         false
     }
 
-    /// Recursively check whether any Expr::StrN exists in an expression tree.
-    fn expr_has_strn(expr: &Expr) -> bool {
-        match expr {
-            Expr::StrN(_) => true,
-            Expr::BinOp(l, _, r) => Self::expr_has_strn(l) || Self::expr_has_strn(r),
-            Expr::Not(e)
-            | Expr::Abs(e)
-            | Expr::Sgn(e)
-            | Expr::StrLen(e)
-            | Expr::Asc(e)
-            | Expr::ChrStr(e)
-            | Expr::Sin(e)
-            | Expr::Cos(e)
-            | Expr::HexFmt(e)
-            | Expr::BinFmt(e)
-            | Expr::FixedToInt(e)
-            | Expr::Peek(e)
-            | Expr::Peek16(e)
-            | Expr::Spc(e)
-            | Expr::Tab(e)
-            | Expr::Val(e)
-            | Expr::SpriteX(e)
-            | Expr::SpriteY(e)
-            | Expr::RndN(e) => Self::expr_has_strn(e),
-            Expr::DecFmt(e, w) => Self::expr_has_strn(e) || Self::expr_has_strn(w),
-            Expr::Min(a, b) | Expr::Max(a, b) => Self::expr_has_strn(a) || Self::expr_has_strn(b),
-            Expr::Clamp(a, b, c) => {
-                Self::expr_has_strn(a) || Self::expr_has_strn(b) || Self::expr_has_strn(c)
-            }
-            Expr::BoxHit(args) => args.iter().any(|e| Self::expr_has_strn(e)),
-            Expr::MapTile(x, y) | Expr::MapColor(x, y) => {
-                Self::expr_has_strn(x) || Self::expr_has_strn(y)
-            }
-            _ => false,
-        }
-    }
-
-    /// Recursively check whether any Expr::StrN exists anywhere in the AST.
+    /// Does any expression use `str$` (Debug text: every statement and expression counts)?
     fn has_strn_expr(stmts: &[Stmt]) -> bool {
-        for stmt in stmts {
-            let found = match stmt {
-                Stmt::Print { args, .. } | Stmt::PrintAt { args, .. } => {
-                    args.iter().any(|a| Self::expr_has_strn(a))
-                }
-                Stmt::Assign(_, e) => Self::expr_has_strn(e),
-                Stmt::VarDecl { expr, .. } => Self::expr_has_strn(expr),
-                Stmt::SubDef(_, _, body) | Stmt::FnDef(_, _, _, body) => Self::has_strn_expr(body),
-                Stmt::If(cond, then_b, else_b) => {
-                    Self::expr_has_strn(cond)
-                        || Self::has_strn_expr(then_b)
-                        || else_b
-                            .as_ref()
-                            .map(|b| Self::has_strn_expr(b))
-                            .unwrap_or(false)
-                }
-                Stmt::ForLoop { body, .. } | Stmt::Loop(_, body) | Stmt::WhileLoop(_, body) => {
-                    Self::has_strn_expr(body)
-                }
-                Stmt::RepeatLoop(body, _) => Self::has_strn_expr(body),
-                Stmt::Select {
-                    expr,
-                    cases,
-                    else_body,
-                } => {
-                    Self::expr_has_strn(expr)
-                        || cases.iter().any(|(_, b)| Self::has_strn_expr(b))
-                        || else_body
-                            .as_ref()
-                            .map(|b| Self::has_strn_expr(b))
-                            .unwrap_or(false)
-                }
-                _ => false,
-            };
-            if found {
-                return true;
-            }
-        }
-        false
-    }
-
-    fn expr_has_mouse(expr: &Expr) -> bool {
-        match expr {
-            Expr::MouseX | Expr::MouseY => true,
-            Expr::BinOp(l, _, r) => Self::expr_has_mouse(l) || Self::expr_has_mouse(r),
-            Expr::Not(e)
-            | Expr::Abs(e)
-            | Expr::Sgn(e)
-            | Expr::StrLen(e)
-            | Expr::Asc(e)
-            | Expr::ChrStr(e)
-            | Expr::Sin(e)
-            | Expr::Cos(e)
-            | Expr::HexFmt(e)
-            | Expr::BinFmt(e)
-            | Expr::FixedToInt(e)
-            | Expr::Peek(e)
-            | Expr::Peek16(e)
-            | Expr::Spc(e)
-            | Expr::Tab(e)
-            | Expr::Val(e)
-            | Expr::StrN(e)
-            | Expr::SpriteX(e)
-            | Expr::SpriteY(e)
-            | Expr::RndN(e) => Self::expr_has_mouse(e),
-            Expr::DecFmt(e, w) => Self::expr_has_mouse(e) || Self::expr_has_mouse(w),
-            Expr::Min(a, b) | Expr::Max(a, b) => Self::expr_has_mouse(a) || Self::expr_has_mouse(b),
-            Expr::Clamp(a, b, c) => {
-                Self::expr_has_mouse(a) || Self::expr_has_mouse(b) || Self::expr_has_mouse(c)
-            }
-            Expr::BoxHit(args) => args.iter().any(|e| Self::expr_has_mouse(e)),
-            Expr::MapTile(x, y) | Expr::MapColor(x, y) => {
-                Self::expr_has_mouse(x) || Self::expr_has_mouse(y)
-            }
-            _ => false,
-        }
+        format!("{stmts:?}").contains("StrN(")
     }
 
     fn has_mouse_expr(stmts: &[Stmt]) -> bool {
-        for stmt in stmts {
-            let found = match stmt {
-                Stmt::Print { args, .. } | Stmt::PrintAt { args, .. } => {
-                    args.iter().any(|a| Self::expr_has_mouse(a))
-                }
-                Stmt::Assign(_, e) => Self::expr_has_mouse(e),
-                Stmt::VarDecl { expr, .. } => Self::expr_has_mouse(expr),
-                Stmt::SubDef(_, _, body) | Stmt::FnDef(_, _, _, body) => Self::has_mouse_expr(body),
-                Stmt::If(cond, then_b, else_b) => {
-                    Self::expr_has_mouse(cond)
-                        || Self::has_mouse_expr(then_b)
-                        || else_b
-                            .as_ref()
-                            .map(|b| Self::has_mouse_expr(b))
-                            .unwrap_or(false)
-                }
-                Stmt::ForLoop { body, .. } | Stmt::Loop(_, body) | Stmt::WhileLoop(_, body) => {
-                    Self::has_mouse_expr(body)
-                }
-                Stmt::RepeatLoop(body, _) => Self::has_mouse_expr(body),
-                Stmt::Select {
-                    expr,
-                    cases,
-                    else_body,
-                } => {
-                    Self::expr_has_mouse(expr)
-                        || cases.iter().any(|(_, b)| Self::has_mouse_expr(b))
-                        || else_body
-                            .as_ref()
-                            .map(|b| Self::has_mouse_expr(b))
-                            .unwrap_or(false)
-                }
-                _ => false,
-            };
-            if found {
-                return true;
-            }
-        }
-        false
+        let text = format!("{stmts:?}");
+        ["MouseX", "MouseY"].iter().any(|m| text.contains(m))
     }
 
     /// Recursively check whether any Line statement exists anywhere in the AST.
@@ -1675,7 +1545,7 @@ impl Codegen {
     fn has_data_or_read(stmts: &[Stmt]) -> bool {
         for stmt in stmts {
             match stmt {
-                Stmt::Data(_) | Stmt::Read(_) => return true,
+                Stmt::Data(_) | Stmt::Read(_) | Stmt::Restore => return true,
                 Stmt::SubDef(_, _, body) | Stmt::FnDef(_, _, _, body) => {
                     if Self::has_data_or_read(body) {
                         return true;
@@ -2035,7 +1905,7 @@ impl Codegen {
 
         // Allocate 2-byte ZP pair for word/float fn return values
         for stmt in stmts {
-            if let Stmt::FnDef(name, _, Some(ret_ty @ (VarType::Word | VarType::Float)), _) = stmt {
+            if let Stmt::FnDef(name, _, Some(ret_ty @ (VarType::Word | VarType::Float | VarType::Str)), _) = stmt {
                 if self.fn_ret_zp.is_none() {
                     self.fn_ret_zp = Some(self.perm_zp);
                     self.bump_zp(2);
@@ -2225,9 +2095,10 @@ impl Codegen {
                 let (l, r, op) = ((**l).clone(), (**r).clone(), op.clone());
                 self.emit_str_order(&l, &r, &op);
             }
-            Expr::FnCall(f, _) if strings::is_builtin_str_fn(f) => {
+            Expr::FnCall(f, _) if self.is_str_fn(f) => {
                 self.str_errors.push(format!(
-                    "'{}' gives a string — use it in print, a string assignment or a string comparison",
+                    "line {}: '{}' gives a string — use it in print, a string assignment or a string comparison",
+                    self.current_line(),
                     f
                 ));
                 self.emit(0xA9);
@@ -2413,29 +2284,7 @@ impl Codegen {
                 // A = raw $DC01 value on exit (column bits; 0 bit = key pressed)
             }
             Expr::FnCall(name, args) => {
-                // Store args into the function's parameter ZP slots, then JSR.
-                self.emit_param_stores(name, args);
-                let saved = self.emit_save_scratch();
-                self.emit(0x20); // JSR
-                if let Some(&addr) = self.subs.get(name) {
-                    self.emit16(addr);
-                } else {
-                    let patch = self.code.len();
-                    self.emit16(0x0000);
-                    self.sub_patches.push((patch, name.clone(), 0));
-                }
-                // For word/float return fns, read lo byte from fn_ret_zp (hi ignored in 8-bit context)
-                if matches!(
-                    self.fn_ret_types.get(name),
-                    Some(VarType::Word | VarType::Float)
-                ) {
-                    if let Some(ret_zp) = self.fn_ret_zp {
-                        self.emit(0xA5);
-                        self.emit(ret_zp); // LDA fn_ret_zp (lo byte)
-                    }
-                }
-                // For 8-bit return fns, result is already in A from callee's RTS
-                self.emit_restore_scratch(saved, true);
+                self.emit_fn_call(name, args, true);
             }
             Expr::StrLen(inner) => {
                 let inner = inner.clone();
@@ -9380,7 +9229,7 @@ fa: .res 1\nfb: .res 1\n",
             Expr::Var(name) => matches!(self.var_types.get(name), Some(VarType::Str)),
             Expr::ArrayGet(name, _) => self.str_arrays.contains(name.as_str()),
             Expr::StructGet { field_kind: FieldKind::Str(_), .. } => true,
-            Expr::FnCall(f, _) => strings::is_builtin_str_fn(f),
+            Expr::FnCall(f, _) => self.is_str_fn(f),
             Expr::BinOp(l, BinOp::Add, r) => self.is_string_expr(l) || self.is_string_expr(r),
             _ => false,
         }
@@ -9412,7 +9261,7 @@ fa: .res 1\nfb: .res 1\n",
                 self.emit(0x20);
                 self.emit16(CHROUT); // JSR CHROUT
             }
-            Expr::FnCall(f, _) if strings::is_builtin_str_fn(f) => {
+            Expr::FnCall(f, _) if self.is_str_fn(f) => {
                 let arg = arg.clone();
                 self.emit_str_print(&arg);
             }
@@ -10859,19 +10708,7 @@ fa: .res 1\nfb: .res 1\n",
                     Some(VarType::Word | VarType::Float)
                 ) =>
             {
-                // Store args into param ZP slots
-                self.emit_param_stores(name, args);
-                let saved = self.emit_save_scratch();
-                // JSR to the fn
-                self.emit(0x20);
-                if let Some(&addr) = self.subs.get(name) {
-                    self.emit16(addr);
-                } else {
-                    let patch = self.code.len();
-                    self.emit16(0x0000);
-                    self.sub_patches.push((patch, name.clone(), 0));
-                }
-                self.emit_restore_scratch(saved, false);
+                self.emit_fn_call(name, args, false);
                 // Read 16-bit result from fn_ret_zp
                 if let Some(ret_zp) = self.fn_ret_zp {
                     self.emit(0xA5);
@@ -11057,6 +10894,68 @@ fa: .res 1\nfb: .res 1\n",
             let name = &rest[..rest.find('"').unwrap_or(0)];
             self.sub_params.contains_key(name)
         })
+    }
+
+    /// `LDA #lo; STA zp; LDA #hi; STA zp+1` with the address of the `data` block, patched
+    /// when that is known.
+    fn emit_data_ptr_init(&mut self, zp: u8) {
+        self.emit(0xA9);
+        self.data_ptr_lo_patch.push(self.code.len());
+        self.emit(0x00); // lo placeholder
+        self.emit(0x85);
+        self.emit(zp); // STA data_ptr_lo
+        self.emit(0xA9);
+        self.data_ptr_hi_patch.push(self.code.len());
+        self.emit(0x00); // hi placeholder
+        self.emit(0x85);
+        self.emit(zp + 1); // STA data_ptr_hi
+    }
+
+    pub fn set_fn_routines(&mut self, names: std::collections::HashSet<String>) {
+        self.fn_routines = names;
+    }
+
+    /// Source line of the statement being generated.
+    fn current_line(&self) -> usize {
+        self.source_lines.get(self.source_line_pos.saturating_sub(1)).copied().unwrap_or(0)
+    }
+
+    /// Call function `name` inside an expression: arguments into its parameter slots, `JSR`,
+    /// everything the expression has in progress kept. `keep_a`: the result is in A.
+    fn emit_fn_call(&mut self, name: &str, args: &[Expr], keep_a: bool) {
+        self.str_base += 4;
+        self.emit_param_stores(name, args);
+        self.str_base -= 4;
+        let building = self.str_building;
+        if building {
+            self.emit_save_build();
+        }
+        let saved = self.emit_save_scratch();
+        self.emit(0x20); // JSR
+        if let Some(&addr) = self.subs.get(name) {
+            self.emit16(addr);
+        } else {
+            let patch = self.code.len();
+            self.emit16(0x0000);
+            self.sub_patches.push((patch, name.to_string(), self.current_line()));
+        }
+        if keep_a && matches!(self.fn_ret_types.get(name), Some(VarType::Word | VarType::Float)) {
+            // the lo byte of a 16-bit result
+            if let Some(ret_zp) = self.fn_ret_zp {
+                self.emit(0xA5);
+                self.emit(ret_zp); // LDA fn_ret_zp
+            }
+        }
+        self.emit_restore_scratch(saved, keep_a);
+        if building {
+            if keep_a {
+                self.emit(0xAA); // TAX
+            }
+            self.emit_restore_build();
+            if keep_a {
+                self.emit(0x8A); // TXA
+            }
+        }
     }
 
     fn emit_param_stores(&mut self, name: &str, args: &[Expr]) {
@@ -12632,7 +12531,8 @@ fa: .res 1\nfb: .res 1\n",
             Stmt::AsmSource(src) => {
                 let base = self.load_addr + self.code.len() as u16;
                 let (bytes, asm_errors) = assemble_inline_checked(src, base);
-                self.check_errors.extend(asm_errors);
+                let line = self.current_line();
+                self.check_errors.extend(asm_errors.into_iter().map(|e| format!("line {line}: {e}")));
                 for b in bytes {
                     self.emit(b);
                 }
@@ -12826,7 +12726,17 @@ fa: .res 1\nfb: .res 1\n",
             Stmt::Return(expr_opt) => {
                 if let Some(expr) = expr_opt {
                     let expr = expr.clone();
-                    if matches!(self.fn_ret_type, Some(VarType::Word | VarType::Float)) {
+                    if let (Some(VarType::Str), Some(ret_zp)) = (&self.fn_ret_type, self.fn_ret_zp) {
+                        if self.is_string_expr(&expr) {
+                            self.emit_str_return(ret_zp, &expr);
+                        } else {
+                            self.str_errors.push(format!(
+                                "line {}: function '{}' returns a string: use str$(…) to return a number",
+                                self.current_line(),
+                                self.cur_fn.clone().unwrap_or_default()
+                            ));
+                        }
+                    } else if matches!(self.fn_ret_type, Some(VarType::Word | VarType::Float)) {
                         if let Some(ret_zp) = self.fn_ret_zp {
                             if !self.gen_word_assign(ret_zp, &expr) {
                                 // Fallback: 8-bit eval, hi=0
@@ -13064,9 +12974,9 @@ fa: .res 1\nfb: .res 1\n",
                     self.gen_stmt(st);
                 }
             }
-            Stmt::EndProgram => {
+            Stmt::EndProgram | Stmt::Bye => {
                 self.emit_restore_exit_sp();
-                // QBasic END: same exit as `bye`, but it keeps the screen. (Up to 1.7.0 both jumped to
+                // The screen is kept (`bye` cleared it before 1.7.1). (Up to 1.7.0 both jumped to
                 // BASIC's CLR at $A659, which threw the SYS's return address away: a BRK, and its
                 // warm start cleared the screen.)
                 self.emit(0xA9);
@@ -13079,25 +12989,6 @@ fa: .res 1\nfb: .res 1\n",
                 self.emit(0x85);
                 self.emit(0x91); // STA $91 — clear stop-key flag
                 self.emit(0x58); // CLI
-                self.emit_basic_rom(true);
-                self.emit(0x60); // RTS to the SYS that started us
-            }
-            Stmt::Bye => {
-                self.emit_restore_exit_sp();
-                self.emit(0x20);
-                self.emit16(0xE544); // JSR $E544 — KERNAL CLS
-                self.emit(0xA9);
-                self.emit(0x00); // LDA #$00
-                self.emit(0x85);
-                self.emit(0xC6); // STA $C6 — clear keyboard buffer length
-                // SEI/CLI bracket the $91 clear to prevent IRQ race with STOP key
-                self.emit(0x78); // SEI
-                self.emit(0xA9);
-                self.emit(0xFF); // LDA #$FF
-                self.emit(0x85);
-                self.emit(0x91); // STA $91 — clear stop-key flag
-                self.emit(0x58); // CLI
-                // Jump into BASIC warm start so we avoid BREAK-line handling path.
                 self.emit_basic_rom(true);
                 self.emit(0x60); // RTS to the SYS that started us
             }
@@ -14744,6 +14635,11 @@ fa: .res 1\nfb: .res 1\n",
                 // Data bytes were collected in pre_scan and will be emitted as a block
                 // after all executable code. Nothing to emit here.
             }
+            Stmt::Restore => {
+                if let Some(zp) = self.data_zp {
+                    self.emit_data_ptr_init(zp);
+                }
+            }
             Stmt::Read(varname) => {
                 let var_zp = self.alloc_var(varname);
                 if let Some(zp) = self.data_zp {
@@ -14753,6 +14649,12 @@ fa: .res 1\nfb: .res 1\n",
                     self.emit(zp); // LDA (data_ptr),Y
                     self.emit(0x85);
                     self.emit(var_zp); // STA var_zp
+                    if matches!(self.var_types.get(varname), Some(VarType::Word)) {
+                        self.emit(0xA9);
+                        self.emit(0x00); // LDA #0
+                        self.emit(0x85);
+                        self.emit(var_zp + 1); // STA var_zp+1
+                    }
                     // Increment data_ptr (16-bit: INC lo; BNE skip; INC hi)
                     self.emit(0xE6);
                     self.emit(zp); // INC data_ptr_lo
@@ -16290,16 +16192,7 @@ fa: .res 1\nfb: .res 1\n",
 
         // Emit data pointer init (forward-patched later when data block address is known)
         if let Some(zp) = self.data_zp {
-            self.emit(0xA9);
-            self.data_ptr_lo_patch = Some(self.code.len());
-            self.emit(0x00); // lo placeholder
-            self.emit(0x85);
-            self.emit(zp); // STA data_ptr_lo
-            self.emit(0xA9);
-            self.data_ptr_hi_patch = Some(self.code.len());
-            self.emit(0x00); // hi placeholder
-            self.emit(0x85);
-            self.emit(zp + 1); // STA data_ptr_hi
+            self.emit_data_ptr_init(zp);
         }
 
         // The source lines are in source order, the code is generated main first and subs after:
@@ -16529,10 +16422,10 @@ fa: .res 1\nfb: .res 1\n",
         if !self.data_bytes.is_empty() {
             let data_start = self.code.len();
             let data_addr = self.current_addr();
-            if let Some(pos) = self.data_ptr_lo_patch {
+            for pos in std::mem::take(&mut self.data_ptr_lo_patch) {
                 self.code[pos] = data_addr as u8;
             }
-            if let Some(pos) = self.data_ptr_hi_patch {
+            for pos in std::mem::take(&mut self.data_ptr_hi_patch) {
                 self.code[pos] = (data_addr >> 8) as u8;
             }
             for &b in &self.data_bytes.clone() {

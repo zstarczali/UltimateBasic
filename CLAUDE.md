@@ -1029,7 +1029,7 @@ delay n                  # n can be a variable or expression (8-bit, 0–255)
 ### Exit
 
 ```basic
-bye                      # JSR $E544 (KERNAL CLS), clear stop-key flag, RTS — clean return to BASIC
+bye                      # clear stop-key flag, RTS — clean return to BASIC; screen kept (`cls` first to clear it)
 exit                     # alias for bye
 ```
 
@@ -1114,7 +1114,7 @@ the CIA interrupt off (after them `getch()` waited for ever).
 
 Requires a prior `load sid` statement (to define `sid_init` / `sid_play`). Calling `music play` without `load sid` emits a JSR to address 0.
 
-`bye` uses `JSR $E544` (direct KERNAL clear-screen) then `SEI; LDA #$FF; STA $91; CLI; RTS`.
+`bye` (same code as `end`) is `LDA #0; STA $C6; SEI; LDA #$FF; STA $91; CLI; RTS`; since 1.7.1 it keeps the screen.
 Clearing `$91` prevents BASIC from printing "BREAK IN 10" if the user pressed RUN/STOP during
 the program.
 

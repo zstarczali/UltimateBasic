@@ -968,6 +968,7 @@ cursor x, y              # column from variable x (0–39), row from y (0–24)
 
 print at 20, 10, "HELLO" # cursor(20,10) + print in one statement (no trailing newline)
 print at x, y, "Score:", score  # any mix of exprs
+print at x, y, "Score:"; score; # ; works between the items, too
 print at 0, 0            # position only (no text, no newline)
 
 scroll x 3               # set horizontal fine scroll: $D016 bits 0-2 = 3 (0-7)
@@ -1122,7 +1123,7 @@ and button feedback.
 ### Exit
 
 ```basic
-bye                      # JSR $E544 (clear screen), clear STOP flag, RTS to BASIC
+bye                      # back to BASIC; the screen is kept (write `cls` first to clear it)
 exit                     # alias for bye
 ```
 
