@@ -349,8 +349,8 @@ pub enum Stmt {
         y2: Expr,
     }, // line xor x1,y1,x2,y2 — Bresenham line (toggle pixels, EOR mask)
     Gcls,                   // gcls — clear bitmap screen
-    Bye,                    // bye/exit — cls then RTS back to BASIC
-    /// QBasic `end` at program level: back to BASIC like `bye`, screen kept.
+    Bye,                    // bye/exit — RTS back to BASIC, screen kept
+    /// QBasic `end` at program level: back to BASIC, the same as `bye`.
     EndProgram,
     /// Several statements produced from one source statement (parser lowering).
     Block(Vec<Stmt>),
@@ -369,6 +369,8 @@ pub enum Stmt {
     },
     Data(Vec<Expr>), // data 1,2,3 — constant byte table (read with 'read')
     ArrayData(String, Vec<Expr>), // data arr: 1,2,3 — initial contents of an array (appends; indexed with arr[i])
+    /// `restore` — `read` starts again at the first `data` value
+    Restore,
     Read(String),    // read varname — load next data byte into variable
     Load {
         filename: String,

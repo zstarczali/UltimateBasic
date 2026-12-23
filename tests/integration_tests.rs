@@ -2244,14 +2244,14 @@ fn gcls_compiles_cleanly() {
 // ── bye/exit ─────────────────────────────────────────────────────────────────
 
 #[test]
-fn bye_emits_kernal_cls_and_rts() {
+fn bye_keeps_the_screen_and_returns() {
     let src = "bye";
     let res = compile(src, &CompileOptions { basic_stub: false, explicit: false, basic_print: false });
     assert!(res.errors.is_empty(), "Errors: {:?}", res.errors);
     let bytes = &res.prg;
     // JSR $E544 = 20 44 E5
     let has_cls = bytes.windows(3).any(|w| w == [0x20, 0x44, 0xE5]);
-    assert!(has_cls, "bye should JSR $E544 (KERNAL CLS)");
+    assert!(!has_cls, "bye must not clear the screen");
     // STA $91 = 85 91
     let has_sta91 = bytes.windows(2).any(|w| w == [0x85, 0x91]);
     assert!(has_sta91, "bye should clear stop-key flag ($91)");
@@ -2274,8 +2274,8 @@ fn exit_is_alias_for_bye() {
     let res = compile(src, &CompileOptions { basic_stub: false, explicit: false, basic_print: false });
     assert!(res.errors.is_empty(), "Errors: {:?}", res.errors);
     let bytes = &res.prg;
-    let has_cls = bytes.windows(3).any(|w| w == [0x20, 0x44, 0xE5]);
-    assert!(has_cls, "exit should JSR $E544 (alias for bye)");
+    let bye = compile("bye", &CompileOptions { basic_stub: false, explicit: false, basic_print: false });
+    assert_eq!(bytes, &bye.prg, "exit is an alias for bye");
 }
 
 // ── rem / ; comments ─────────────────────────────────────────────────────────

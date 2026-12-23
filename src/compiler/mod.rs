@@ -1,9 +1,12 @@
 pub mod asm_listing;
 pub mod ast;
+pub mod check;
 pub mod codegen;
 pub mod debug_output;
 pub mod lexer;
 pub mod parser;
+pub mod scopes;
+pub mod soft_words;
 pub mod spill;
 pub mod map_view;
 pub mod tune;
@@ -150,6 +153,29 @@ pub fn set_force_spill(on: bool) {
     FORCE_SPILL.with(|f| f.set(on));
 }
 
+/// The functions of the program and every routine they call: these can run in the
+/// middle of an expression.
+fn fn_routines(
+    ast: &[ast::Stmt],
+    calls: &std::collections::HashMap<String, std::collections::BTreeSet<String>>,
+) -> std::collections::HashSet<String> {
+    let mut work: Vec<String> = ast
+        .iter()
+        .filter_map(|s| match s {
+            ast::Stmt::FnDef(name, ..) => Some(name.clone()),
+            _ => None,
+        })
+        .collect();
+    let mut out = std::collections::HashSet::new();
+    while let Some(r) = work.pop() {
+        if let Some(cs) = calls.get(&r) {
+            work.extend(cs.iter().filter(|c| !out.contains(*c)).cloned());
+        }
+        out.insert(r);
+    }
+    out
+}
+
 pub fn compile(source: &str, opts: &CompileOptions) -> CompileResult {
     compile_with_path(source, opts, None)
 }
@@ -180,7 +206,10 @@ pub fn compile_with_path(
     }
     let mut ast = ast::flatten_blocks(parser.parse());
     parser.check_recursion();
+    let semantic_errors = check::check(&ast, parser.statement_lines(), parser.uses());
+    let unreachable = check::unreachable(&ast, parser.statement_lines());
     let call_graph = parser.call_graph();
+    let fn_routines = fn_routines(&ast, &call_graph);
     let interrupt_handlers = parser.interrupt_handlers();
     let has_upic = parser.finish_upic();
     let mut signed = ast::SignedNames::default();
@@ -189,6 +218,7 @@ pub fn compile_with_path(
     let src_opts = parser.source_options();
     let mut errors = lex_errors;
     errors.extend(parser.errors().iter().cloned());
+    errors.extend(semantic_errors);
     let overlay = std::cell::Cell::new(false);
     let build = |plan: Option<spill::SpillPlan>, array_base: Option<u16>| {
         let mut cg = Codegen::new(load_addr);
@@ -197,6 +227,7 @@ pub fn compile_with_path(
         }
         cg.set_source_lines(source_lines.clone());
         cg.set_signed(signed.clone());
+        cg.set_fn_routines(fn_routines.clone());
         cg.set_source_options(&src_opts);
         cg.set_upic(has_upic);
         if let Some(plan) = plan {
@@ -248,7 +279,14 @@ pub fn compile_with_path(
         (cg, raw) = build(plan.clone(), Some(base));
     }
     errors.extend(cg.errors());
-    let warnings = cg.warnings();
+    let scopes = parser.scopes();
+    let mut warnings = scopes.warnings.clone();
+    errors.extend(scopes.errors.iter().cloned());
+    warnings.extend(unreachable);
+    warnings.extend(cg.warnings());
+    for m in errors.iter_mut().chain(&mut warnings) {
+        *m = scopes.restore_names(m);
+    }
     let map = cg.memory_map();
     let asm = asm_listing::generate(&map, source_path);
 

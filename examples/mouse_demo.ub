@@ -92,6 +92,7 @@ label gameloop
   if mb and 1 then
     color border 2       # left button → red border
       if sx>33 and sy>242 and sx<79 and sy<248 then
+        cls
         bye
       end
   else

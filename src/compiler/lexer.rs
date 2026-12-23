@@ -7,6 +7,8 @@ pub enum Token {
 
     // Keywords
     Var,
+    /// `let`: the parser turns it into `Var`
+    Let,
     Dim, // `dim name as type` — BASIC-style typed declaration
     Sub,
     Fn,
@@ -269,8 +271,11 @@ impl Lexer {
 
     pub fn tokenize(&mut self) -> Vec<Token> {
         let mut tokens = vec![];
+        // the source spelling of each identifier / keyword token (`soft_words`)
+        let mut words: Vec<Option<String>> = vec![];
         loop {
             self.skip_spaces();
+            words.resize(tokens.len(), None);
             match self.peek() {
                 None => {
                     tokens.push(Token::Eof);
@@ -319,7 +324,20 @@ impl Lexer {
                     }
                     tokens.push(if v > 0x7FFF { Token::Addr(v as u16) } else { Token::Number(v as i16) });
                 }
-                Some(c) if c.is_alphabetic() || c == '_' => tokens.push(self.read_ident()),
+                Some(c) if c.is_alphabetic() || c == '_' => {
+                    let from = self.pos;
+                    let token = self.read_ident();
+                    if !matches!(token, Token::Newline | Token::AsmSource(..)) {
+                        let to = self.pos.min(self.input.len());
+                        words.push(Some(self.input[from..to].iter().collect::<String>().to_ascii_lowercase()));
+                    }
+                    tokens.push(token);
+                }
+                // `?` is PRINT, as in every BASIC
+                Some('?') => {
+                    self.advance();
+                    tokens.push(Token::Print);
+                }
                 Some('+') => {
                     self.advance();
                     if self.peek() == Some('=') {
@@ -379,6 +397,12 @@ impl Lexer {
                     if self.peek() == Some('&') {
                         self.advance();
                         tokens.push(Token::And);
+                    } else if matches!(self.peek(), Some('h' | 'H' | 'b' | 'B')) {
+                        // `&HFF`, `&B1010`
+                        let radix = if matches!(self.advance(), Some('h' | 'H')) { 16 } else { 2 };
+                        tokens.push(self.read_radix(radix, "&"));
+                    } else {
+                        self.errors.push(format!("line {}: '&' is not an operator (use 'and')", self.line));
                     }
                 }
                 Some('|') => {
@@ -386,6 +410,8 @@ impl Lexer {
                     if self.peek() == Some('|') {
                         self.advance();
                         tokens.push(Token::Or);
+                    } else {
+                        self.errors.push(format!("line {}: '|' is not an operator (use 'or')", self.line));
                     }
                 }
                 Some('<') => {
@@ -447,6 +473,8 @@ impl Lexer {
                 }
             }
         }
+        words.resize(tokens.len(), None);
+        super::soft_words::soften(&mut tokens, &words);
         normalize_basic_block_words(tokens)
     }
 
@@ -469,6 +497,12 @@ impl Lexer {
     }
 
     fn read_number(&mut self) -> Token {
+        // `0xFF`
+        if self.peek() == Some('0') && matches!(self.input.get(self.pos + 1), Some('x' | 'X')) {
+            self.advance();
+            self.advance();
+            return self.read_radix(16, "0x");
+        }
         let mut s = String::new();
         while matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
             s.push(self.advance().unwrap());
@@ -538,11 +572,21 @@ impl Lexer {
 
     fn read_hex(&mut self) -> Token {
         self.advance(); // skip '$'
+        self.read_radix(16, "$")
+    }
+
+    /// Digits of a hexadecimal / binary literal after its prefix.
+    fn read_radix(&mut self, radix: u32, prefix: &str) -> Token {
         let mut s = String::new();
-        while matches!(self.peek(), Some(c) if c.is_ascii_hexdigit()) {
+        while matches!(self.peek(), Some(c) if c.is_digit(radix)) {
             s.push(self.advance().unwrap());
         }
-        let wide = u64::from_str_radix(&s, 16).unwrap_or(u64::MAX);
+        if s.is_empty() {
+            let kind = if radix == 16 { "hexadecimal" } else { "binary" };
+            self.errors.push(format!("line {}: expected {kind} digits after '{prefix}'", self.line));
+            return Token::Number(0);
+        }
+        let wide = u64::from_str_radix(&s, radix).unwrap_or(u64::MAX);
         if wide > 0xFFFF {
             // like a decimal literal: only floating point (or `palette`'s $RRGGBB) can hold it
             return Token::FixedLit(0xFFFF, wide as f64, true);
@@ -577,6 +621,11 @@ impl Lexer {
             self.advance();
             return Token::StrFn(format!("{}$", sl));
         }
+        // `name$`: a string name, as in every BASIC (`$` before a digit starts a hex number)
+        if self.peek() == Some('$') && !matches!(self.input.get(self.pos + 1), Some(c) if c.is_alphanumeric() || *c == '_') {
+            self.advance();
+            return Token::Ident(format!("{sl}$"));
+        }
         match sl.as_str() {
             "print" => {
                 // print# (file print) — consume '#' immediately following with no space
@@ -587,7 +636,7 @@ impl Lexer {
                 Token::Print
             }
             "var" => Token::Var,
-            "let" => Token::Var, // BASIC spelling: `let x = 5` is `var x = 5`
+            "let" => Token::Let, // `var`, or an assignment when the variable exists (`scopes.rs`)
             "dim" => Token::Dim,
             "sub" => Token::Sub,
             "fn" => Token::Fn,
@@ -601,6 +650,8 @@ impl Lexer {
             "elseif" => Token::ElseIf,
             "do" => Token::Do,
             "wend" => Token::EndBlock, // QBasic `while … wend` = `while … end`
+            "endif" | "endselect" | "endwhile" => Token::EndBlock,
+            "endsub" | "endfn" | "endfunction" => Token::EndRoutine,
             "loop" => Token::Loop,
             "while" => Token::While,
             "to" => Token::To,
@@ -639,7 +690,22 @@ impl Lexer {
                 if self.peek() == Some('{') {
                     self.advance(); // consume '{'
                     let mut src = String::new();
+                    // braces opened inside the current comment: `; the { … } form`
+                    let mut comment: Option<usize> = None;
                     loop {
+                        match (self.peek(), comment) {
+                            (Some('\n'), _) => comment = None,
+                            (Some(';'), None) => comment = Some(0),
+                            (Some('/'), None) if self.input.get(self.pos + 1) == Some(&'/') => comment = Some(0),
+                            (Some('{'), Some(n)) => comment = Some(n + 1),
+                            (Some('}'), Some(n)) if n > 0 => {
+                                comment = Some(n - 1);
+                                src.push('}');
+                                self.advance();
+                                continue;
+                            }
+                            _ => {}
+                        }
                         match self.peek() {
                             None => {
                                 self.errors.push(format!("line {}: 'asm {{' without '}}'", self.line));
@@ -673,7 +739,7 @@ impl Lexer {
             "waitkey" => Token::Waitkey,
             "len" => Token::StrLen,
             "asc" => Token::Asc,
-            "reudet" => Token::ReuDet,
+            "reudet" | "reu_present" => Token::ReuDet,
             "and" => Token::And,
             "or" => Token::Or,
             "not" => Token::Not,
@@ -807,11 +873,14 @@ impl Lexer {
 /// QBasic-style two-word block keywords:
 /// - `end sub` / `end function` / `end if` / `end select` → plain `end`
 ///   (the word after `end` is dropped, every block already closes on `end`)
+/// - `end while` / `end for` / `end loop` (closing the statement) → `end`
 /// - `exit sub` / `exit function` → `return` (`exit` alone is still `bye`)
 /// - `exit do` / `exit for` / `exit while` → `break`
 fn normalize_basic_block_words(tokens: Vec<Token>) -> Vec<Token> {
     let mut out: Vec<Token> = Vec::with_capacity(tokens.len());
-    for t in tokens {
+    let mut tokens = tokens.into_iter().peekable();
+    while let Some(t) = tokens.next() {
+        let ends_stmt = matches!(tokens.peek(), None | Some(Token::Newline | Token::Colon | Token::Eof));
         match (out.last(), &t) {
             (Some(Token::End), Token::Sub | Token::Fn) => {
                 *out.last_mut().unwrap() = Token::EndRoutine;
@@ -819,6 +888,10 @@ fn normalize_basic_block_words(tokens: Vec<Token>) -> Vec<Token> {
             }
             (Some(Token::End), Token::TypeKw) => {
                 *out.last_mut().unwrap() = Token::EndType;
+                continue;
+            }
+            (Some(Token::End), Token::While | Token::For | Token::Loop) if ends_stmt => {
+                *out.last_mut().unwrap() = Token::EndBlock;
                 continue;
             }
             (Some(Token::End), Token::If | Token::Select) => {
@@ -939,7 +1012,7 @@ mod tests {
     #[test]
     fn kw_var() {
         assert_eq!(tokenize("var")[0], Token::Var);
-        assert_eq!(tokenize("LET")[0], Token::Var);
+        assert_eq!(tokenize("LET")[0], Token::Let);
         assert_eq!(tokenize("DIM")[0], Token::Dim);
         assert_eq!(tokenize("FUNCTION")[0], Token::Fn);
         assert_eq!(tokenize("end sub"), vec![Token::EndRoutine, Token::Eof]);
@@ -1204,6 +1277,7 @@ mod tests {
     #[test]
     fn kw_reudet() {
         assert_eq!(tokenize("reudet")[0], Token::ReuDet);
+        assert_eq!(tokenize("reu_present")[0], Token::ReuDet);
     }
     #[test]
     fn kw_gcls() {

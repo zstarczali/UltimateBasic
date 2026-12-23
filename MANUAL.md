@@ -1,4 +1,4 @@
-# Ultimate Basic v1.7.1 — Language Manual
+# Ultimate Basic v1.8.0 — Language Manual
 
 Complete language and CLI reference for Ultimate Basic, a BASIC-like language that
 compiles directly to 6502 machine code for the Commodore 64. Output: `.prg` files
@@ -15,9 +15,9 @@ For a short project overview and build instructions see README.md.
 
 ### Variables and constants
 
-**All variables must be declared with `var` before use.** Using an undeclared variable
-in an expression, assignment, `for`/`loop` counter, `inc`/`dec`, `input`, or `read`
-statement produces a compile-time error.
+**All variables must be declared before use** (`var`, `let` or `dim`). Using an undeclared
+variable in an expression, assignment, `inc`/`dec`, `input`, or `read` statement produces a
+compile-time error. Only the counter of a `for` loop declares itself (see *Loops*).
 
 ```basic
 var x = 10               # 8-bit integer (default)
@@ -29,13 +29,43 @@ var scores = array(10)   # byte array, 10 elements stored at $C000+
 var moments  = array_word(8) # word array, 8 word elements stored at $C000+
 const BORDER_ADDR = $D020 # compile-time constant (substituted inline, no ZP slot)
 let y = 5                # `let` is another spelling of `var` (same types, same code)
+var ok: bool = true      # a byte: true = 1, false = 0 (`boolean` works too)
+var a, b: word, c = 3    # several in one line: a byte, a word, a byte that starts at 3
+var name$ = "JOE"        # a name with $ at the end is a string without `: string`
+const MSG = "HELLO", PI2 = 6.28, ROWS = 5, CELLS = ROWS * 8   # text, fractions, expressions
 ```
+
+`var a, b: word` gives both names the type, like `dim a, b as word`; a name with `= value` starts
+its own group. Every type below can be written after `:` or `as`, in `var`, `let`, `dim`,
+parameters and results. A constant cannot be changed, and a second `const` of the same name
+with another value is an error.
+
+**Bytes and 16 bits.** A variable without a type is a byte. The sum or product of two bytes keeps all
+16 bits when it is printed, passed to a `word` / `integer` parameter or stored in such a variable
+(`var w: word = a + b`; 1.8.0). Stored in a byte it wraps at 256, and a condition such as
+`if a + b > 250` compares the byte.
+
+A line `option integer` (1.8.0) makes the signed 16-bit `integer` the default instead, as in QBasic:
+
+```basic
+option integer
+var a = 200, b = 100
+var c = a + b            # 300
+print b - a              # -100
+```
+
+It applies to `var`, `let`, `dim`, `for` counters, parameters and function results without a type.
+Strings, fractions and `$` addresses keep their type, `var x: byte` is still a byte. The code
+is larger and slower than with bytes, so give loops and tables that need speed a `: byte`.
+
+Numbers: decimal, `$FF` / `0xFF` / `&HFF` (hexadecimal), `%1010` / `&B1010` (binary).
 
 Keywords and identifiers are **case-insensitive**: `PRINT`, `Print`, and `print` are all valid.
 
 | Type | Width | Notes |
 |---|---|---|
-| `int` | 8-bit | default for numeric literals |
+| `int` / `byte` / `bool` | 8-bit | default for numeric literals |
+| `integer` | 16-bit signed | −32768 … 32767 |
 | `word` | 16-bit | two ZP bytes; can be used as address in `poke`/`peek` |
 | `float` | 16-bit Q8.8 | hi byte = integer part (0–255), lo byte = fractional part |
 | `single` / `double` | 5 bytes, RAM | floating point (C64 BASIC format, ~9 digits) — `dim x as double`; see *Floating point* |
@@ -59,7 +89,7 @@ DIM pont AS INTEGER = 1000, cim AS STRING = "C64"   # initializers, mixed types
 
 | `as …` | Ultimate Basic type |
 |---|---|
-| `byte`, `int` | `int` (8-bit, 0–255) |
+| `byte`, `int`, `bool`, `boolean` | `int` (8-bit, 0–255) |
 | `integer` | signed 16-bit (−32768 … 32767) — QBasic INTEGER |
 | `word` | `word` (unsigned 16-bit, 0–65535) |
 | `single`, `double` | floating point, 5 bytes in RAM (±2.9·10⁻³⁹ … 1.7·10³⁸, ~9 digits) — see *Floating point* |
@@ -68,10 +98,12 @@ DIM pont AS INTEGER = 1000, cim AS STRING = "C64"   # initializers, mixed types
 
 - Without `= value`, numbers start at 0 and strings at `""`.
 - `dim a, b as integer` gives **both** names the type (VB.NET style, not QBasic).
-  Only a single name may have an initializer.
+  Such a list cannot have a value (`dim a, b as integer = 5`): write
+  `dim a as integer = 1, b as integer = 2`.
 - `as` and the BASIC type names are context words, not reserved — they remain usable as names.
-- Not supported: `as long`, struct types (use `var name: TName = array(N)`) —
-  compile-time errors.
+- A struct type works too: `dim p as TName`, `dim t(9) as TName` (see *Struct types*).
+- `dim s as string * 20` sets the length of one string (see *Strings at runtime*).
+- Not supported: `as long` — a compile-time error.
 - With `--explicit`, a `dim` without `as` is an error.
 - String assignment has value semantics: `s = "TEXT"` points at the literal, `t = s` and
   computed values are copied into `t`'s own buffer (see *Strings at runtime*). Before
@@ -108,92 +140,41 @@ PRINT tabla(2, 3); " "; nevek(0); " "; ar(1)
 
 ### Reserved words
 
-The following identifiers are **keywords** — they cannot be used as variable, constant,
-subroutine, function, parameter, or label names. All matching is case-insensitive
-(`END`, `end`, `End` all collide). Using a reserved word as a name usually produces a
-confusing error (a `var` line silently fails to declare, or an expression like
-`for i = 1 to times` folds to `Number(0)`) — so pick a different name.
+These words make up the structure of a program and cannot be names (of variables, constants,
+routines, parameters or labels), in upper or lower case. Using one is a compile error:
+`expected a name after 'var', got 'next'`.
 
-**Declaration & control flow**
-`var`, `dim`, `const`, `sub`, `fn`, `function`, `type`, `do`, `elseif`, `wend`, `endtype`, `return`, `call`,
-`label`, `goto`, `gosub`,
-`if`, `then`, `else`, `end`, `select`, `case`,
-`for`, `next`, `loop`, `times`, `to`, `step`, `while`, `repeat`, `until`,
-`break`, `continue`, `inc`, `dec`, `bye`, `exit`, `rem`
+`var`, `let`, `dim`, `const`, `sub`, `fn`, `function`, `endtype`, `return`, `call`, `label`, `goto`, `gosub`,
+`if`, `then`, `else`, `elseif`, `end`, `endif`, `endsub`, `endfn`, `endfunction`, `endselect`, `endwhile`,
+`select`, `case`, `for`, `to`, `next`, `loop`, `do`, `while`, `wend`, `repeat`, `until`,
+`break`, `continue`, `bye`, `exit`, `print`, `rem`, `asm`, `include`,
+`and`, `or`, `xor`, `not`, `bnot`, `mod`, `shl`, `shr`,
+`int`, `word`, `float`, `string`, `array`, `array_word`, `peek`, `poke`, `rnd`
 
-**Music**
-`tune` (block keyword; the lines inside - `speed`, `inst`, `order`, `pat` - are not reserved)
+Every other keyword can be a name (1.8.0): `color`, `line`, `text`, `data`, `speed`, `step`, `max`,
+`type`, `screen`, `sound`, `count` … Declare it (`var`, `dim`, `const`, `for`, a parameter, `sub`, `fn`,
+a field of a `type`) and use it like any name; the statement or function keeps working next to it:
 
-**Types & type-related**
-`int`, `word`, `float`, `string`, `array`, `array_word`
+```basic
+fn clamp(val, lo, hi)      # replaces the built-in clamp() in this program
+  if val < lo then return lo
+  if val > hi then return hi
+  return val
+end
 
-**Print & I/O**
-`print`, `spc`, `tab`, `at`, `input`, `chr$`, `str$`, `hex`, `bin`,
-`open`, `close`, `load`, `save`, `chain`, `data`, `read`, `include`, `incbin`
-(also `dec` — listed above as the decrement statement; the same token
-is used for the `dec(n, width)` print format)
+var speed = 4, line = 10, max = 200
+speed = speed + 1          # the variable
+speed 4                    # the statement: CPU speed
+print max; " "; max(line, speed)   # the variable, then the built-in function
+```
 
-**Math & string built-ins**
-`abs`, `min`, `max`, `clamp`, `sgn`, `mod`, `rnd`, `sin`, `cos`,
-`and`, `or`, `xor`, `not`, `bnot`, `shl`, `shr`,
-`len`, `asc`, `val`, `str_to_int`, `numstr`
+- `name(` is the built-in function unless the name is an array, a `sub` or a `fn`.
+- Where the word is part of a command it stays the command: `color text 1`, `sid volume 15`,
+  `graphics on`, `sprite color 0, 7`. To use a variable of that name there, put it in
+  parentheses: `sid volume (volume)`.
 
-**Memory & timing**
-`poke`, `peek`, `poke16`, `peek16`, `fill`, `memcopy`, `drawmem`,
-`wait`, `raster`, `delay`, `sys`, `asm`
-
-**Screen & text**
-`cls`, `fast`, `color`, `text`, `border`, `bg`, `screen`, `cursor`,
-`lowercase`, `uppercase`, `display`, `on`, `off`, `scroll`,
-`speed`, `badlines`, `turbo`, `palette`
-
-**Bitmap & block graphics**
-`graphics`, `gcls`, `flip`, `plot`, `plot4`, `mplot`,
-`mline`, `mrect`, `mcircle`,
-`line`, `circle`, `circle4`, `rect`, `paint`, `erase`,
-`pen`, `multi`, `block`
-
-**Sprites**
-`sprite`, `sprdef`, `sprite_frame`, `sprite_x`, `sprite_y`, `sprhit`, `sprbghit`,
-`box_hit`, `chardef`, `charset`, `org`, `expand`, `priority`
-
-**Sound & music**
-`sid`, `sound`, `sfx`, `volume`, `music`, `play`, `pause`, `resume`, `stop`
-
-**Input devices**
-`getch`, `inkey`, `waitkey`, `joy`, `mouse_x`, `mouse_x_hi`, `mouse_y`, `mouse_btn`
-
-**Interrupts & vectors**
-`irq`, `irq_exit`, `nmi`, `nmi_exit`, `cia_timer`, `onerr`
-
-**Character maps & images**
-`map`, `map_tile`, `map_color`, `koala`, `show`, `hide`
-
-**REU (RAM expansion)**
-`reu`, `reudet`, `stash`, `fetch`
-
-**Style pitfalls — names that *look* free but are reserved**
-
-These common English words look like innocent identifiers but are already
-grabbed by the lexer. Rename to avoid silent breakage:
-
-| Reserved | Suggested rename |
-|---|---|
-| `end` | `stop_at`, `finish`, `last` |
-| `stop` | `stop_at`, `halt` |
-| `times` | `count`, `n`, `iters` |
-| `screen` | `scraddr`, `screen_addr` |
-| `border`, `bg`, `text` | `border_addr`, `bg_col`, `text_col` |
-| `clamp` | `cap`, `bound` |
-| `line`, `circle`, `rect` | `ln`, `circ`, `box_r` |
-| `data`, `read` | `bytes`, `next_byte` |
-| `load`, `save`, `open`, `close` | `load_file`, ... |
-| `map`, `show`, `hide` | `tilemap`, `reveal`, `conceal` |
-| `play`, `pause`, `resume`, `stop`, `volume` | `play_song`, `vol` |
-| `int`, `float`, `word`, `string` | `n_int`, `speed_f`, `addr`, `msg` |
-
-Symbolic tokens (`+ - * / = == != < > <= >= : , ; ( ) [ ] # $ % @`) are
-naturally not usable in identifiers.
+`true` (1), `false` (0), `restore`, `swap`, `locate`, `instr`, `ucase$`, `lcase$`, `hex$` and `inkey$` are not
+reserved: a declaration of your own replaces them.
 
 ### Comments
 
@@ -219,7 +200,8 @@ r = x mod 40             # remainder; x mod 0 = x, x / 0 = 255
 b = bnot x               # bitwise NOT: x XOR 255 (complement all 8 bits)
 ```
 
-Comparisons: `==`  `!=`  `<`  `>`  `<=`  `>=`  (return 1/0)
+Comparisons: `==` (or `=`)  `!=` (or `<>`)  `<`  `>`  `<=`  `>=`  (return 1/0). In a value a single `=`
+compares, too: `same = (a = b)`, `print a = b`.
 
 Arithmetic code (1.6.0): `*` by a constant compiles to shifts / shift-add (`x * 8` → 3× `ASL`),
 otherwise to a shift-add loop of at most 8 rounds. `/` and `mod` by a power of two are `LSR` /
@@ -240,6 +222,8 @@ byte values shift logically.
 ```basic
 inc x                    # x = x + 1  (INC zp — single instruction)
 dec x                    # x = x - 1  (DEC zp — single instruction)
+inc hits[i]              # also an array element or a field: dec enemies[i].hp
+swap a, b                # exchange two variables, elements or fields of the same type
 ```
 
 For `word` variables carry is handled: `inc` uses `INC lo; BNE skip; INC hi`; `dec` uses `LDA lo; BNE skip; DEC hi; DEC lo`.
@@ -256,7 +240,12 @@ x or= 64                 # x = x or 64    (bitwise OR)
 x xor= 255               # x = x xor 255  (bitwise XOR)
 x shl= 2                 # x = x shl 2
 x shr= 1                 # x = x shr 1
+score[i] += 10           # array elements and struct fields, too
+enemies[i].hp -= 5
+s += "!"                 # appends to a string
 ```
+
+The index of an element is evaluated once (`a[rnd(5)] += 1` changes one element).
 
 ### Print
 
@@ -274,6 +263,7 @@ print "A=" + a           # string + numeric var
 print s1 + s2            # two string vars → sequential print
 print "Hello " + "World" # two literals → compile-time fold
 print chr$(13)           # print by PETSCII code
+? x                      # `?` is print
 ```
 
 By default numbers are printed without extra spaces and `,` just separates the items
@@ -346,7 +336,21 @@ select x
 end
 ```
 
-`select expr` evaluates the expression once and compares it against each `case` value in order. The first matching case body is executed and control jumps to after `end`. The optional `else:` body runs if no case matches. All values must be 8-bit (0–255).
+`select expr` evaluates the expression once and compares it against each `case` in order. The first
+matching body is executed and control jumps to after `end`. The optional `else:` (or `case else:`)
+body runs if no case matches.
+
+```basic
+select x
+  case 1, 2:       print "one or two"     # several values
+  case 10 to 20:   print "ten to twenty"  # a range
+  case is > 100:   print "big"            # a comparison
+  case else:       print "other"
+end
+```
+
+A 16-bit value and a string work, too (`select name$` … `case "JOE":`). `select case x` is the same
+statement.
 
 ### Loops
 
@@ -397,6 +401,15 @@ repeat               # do-while: body runs at least once
 until x == 100       # exits when condition is true
 ```
 
+A counter that is not declared anywhere gets the smallest type that holds the bounds and the step
+of every `for` over that name: `for i = 1 to 10` a byte, `for i = 0 to 1000` a word, `for i = 3 to -3
+step -1` an integer, `for x = 0 to 1 step 0.1` a single. `for i: word = 0 to n` names the type.
+`next i` must name the counter of its loop, and `next j, i` closes two loops. (With
+`option explicit` the type is required.)
+
+A block can also be closed with its own word: `end while`, `end for`, `end loop`, `endwhile`, `endif`,
+`endselect`, `endsub`, `endfunction`.
+
 **Direction rules for `for`/`loop`:**
 
 | Case | Behavior |
@@ -439,6 +452,13 @@ label draw_border
   return               # RTS — returns to the instruction after gosub
 ```
 
+`on x goto a, b, c` / `on x gosub a, b, c` jumps to the x-th label: `a` when x is 1. With 0 or more
+than the number of labels the program goes on with the next statement.
+
+```basic
+on choice gosub new_game, scores, credits
+```
+
 ### Subroutines
 
 ```basic
@@ -463,8 +483,50 @@ state (for example in arrays) can allow it with a line of its own (1.7.1):
 ```basic
 option recursion
 ```
+Local variables and parameters have fixed places in memory: with `option recursion` they are shared
+by all running calls of the routine.
+
 Typed parameters are supported: `sub draw(x, y:int)` or `sub copy(src:string)` — string
 parameters receive a 2-byte pointer so the callee can index the source string via `src[i]`.
+
+#### Local and global variables (1.8.0)
+
+A variable declared in the main program is global. Every `sub` / `fn` can use it by its name. A
+variable declared with `var` or `dim` inside a routine belongs to that routine, even when a global
+has the same name:
+
+```basic
+var a = 1
+var points = 0
+
+sub test()
+  var a = 9              # a new variable of test
+  print a                # 9 — the local one
+  print global.a         # 1 — the program's
+  global.a = 5
+  points += 10           # not declared here: the program's
+end
+
+test()
+print a; " "; points     # 5 10
+```
+
+- **Same name:** the plain name means the local variable (or parameter); `global.name` means the
+  main program's.
+- **From the declaration on:** before `var a` in the routine, `a` is still the global, so
+  `var a = a + 1` starts from the global's value.
+- **`let`** in a routine assigns to the global if there is one: `let a = 5` is `a = 5`.
+- **`for` counters** in a routine are local, unless the program declares the name with `var` / `dim`.
+  `for var i = …` is always local. A loop in a routine does not disturb the caller's `i`.
+- **QBasic's `dim shared x as integer`** and a `shared x` line in a routine are accepted.
+- **Fixed places:** a local variable without a value is not a memory of the last call. `var n` sets it
+  to 0 each time the line runs. To keep a value between calls, use a global.
+- A name that is declared in one routine and used in another without a declaration there stays
+  shared, with a warning. If the main program uses it, it is an error: declare it in the main program.
+
+Before 1.8.0 every variable was global, so `var score = 0` in a routine changed the program's
+`score`. The compiler warns when a routine sets a new variable that hides a global one and never
+reads it: most often the global was meant (write `score = 0`).
 
 ### Functions (return values)
 
@@ -477,14 +539,14 @@ fn add(a, b)
   return a + b
 end
 
-fn clamp(val, lo, hi)
-  if val < lo then return lo end
-  if val > hi then return hi end
-  return val
+fn limit(n, lo, hi)
+  if n < lo then return lo end
+  if n > hi then return hi end
+  return n
 end
 
 var s = square(9)         # s = 81  — fn call as expression
-var c = clamp(joy, 0, 39) # c = clamped value
+var c = limit(s, 0, 39)   # c = limited value
 print add(10, 20)         # 30  — usable inline in print
 ```
 
@@ -499,6 +561,23 @@ var ptr: word = get_addr()  # ptr = $C000
 poke ptr, 42                 # STA (ptr),Y — valid indirect addressing
 var v = peek(ptr)            # LDA (ptr),Y
 ```
+
+A function can return a string (1.8.0): with `: string`, a name that ends in `$`, or a string after
+`return`. The result works like any string value:
+
+```basic
+fn stars(n): string
+  var r$ = ""
+  for k = 1 to n : r$ += "*" : next
+  return r$
+end
+
+print "<" + stars(3) + ">"        # <***>
+if stars(2) = "**" then print "OK"
+```
+
+A call must have as many arguments as the routine has parameters, and a routine can be defined
+only once.
 
 `fn` is emitted in pass 2 (same as `sub`), so function bodies are never executed at startup.
 Forward references are fully supported.
@@ -585,18 +664,20 @@ END SELECT
 END                                     ' ends the program (screen is kept)
 ```
 
-- **Conditions:** inside `IF` / `ELSEIF` / `WHILE` / `UNTIL` / `LOOP WHILE|UNTIL`, a single `=`
-  compares. `<>` means not equal everywhere (same as `!=`).
+- **Conditions:** a single `=` compares (since 1.8.0 also outside of conditions). `<>` means not equal everywhere (same as `!=`).
 - **Single-line IF:** a statement right after `THEN` makes a single-line IF that ends with
   the line, or with an `end` on the same line (`if c then x = 1 end`, as before). A
   multi-line IF needs a line break after `THEN`. As in QBasic, everything after `THEN` on
   that line belongs to the IF (`… THEN EXIT FOR : NEXT` would swallow the `NEXT`).
 - **`END` on its own:** an `END` that does not close a block ends the program, like
-  QBasic. A surplus `end` therefore no longer shows up as an error.
+  QBasic. When statements that can never run follow it, the compiler warns: most often the
+  `end` is one too many (see *Warnings*).
 - **`DO` blocks:** inside a `DO`, a `LOOP` at the end of a line closes it (the original
   `loop N … end` / `loop i = … end` loops still work inside).
-- **`SELECT CASE`:** the old `select x` / `case n:` form is unchanged. `SELECT CASE` is
-  lowered to an IF chain over a hidden `select__N` variable.
+- **`SELECT CASE`** and `select x` take the same `CASE` forms. A `select x` with one byte value
+  per `case` compiles to direct compares, everything else to an IF chain over a hidden
+  `select__N` variable.
+- **`LOCATE row, column`** sets the cursor, counted from 1 (`cursor column, row` counts from 0).
 
 #### Strings at runtime (1.6.3)
 
@@ -615,6 +696,9 @@ IF s = "ABC" OR t <> "" THEN PRINT "compare with = / <>"
   Assigning a literal still just points at it.
 - **String arrays:** elements that get a non-literal value (or `input`) get their own
   32-byte slot (31 characters), so `input nevek(i)` in a loop keeps every name.
+- **The length of one string (1.8.0):** `dim s as string * 200`, `var code: string * 4`,
+  `dim names(9) as string * 12`: 1 to 254 characters, longer text is cut. Only that variable or
+  array takes more or less room; a program that uses a long one gets work buffers of the same size.
 - **Longer strings:** a line `option strings 255` lets every computed string variable hold
   up to 255 characters (C64 BASIC's limit); `option strings 200, 63` also gives string-array
   elements 63 characters (the slot is rounded up to 32, 64, 128 or 256 bytes). Every variable
@@ -756,6 +840,22 @@ sub heal(p AS TEntity, amount AS WORD)   # or  p: TEntity
 end sub
 heal(e[5], 25)                     # pass an element
 ```
+
+**Struct variables (1.8.0).** A struct does not need an array, and a whole struct can be copied:
+
+```basic
+var player: TEntity                # one struct, starts with the defaults
+dim boss as TEntity, e(9) as TEntity
+player.hp -= 10
+print player.name; " "; player.hp
+heal(player, 25)                   # pass it to a routine (by reference)
+boss = player                      # copies every field
+e[3] = boss
+var old: TEntity = e[3]
+```
+
+Both sides of a copy must have the same struct type. In a routine or a loop the declaration sets the
+defaults again each time it runs. Structs cannot be compared or printed as a whole.
 
 Rules and constraints:
 
@@ -968,6 +1068,7 @@ cursor x, y              # column from variable x (0–39), row from y (0–24)
 
 print at 20, 10, "HELLO" # cursor(20,10) + print in one statement (no trailing newline)
 print at x, y, "Score:", score  # any mix of exprs
+print at x, y, "Score:"; score; # ; works between the items, too
 print at 0, 0            # position only (no text, no newline)
 
 scroll x 3               # set horizontal fine scroll: $D016 bits 0-2 = 3 (0-7)
@@ -1122,7 +1223,7 @@ and button feedback.
 ### Exit
 
 ```basic
-bye                      # JSR $E544 (clear screen), clear STOP flag, RTS to BASIC
+bye                      # back to BASIC; the screen is kept (write `cls` first to clear it)
 exit                     # alias for bye
 ```
 
@@ -1855,7 +1956,16 @@ var n = val(s)           # runtime: parse decimal PETSCII string → 8-bit int (
 var c = msg[i]           # string character at index i: PETSCII code of msg[i]
 msg[i] = c               # write PETSCII byte c to string at index i — STA (ptr),Y
 msg[0] = 72              # constant index → LDY #0; STA (ptr),Y
+
+var p = instr(msg, "LO")  # position of the first "LO" in msg, from 1; 0 = not found
+print ucase$(msg); lcase$(msg)   # in upper / lower case
+print hex$(255); hex$(4096)      # "FF", "1000": 2 digits, 4 from 256 on
+if inkey$ = "q" then bye         # the pressed key as a string, "" when there is none
 ```
+
+`instr`, `ucase$`, `lcase$`, `hex$` and `inkey$` (1.8.0) are added to the program only when it uses them.
+Upper and lower case exist only after `lowercase`; without it the C64 shows one case and
+`ucase$` / `lcase$` return the text as it is.
 
 ### Number formatting
 
@@ -2028,8 +2138,13 @@ to be above the generated code — or inside an `org` gap.
 
 ```basic
 data 1, 2, 3, 255        # constant byte table
-read varname             # load next byte into varname (auto-declares if needed)
+var v, w, t = array(4)
+read v                   # load the next byte into v
+read w, t[2]             # several at once, also array elements and fields
+restore                  # the next `read` starts at the first value again
 ```
+
+`data` takes byte constants: numbers (`-1` is 255) and names of a `const`.
 
 All `data` values are collected at compile time. A 2-byte ZP pointer is automatically
 allocated and initialised at program start. Each `read` advances the pointer.
@@ -2237,9 +2352,28 @@ line 12: 'while' without 'end'
 - a missing operand (`if`, `x =`, `poke 1`), name (`goto`, `sub`), `to`, `)`, `]` or closing quote;
 - a block that is still open at the end of the file (the line is the one that opened it);
 - `break` / `continue` outside a loop;
-- a keyword used as a name (`goto bye`, `label exit`);
+- a reserved word used as a name (`goto bye`, `label exit`);
 - `sys` with a name that is not a constant, `save` without address and length;
-- an `include` file that cannot be read.
+- an `include` file that cannot be read;
+- a missing `,` between two operands (`poke 53280 5`), `$` without digits, `next j` in a `for i`.
+
+These mistakes were compiled silently before 1.8.0 and are errors now, too:
+
+```
+line 3: 's' takes 2 arguments, 1 given
+line 5: 'x' is not an array or a string
+line 6: 'name' is a string: use str$(…) to store a number in it
+line 8: 'arr' is an array: use arr[index] = …
+line 9: 'max_x' is a constant and cannot be changed
+line 12: label 'again' is already defined at line 4
+line 20: asm: unknown instruction 'LDQ'
+```
+
+- a wrong number of arguments; a `sub` / `fn` / `label` defined twice, a `const` with two values;
+- a number stored in a string or a string in a number, `[…]` on a variable that is not an array,
+  a value for a whole array, a change to a constant, a number over 65535 for an integer;
+- an unknown instruction or an addressing mode it does not have in `asm { }` (it became a `NOP`; the
+  line is the one of the `asm`).
 
 ### Warnings
 
@@ -2250,7 +2384,19 @@ value it cannot hold:
 line 5: warning: 'b' is a byte (0-255) and 1000 does not fit — it wraps; declare it 'as integer' / 'as word' if that is not intended
 ```
 
-A result masked with `and`, `mod`, `/` or `shr` is not reported, and neither is byte + byte.
+A result masked with `and`, `mod`, `/` or `shr` is not reported.
+
+Since 1.8.0 it also warns when:
+
+```
+line 3: warning: 'c' becomes a byte (0-255), but its value can reach 510: write 'var c: word' (or ': byte' to keep the low byte)
+```
+
+- a `var` without a type starts with a sum or product of bytes (`var c = a + b`, `var c = a * 3`);
+  `var c = a + 1` is not reported, and a type (`: byte`, `: word`) says what is meant;
+- a routine declares a variable with the name of a global one and never reads it;
+- a variable declared in one routine is used in another;
+- statements follow an `end` that closes no block, so they never run.
 
 ### CRT export
 
@@ -2295,6 +2441,8 @@ annotated form compiles — the loose form becomes a compile-time error.
 | `dim name as integer` (any type) | ok | ok |
 | `var arr = array(N)` | ok — implicitly `array` | ok — unchanged |
 | `var arr = array_word(N)` | ok — implicitly `array_word` | ok — unchanged |
+| `for i = 1 to 10` with an undeclared `i` | ok — the counter declares itself | error (`for i: byte = …`) |
+| `var name$ = expr` | ok — a string | ok |
 | `const NAME = value` | ok | ok — unchanged |
 | `sub foo(a, b)` (untyped params) | ok | error per untyped param |
 | `sub foo(a: int, b: int)` | ok | ok |
@@ -2442,15 +2590,15 @@ Use `--asm` to see the generated code for your own program.
 
 | Feature | Limitation |
 |---|---|
-| Integer arithmetic | `var`/`byte` values are 8-bit unsigned (0–255) and wrap (`200 + 100` → 44 in a byte); a constant that cannot fit (`b = 300`, `b = a + 1000`) gives a compile-time warning; `integer` is signed 16-bit, `word` unsigned 16-bit |
+| Integer arithmetic | `var`/`byte` values are 8-bit unsigned (0–255) and wrap (`200 + 100` → 44 in a byte); byte sums are exact when printed or stored in a `word` / `integer`, conditions compare them as bytes; `option integer` makes 16 bits the default; a constant that cannot fit (`b = 300`, `b = a + 1000`) gives a compile-time warning; `integer` is signed 16-bit, `word` unsigned 16-bit |
 | Zero page budget | Permanent zero page is `$02–$4F` (78 bytes): every variable and sub/fn parameter takes 2 bytes, every running `for` loop 2 more. Since 1.6.4 variables that do not fit move to RAM automatically (see *Variables in RAM*); only extreme cases still report `out of zero page` |
-| Binary literals | `%01010101` (since 1.6.4), `$hex` and decimal |
 | Subroutines | No recursion — ZP parameter slots are statically allocated (a recursive call is a compile error) |
 | `END` in QBasic routines | In a SUB / FUNCTION closed by `END SUB` / `END FUNCTION`, an `END` alone on its line ends the program; blocks in such a routine must be closed QBasic-style (`END IF`, `WEND`, …), a UB-style `if … ⏎ end` there reads as program end |
+| Local variables | Fixed places in memory, no stack: not separate per call with `option recursion` |
 | Struct types | One subscript per struct array (no `array(8, 8)` of a struct); an element is at most 256 bytes; string fields are fixed-length (up to 254 characters); a struct parameter passes the element by reference |
 | Floating point | `single` / `double` are 5-byte floating point since 1.6.4 (the routines a program uses, ~2–5 KB, are added to it); `float` stays Q8.8 (0–255.99) |
 | Unary minus | Since 1.6.4 a leading `-` binds to its operand: `-5 - 3` is -8 (it was -(5 - 3) = -2) |
-| String vars | Computed values live in an 80-character buffer per variable (longer results are cut), string-array element values in 31-character slots — `option strings n, m` raises both (up to 255); no shared heap; `<` / `>` order is PETSCII byte order |
+| String vars | Computed values live in an 80-character buffer per variable (longer results are cut), string-array element values in 31-character slots — `option strings n, m` raises both (up to 255), `string * n` sets one variable; no shared heap; `<` / `>` order is PETSCII byte order |
 | `rnd()` / `rnd(n)` | Simple LCG, not cryptographic; period = 256 (the floating-point `rnd` is a 32-bit xorshift) |
 | `abs()` / `sgn()` / `min()` / `max()` | 8-bit values only; `abs`/`sgn` treat values as signed (bit 7 = negative → `abs` two's-complements, `sgn` returns `$FF`); `min`/`max` are unsigned (0–255) |
 | `plot` | Out-of-range pixels are silently clipped (Y ≥ 200 or X ≥ 320 → no-op) |

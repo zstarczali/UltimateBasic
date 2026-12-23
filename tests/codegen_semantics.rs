@@ -1838,3 +1838,32 @@ fn end_returns_with_the_entry_stack() {
         assert_eq!(cpu.sp, sp, "{src}"); // (the last RTS is not executed)
     }
 }
+
+#[test]
+fn print_at_accepts_semicolons() {
+    let out = |src: &str| run_src(src).cpu.output;
+    let want = out("var x = 7\nprint at 1, 2, x, \" \", \"A\"\nx = 1\nprint x\n");
+    for stmt in ["print at 1, 2, x; \" \"; \"A\"", "print at 1, 2, x; \" \", \"A\";", "print at 1, 2; x; \" \"; \"A\";"] {
+        assert_eq!(out(&format!("var x = 7\n{stmt}\nx = 1\nprint x\n")), want, "{stmt}");
+    }
+    // `;` before a statement still separates statements
+    assert_eq!(out("var x = 7\nprint at 1, 2, x; x = 1\nprint x\n"), out("var x = 7\nprint at 1, 2, x\nx = 1\nprint x\n"));
+}
+
+#[test]
+fn type_names_after_colon_and_as() {
+    // the same program with `:` / `as` on var, against the `dim … as` form
+    let body = "\nb = b + 250\ni = i - 1000\nd = d / 8\nprint b; \" \"; i; \" \"; d; \" [\"; s; \"]\"\n";
+    let want = run_src(&format!("dim b as byte = 5\ndim i as integer\ndim d as double = 40000\ndim s as string{body}")).cpu.output;
+    for sep in [": ", ":", " as "] {
+        let src = format!("let b{sep}byte = 5\nvar i{sep}integer\nvar d{sep}double = 40000\nlet s{sep}string{body}");
+        assert_eq!(run_src(&src).cpu.output, want, "{src}");
+    }
+    // parameters and results: `: byte` was read as a parameter of its own
+    let calls = "\nprint f(7, 3); \" \"; g(-300); \" \"; h(2.5)\n";
+    let colon = "fn f(a: byte, b: byte): byte\nreturn a - b\nend\nfn g(a: integer): integer\nreturn a * 2\nend\nfn h(a: double): double\nreturn a * 3\nend";
+    let as_form = colon.replace(": ", " as ").replace(":", " as");
+    let out = run_src(&format!("{colon}{calls}")).cpu.output;
+    assert_eq!(out, run_src(&format!("{as_form}{calls}")).cpu.output);
+    assert_eq!(String::from_utf8_lossy(&out).trim(), "4 -600 7.5");
+}
