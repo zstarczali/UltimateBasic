@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import MagicMock, patch
 
 sys.dont_write_bytecode = True
@@ -29,6 +30,11 @@ class PublishTests(unittest.TestCase):
     def packages(self):
         for p in publish.PLATFORMS:
             self.file(f'ultimate-basic-{p}/ultimate-basic-{p}.zip')
+        self.manual(b'%PDF-1.8.0')
+
+    def manual(self, data, name='MANUAL.pdf'):
+        with zipfile.ZipFile(self.root / 'ultimate-basic-windows-x64/ultimate-basic-windows-x64.zip', 'w') as archive:
+            archive.writestr(name, data)
 
     def test_collects_the_platform_zips_not_the_linux_packages(self):
         self.packages()
@@ -52,15 +58,26 @@ class PublishTests(unittest.TestCase):
 
     def test_uploads_with_tls_and_checks_sizes(self):
         self.packages()
-        ftp = MagicMock()
-        ftp.size.return_value = 8
+        ftp, sent = MagicMock(), {}
+        ftp.storbinary.side_effect = lambda command, data, **_: sent.update({command[5:]: data.read()})
+        ftp.size.side_effect = lambda name: len(sent[name])
         with patch.dict(os.environ, ENV), patch.object(publish.ftplib, 'FTP_TLS') as cls:
             cls.return_value.__enter__.return_value = ftp
             publish.upload(self.root)
             self.assertTrue(cls.call_args.kwargs['context'].check_hostname)
         ftp.prot_p.assert_called_once()
-        self.assertEqual(ftp.storbinary.call_count, 5)
+        self.assertEqual(set(sent), publish.PACKAGES | {'MANUAL.pdf'})
+        self.assertEqual(sent['MANUAL.pdf'], b'%PDF-1.8.0')
         ftp.delete.assert_not_called()
+
+    def test_rejects_a_package_without_a_pdf_manual_before_connecting(self):
+        self.packages()
+        for data, name in ((b'%PDF', 'other.pdf'), (b'<html>', 'MANUAL.pdf')):
+            self.manual(data, name)
+            with patch.dict(os.environ, ENV), patch.object(publish.ftplib, 'FTP_TLS') as ftp:
+                with self.assertRaisesRegex(ValueError, 'MANUAL.pdf'):
+                    publish.upload(self.root)
+                ftp.assert_not_called()
 
 
 if __name__ == '__main__':

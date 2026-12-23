@@ -1,20 +1,24 @@
 """Publish the UltimateBasic packages of a "Build and Publish" run over explicit FTPS (TLS on port 21).
 
   publish-artifacts.py --validate-run     the package.yml run (BUILD_RUN_ID) completed successfully
-  publish-artifacts.py ARTIFACTS          upload ultimate-basic-<platform>.zip of every platform (ARTIFACTS, extracted);
+  publish-artifacts.py ARTIFACTS          upload ultimate-basic-<platform>.zip of every platform (ARTIFACTS, extracted)
+                                          and the MANUAL.pdf inside them (the site links to downloads/UB/MANUAL.pdf);
                                           the names carry no version, the upload replaces the previous ones
 """
 import ftplib
+import io
 import json
 import os
 from pathlib import Path, PurePosixPath
 import ssl
 import sys
 import urllib.request
+import zipfile
 
 WORKFLOW = '.github/workflows/package.yml'
 PLATFORMS = ('windows-x64', 'windows-arm64', 'macos-x64', 'macos-arm64', 'linux-x64')
 PACKAGES = {f'ultimate-basic-{p}.zip' for p in PLATFORMS}
+MANUAL = 'MANUAL.pdf'
 
 
 def validate_run():
@@ -56,6 +60,18 @@ def collect_files(root):
     return files
 
 
+def read_manual(package):
+    """The manual of the build itself, so its version is always the packages' version."""
+    try:
+        with zipfile.ZipFile(package) as archive:
+            data = archive.read(MANUAL)
+    except (KeyError, zipfile.BadZipFile):
+        raise ValueError(f'{package.name} has no readable {MANUAL}.') from None
+    if not data.startswith(b'%PDF'):
+        raise ValueError(f'{MANUAL} in {package.name} is not a PDF.')
+    return data
+
+
 def safe_error(error):
     message = str(error)
     for key in ('FTP_PASSWORD', 'GH_TOKEN'):
@@ -84,7 +100,9 @@ def open_directory(ftp, directory):
 
 
 def upload(root):
-    files = collect_files(root)
+    packages = collect_files(root)
+    files = {name: path.read_bytes() for name, path in packages.items()}
+    files[MANUAL] = read_manual(packages['ultimate-basic-windows-x64.zip'])
     password = os.environ.get('FTP_PASSWORD', '')
     if not password:
         raise ValueError('Set the FTP_PASSWORD repository Actions secret before publishing.')
@@ -104,14 +122,13 @@ def upload(root):
             ftp.set_pasv(True)
             stage = f'opening target directory {directory}'
             open_directory(ftp, directory)
-            for name, path in files.items():
+            for name, data in files.items():
                 stage = f'uploading {name}'
-                print(f'Uploading {name} ({path.stat().st_size} bytes)', flush=True)
-                with path.open('rb') as data:
-                    ftp.storbinary('STOR ' + name, data, blocksize=256 * 1024)
+                print(f'Uploading {name} ({len(data)} bytes)', flush=True)
+                ftp.storbinary('STOR ' + name, io.BytesIO(data), blocksize=256 * 1024)
                 stage = f'verifying uploaded size of {name}'
                 ftp.voidcmd('TYPE I')
-                if ftp.size(name) != path.stat().st_size:
+                if ftp.size(name) != len(data):
                     raise ValueError(f'Remote size verification failed: {name}')
     except (ftplib.Error, OSError, EOFError) as error:
         detail = safe_error(error)
