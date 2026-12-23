@@ -84,11 +84,21 @@ impl Codegen {
         addr
     }
 
+    /// Characters a string variable holds.
+    fn cap_of(&self, name: &str) -> u8 {
+        self.str_lens.get(name).copied().unwrap_or(self.str_cap)
+    }
+
+    /// Characters of a scratch or parameter buffer: the longest string of the program.
+    fn tmp_cap(&self) -> u8 {
+        self.str_lens.values().copied().max().unwrap_or(0).max(self.str_cap)
+    }
+
     pub(super) fn str_var_buf(&mut self, name: &str) -> u16 {
         if let Some(&a) = self.str_var_bufs.get(name) {
             return a;
         }
-        let a = self.emit_inline_zeros(self.str_cap as usize + 1);
+        let a = self.emit_inline_zeros(self.cap_of(name) as usize + 1);
         self.str_var_bufs.insert(name.to_string(), a);
         a
     }
@@ -101,7 +111,7 @@ impl Codegen {
         if let Some(&a) = self.str_tmp_bufs.get(&key) {
             return a;
         }
-        let a = self.emit_inline_zeros(self.str_cap as usize + 1);
+        let a = self.emit_inline_zeros(self.tmp_cap() as usize + 1);
         self.str_tmp_bufs.insert(key, a);
         a
     }
@@ -827,6 +837,10 @@ impl Codegen {
     /// Build string expression `e` into the buffer at `buf`
     /// (DST = buf, ROOM = capacity, then append each part).
     pub(super) fn emit_str_build(&mut self, e: &Expr, buf: u16, depth: usize) {
+        self.emit_str_build_cap(e, buf, depth, self.tmp_cap());
+    }
+
+    fn emit_str_build_cap(&mut self, e: &Expr, buf: u16, depth: usize, cap: u8) {
         let z = self.str_zp();
         let nested = self.str_building;
         if nested {
@@ -834,7 +848,7 @@ impl Codegen {
         }
         self.str_building = true;
         self.set_ptr(z + DST, buf);
-        self.lda_imm(self.str_cap);
+        self.lda_imm(cap);
         self.sta_zp(z + ROOM);
         self.lda_imm(0);
         self.emit(0x8D);
@@ -947,9 +961,9 @@ impl Codegen {
         if self.str_expr_reads(e, name) {
             let tmp = self.str_tmp_buf(0);
             self.emit_str_build(e, tmp, 1);
-            self.emit_str_copy(tmp, own);
+            self.emit_str_copy(tmp, own, self.cap_of(name));
         } else {
-            self.emit_str_build(e, own, 0);
+            self.emit_str_build_cap(e, own, 0, self.cap_of(name));
         }
         self.set_ptr(zp, own);
         self.a_cache = None;
@@ -960,7 +974,7 @@ impl Codegen {
         let buf = match self.str_param_bufs.get(key) {
             Some(&b) => b,
             None => {
-                let b = self.emit_inline_zeros(self.str_cap as usize + 1);
+                let b = self.emit_inline_zeros(self.tmp_cap() as usize + 1);
                 self.str_param_bufs.insert(key.to_string(), b);
                 b
             }
@@ -973,7 +987,7 @@ impl Codegen {
             if nested {
                 self.emit_save_build();
             }
-            self.emit_str_copy(tmp, buf);
+            self.emit_str_copy(tmp, buf, self.tmp_cap());
             if nested {
                 self.emit_restore_build();
             }
@@ -983,11 +997,11 @@ impl Codegen {
         self.set_ptr(zp, buf);
     }
 
-    /// Copy the string at `from` into the buffer `to` (`str_cap` characters).
-    fn emit_str_copy(&mut self, from: u16, to: u16) {
+    /// Copy the string at `from` into the buffer `to` (`cap` characters).
+    fn emit_str_copy(&mut self, from: u16, to: u16, cap: u8) {
         let z = self.str_zp();
         self.set_ptr(z + DST, to);
-        self.lda_imm(self.str_cap);
+        self.lda_imm(cap);
         self.sta_zp(z + ROOM);
         self.set_ptr(z + SRC, from);
         self.lda_imm(0xFF);
@@ -1087,7 +1101,9 @@ impl Codegen {
     /// point the element at it, so elements do not share a buffer
     /// (`input names(i)` in a loop, `names(i) = s`).
     pub(super) fn emit_str_array_store(&mut self, arr: &str, idx: &Expr, val: &Expr) {
-        let slot: u16 = self.str_slot;
+        // `string * n`: n characters in a slot that is a power of two
+        let chars = self.str_lens.get(arr).copied();
+        let slot = chars.map_or(self.str_slot, |n| (n as u16 + 1).next_power_of_two());
         let z = self.str_zp();
         let n_elems = self.array_sizes.get(arr).copied().unwrap_or(0) / 2;
         let slots = match self.str_array_slots.get(arr) {
@@ -1133,7 +1149,7 @@ impl Codegen {
         self.sta_zp(pzp + 1);
         // copy scratch → slot (slot - 1 characters max)
         self.copy_ptr(pzp, z + DST);
-        self.lda_imm((slot - 1) as u8);
+        self.lda_imm(chars.unwrap_or((slot - 1) as u8));
         self.sta_zp(z + ROOM);
         self.set_ptr(z + SRC, tmp);
         self.lda_imm(0xFF);

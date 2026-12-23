@@ -1,6 +1,6 @@
 # NUltimate Basic
 
-Current version: **1.7.1** (1.7.1 = music keeps the KERNAL interrupt (`JMP $EA31`, stop / pause restore `$0314`), inline-asm `(label),y` size fix, upper-case file names (`file_name_byte`), `save` names in PETSCII; 1.7.0 = `upic` pictures for the C64 Ultimate at 64 MHz (`compiler/upic.rs`), arrays behind code at `$C000` (`array_clash`); 1.6.9 = `let` as an alias of `var` (lexer `"let" => Token::Var`); 1.6.8 = `sprite multicolor` alias of `sprite multi`, compile errors (`check_errors`) for a non-constant / out-of-range sprite number (`sprite_const_id`, was a panic) and for an inline-asm branch out of range / undefined label (`assemble_inline_checked`); 1.6.7 = `palette` for the Ultimate 64 palette (`compiler/u64pal.rs`), struct defaults / nested types / struct parameters, `option strings`, byte-overflow warnings, 16-bit signed division, `$` literals over `$FFFF`; 1.6.6 = `PRINT USING` (`parse_using_format`, `f_using`), string `<` `>` (`Helper::Order`), float `RND` / `MOD`, floats in IRQ/NMI handlers (`emit_flt_handler_state`), on-demand float runtime (`float_lib::prune`), unsigned 32768-65535 literals in float statements (`stmt_is_real`), 16-bit / signed `mod` (`emit_word_mod`), arithmetic `shr`, opt-in `--basic-print`; 1.6.5 = 16-bit address expressions: `eval_addr16` / `split_const_plus_byte` in codegen.rs used by peek/poke/peek16/poke16/fill/memcopy/drawmem/save/reu, `const + byte` → `LDA/STA base,Y`; 1.6.4 = SINGLE/DOUBLE real 5-byte floating point (`codegen/float.rs` codegen, `codegen/float_lib.rs` runtime assembled by `codegen/rtasm.rs`), variables spilled to RAM when zero page runs out (`compiler/spill.rs`), 12 KB arrays at `$A000-$CFFF` with BASIC banked out, `%` binary literals, unary-minus precedence fix; 1.6.3 = QBasic-style syntax: `dim … as …` scalars and arrays of every type, `function`/`sub` with `as` types, return-by-name, `end sub`/`end if`, bare sub calls, `print a; b`, ELSEIF / DO-LOOP / WHILE-WEND / SELECT CASE, runtime strings (`codegen/strings.rs`), signed INTEGER, 16-bit for loops, recursion check; deferred work in `ROADMAP.md`; 1.6.2 = `tune` instrument modulation: `imod` / `ifilt` / `igate` / `itab`, frame-based player in `compiler/tune.rs`; 1.6.1 = `map view` smooth scrolling, `compiler/map_view.rs`, `map load` of Level Editor projects and to an address; 1.6.0 = optimised 6502 codegen, `codegen/opt.rs`; release notes in `whatnews.txt`, user docs in `README.md` / `MANUAL.md`).
+Current version: **1.8.0** (1.8.0 = BASIC spellings, keywords as names, whole-program checks, local variables, struct variables, `option integer`, `string * n` (see *Names, spellings, checks*), string results of `fn`, `bye` keeps the screen; 1.7.1 = music keeps the KERNAL interrupt (`JMP $EA31`, stop / pause restore `$0314`), inline-asm `(label),y` size fix, upper-case file names (`file_name_byte`), `save` names in PETSCII; 1.7.0 = `upic` pictures for the C64 Ultimate at 64 MHz (`compiler/upic.rs`), arrays behind code at `$C000` (`array_clash`); 1.6.9 = `let` as an alias of `var` (lexer `"let" => Token::Var`); 1.6.8 = `sprite multicolor` alias of `sprite multi`, compile errors (`check_errors`) for a non-constant / out-of-range sprite number (`sprite_const_id`, was a panic) and for an inline-asm branch out of range / undefined label (`assemble_inline_checked`); 1.6.7 = `palette` for the Ultimate 64 palette (`compiler/u64pal.rs`), struct defaults / nested types / struct parameters, `option strings`, byte-overflow warnings, 16-bit signed division, `$` literals over `$FFFF`; 1.6.6 = `PRINT USING` (`parse_using_format`, `f_using`), string `<` `>` (`Helper::Order`), float `RND` / `MOD`, floats in IRQ/NMI handlers (`emit_flt_handler_state`), on-demand float runtime (`float_lib::prune`), unsigned 32768-65535 literals in float statements (`stmt_is_real`), 16-bit / signed `mod` (`emit_word_mod`), arithmetic `shr`, opt-in `--basic-print`; 1.6.5 = 16-bit address expressions: `eval_addr16` / `split_const_plus_byte` in codegen.rs used by peek/poke/peek16/poke16/fill/memcopy/drawmem/save/reu, `const + byte` → `LDA/STA base,Y`; 1.6.4 = SINGLE/DOUBLE real 5-byte floating point (`codegen/float.rs` codegen, `codegen/float_lib.rs` runtime assembled by `codegen/rtasm.rs`), variables spilled to RAM when zero page runs out (`compiler/spill.rs`), 12 KB arrays at `$A000-$CFFF` with BASIC banked out, `%` binary literals, unary-minus precedence fix; 1.6.3 = QBasic-style syntax: `dim … as …` scalars and arrays of every type, `function`/`sub` with `as` types, return-by-name, `end sub`/`end if`, bare sub calls, `print a; b`, ELSEIF / DO-LOOP / WHILE-WEND / SELECT CASE, runtime strings (`codegen/strings.rs`), signed INTEGER, 16-bit for loops, recursion check; deferred work in `ROADMAP.md`; 1.6.2 = `tune` instrument modulation: `imod` / `ifilt` / `igate` / `itab`, frame-based player in `compiler/tune.rs`; 1.6.1 = `map view` smooth scrolling, `compiler/map_view.rs`, `map load` of Level Editor projects and to an address; 1.6.0 = optimised 6502 codegen, `codegen/opt.rs`; release notes in `whatnews.txt`, user docs in `README.md` / `MANUAL.md`).
 
 A custom BASIC-like language compiler targeting the Commodore 64 and Commodore 64 Ultimate. Produces `.prg` files runnable in VICE or on real hardware.
 
@@ -21,26 +21,13 @@ ub build demo.ub --d64 disk.d64 --add music.prg --add loader.prg
 
 `MANUAL.pdf` is committed and copied as-is into the release packages (`package.yml`); nothing
 rebuilds it. **Every change to `MANUAL.md` must be followed by regenerating `MANUAL.pdf`** and
-both files go into the same commit. Pipeline (same as LZ80N's `release.yml`): pandoc 3.5 →
-HTML5 with `pdf.css` → WeasyPrint 63.1. Neither tool is installed locally, so run it in Docker
-(from Git Bash, in the repo root):
+both files go into the same commit; the same goes for `README.md` / `README.pdf`. The PDFs are printed
+by a headless Edge / Chrome (Markdown → HTML by `marked` through `npx`, style: `pdf.css`), no Docker needed:
 
 ```bash
-MSYS_NO_PATHCONV=1 docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$(pwd -W):/src" python:3.12-slim bash -c '
-set -e
-apt-get update -qq >/dev/null && apt-get install -y -qq curl fonts-dejavu-core libpango-1.0-0 libpangoft2-1.0-0 >/dev/null
-curl -fsSL https://github.com/jgm/pandoc/releases/download/3.5/pandoc-3.5-linux-amd64.tar.gz | tar xz -C /tmp
-pip install --quiet --root-user-action=ignore weasyprint==63.1
-cd /tmp && cp /src/MANUAL.md /src/pdf.css .
-/tmp/pandoc-3.5/bin/pandoc MANUAL.md -f gfm-tex_math_dollars-tex_math_gfm -t html5 --standalone \
-  --metadata pagetitle="Ultimate Basic manual" --css pdf.css -o MANUAL.html
-weasyprint MANUAL.html MANUAL.pdf && cp MANUAL.pdf /src/MANUAL.pdf'
+node scripts/make-pdf.mjs              # MANUAL.pdf and README.pdf, a few seconds
+node scripts/make-pdf.mjs MANUAL.md    # only one; BROWSER=<path> picks the browser
 ```
-
-- `-f gfm-tex_math_dollars-tex_math_gfm` is required: plain `gfm` treats text between two `$`
-  (e.g. `$FFBD … $FFBA`) as TeX math and mangles the KERNAL addresses.
-- The WeasyPrint warnings about `gap`, `overflow-x`, `user-select` come from pandoc's built-in
-  stylesheet and are harmless.
 
 ## Project Structure
 
@@ -61,6 +48,9 @@ src/
     codegen/rtasm.rs   – strict two-pass 6502 assembler used for the float runtime
     u64pal.rs          – Ultimate 64 palette: UCI routine + palette-file reader (`palette`)
     upic.rs            – `upic` pictures: file formats, the $1000-$BFFF block; upic/driver.asm → driver.bin (built with VMA)
+    scopes.rs          – local variables of sub / fn: renames tokens to `routine@name`, `global.x`, scope warnings
+    soft_words.rs      – keywords as names (`soften`, run at the end of `Lexer::tokenize`)
+    check.rs           – whole-program checks on the AST: arguments, duplicates, types of assignments
     spill.rs           – which variables move to RAM when zero page runs out (SpillPlan)
 examples/
   features.ub          – original feature demo
@@ -235,8 +225,7 @@ let y = 5                # `let` = `var` (lexer: "let" => Token::Var)
 ```
 
 All keywords and identifiers are **case-insensitive**. The lexer lowercases everything;
-constant names that match a language keyword (e.g. `SCREEN`, `BORDER`) will be tokenised
-as that keyword — use non-keyword names like `SCRADDR`, `BORDER_ADDR`.
+most keywords can be declared as names, too (`soft_words.rs`; structural words cannot).
 
 **Types**
 
@@ -276,8 +265,7 @@ DIM pont AS INTEGER = 1000, cim AS STRING = "C64"   # initializers, mixed types
 - `dim a, b as integer` gives **both** names the type (VB.NET style, not QBasic).
   Only a single name may have an initializer.
 - `as` and the BASIC type names are context words, not reserved — they remain usable as names.
-- Not supported: `as long`, struct types (use `var name: TName = array(N)`) —
-  compile-time errors.
+- `dim p as TName` / `dim t(9) as TName` (structs) and `string * n` work since 1.8.0; `as long` is an error.
 - With `--explicit`, a `dim` without `as` is an error.
 - String assignment has value semantics: `s = "TEXT"` points at the literal, `t = s` and
   computed values are copied into `t`'s own buffer (see *Strings at runtime*). Before
@@ -1114,7 +1102,7 @@ the CIA interrupt off (after them `getch()` waited for ever).
 
 Requires a prior `load sid` statement (to define `sid_init` / `sid_play`). Calling `music play` without `load sid` emits a JSR to address 0.
 
-`bye` (same code as `end`) is `LDA #0; STA $C6; SEI; LDA #$FF; STA $91; CLI; RTS`; since 1.7.1 it keeps the screen.
+`bye` (same code as `end`) is `LDA #0; STA $C6; SEI; LDA #$FF; STA $91; CLI; RTS`; since 1.8.0 it keeps the screen.
 Clearing `$91` prevents BASIC from printing "BREAK IN 10" if the user pressed RUN/STOP during
 the program.
 
@@ -1618,7 +1606,7 @@ label disk_err
 
 ```basic
 data 1, 2, 3, 255        # constant byte table (compiled inline, after all code)
-read varname             # load next byte from table into varname (auto-declares if needed)
+read varname             # load next byte from table into varname (declared; `read a, b[i]` / `restore` too)
 ```
 
 All `data` values are collected at compile time into a single block. A 2-byte ZP data
@@ -1944,6 +1932,33 @@ to the caller, so a new statement only needs `parse_expr` for its operands. `loo
 bytes in KickAssembler and VMA (`asm_listing.rs`: `Names`, `.abs`, BASIC line). CRT: `build_magic_desk_crt`
 starts the program from `$0100` with BASIC set up and `$A474` (READY) as return address.
 
+### Names, spellings, checks (1.8.0)
+
+- `soft_words::soften`: a non-structural keyword (`HARD` lists the structural ones) that the program declares
+  becomes `Token::Ident` where it stands for the name; `is_command_word` keeps `<command> <word>` pairs. A new
+  statement with a sub-word (`foo bar`) needs a line there, a new structural word one in `HARD`.
+- `Parser::parse_target` → `Target` (variable / element / field) is the store target of assignments, `op=`,
+  `inc` / `dec`, `read`, `swap`; `settle_target` evaluates an impure index once. `is_plain_statement`: contextual
+  statement words (`restore`, `swap`, `locate`). `parse_select` lowers everything but one byte per case.
+- `PRELUDE` (parser.rs): `instr`, `ucase$`, `lcase$`, `hex$`, `inkey$` written in UB, appended when called.
+- `check::check` runs on the flattened AST before `extract_signed`; it reports certain mistakes only
+  (`Kind::Unknown` / `Value::Unknown` pass). Lowering that makes extra statements must push the same number of
+  `statement_lines` entries, else every later line number shifts.
+- `Codegen::emit_fn_call`: every call inside an expression; saves scratch ZP and, inside a string build
+  (`str_building`), DST / ROOM. String results: pointer in `fn_ret_zp` (`emit_str_return`), copied at once by the
+  caller; routines reachable from a `fn` have their own scratch buffers (`fn_routines`, `str_tmp_bufs`).
+- Locals (`scopes.rs`): `Parser::parse` makes a trial pass (records routine spans per file, includes too), then
+  `Scopes::new` decides and `apply` renames a routine's `var` / `dim` / `for` names to `routine@name`, but only when
+  another region declares the same name (other programs compile as before); `restore_names` cleans messages. `Token::Let`
+  is separate from `Var`: `let` in a routine assigns to an existing global. A routine's variable used by the main program is an error.
+- Struct variables: a one-element struct array in `struct_scalars` (`declare_struct`, index 0); a whole struct is
+  `Expr::StructAddr`, a copy `Stmt::Memcopy` (`whole_struct`, `parse_struct_copy`). Struct params have `idx = Var(param)`.
+- `passes_byte` / `needs_word_math` / `byte_expr_max` (codegen.rs): byte sums are 16-bit in `gen_word_assign` and `print`;
+  conditions and `var c = a + b` stay bytes (`check_byte_overflow` warns). `option integer`: `wide_default`, `default_type`.
+- `string * n`: `Parser::str_lens` → `SourceOptions::str_lens` → `cap_of` / `tmp_cap` (strings.rs).
+- `check::unreachable`: statements after a top-level `end`.
+- Tests: `tests/basic_syntax.rs`.
+
 ### Codegen tests
 
 - `tests/common/cpu6502.rs` — full 6502 emulator (KERNAL calls trapped, `CHROUT` captured).
@@ -1976,10 +1991,11 @@ starts the program from `$0100` with BASIC set up and `$A474` (READY) as return 
 
 | Feature | Limitation |
 |---|---|
-| Integer arithmetic | `var`/`byte` 8-bit unsigned, wraps (`var c = a + b` stays a byte by design — see `can_be_word_result`); a constant that cannot fit warns (`check_byte_overflow`); `integer` signed 16-bit (`signed_vars`), `word` unsigned 16-bit |
+| Integer arithmetic | `var`/`byte` 8-bit unsigned, wraps (`var c = a + b` stays a byte by design — see `can_be_word_result`; it warns); a constant that cannot fit warns (`check_byte_overflow`); `integer` signed 16-bit (`signed_vars`), `word` unsigned 16-bit |
 | Zero page budget | Permanent ZP is `$02–$4F` (78 bytes): every variable and sub/fn parameter takes 2 bytes, every running `for` loop 2 more (freed when the loop ends, if its body declared no variables). Since 1.6.4 `compile()` retries with variables spilled to RAM (`spill.rs`, `spill_enter`/`spill_exit` proxy slots); "out of zero page" only when even that fails |
 | Subroutines | No recursion — ZP parameter slots are statically allocated |
 | `END` in QBasic routines | In a routine closed by `END SUB` / `END FUNCTION` a bare `end` alone on its line is program end (`qb_routine`), so its blocks must close QBasic-style |
+| Local variables | Static storage, not per call (`option recursion`) |
 | Struct types | One subscript per struct array; element ≤ 256 bytes (fields use an 8-bit Y offset; checked in the `type` parser); `word` fields unsigned, `integer` signed (`FieldKind::Integer`); string fields fixed-length (≤ 254); struct params by reference |
 | String vars | Computed values: 80-char buffer per variable (cut at 80), string-array element values: 31-char slots — `option strings n, m` (`str_cap` / `str_slot`); no heap; ordering is PETSCII byte order (no locale) |
 | `rnd()` | Simple LCG, not cryptographic; period = 256 |

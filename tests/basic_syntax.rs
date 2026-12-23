@@ -59,6 +59,7 @@ fn compound_assignment_and_inc_of_elements() {
 fn declaration_lists_and_types() {
     prints("var a, b: word, c = 3\na = 5 : b = 1000\nprint a; \",\"; b; \",\"; c", "5,1000,3\n");
     prints("var a, b = 2, c, d = 4\nprint a; b; c; d", "0204\n");
+    prints("var v, t = array(4), w\nt[1] = 5\nprint v; t[1]; w", "050\n");
     prints("dim a: byte, b: word = 300\nprint a; b", "0300\n");
     prints("var b: bool = true\nif b then print \"t\"\nb = false\nif not b then print \"f\"\nprint true; false", "t\nf\n10\n");
     prints("dim name$, n$(3)\nname$ = \"joe\" : n$(1) = \"bob\"\nprint name$; n$(1); \":\"; n$(0)", "joebob:\n");
@@ -133,6 +134,7 @@ fn equals_compares_inside_an_expression() {
 fn number_literals_print_and_locate() {
     prints("print 0xFF; \" \"; &HFF; \" \"; &B101; \" \"; 0x1234\n? \"q\"", "255 255 5 4660\nq\n");
     prints("locate 3, 5 : print \"x\"", "x\n");
+    prints("const B = 50000\nprint 50000; \" \"; B, $C000\nif B > 40000 then print 40000 else print 1", "50000 5000049152\n40000\n");
     fails("print $", &["line 1: expected hexadecimal digits after '$'"]);
     fails("print 0x", &["line 1: expected hexadecimal digits after '0x'"]);
 }
@@ -257,4 +259,133 @@ fn missing_commas_and_unknown_instructions() {
     // a pair of braces in a comment does not end the block
     prints("asm {\n lda #65 ; the asm { $A9 } form\n jsr $ffd2\n}", "A");
     fails("asm {\n sta #5\n}", &["asm: STA does not have this addressing mode"]);
+}
+
+fn warnings(src: &str) -> Vec<String> {
+    let r = compile(src, &CompileOptions { basic_stub: false, ..Default::default() });
+    assert!(r.errors.is_empty(), "{src}\n{:?}", r.errors);
+    r.warnings
+}
+
+#[track_caller]
+fn warns(src: &str, expected: &str) {
+    let w = warnings(src);
+    assert!(w.iter().any(|w| w.contains(expected)), "{src}\nexpected '{expected}' in {w:?}");
+}
+
+#[test]
+fn routine_variables_are_local() {
+    prints(
+        "var a = 1\nsub t()\nvar a = 9\nprint a; global.a\nglobal.a = 5\na += 1\nprint a; global.a\nend\nt()\nprint a",
+        "91\n105\n5\n",
+    );
+    // without a declaration, the program's variable
+    prints("var a = 1\nsub t()\na += 1\nlet a = a * 10\nend\nt()\nprint a", "20\n");
+    // counters: the caller's loop goes on
+    prints("for i = 1 to 3\nrow()\nnext\nsub row()\nfor i = 1 to 2 : print i; : next\nend", "121212");
+    prints("var i = 9\nr()\nprint i\nsub r()\nfor var i = 5 to 6 : print i; : next\nend", "569\n");
+    // the initializer sees the program's variable
+    prints("var x = 7\nfn f(n)\nvar x = x + n\nreturn x\nend\nprint f(3); \" \"; x", "10 7\n");
+    // the same name with other types and sizes
+    prints(
+        "sub p()\ndim t(3) as integer\nt(1) = 1000 : print t(1)\nend\nsub q()\ndim t(1, 1) as string\n\
+         t(1, 1) = \"Q\" : print t(1, 1)\nend\np() : q()",
+        "1000\nQ\n",
+    );
+    prints("var s$ = \"G\"\nfn f$(n)\nvar s$ = \"L\" + chr$(n)\nreturn s$ + global.s$\nend\nprint f$(65); s$", "LAGG\n");
+    prints("dim shared n as integer\nn = 4\nsub s\nshared n\nn = n + 1000\nend sub\ns\nprint n", "1004\n");
+    warns("var score = 5\nsub reset()\nvar score = 0\nend\nreset()", "line 3: warning: 'score' is a new variable of 'reset'");
+    warns("sub a()\nvar v = 5\nend\nsub b()\nprint v\nend\na() : b()", "line 2: warning: 'v' is declared in 'a'");
+    fails("sub a()\nvar v = 5\nend\na()\nprint v", &["line 2: 'v' is declared in 'a', but the main program uses it"]);
+    // messages have the names of the source
+    fails("var q = 1\nsub a()\nvar q = 2\nq = \"x\"\nend\na()", &["line 4: 'q' is a number"]);
+    assert_eq!(warnings("var a = 1\nsub t()\nvar a = 9\nprint a\nend\nt()\nprint a"), Vec::<String>::new());
+}
+
+#[test]
+fn locals_in_included_files() {
+    let dir = std::env::temp_dir().join(format!("ub-locals-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("lib.ub"), "sub lib()\nvar i = 40\ntotal += i\nend\n").unwrap();
+    let src = "include \"lib.ub\"\nvar total = 0\nvar i = 2\nlib()\nprint i; \" \"; total";
+    let r = ultimate_basic::compiler::compile_with_path(
+        src,
+        &CompileOptions { basic_stub: false, ..Default::default() },
+        Some(&dir.join("main.ub")),
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    let mut cpu = Cpu::new(&r.prg);
+    cpu.run(3_000_000);
+    assert_eq!(String::from_utf8_lossy(&cpu.output), "2 40\r");
+}
+
+#[test]
+fn struct_variables_and_copies() {
+    let t = "type TP\nvar x: int\nvar hp: word = 1000\nvar name: string * 8 = \"BOB\"\nendtype\n";
+    prints(
+        &format!("{t}var p: TP\nvar q: TP\nvar t: TP = array(3)\np.x = 7 : p.hp += 5\nq = p\nq.name = \"ANN\"\nt[2] = q\n\
+                  print t[2].x; t[2].hp; t[2].name; p.name\np = t[1]\nprint p.x; p.hp; p.name\nvar r: TP = q\nprint r.name"),
+        "71005ANNBOB\n01000BOB\nANN\n",
+    );
+    // as an argument, by reference; a parameter hides a global of the same name
+    prints(
+        &format!("{t}var e: TP\nvar o: TP\nsub hit(e: TP)\ne.hp -= 1\nend\nhit(o) : hit(o)\nprint o.hp; \" \"; e.hp"),
+        "998 1000\n",
+    );
+    // a local starts afresh at each call
+    prints(&format!("{t}sub l()\nvar p: TP\np.x += 1\nprint p.x; p.hp; p.name\nend\nl() : l()"), "11000BOB\n11000BOB\n");
+    prints(
+        "type tp\nx as integer\nend type\ndim a as tp, b as tp\ndim c(4) as tp\na.x = -5\nc(4) = a\nb = c(4)\nprint b.x\n\
+         dim d, e as tp\ne.x = 3 : d = e : print d.x",
+        "-5\n3\n",
+    );
+    fails("type A\nx: int\nendtype\ntype B\nx: int\nendtype\nvar p: A\nvar q: B\np = q", &["line 9: a 'b' cannot be stored in a 'a'"]);
+    fails(&format!("{t}var p: TP\np = 5"), &["line 7: expected a 'tp' to copy"]);
+    fails(&format!("{t}var p: TP\nprint p.nope"), &["line 7: unknown field 'nope' on struct 'p'"]);
+    fails(&format!("{t}var p: TP\nsub a()\nvar p: TP\nend\nzz = 1"), &["line 10: variable 'zz'"]);
+}
+
+#[test]
+fn byte_sums_in_wide_places_are_exact() {
+    let ab = "var a = 200, b = 100\nvar w: word\n";
+    prints(&format!("{ab}w = a + b : print w\nw = (a + b) / 2 : print w\nw = a + b - 1 : print w"), "300\n150\n299\n");
+    prints(&format!("{ab}print a + b; \" \"; a * b"), "300 20000\n");
+    prints(&format!("{ab}var i: integer = b - a\nprint i\nvar f: float = a + 1\nprint f"), "-100\n201.00\n");
+    prints(&format!("{ab}fn s(x, y): word\nreturn x + y\nend\nsub p(v: word)\nprint v\nend\nprint s(a, b)\np(a + b)"), "300\n300\n");
+    prints(&format!("{ab}var c: byte = a + b\nprint c"), "44\n");
+    warns("var a = 1, b = 2\nvar c = a + b", "line 2: warning: 'c' becomes a byte (0-255), but its value can reach 510");
+    for quiet in ["var c: byte = a + b", "var c: word = a + b", "var c = a + 1", "var c = (a + b) and 15"] {
+        assert_eq!(warnings(&format!("var a = 1, b = 2\n{quiet}")), Vec::<String>::new(), "{quiet}");
+    }
+}
+
+#[test]
+fn option_integer() {
+    prints(
+        "option integer\nvar a = 200, b = 100\nvar c = a + b\nprint c; \" \"; b - a\nif a + b > 250 then print \"big\"\n\
+         fn add(x, y)\nreturn x + y\nend\nvar r = add(300, -400)\nprint r\ndim z(3)\nz(1) = -7 : print z(1)\n\
+         var adr = $D020\nprint adr\nvar s = \"text\"\nprint s\nfor i = 254 to 256 : print i; : next",
+        "300 -100\nbig\n-100\n-7\n53280\ntext\n254255256",
+    );
+}
+
+#[test]
+fn string_lengths() {
+    prints(
+        "dim s as string * 200, n(3) as string * 5, k as string * 3\nvar i\nfor i = 1 to 150 : s = s + \"X\" : next\n\
+         print len(s)\ns = s + s : print len(s)\nn(1) = \"ABCDEFGH\" : print n(1)\nn(2) = n(1) + \"Z\" : print n(2)\n\
+         k = \"ABCDEF\" : print k\nk = n(1) + k : print k\nsub q(v: string)\nprint len(v)\nend\nq(s + \"\")",
+        "150\n200\nABCDE\nABCDE\nABC\nABC\n200\n",
+    );
+    prints("var a, b: string * 2\na = str$(1234) : b = a + a\nprint a; b", "1212\n");
+    fails("var s: string * 300", &["1 to 254"]);
+}
+
+#[test]
+fn code_after_end_never_runs() {
+    warns("if 1 = 1 then\nprint \"A\"\nend\nend\nprint \"B\"", "line 4: warning: this 'end' closes no block");
+    for quiet in ["print 1\nend\nsub s()\nend", "goto a\nend\nlabel a\nprint 1", "print 1\nend\ndata 1, 2", "print 1\nend"] {
+        assert_eq!(warnings(quiet), Vec::<String>::new(), "{quiet}");
+    }
 }

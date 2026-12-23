@@ -7,6 +7,8 @@ pub enum Token {
 
     // Keywords
     Var,
+    /// `let`: the parser turns it into `Var`
+    Let,
     Dim, // `dim name as type` — BASIC-style typed declaration
     Sub,
     Fn,
@@ -634,7 +636,7 @@ impl Lexer {
                 Token::Print
             }
             "var" => Token::Var,
-            "let" => Token::Var, // BASIC spelling: `let x = 5` is `var x = 5`
+            "let" => Token::Let, // `var`, or an assignment when the variable exists (`scopes.rs`)
             "dim" => Token::Dim,
             "sub" => Token::Sub,
             "fn" => Token::Fn,
@@ -1010,7 +1012,7 @@ mod tests {
     #[test]
     fn kw_var() {
         assert_eq!(tokenize("var")[0], Token::Var);
-        assert_eq!(tokenize("LET")[0], Token::Var);
+        assert_eq!(tokenize("LET")[0], Token::Let);
         assert_eq!(tokenize("DIM")[0], Token::Dim);
         assert_eq!(tokenize("FUNCTION")[0], Token::Fn);
         assert_eq!(tokenize("end sub"), vec![Token::EndRoutine, Token::Eof]);

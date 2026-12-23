@@ -13,6 +13,7 @@ const HARD: &[&str] = &[
     "print", "var", "let", "dim", "const", "sub", "fn", "function", "end", "endtype", "if", "then", "else", "elseif",
     "do", "loop", "while", "wend", "for", "to", "next", "repeat", "until", "select", "case", "break", "continue",
     "return", "call", "goto", "gosub", "label", "exit", "bye", "and", "or", "not", "bnot", "xor", "shl", "shr", "mod",
+    "endif", "endselect", "endwhile", "endsub", "endfn", "endfunction",
     "int", "word", "float", "string", "array", "array_word", "rem", "asm", "include", "rnd", "peek", "poke",
 ];
 
@@ -100,13 +101,13 @@ pub fn soften(tokens: &mut [Token], words: &[Option<String>]) {
             Token::EndType => in_type = false,
             Token::TypeKw if i > 0 && tokens[i - 1] == Token::End => in_type = false,
             // the names of `var a, b = 1, c` / `dim a(3) as byte, c`
-            Token::Var | Token::Dim | Token::Const => {
+            Token::Var | Token::Let | Token::Dim | Token::Const => {
                 let mut depth = 0;
                 let mut k = i + 1;
                 let mut at_name = true;
                 while let Some(t) = tokens.get(k) {
                     match t {
-                        Token::Newline | Token::Eof | Token::Var | Token::Dim => break,
+                        Token::Newline | Token::Eof | Token::Var | Token::Let | Token::Dim => break,
                         Token::LParen | Token::LBracket => depth += 1,
                         Token::RParen | Token::RBracket => depth -= 1,
                         _ if at_name => {

@@ -734,6 +734,8 @@ pub struct Codegen {
     /// (`option strings n, m`; 80 and 32 by default).
     str_cap: u8,
     str_slot: u16,
+    /// `string * n` variables and arrays: characters
+    str_lens: HashMap<String, u8>,
     cur_fn: Option<String>,
     rnd_seeded: bool,
     plot_zp: Option<u8>,              // base of 5-byte ZP block for plot helper
@@ -915,6 +917,7 @@ impl Codegen {
             basic_strn_bufs: vec![],
             str_cap: strings::STR_CAP,
             str_slot: 32,
+            str_lens: HashMap::new(),
             cur_fn: None,
             rnd_seeded: false,
             plot_zp: None,
@@ -3588,6 +3591,59 @@ impl Codegen {
             Expr::BinOp(l, _, r) => Self::has_mul_or_shl(l) || Self::has_mul_or_shl(r),
             _ => false,
         }
+    }
+
+    /// Largest value of a byte expression without wrap-around; `None`: not such an
+    /// expression (a 16-bit, signed or floating-point part, or a subtraction).
+    fn byte_expr_max(&self, e: &Expr) -> Option<u32> {
+        if self.can_be_word_result(e) || self.is_real_expr(e) || self.is_float_like(e) {
+            return None;
+        }
+        Some(match e {
+            Expr::Number(n) => *n as u32,
+            Expr::BinOp(l, op, r) => {
+                let (a, b) = (self.byte_expr_max(l), self.byte_expr_max(r));
+                match op {
+                    BinOp::Eq | BinOp::NotEq | BinOp::Lt | BinOp::Gt | BinOp::LtEq | BinOp::GtEq => 1,
+                    BinOp::Add => a?.saturating_add(b?),
+                    BinOp::Mul => a?.saturating_mul(b?),
+                    BinOp::Shl => a?.saturating_mul(1 << b?.min(16)),
+                    BinOp::And => a?.min(b?),
+                    BinOp::Mod => a?.min(b?.max(1) - 1),
+                    BinOp::Div => match **r {
+                        Expr::Number(n) if n > 0 => a? / n as u32,
+                        _ => a?,
+                    },
+                    BinOp::Shr => match **r {
+                        Expr::Number(n) => a? >> n.clamp(0, 16),
+                        _ => a?,
+                    },
+                    BinOp::Or | BinOp::Xor => (a?.max(b?) + 1).next_power_of_two() - 1,
+                    BinOp::Sub | BinOp::Pow => return None,
+                }
+            }
+            _ => 255,
+        })
+    }
+
+    /// A sum or product of bytes that can pass 255: `a + b`, `a * 3`.
+    fn passes_byte(&self, e: &Expr) -> bool {
+        matches!(e, Expr::BinOp(..)) && self.byte_expr_max(e).is_some_and(|m| (256..=65535).contains(&m))
+    }
+
+    /// Byte arithmetic whose value needs 16 bits somewhere (a carry, or a borrow).
+    fn needs_word_math(&self, e: &Expr) -> bool {
+        match e {
+            Expr::BinOp(_, BinOp::Eq | BinOp::NotEq | BinOp::Lt | BinOp::Gt | BinOp::LtEq | BinOp::GtEq | BinOp::Pow, _) => false,
+            Expr::BinOp(_, BinOp::Sub, _) => true,
+            Expr::BinOp(l, _, r) => self.passes_byte(e) || self.needs_word_math(l) || self.needs_word_math(r),
+            _ => false,
+        }
+    }
+
+    /// Whole-number byte arithmetic: a `float` takes it as its integer part.
+    fn is_byte_math(&self, e: &Expr) -> bool {
+        matches!(e, Expr::BinOp(..)) && !self.can_be_word_result(e) && !self.is_float_like(e) && !self.is_real_expr(e)
     }
 
     /// Returns true if `expr` contains at least one FixedLit (float) node.
@@ -9532,7 +9588,7 @@ fa: .res 1\nfb: .res 1\n",
             }
             _ => {
                 let arg = arg.clone();
-                if self.can_be_word_result(&arg) {
+                if self.can_be_word_result(&arg) || self.passes_byte(&arg) {
                     // 16-bit expression: evaluate as word and print
                     let lo = self.tmp_zp;
                     self.tmp_zp += 1;
@@ -10800,6 +10856,12 @@ fa: .res 1\nfb: .res 1\n",
                 self.eval_word_into(&expr, dst_zp);
                 true
             }
+            // byte arithmetic that can leave 0-255 on the way: `w = a + b`, `w = (a + b) / 2`
+            Expr::BinOp(..) if !self.is_float_like(expr) && self.needs_word_math(expr) => {
+                let expr = expr.clone();
+                self.eval_word_into(&expr, dst_zp);
+                true
+            }
             _ => false,
         }
     }
@@ -11227,7 +11289,31 @@ fa: .res 1\nfb: .res 1\n",
         self.emit(zp + 1);
     }
 
+    /// A literal longer than its `string * n` variable or element.
+    fn cut_literal(&self, stmt: &Stmt) -> Option<Stmt> {
+        let (Stmt::Assign(name, Expr::StringLit(text))
+        | Stmt::VarDecl { name, expr: Expr::StringLit(text), .. }
+        | Stmt::ArraySet(name, _, Expr::StringLit(text))) = stmt
+        else {
+            return None;
+        };
+        let n = *self.str_lens.get(name)? as usize;
+        if text.chars().count() <= n {
+            return None;
+        }
+        let cut = Expr::StringLit(text.chars().take(n).collect());
+        let mut stmt = stmt.clone();
+        match &mut stmt {
+            Stmt::Assign(_, e) | Stmt::VarDecl { expr: e, .. } | Stmt::ArraySet(_, _, e) => *e = cut,
+            _ => {}
+        }
+        Some(stmt)
+    }
+
     fn gen_stmt(&mut self, stmt: &Stmt) {
+        if let Some(cut) = self.cut_literal(stmt) {
+            return self.gen_stmt(&cut);
+        }
         let source_line = self
             .source_lines
             .get(self.source_line_pos)
@@ -11516,6 +11602,7 @@ fa: .res 1\nfb: .res 1\n",
         self.basic_print = o.basic_print;
         self.str_cap = o.str_cap;
         self.str_slot = o.str_slot;
+        self.str_lens = o.str_lens.clone();
     }
 
     /// C64 BASIC PRINT spacing: `,` → next 10-column zone; a number → its text
@@ -11686,7 +11773,7 @@ fa: .res 1\nfb: .res 1\n",
                                 self.eval_expr_word(&expr, zp, zp + 1);
                             }
                             _ => {
-                                if !self.gen_word_assign(zp, &expr) {
+                                if self.is_byte_math(&expr) || !self.gen_word_assign(zp, &expr) {
                                     // Fallback: 8-bit expr → store as integer part, lo = 0
                                     self.eval_expr(&expr);
                                     self.emit(0x85);
@@ -11818,7 +11905,7 @@ fa: .res 1\nfb: .res 1\n",
                                     self.emit(zp + 1); // STA hi
                                 }
                                 _ => {
-                                    if !self.gen_word_assign(zp, &expr) {
+                                    if self.is_byte_math(&expr) || !self.gen_word_assign(zp, &expr) {
                                         // Fallback: 8-bit expr → integer part, lo = 0
                                         self.eval_expr(&expr);
                                         self.emit(0x85);
@@ -12976,7 +13063,7 @@ fa: .res 1\nfb: .res 1\n",
             }
             Stmt::EndProgram | Stmt::Bye => {
                 self.emit_restore_exit_sp();
-                // The screen is kept (`bye` cleared it before 1.7.1). (Up to 1.7.0 both jumped to
+                // The screen is kept (`bye` cleared it before 1.8.0). (Up to 1.7.0 both jumped to
                 // BASIC's CLR at $A659, which threw the SYS's return address away: a BRK, and its
                 // warm start cleared the screen.)
                 self.emit(0xA9);
@@ -16772,6 +16859,20 @@ fa: .res 1\nfb: .res 1\n",
         }
     }
 
+    /// Adds or multiplies two values that are not constants (`x + 1` is not worth a warning).
+    fn sums_variables(e: &Expr) -> bool {
+        match e {
+            Expr::BinOp(l, op, r) => {
+                let constant = |e: &Expr| matches!(e, Expr::Number(_));
+                matches!(op, BinOp::Add | BinOp::Mul) && !constant(l) && !constant(r)
+                    || matches!(op, BinOp::Mul)
+                    || Self::sums_variables(l)
+                    || Self::sums_variables(r)
+            }
+            _ => false,
+        }
+    }
+
     /// Warnings found while generating code (they never stop a build).
     pub fn warnings(&self) -> Vec<String> {
         self.warnings.clone()
@@ -16782,6 +16883,17 @@ fa: .res 1\nfb: .res 1\n",
     /// arithmetic (`x = a + 1000`). A masked result (`and`, `mod`, `/`, `shr`
     /// at the top) is fine; byte + byte is by design and not reported.
     fn check_byte_overflow(&mut self, stmt: &Stmt, line: usize) {
+        if let Stmt::VarDecl { name, vtype: None, expr } = stmt {
+            // `var c = a + b`: nothing says that c should be a byte
+            if !name.contains("__") && self.passes_byte(expr) && Self::sums_variables(expr) {
+                let max = self.byte_expr_max(expr).unwrap_or(0);
+                self.warnings.push(format!(
+                    "line {line}: warning: '{name}' becomes a byte (0-255), but its value can reach {max}: \
+                     write 'var {name}: word' (or ': byte' to keep the low byte)"
+                ));
+                return;
+            }
+        }
         let (name, expr) = match stmt {
             Stmt::Assign(n, e) | Stmt::VarDecl { name: n, expr: e, .. } => (n, e),
             _ => return,
@@ -17048,7 +17160,9 @@ fa: .res 1\nfb: .res 1\n",
         ptr_zp: u8,
     ) {
         // a struct parameter: the variable holds the element's address
-        if !self.arrays.contains_key(arr) {
+        // (the parser gives those the parameter itself as the index: a global array may have
+        // the same name)
+        if !self.arrays.contains_key(arr) || matches!(idx, Expr::Var(n) if n == arr) {
             if let Some(v) = self.var_addr(arr) {
                 self.emit(0xA5);
                 self.emit(v);

@@ -5,6 +5,7 @@ pub mod codegen;
 pub mod debug_output;
 pub mod lexer;
 pub mod parser;
+pub mod scopes;
 pub mod soft_words;
 pub mod spill;
 pub mod map_view;
@@ -206,6 +207,7 @@ pub fn compile_with_path(
     let mut ast = ast::flatten_blocks(parser.parse());
     parser.check_recursion();
     let semantic_errors = check::check(&ast, parser.statement_lines(), parser.uses());
+    let unreachable = check::unreachable(&ast, parser.statement_lines());
     let call_graph = parser.call_graph();
     let fn_routines = fn_routines(&ast, &call_graph);
     let interrupt_handlers = parser.interrupt_handlers();
@@ -277,7 +279,14 @@ pub fn compile_with_path(
         (cg, raw) = build(plan.clone(), Some(base));
     }
     errors.extend(cg.errors());
-    let warnings = cg.warnings();
+    let scopes = parser.scopes();
+    let mut warnings = scopes.warnings.clone();
+    errors.extend(scopes.errors.iter().cloned());
+    warnings.extend(unreachable);
+    warnings.extend(cg.warnings());
+    for m in errors.iter_mut().chain(&mut warnings) {
+        *m = scopes.restore_names(m);
+    }
     let map = cg.memory_map();
     let asm = asm_listing::generate(&map, source_path);
 

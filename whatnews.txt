@@ -1,5 +1,64 @@
-Ultimate Basic v1.7.1 – Release Notes
+Ultimate Basic v1.8.0 – Release Notes
 ======================================
+
+2026-12-23 – Release 1.8.0: BASIC spellings, string functions, checks
+------------------------------------------------------------------
+  New
+  - reu_present() works under this name too (the manual's; only reudet did).
+  - var / let, parameters and fn results take every type name after ":" or
+    "as": let x: byte, var y as integer, fn f(a: double): double. (: byte
+    was an error on a var, and an extra parameter in a parameter list.)
+  - print at col, row, a; b; accepts ; between and after the items.
+  - fn results can be strings: fn stars(n): string. (The value was lost:
+    s = f(5) gave an empty string.)
+  - a[i] += 1, t[i].x -= 1, inc a[i], dec t[i].x: every compound operator
+    on array elements and struct fields.
+  - var a, b: word, c = 3; dim a: byte; several const in one line; const
+    with text, fractions and a type (const F = 1.5 was 0).
+  - bool / boolean, true, false. Names with $ are strings: name$ = "JOE".
+  - select x takes case 1, 2: / case 5 to 9: / case is > 9: / case else:
+    and 16-bit and string values.
+  - for i = ... declares its counter; for i: word = ...; next j, i.
+  - end while / for / loop, endif, endsub, endfunction, endselect, endwhile.
+  - read a, b, t[2]; restore; swap a, b; on x goto / gosub a, b;
+    locate row, column; ? for print; 0xFF, &HFF, &B101.
+  - instr, ucase$, lcase$, hex$, inkey$.
+  - = compares in every value: print a = b, same = (a = b).
+  - Most keywords can be names: var line, speed, color, max, type ...
+    (only the words that structure a program stay reserved).
+  - Struct variables: var p: TName, dim p as TName, dim t(9) as TName;
+    p.x = 1; p = q, t[i] = p copy all fields.
+  - global.name: the main program's variable, where a routine has its own
+    of the same name. dim shared x and shared x (QBasic) are accepted.
+  - option integer: numbers without a type are signed 16-bit.
+  - string * n (1-254) for a variable or an array.
+  - Warnings: var c = a + b that may not fit in a byte; a local variable
+    that hides a global one and is never read; a variable of one routine
+    used in another; code after an end that closes no block.
+  Changed
+  - var / dim in a sub or fn makes a local variable. Before, it was the
+    program's variable of that name: write x = 0 (or let x = 0) to set
+    that one. A for counter in a routine is local too, unless the program
+    declares it.
+  - w = a + b, print a + b and word arguments keep all 16 bits of a sum of
+    bytes (200 + 100 is 300, it was 44). A byte target still wraps.
+  - bye / exit keep the screen, like end. Write cls before bye to clear it.
+  - Now compile errors, silent before: a wrong number of arguments; a sub,
+    fn or label defined twice, a const with two values; changing a const; a
+    number stored in a string and the reverse; [ ] on a variable that is
+    not an array; a missing comma (poke 53280 5); $ without digits; a
+    number over 65535 for an integer; next j in a for i; an unknown
+    instruction in asm { } (it became a NOP); type without endtype.
+  Fixed
+  - A struct parameter with the name of a global struct array read the array.
+  - print 50000 (a constant above 32767) printed -15536.
+  - read into a 16-bit variable left its high byte as it was.
+  - str$(a) = str$(b) with 16-bit numbers was always true.
+  - str$ or mouse_x() only in a return, an argument or an element
+    assignment crashed the compiler.
+  - Error lines were too low after a function that returns by its name;
+    "Undefined subroutine" of a function said line 0.
+  - asm { }: { } in a comment no longer ends the block.
 
 2026-12-21 – Release 1.7.1: music and the keyboard, fixes
 ------------------------------------------------------------------
@@ -11,14 +70,7 @@ Ultimate Basic v1.7.1 – Release Notes
     and label+n / label-n.
   - sprite_hit() / sprite_bg_hit() work under these names too (the manual's;
     only sprhit / sprbghit did).
-  - reu_present() works under this name too (the manual's; only reudet did).
-  - var / let, parameters and fn results take every type name after ":" or
-    "as": let x: byte, var y as integer, fn f(a: double): double. (: byte
-    was an error on a var, and an extra parameter in a parameter list.)
-  - print at col, row, a; b; accepts ; between and after the items.
   - --add file.seq puts a SEQ file on the --d64 disk.
-  Changed
-  - bye / exit keep the screen, like end. Write cls before bye to clear it.
   Faster
   - 16-bit + - and or xor with a constant, * / mod by a power of two, and
     word = / <> a constant or a word variable: shorter code.

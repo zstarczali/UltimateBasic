@@ -28,7 +28,7 @@
 </p>
 <!-- badges:end -->
 
-Current version: **1.7.1**
+Current version: **1.8.0**
 
 A modern BASIC-like language that compiles directly to 6502 machine code for the
 **Commodore 64** and **Commodore 64 Ultimate**. It produces `.prg` files that run in
@@ -113,6 +113,23 @@ bytes. Compiler-generated helper routines are included in the same listing.
 The output uses KickAssembler syntax and can be assembled again. Known data regions—such
 as `data`, maps, sprite/character definitions, lookup tables, SID/Koala payloads, and
 `incbin` content—are emitted as `.byte` blocks instead of being mistaken for instructions.
+
+## What's new in 1.8.0
+
+- **More BASIC spellings:** `a[i] += 1`, `inc a[i]`, `var a, b: word`, `name$`, `bool` / `true` / `false`,
+  text and fraction constants, `case 1, 2:` / `5 to 9` / `is > 9`, a `for` counter without `var`, `restore`,
+  `swap`, `on x goto`, `locate`, `?`, `0xFF`, `&HFF`, `instr`, `ucase$`, `lcase$`, `hex$`, `inkey$`.
+- **Functions can return strings:** `fn stars(n): string`.
+- **Most keywords can be names** (`var line`, `speed`, `color`, `max`).
+- **More mistakes are compile errors:** a wrong number of arguments, duplicate names, a number in a
+  string variable, an unknown instruction in `asm { }`.
+- **`bye` / `exit` keep the screen** (write `cls` first to clear it).
+- **Local variables:** `var` / `dim` in a `sub` / `fn` makes a variable of that routine; `global.a` reaches
+  the program's `a` when a local one has the same name.
+- **Struct variables:** `var p: TPlayer`, `p.hp -= 1`, and copies of whole structs (`p = q`, `t[i] = p`).
+- **`option integer`** makes 16-bit signed numbers the default; `w = a + b` of two bytes is exact in a `word`.
+- **`string * n`** sets the length of one string variable or array (up to 254).
+- **New warnings:** a byte that can overflow, a local variable that hides a global one, code after a surplus `end`.
 
 ## What's new in 1.7.1
 

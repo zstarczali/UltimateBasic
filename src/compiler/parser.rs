@@ -211,8 +211,11 @@ pub struct SourceOptions {
     /// String-array slot size in bytes: a power of two, 32 (31 characters) by
     /// default; `option strings n, m` gives m characters, rounded up.
     pub str_slot: u16,
+    /// `string * n`: characters of single variables, or of the elements of an array.
+    pub str_lens: std::collections::HashMap<String, u8>,
 }
 
+#[derive(Clone)]
 pub struct Parser {
     tokens: Vec<Token>,
     pos: usize,
@@ -291,6 +294,24 @@ pub struct Parser {
     prelude: std::collections::BTreeSet<&'static str>,
     /// Parsing an `include`d file: the main file adds the prelude.
     included: bool,
+    /// First pass over the program (`parse`): the files seen so far, with their routines.
+    trial: Option<Vec<super::scopes::File>>,
+    /// Which names are locals of a routine (from the first pass).
+    scopes: std::rc::Rc<super::scopes::Scopes>,
+    /// The `include`d file being parsed (`None`: the main program).
+    file: Option<std::path::PathBuf>,
+    /// Parsing the body of a `sub` / `fn`.
+    in_routine: bool,
+    /// Parameters of that routine.
+    params: std::collections::HashSet<String>,
+    /// `var p: TName`: a struct variable, kept as an array with one element.
+    struct_scalars: std::collections::HashSet<String>,
+    /// `option integer`: numbers without a type are 16-bit signed.
+    wide_default: bool,
+    /// `* n` after `string`, for the declaration being parsed.
+    str_len: Option<u8>,
+    /// Variables and arrays declared `string * n`.
+    str_lens: std::collections::HashMap<String, u8>,
 }
 
 /// A place a value can be stored in: `x`, `a[i]`, `t[i].field`, `p.field`.
@@ -399,140 +420,39 @@ fn prelude_source(name: &str, source: &str, two_cases: bool) -> String {
     source.replace("{case}", &body)
 }
 
+/// QBasic's `dim shared x` declares like `dim x`; `shared x` in a routine says what is true
+/// anyway (it uses the program's `x`). Both words go away.
+fn drop_shared(tokens: &mut Vec<Token>) {
+    let is_shared = |t: Option<&Token>| matches!(t, Some(Token::Ident(s)) if s == "shared");
+    let mut i = 0;
+    while i < tokens.len() {
+        if is_shared(tokens.get(i)) && matches!(tokens.get(i + 1), Some(Token::Ident(a)) if a != "as") {
+            let starts = i == 0 || matches!(tokens[i - 1], Token::Newline | Token::Colon | Token::Semicolon);
+            if i > 0 && tokens[i - 1] == Token::Dim {
+                tokens.remove(i);
+            } else if starts {
+                let end = tokens[i..].iter().position(|t| matches!(t, Token::Newline | Token::Colon | Token::Eof));
+                tokens.drain(i..end.map_or(tokens.len(), |n| i + n));
+            }
+        }
+        i += 1;
+    }
+}
+
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        Self {
-            tokens,
-            pos: 0,
-            line: 1,
-            consts: std::collections::HashMap::new(),
-            declared_vars: std::collections::HashSet::new(),
-            array_dims: std::collections::HashMap::new(),
-            types: std::collections::HashMap::new(),
-            array_types: std::collections::HashMap::new(),
-            base_dir: None,
-            errors: vec![],
-            skip_var_check: false,
-            upic_loaded: false,
-            upic_used: None,
-            statement_lines: vec![],
-            explicit_types: false,
-            basic_print: false,
-            allow_recursion: false,
-            str_cap: 80,
-            str_slot: 32,
-            sub_names: std::collections::HashSet::new(),
-            fn_names: std::collections::HashSet::new(),
-            fn_result: None,
-            array_names: std::collections::HashSet::new(),
-            array_elem_types: std::collections::HashMap::new(),
-            call_graph: std::collections::HashMap::new(),
-            select_depth: 0,
-            real_names: std::collections::HashSet::new(),
-            qb_routine: false,
-            syntax_error_line: None,
-            loop_depth: 0,
-            struct_layouts: std::collections::HashMap::new(),
-            struct_vars: std::collections::HashMap::new(),
-            pending_struct_params: vec![],
-            value_consts: std::collections::HashMap::new(),
-            var_types: std::collections::HashMap::new(),
-            uses: Default::default(),
-            str_fns: Default::default(),
-            prelude: Default::default(),
-            included: false,
-        }
+        Self::new_with_consts_and_base(tokens, Default::default(), None)
     }
 
     pub fn new_with_base(tokens: Vec<Token>, base_dir: std::path::PathBuf) -> Self {
-        Self {
-            tokens,
-            pos: 0,
-            line: 1,
-            consts: std::collections::HashMap::new(),
-            declared_vars: std::collections::HashSet::new(),
-            array_dims: std::collections::HashMap::new(),
-            types: std::collections::HashMap::new(),
-            array_types: std::collections::HashMap::new(),
-            base_dir: Some(base_dir),
-            errors: vec![],
-            skip_var_check: false,
-            upic_loaded: false,
-            upic_used: None,
-            statement_lines: vec![],
-            explicit_types: false,
-            basic_print: false,
-            allow_recursion: false,
-            str_cap: 80,
-            str_slot: 32,
-            sub_names: std::collections::HashSet::new(),
-            fn_names: std::collections::HashSet::new(),
-            fn_result: None,
-            array_names: std::collections::HashSet::new(),
-            array_elem_types: std::collections::HashMap::new(),
-            call_graph: std::collections::HashMap::new(),
-            select_depth: 0,
-            real_names: std::collections::HashSet::new(),
-            qb_routine: false,
-            syntax_error_line: None,
-            loop_depth: 0,
-            struct_layouts: std::collections::HashMap::new(),
-            struct_vars: std::collections::HashMap::new(),
-            pending_struct_params: vec![],
-            value_consts: std::collections::HashMap::new(),
-            var_types: std::collections::HashMap::new(),
-            uses: Default::default(),
-            str_fns: Default::default(),
-            prelude: Default::default(),
-            included: false,
-        }
+        Self::new_with_consts_and_base(tokens, Default::default(), Some(base_dir))
     }
 
     pub fn new_with_consts(
         tokens: Vec<Token>,
         consts: std::collections::HashMap<String, i16>,
     ) -> Self {
-        Self {
-            tokens,
-            pos: 0,
-            line: 1,
-            consts,
-            declared_vars: std::collections::HashSet::new(),
-            array_dims: std::collections::HashMap::new(),
-            types: std::collections::HashMap::new(),
-            array_types: std::collections::HashMap::new(),
-            base_dir: None,
-            errors: vec![],
-            skip_var_check: false,
-            upic_loaded: false,
-            upic_used: None,
-            statement_lines: vec![],
-            explicit_types: false,
-            basic_print: false,
-            allow_recursion: false,
-            str_cap: 80,
-            str_slot: 32,
-            sub_names: std::collections::HashSet::new(),
-            fn_names: std::collections::HashSet::new(),
-            fn_result: None,
-            array_names: std::collections::HashSet::new(),
-            array_elem_types: std::collections::HashMap::new(),
-            call_graph: std::collections::HashMap::new(),
-            select_depth: 0,
-            real_names: std::collections::HashSet::new(),
-            qb_routine: false,
-            syntax_error_line: None,
-            loop_depth: 0,
-            struct_layouts: std::collections::HashMap::new(),
-            struct_vars: std::collections::HashMap::new(),
-            pending_struct_params: vec![],
-            value_consts: std::collections::HashMap::new(),
-            var_types: std::collections::HashMap::new(),
-            uses: Default::default(),
-            str_fns: Default::default(),
-            prelude: Default::default(),
-            included: false,
-        }
+        Self::new_with_consts_and_base(tokens, consts, None)
     }
 
     pub fn new_with_consts_and_base(
@@ -580,6 +500,15 @@ impl Parser {
             str_fns: Default::default(),
             prelude: Default::default(),
             included: false,
+            trial: None,
+            scopes: Default::default(),
+            file: None,
+            in_routine: false,
+            params: Default::default(),
+            struct_scalars: Default::default(),
+            wide_default: false,
+            str_len: None,
+            str_lens: Default::default(),
         }
     }
 
@@ -614,7 +543,7 @@ impl Parser {
 
     /// Everything the `option …` lines set (for the code generator).
     pub fn source_options(&self) -> SourceOptions {
-        SourceOptions { basic_print: self.basic_print, str_cap: self.str_cap, str_slot: self.str_slot }
+        SourceOptions { basic_print: self.basic_print, str_cap: self.str_cap, str_slot: self.str_slot, str_lens: self.str_lens.clone() }
     }
 
     /// `option basic print` at the start of a statement: switch the mode on and
@@ -653,6 +582,18 @@ impl Parser {
                 && matches!(&self.tokens[i + 1], Token::Ident(r) if r == "recursion")
             {
                 self.allow_recursion = true;
+                self.tokens.drain(i..i + 2);
+                if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
+                    self.tokens.remove(i);
+                }
+                continue;
+            }
+            // `option integer`: 16-bit signed numbers where no type is given
+            if at_start
+                && matches!(&self.tokens[i], Token::Ident(o) if o == "option")
+                && matches!(&self.tokens[i + 1], Token::Ident(r) if r == "integer")
+            {
+                self.wide_default = true;
                 self.tokens.drain(i..i + 2);
                 if i > 0 && self.tokens.get(i) == Some(&Token::Colon) {
                     self.tokens.remove(i);
@@ -1471,7 +1412,9 @@ impl Parser {
                             self.line, p, p
                         ));
                     }
-                    let ptype = ptype.or_else(|| p.ends_with('$').then_some(VarType::Str));
+                    let ptype = ptype
+                        .or_else(|| p.ends_with('$').then_some(VarType::Str))
+                        .or_else(|| self.wide_default.then_some(VarType::Int16));
                     if let Some(t) = &ptype {
                         self.var_types.insert(p.clone(), t.clone());
                     }
@@ -1530,7 +1473,12 @@ impl Parser {
         }
         self.advance(); // ':' or 'as'
         match self.parse_type_name() {
-            Ok(vt) => Some(vt),
+            Ok(vt) => {
+                if !what.starts_with("variable") && self.str_len.take().is_some() {
+                    self.syntax_error(format!("{what}: only variables and arrays have a length (string * n)"));
+                }
+                Some(vt)
+            }
             Err(msg) => {
                 self.syntax_error(format!("{what}: {msg}"));
                 if matches!(self.peek(), Token::Ident(_)) {
@@ -1559,10 +1507,7 @@ impl Parser {
                     )
                 }
                 _ if self.types.contains_key(&tn) => {
-                    return Err(format!(
-                        "'as {}': struct types need an array — use 'var name: {} = array(N)'",
-                        tn, tn
-                    ))
+                    return Err(format!("'{tn}' is a struct type: only variables, arrays and parameters can have it"))
                 }
                 _ => {
                     return Err(format!(
@@ -1574,6 +1519,14 @@ impl Parser {
             _ => return Err("expected a type name".into()),
         };
         self.advance();
+        self.str_len = None;
+        if vt == VarType::Str && self.peek() == &Token::Star {
+            self.advance();
+            match fold_int_const(self.parse_primary()) {
+                Expr::Number(n @ 1..=254) => self.str_len = Some(n as u8),
+                _ => return Err("'string * n' needs a constant length of 1 to 254".into()),
+            }
+        }
         Ok(vt)
     }
 
@@ -1724,6 +1677,19 @@ impl Parser {
             return self.reject_stmt(&format!("'dim {}(…)': expected ')'", name));
         }
         self.advance(); // )
+        if let Some(tn) = self.take_struct_type() {
+            if dims.len() > 1 {
+                self.syntax_error(format!("'{name}': an array of structs has one dimension"));
+            }
+            let stmts = self.declare_struct(&name, &tn, Some(dims[0]));
+            self.array_names.insert(name);
+            if self.peek() == &Token::Comma {
+                self.tokens[self.pos] = self.next_dim_keyword();
+            }
+            self.expect_newline();
+            return Some(Stmt::Block(stmts));
+        }
+        self.str_len = None;
         let vtype = if self.peek_is_as() || self.colon_starts_type() {
             self.advance(); // as
             match self.parse_type_name() {
@@ -1745,8 +1711,11 @@ impl Parser {
                     self.line, name
                 ));
             }
-            VarType::Array
+            if self.wide_default { VarType::Int16Array } else { VarType::Array }
         };
+        if let Some(n) = self.str_len.take() {
+            self.str_lens.insert(name.clone(), n);
+        }
         if self.peek() == &Token::Assign {
             return self.reject_stmt(&format!(
                 "'dim {}(…)': arrays cannot have an initializer — use 'data {}: …'",
@@ -1781,7 +1750,7 @@ impl Parser {
         self.array_elem_types.insert(name.clone(), elem);
         // `dim a(3) as byte, b as integer` — next declaration follows
         if self.peek() == &Token::Comma {
-            self.tokens[self.pos] = Token::Dim;
+            self.tokens[self.pos] = self.next_dim_keyword();
         }
         self.expect_newline();
         Some(Stmt::VarDecl {
@@ -2207,6 +2176,29 @@ impl Parser {
         Some(Stmt::Block(stmts))
     }
 
+    /// What a `,` between two declarations stands for: `t = array(4)` is a `var` form.
+    fn next_dim_keyword(&self) -> Token {
+        let array = matches!(self.token_at(self.pos + 3), Token::Array | Token::ArrayWord);
+        if array { Token::Var } else { Token::Dim }
+    }
+
+    /// An item of `print`. A constant above 32767 on its own is printed as it was written:
+    /// integer constants are 16-bit patterns, and `50000` came out as -15536.
+    fn parse_print_item(&mut self) -> Expr {
+        let alone = matches!(
+            self.peek2(),
+            Token::Semicolon | Token::Comma | Token::Newline | Token::Colon | Token::Eof | Token::End | Token::Else
+        );
+        let wide = match self.peek() {
+            Token::Addr(v) if alone => Some(*v),
+            Token::Ident(n) if alone && self.value_consts.contains_key(n) => self.consts.get(n).map(|v| *v as u16),
+            _ => None,
+        };
+        let Some(v) = wide else { return self.parse_expr() };
+        self.advance();
+        Expr::StringLit(if self.basic_print { format!(" {v} ") } else { v.to_string() })
+    }
+
     /// `dim name [, name …] [as type] [= expr] [, name as type …]`
     ///
     /// BASIC-style typed declaration, lowered to the same `Stmt::VarDecl` as
@@ -2262,6 +2254,28 @@ impl Parser {
             break;
         }
 
+        // `dim p as TName` / `dim p, q as TName`
+        if let Some(tn) = self.take_struct_type() {
+            let mut stmts = vec![];
+            for (k, n) in names.iter().enumerate() {
+                if k > 0 {
+                    self.statement_lines.push(self.line);
+                }
+                stmts.extend(self.declare_struct(n, &tn, None));
+            }
+            if names.len() == 1 && self.peek() == &Token::Assign {
+                self.advance();
+                let dst = self.whole_struct(&Target::Var(names[0].clone()))?;
+                self.statement_lines.push(self.line);
+                stmts.extend(self.parse_struct_copy(dst));
+            }
+            if self.peek() == &Token::Comma {
+                self.tokens[self.pos] = self.next_dim_keyword();
+            }
+            self.expect_newline();
+            return Some(Stmt::Block(stmts));
+        }
+
         // Optional `as <type>`
         let mut type_tok: Option<Token> = None;
         let vtype = if self.peek_is_as() || self.colon_starts_type() {
@@ -2279,11 +2293,16 @@ impl Parser {
         } else {
             None
         };
+        let str_len = self.str_len.take();
         for n in &names {
             if let Some(t) = &vtype {
                 self.var_types.insert(n.clone(), t.clone());
             }
+            if let Some(len) = str_len {
+                self.str_lens.insert(n.clone(), len);
+            }
         }
+        let value_at = self.pos;
 
         // Optional `= expr` (only for a single name)
         let expr = if self.peek() == &Token::Assign {
@@ -2308,10 +2327,14 @@ impl Parser {
             ));
         }
 
+        let vtype = vtype.or_else(|| self.default_type(&expr, value_at));
+        if let Some(t) = &vtype {
+            self.var_types.insert(names[0].clone(), t.clone());
+        }
         // `dim a as integer, b as string` — turn the trailing comma into a
         // `dim` so the rest parses as the next statement.
         if self.peek() == &Token::Comma {
-            self.tokens[self.pos] = Token::Dim;
+            self.tokens[self.pos] = self.next_dim_keyword();
         }
         // `dim a, b, c as integer` — re-emit `dim b as integer dim c as integer`.
         let mut extra: Vec<Token> = vec![];
@@ -2321,6 +2344,9 @@ impl Parser {
             if let Some(t) = &type_tok {
                 extra.push(Token::Ident("as".into()));
                 extra.push(t.clone());
+                if let Some(len) = str_len {
+                    extra.extend([Token::Star, Token::Number(len as i16)]);
+                }
             }
         }
         if !extra.is_empty() {
@@ -2334,6 +2360,169 @@ impl Parser {
             vtype,
             expr,
         })
+    }
+
+    /// The struct type after `:` / `as`, consumed.
+    fn take_struct_type(&mut self) -> Option<String> {
+        let tn = match (self.peek(), self.peek2()) {
+            (Token::Colon, Token::Ident(t)) => t,
+            (Token::Ident(a), Token::Ident(t)) if a == "as" => t,
+            _ => return None,
+        };
+        if !self.types.contains_key(tn) {
+            return None;
+        }
+        let tn = tn.clone();
+        self.advance();
+        self.advance();
+        Some(tn)
+    }
+
+    /// `name` is a struct variable (not hidden by a parameter).
+    fn is_struct_scalar(&self, name: &str) -> bool {
+        self.struct_scalars.contains(name) && !self.params.contains(name)
+    }
+
+    /// The statements of a struct variable (`count` = `None`) or array: `count` elements
+    /// of type `tn` with the defaults of the type.
+    fn declare_struct(&mut self, name: &str, tn: &str, count: Option<u16>) -> Vec<Stmt> {
+        let elem_size = self.struct_elem_size(tn);
+        let image: Vec<u8> = self
+            .struct_layouts
+            .get(tn)
+            .map(|fs| fs.iter().flat_map(|f| f.image.clone()).collect())
+            .unwrap_or_default();
+        self.array_types.insert(name.to_string(), tn.to_string());
+        if count.is_none() {
+            self.struct_scalars.insert(name.to_string());
+        } else {
+            self.struct_scalars.remove(name);
+        }
+        let n = count.unwrap_or(1);
+        let total = n as u32 * elem_size as u32;
+        if total > 0x3000 {
+            self.syntax_error(format!(
+                "'{name}': {total} bytes — all arrays together can use at most 12288 bytes ($A000-$CFFF)"
+            ));
+        }
+        let mut stmts = vec![Stmt::VarDecl {
+            name: name.to_string(),
+            vtype: Some(VarType::Array),
+            expr: Expr::Number(total as i16),
+        }];
+        if count.is_none() && (self.in_routine || self.loop_depth > 0) {
+            // starts afresh each time, like any other variable
+            let addr = Expr::StructAddr { arr: name.to_string(), idx: Box::new(Expr::Number(0)), elem_size };
+            stmts.push(Stmt::Fill { addr: addr.clone(), len: Expr::Number(elem_size as i16), val: Expr::Number(0) });
+            for (k, &b) in image.iter().enumerate().filter(|(_, b)| **b != 0) {
+                let at = Expr::BinOp(Box::new(addr.clone()), BinOp::Add, Box::new(Expr::Number(k as i16)));
+                stmts.push(Stmt::Poke(at, Expr::Number(b as i16)));
+            }
+        } else if image.iter().any(|&b| b != 0) {
+            // field defaults: the array's initial contents (`data name:`)
+            let values = (0..n).flat_map(|_| image.iter().map(|&b| Expr::Number(b as i16))).collect();
+            stmts.push(Stmt::ArrayData(name.to_string(), values));
+        }
+        for _ in 1..stmts.len() {
+            self.statement_lines.push(self.line);
+        }
+        stmts
+    }
+
+    fn struct_word(&self, name: &str) -> &'static str {
+        if self.struct_vars.contains_key(name) {
+            "struct parameter"
+        } else if self.is_struct_scalar(name) {
+            "struct"
+        } else {
+            "struct-array"
+        }
+    }
+
+    /// The struct type of a whole struct value: `p`, `t[i]`, a struct parameter.
+    fn struct_type_of(&self, e: &Expr) -> Option<String> {
+        match e {
+            Expr::StructAddr { arr, .. } => self.array_types.get(arr).cloned(),
+            Expr::Var(n) => self.struct_vars.get(n).cloned(),
+            _ => None,
+        }
+    }
+
+    /// `p = q`, `t[i] = p`: copy all fields (current token on the value).
+    fn parse_struct_copy(&mut self, dst: Expr) -> Option<Stmt> {
+        let tn = self.struct_type_of(&dst)?;
+        let src = self.parse_expr();
+        match self.struct_type_of(&src) {
+            Some(t) if t == tn => {}
+            Some(t) => self.syntax_error(format!("a '{t}' cannot be stored in a '{tn}'")),
+            None => self.syntax_error(format!("expected a '{tn}' to copy (single fields: name.field = …)")),
+        }
+        Some(Stmt::Memcopy { src, dst, len: Expr::Number(self.struct_elem_size(&tn) as i16) })
+    }
+
+    /// `name` as the destination of a struct copy.
+    fn whole_struct(&self, target: &Target) -> Option<Expr> {
+        let (arr, idx) = match target {
+            Target::Var(n) if self.struct_vars.contains_key(n) => return Some(Expr::Var(n.clone())),
+            Target::Var(n) if self.is_struct_scalar(n) => (n, Expr::Number(0)),
+            Target::Element(a, i) if !self.params.contains(a) => (a, i.clone()),
+            _ => return None,
+        };
+        let elem_size = self.struct_elem_size(self.array_types.get(arr)?);
+        Some(Expr::StructAddr { arr: arr.clone(), idx: Box::new(idx), elem_size })
+    }
+
+    /// Everything in `e` is a whole number of at most 16 bits with a sign, as far as the
+    /// types tell (`option integer`).
+    fn is_integer_value(&self, e: &Expr) -> bool {
+        match e {
+            Expr::Number(_) | Expr::Getch | Expr::Inkey | Expr::Waitkey | Expr::Joy(_) | Expr::Rnd | Expr::RndN(_)
+            | Expr::Peek(_) | Expr::Asc(_) | Expr::StrLen(_) | Expr::Val(_) | Expr::FixedToInt(_) | Expr::Sin(_)
+            | Expr::Cos(_) | Expr::Turbo | Expr::ReuPresent | Expr::MouseY | Expr::MouseBtn | Expr::SpriteHit
+            | Expr::SpriteBgHit | Expr::MapTile(..) | Expr::MapColor(..) | Expr::BoxHit(_) => true,
+            Expr::Var(n) => matches!(self.var_types.get(n), Some(VarType::Int | VarType::Int16)),
+            Expr::ArrayGet(n, _) => {
+                matches!(self.array_elem_types.get(n), Some(VarType::Int | VarType::Int16))
+                    || self.var_types.get(n) == Some(&VarType::Str)
+            }
+            Expr::StructGet { field_kind, .. } => {
+                matches!(field_kind, super::ast::FieldKind::Int | super::ast::FieldKind::Integer)
+            }
+            Expr::BinOp(_, BinOp::Pow, _) => false,
+            Expr::BinOp(l, _, r) | Expr::Min(l, r) | Expr::Max(l, r) => {
+                self.is_integer_value(l) && self.is_integer_value(r)
+            }
+            Expr::Not(a) | Expr::Abs(a) | Expr::Sgn(a) => self.is_integer_value(a),
+            Expr::Clamp(a, b, c) => [a, b, c].iter().all(|e| self.is_integer_value(e)),
+            Expr::FnCall(n, _) => self.fn_gives_integer(n),
+            _ => false,
+        }
+    }
+
+    /// `fn name(…)` has no result type, or a byte / integer one, and gives no string.
+    fn fn_gives_integer(&self, name: &str) -> bool {
+        if self.str_fns.contains(name) {
+            return false;
+        }
+        let Some(at) = self.tokens.windows(2).position(|w| w[0] == Token::Fn && matches!(&w[1], Token::Ident(n) if n == name)) else {
+            return name == "instr";
+        };
+        let line = self.tokens[at..].iter().position(|t| t == &Token::Newline).map_or(&self.tokens[at..], |n| &self.tokens[at..at + n]);
+        let after = line.iter().rposition(|t| t == &Token::RParen).map_or(&line[2..], |k| &line[k + 1..]);
+        match after {
+            [Token::Colon, t, ..] => t == &Token::Int || matches!(t, Token::Ident(n) if matches!(n.as_str(), "byte" | "bool" | "boolean" | "integer")),
+            [Token::Ident(a), t, ..] if a == "as" => {
+                t == &Token::Int || matches!(t, Token::Ident(n) if matches!(n.as_str(), "byte" | "bool" | "boolean" | "integer"))
+            }
+            _ => true,
+        }
+    }
+
+    /// The type of `var name = expr` without one: 16 bits under `option integer`.
+    /// `from`: first token of the value (`$D020` stays an address: a `word`).
+    fn default_type(&self, expr: &Expr, from: usize) -> Option<VarType> {
+        let address = self.tokens[from.min(self.pos)..self.pos].iter().any(|t| matches!(t, Token::Addr(_)));
+        (self.wide_default && !address && self.is_integer_value(expr)).then_some(VarType::Int16)
     }
 
     /// Report a syntax error, once per source line.
@@ -2401,6 +2590,8 @@ impl Parser {
         self.paren_index_to_brackets(&name);
         let idx = if self.peek() == &Token::Dot && self.struct_vars.contains_key(&name) {
             Expr::Var(name.clone())
+        } else if self.peek() == &Token::Dot && self.is_struct_scalar(&name) {
+            Expr::Number(0)
         } else if self.peek() == &LBracket {
             self.advance();
             let indices = self.parse_index_exprs();
@@ -2423,7 +2614,7 @@ impl Parser {
         match self.resolve_struct_field(&name, &field) {
             Some((off, kind, elem_size)) => Some(Target::Field { arr: name, idx, off, kind, elem_size }),
             None => {
-                let what = if self.struct_vars.contains_key(&name) { "struct parameter" } else { "struct-array" };
+                let what = self.struct_word(&name);
                 self.errors.push(format!("line {}: unknown field '{field}' on {what} '{name}'", self.line));
                 None
             }
@@ -2628,6 +2819,7 @@ impl Parser {
             (true, ..) => VarType::Real,
             (_, true, _) => VarType::Int16,
             (_, _, true) => VarType::Word,
+            _ if self.wide_default => VarType::Int16,
             _ => VarType::Int,
         }
     }
@@ -2951,7 +3143,7 @@ impl Parser {
         arr: &str,
         field: &str,
     ) -> Option<(u16, super::ast::FieldKind, u16)> {
-        let tname = self.array_types.get(arr).or_else(|| self.struct_vars.get(arr))?;
+        let tname = self.struct_vars.get(arr).or_else(|| self.array_types.get(arr))?;
         let fields = self.struct_layouts.get(tname)?;
         let mut offset: u16 = 0;
         let mut found = None;
@@ -3158,8 +3350,36 @@ impl Parser {
         fold_const_expr(acc.unwrap())
     }
 
+    /// The names of locals in messages are the ones of the source.
+    pub fn scopes(&self) -> std::rc::Rc<super::scopes::Scopes> {
+        self.scopes.clone()
+    }
+
     pub fn parse(&mut self) -> Vec<Stmt> {
         self.take_option_directives();
+        drop_shared(&mut self.tokens);
+        if self.tokens.iter().any(|t| matches!(t, Token::Sub | Token::Fn | Token::Include | Token::Dot)) && !self.included {
+            // a first pass finds where each routine ends, in every file
+            let mut first = self.clone();
+            first.trial = Some(vec![]);
+            first.parse_program();
+            self.scopes = std::rc::Rc::new(super::scopes::Scopes::new(&first.trial.unwrap_or_default()));
+            self.str_fns.extend(first.str_fns);
+        }
+        self.parse_program()
+    }
+
+    fn parse_program(&mut self) -> Vec<Stmt> {
+        if let Some(files) = &mut self.trial {
+            files.push(super::scopes::File { path: self.file.clone(), tokens: self.tokens.clone(), routines: vec![] });
+        } else {
+            self.tokens = self.scopes.apply(&self.file, std::mem::take(&mut self.tokens));
+        }
+        for t in &mut self.tokens {
+            if *t == Token::Let {
+                *t = Token::Var;
+            }
+        }
         // Pre-scan: collect all var declarations (including from included files)
         self.pre_scan_var_decls();
 
@@ -3197,7 +3417,21 @@ impl Parser {
                             sub.var_types = self.var_types.clone();
                             sub.str_fns = self.str_fns.clone();
                             sub.included = true;
+                            sub.wide_default = self.wide_default;
+                            sub.types = self.types.clone();
+                            sub.struct_layouts = self.struct_layouts.clone();
+                            sub.array_types = self.array_types.clone();
+                            sub.struct_scalars = self.struct_scalars.clone();
+                            sub.file = Some(resolved.clone());
+                            sub.trial = self.trial.take();
+                            sub.scopes = self.scopes.clone();
                             let sub_stmts = sub.parse();
+                            self.trial = std::mem::take(&mut sub.trial);
+                            self.types = std::mem::take(&mut sub.types);
+                            self.struct_layouts = std::mem::take(&mut sub.struct_layouts);
+                            self.array_types = std::mem::take(&mut sub.array_types);
+                            self.struct_scalars = std::mem::take(&mut sub.struct_scalars);
+                            self.str_lens.extend(std::mem::take(&mut sub.str_lens));
                             self.statement_lines.extend(sub.take_statement_lines());
                             self.consts.extend(sub.consts.into_iter());
                             self.declared_vars.extend(sub.declared_vars);
@@ -3334,7 +3568,12 @@ impl Parser {
     /// Statements of a sub / function body, up to (not including) its `end`.
     /// A routine closed by `end sub` / `end function` (QBasic style) knows its
     /// end: a bare `end` at its top level ends the program there.
-    fn parse_routine_body(&mut self) -> Vec<Stmt> {
+    fn parse_routine_body(&mut self, name: &str, head: usize, params: &[(String, Option<VarType>)]) -> Vec<Stmt> {
+        // token positions counted from the end: the parser only adds tokens before `pos`
+        let body_at = self.tokens.len() - self.pos;
+        let outer_params =
+            std::mem::replace(&mut self.params, params.iter().map(|(p, _)| p.clone()).collect());
+        let outer_routine = std::mem::replace(&mut self.in_routine, true);
         let qbasic = self.tokens[self.pos..]
             .iter()
             .find(|t| matches!(t, Token::EndRoutine | Token::Sub | Token::Fn | Token::Eof))
@@ -3356,6 +3595,18 @@ impl Parser {
         self.loop_depth = outer_loops;
         self.qb_routine = outer;
         self.struct_vars = outer_structs;
+        self.params = outer_params;
+        self.in_routine = outer_routine;
+        let end_at = self.tokens.len().saturating_sub(self.pos);
+        if let Some(f) = self.trial.as_mut().and_then(|t| t.iter_mut().rfind(|f| f.path == self.file)) {
+            let n = f.tokens.len();
+            f.routines.push(super::scopes::Routine {
+                name: name.to_string(),
+                head: n - head,
+                body: n - body_at,
+                end: n - end_at,
+            });
+        }
         body
     }
 
@@ -3479,81 +3730,45 @@ impl Parser {
                 self.advance();
                 let name = self.expect_name("var")?;
                 self.declared_vars.insert(name.clone());
-                // `var arr: TName = array(N)` — user-defined struct type
-                let struct_type = match (self.peek(), self.peek2()) {
-                    (Token::Colon, Token::Ident(tn)) if self.types.contains_key(tn) => Some(tn.clone()),
-                    (Token::Ident(a), Token::Ident(tn)) if a == "as" && self.types.contains_key(tn) => Some(tn.clone()),
-                    _ => None,
-                };
-                let vtype = if let Some(tn) = struct_type {
-                    self.advance();
-                    self.advance();
-                    Some(VarType::StructArray(tn))
-                } else if self.peek_is_as() || self.colon_starts_type() {
+                // `var arr: TName = array(N)`, `var p: TName`, `var p: TName = q`
+                if let Some(tn) = self.take_struct_type() {
+                    let assigned = self.peek() == &Token::Assign;
+                    if assigned {
+                        self.advance();
+                    }
+                    if assigned && self.peek() == &Token::Array {
+                        self.advance();
+                        let (count, dims) = self.parse_array_dims();
+                        if dims.len() > 1 {
+                            self.syntax_error(format!("'{name}': an array of structs has one dimension"));
+                        }
+                        let count = if let Expr::Number(n) = count { n as u16 } else { 0 };
+                        self.end_declaration(Token::Var);
+                        return Some(Stmt::Block(self.declare_struct(&name, &tn, Some(count))));
+                    }
+                    let mut stmts = self.declare_struct(&name, &tn, None);
+                    if assigned {
+                        let dst = self.whole_struct(&Target::Var(name.clone()))?;
+                        self.statement_lines.push(self.line);
+                        stmts.extend(self.parse_struct_copy(dst));
+                    }
+                    self.end_declaration(Token::Var);
+                    return Some(Stmt::Block(stmts));
+                }
+                let vtype = if self.peek_is_as() || self.colon_starts_type() {
                     self.parse_type_annotation(&format!("variable '{name}'"))
                 } else {
                     None
                 };
+                if let Some(n) = self.str_len.take() {
+                    self.str_lens.insert(name.clone(), n);
+                }
                 let vtype = vtype.or_else(|| name.ends_with('$').then_some(VarType::Str));
                 if let Some(t) = &vtype {
                     self.var_types.insert(name.clone(), t.clone());
                 }
                 if self.peek() == &Token::Assign {
                     self.advance();
-                }
-                // `var arr: TName = array(N)` — allocate N × sizeof(T) bytes.
-                if let Some(VarType::StructArray(tn)) = &vtype {
-                    if matches!(self.peek(), Token::Array) {
-                        self.advance();
-                        let (count_expr, _dims) = self.parse_array_dims();
-                        // Element size is the sum of field widths.
-                        let elem_size: u16 = self.struct_elem_size(tn);
-                        let image: Vec<u8> = self
-                            .struct_layouts
-                            .get(tn)
-                            .map(|fs| fs.iter().flat_map(|f| f.image.clone()).collect())
-                            .unwrap_or_default();
-                        let count = count_expr.clone();
-                        // Total bytes = count * elem_size.
-                        let total_size = match count_expr {
-                            Expr::Number(n) => {
-                                Expr::Number((n as u16).wrapping_mul(elem_size) as i16)
-                            }
-                            other => Expr::BinOp(
-                                Box::new(other),
-                                super::ast::BinOp::Mul,
-                                Box::new(Expr::Number(elem_size as i16)),
-                            ),
-                        };
-                        self.array_types.insert(name.clone(), tn.clone());
-                        self.end_declaration(Token::Var);
-                        let decl = Stmt::VarDecl {
-                            name: name.clone(),
-                            vtype: Some(VarType::Array),
-                            expr: total_size,
-                        };
-                        // field defaults: the array's initial contents (`data name:`)
-                        if image.iter().any(|&b| b != 0) {
-                            let Expr::Number(n) = count else {
-                                self.errors.push(format!(
-                                    "line {}: '{}': field defaults need a constant element count",
-                                    self.line, name
-                                ));
-                                return Some(decl);
-                            };
-                            let values = (0..n.max(0))
-                                .flat_map(|_| image.iter().map(|&b| Expr::Number(b as i16)))
-                                .collect();
-                            self.statement_lines.push(self.line);
-                            return Some(Stmt::Block(vec![decl, Stmt::ArrayData(name, values)]));
-                        }
-                        return Some(decl);
-                    } else {
-                        self.errors.push(format!(
-                            "line {}: struct-typed var '{}' must be initialized with 'array(N)'",
-                            self.line, name
-                        ));
-                    }
                 }
                 // array(N) or array(R, C, ...) initializer
                 if matches!(self.peek(), Token::Array) {
@@ -3586,6 +3801,7 @@ impl Parser {
                     });
                 }
                 // `var x` alone starts at 0, a string at ""
+                let value_at = self.pos;
                 let expr = if self.tokens[self.pos - 1] != Token::Assign && self.at_stmt_end() {
                     if vtype == Some(VarType::Str) {
                         Expr::StringLit(String::new())
@@ -3595,11 +3811,16 @@ impl Parser {
                 } else {
                     self.parse_expr()
                 };
+                let given = vtype.is_some();
+                let vtype = vtype.or_else(|| self.default_type(&expr, value_at));
+                if let (false, Some(t)) = (given, &vtype) {
+                    self.var_types.insert(name.clone(), t.clone());
+                }
                 self.end_declaration(Token::Var);
                 if vtype.is_none() && self.is_string_value(&expr) {
                     self.var_types.insert(name.clone(), VarType::Str);
                 }
-                if self.explicit_types && vtype.is_none() {
+                if self.explicit_types && !given {
                     self.errors.push(format!(
                         "line {}: 'explicit' mode: 'var {}' has no type — use 'var {}: int|word|float|string'",
                         self.line, name, name
@@ -3637,7 +3858,7 @@ impl Parser {
                         Some(Stmt::Cursor { x: from_one(col), y: from_one(row) })
                     }
                     _ => self.reject_stmt(&format!(
-                        "unknown option {} (option explicit, option recursion, option basic print, option strings n)",
+                        "unknown option {} (option explicit, option integer, option recursion, option basic print, option strings n)",
                         self.found()
                     )),
                 }
@@ -3699,6 +3920,11 @@ impl Parser {
                         } else {
                             self.syntax_error(format!("expected '=', got {}", self.found()));
                         }
+                        if let Some(dst) = self.whole_struct(&target) {
+                            let copy = self.parse_struct_copy(dst);
+                            self.expect_newline();
+                            return copy;
+                        }
                     }
                     let val = self.parse_expr();
                     self.expect_newline();
@@ -3712,6 +3938,11 @@ impl Parser {
                     Some(self.update_target(Target::Var(name), op, rhs))
                 } else if self.peek() == &Token::Assign {
                     self.advance();
+                    if let Some(dst) = self.whole_struct(&Target::Var(name.clone())) {
+                        let copy = self.parse_struct_copy(dst);
+                        self.expect_newline();
+                        return copy;
+                    }
                     let expr = self.parse_expr();
                     self.expect_newline();
                     Some(Stmt::Assign(name, expr))
@@ -3748,7 +3979,7 @@ impl Parser {
                     {
                         self.advance();
                         if !self.at_stmt_end() {
-                            args.push(self.parse_expr());
+                            args.push(self.parse_print_item());
                         }
                     }
                     // A trailing `;` changes nothing: print at never ends the line
@@ -3761,7 +3992,7 @@ impl Parser {
                 let mut args = vec![];
                 // Collect comma-separated exprs until end of line, colon, or semicolon
                 if !self.at_stmt_end() {
-                    args.push(self.parse_expr());
+                    args.push(self.parse_print_item());
                     // `,` or a QBasic-style `;` between items (`print "A"; x; "B"`)
                     while self.peek() == &Token::Comma
                         || (self.peek() == &Token::Semicolon && self.semicolon_continues_print())
@@ -3771,7 +4002,7 @@ impl Parser {
                             args.push(Expr::PrintZone);
                         }
                         if !self.at_stmt_end() {
-                            args.push(self.parse_expr());
+                            args.push(self.parse_print_item());
                         }
                     }
                 }
@@ -4123,6 +4354,7 @@ impl Parser {
                 Some(Stmt::Color { target, expr })
             }
             Token::Sub => {
+                let head = self.tokens.len() - self.pos;
                 self.advance();
                 let name = self.expect_name("sub")?;
                 // parse optional parameter list: (p1, p2, ...)
@@ -4133,7 +4365,7 @@ impl Parser {
                 }
                 self.expect_newline();
                 let body_start = self.pos;
-                let body = self.parse_routine_body();
+                let body = self.parse_routine_body(&name, head, &params);
                 self.record_calls(&name, body_start, self.pos);
                 self.check_closed("sub", "end", start_line);
                 if self.peek() == &Token::End {
@@ -4143,6 +4375,7 @@ impl Parser {
                 Some(Stmt::SubDef(name, params, body))
             }
             Token::Fn => {
+                let head = self.tokens.len() - self.pos;
                 self.advance();
                 let name = self.expect_name("fn")?;
                 // parse optional parameter list: (p1, p2, ...)
@@ -4174,11 +4407,14 @@ impl Parser {
                 let outer_fn = self.fn_result.replace((name.clone(), hidden.clone(), false));
                 let body_start = self.pos;
                 let body_lines = self.statement_lines.len();
-                let mut body = self.parse_routine_body();
+                let mut body = self.parse_routine_body(&name, head, &params);
                 self.record_calls(&name, body_start, self.pos);
                 if ret_type.is_none() && self.returns_string(&body) {
                     self.str_fns.insert(name.clone());
                     ret_type = Some(VarType::Str);
+                }
+                if self.wide_default && ret_type.is_none() && self.fn_gives_integer(&name) {
+                    ret_type = Some(VarType::Int16);
                 }
                 let (_, _, used) = std::mem::replace(&mut self.fn_result, outer_fn).unwrap();
                 if used {
@@ -4235,10 +4471,15 @@ impl Parser {
                 } else {
                     self.syntax_error(format!("const {name}: expected '=', got {}", self.found()));
                 }
+                let above_i16 = matches!(self.peek(), Token::Addr(_)) && matches!(self.peek2(), Token::Newline | Token::Eof | Token::Colon | Token::Comma);
                 let val = fold_int_const(self.parse_expr());
                 match &val {
                     Expr::Number(v) => {
                         self.consts.insert(name.clone(), *v);
+                        if above_i16 {
+                            // `print NAME` shows it unsigned (`parse_print_item`)
+                            self.value_consts.insert(name.clone(), val.clone());
+                        }
                     }
                     Expr::StringLit(_) => {
                         self.value_consts.insert(name.clone(), val.clone());
@@ -5869,8 +6110,10 @@ impl Parser {
                     Expr::Number((n == "true") as i16)
                 } else if let Some(call) = self.prelude_call(&n) {
                     call
-                } else if self.peek() == &Token::Dot && self.struct_vars.contains_key(&n) {
-                    // `param.field` with a struct parameter
+                } else if self.peek() == &Token::Dot
+                    && (self.struct_vars.contains_key(&n) || self.is_struct_scalar(&n))
+                {
+                    // `param.field` with a struct parameter, `p.field` of a struct variable
                     self.advance(); // .
                     let Token::Ident(first) = self.advance() else {
                         self.errors.push(format!("line {}: expected field name after '.'", self.line));
@@ -5879,16 +6122,16 @@ impl Parser {
                     let field_name = self.read_field_chain(first);
                     match self.resolve_struct_field(&n, &field_name) {
                         Some((off, kind, elem_size)) => Expr::StructGet {
-                            arr: n.clone(),
-                            idx: Box::new(Expr::Var(n)),
+                            idx: Box::new(if self.struct_vars.contains_key(&n) { Expr::Var(n.clone()) } else { Expr::Number(0) }),
+                            arr: n,
                             field_offset: off,
                             field_kind: kind,
                             elem_size,
                         },
                         None => {
                             self.errors.push(format!(
-                                "line {}: unknown field '{}' on struct parameter '{}'",
-                                self.line, field_name, n
+                                "line {}: unknown field '{}' on {} '{}'",
+                                self.line, field_name, self.struct_word(&n), n
                             ));
                             Expr::Number(0)
                         }
@@ -5954,6 +6197,9 @@ impl Parser {
                             "line {}: variable '{}' is not declared (use 'var {}' first)",
                             self.line, n, n
                         ));
+                    }
+                    if let Some(whole) = self.whole_struct(&Target::Var(n.clone())) {
+                        return whole;
                     }
                     Expr::Var(n)
                 }

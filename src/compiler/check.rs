@@ -250,6 +250,38 @@ impl<'a> Checker<'a> {
     }
 }
 
+/// Statements after an `end` of the main program that can never run: most often the
+/// `end` was meant to close a block that is closed already.
+pub fn unreachable(stmts: &[Stmt], lines: &[usize]) -> Option<String> {
+    let mut top = vec![];
+    let (mut depth_end, mut pos) = (0usize, 0usize);
+    visit(stmts, lines, &mut 0, &mut |s, line| {
+        if pos >= depth_end {
+            top.push((s, line));
+            let mut inside = 0;
+            visit(std::slice::from_ref(s), &[], &mut 0, &mut |_, _| inside += 1);
+            depth_end = pos + inside;
+        }
+        pos += 1;
+    });
+    let end = top.iter().position(|(s, _)| matches!(s, Stmt::EndProgram))?;
+    let next = top[end + 1..].iter().find(|(s, _)| {
+        !matches!(
+            s,
+            Stmt::SubDef(..) | Stmt::FnDef(..) | Stmt::Data(_) | Stmt::ArrayData(..) | Stmt::TypeDef { .. }
+                | Stmt::Const(..) | Stmt::Incbin { .. } | Stmt::LoadSid { .. } | Stmt::MapLoad { .. }
+                | Stmt::KoalaLoad { .. } | Stmt::Org(_) | Stmt::EndProgram | Stmt::Bye
+        )
+    })?;
+    if matches!(next.0, Stmt::Label(_)) {
+        return None;
+    }
+    Some(format!(
+        "line {}: warning: this 'end' closes no block, so it ends the program; line {} and the lines after it never run",
+        top[end].1, next.1
+    ))
+}
+
 /// Errors (`line N: …`) of the program `stmts` (blocks flattened); `lines` has
 /// the source line of each statement in source order.
 pub fn check(stmts: &[Stmt], lines: &[usize], uses: &Uses) -> Vec<String> {
