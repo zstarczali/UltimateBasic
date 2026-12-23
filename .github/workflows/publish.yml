@@ -1,4 +1,4 @@
-# Uploads ultimate-basic-<platform>.zip of a successful "Build and Publish UltimateBasic64" run
+# Uploads ultimate-basic-<platform>.zip and the MANUAL.pdf in them of a successful "Build and Publish UltimateBasic64" run
 # (package.yml) to www.c64va.pro/downloads/UB/ (FTPS); the same names replace the previous upload.
 # Manual only: Actions → Publish → Run workflow, with that run's ID (from its Actions URL).
 # Secret: FTP_PASSWORD.
