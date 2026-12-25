@@ -9,6 +9,7 @@
 # Accented letters (á é ö ü ő ű ...) print as their base letter (no accents on the C64).
 # 1.6.3 also: IF x = 1 / <> / ELSEIF / single-line IF, DO … LOOP, WHILE … WEND,
 # SELECT CASE (lists, TO, IS), EXIT DO/FOR, END, string functions and signed INTEGER.
+lowercase
 
 FUNCTION Negyzet (szam AS INTEGER) AS INTEGER
     Negyzet = szam * szam
