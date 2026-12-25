@@ -1,7 +1,7 @@
 # Ultimate Basic
 
 <p align="center">
-  <img src="assets/logo.png" alt="Ultimate Basic C64 banner" width="30%">
+  <img src="assets/logo.png" alt="Ultimate Basic logo" width="60%">
 </p>
 
 <!-- badges:start -->
